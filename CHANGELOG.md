@@ -482,6 +482,11 @@ change.
   refused; delete the line (#1013).
 
 ### Fixed
+- A fleet approximating its technology from the fleets that can retrofit no
+  longer takes their `set_operational_saving_sea` and
+  `set_operational_saving_port` on top of its own: it takes their technology
+  effect alone. Decks with such a fleet and an operational saving in a fleet
+  that can retrofit move (#1046).
 - The energy prices that technology uptake and speed management weigh a vessel
   type's savings at start at the type's own price when it is first expected in
   service, instead of ramping up from zero, and no longer drift towards an
