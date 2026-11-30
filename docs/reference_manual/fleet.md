@@ -384,7 +384,7 @@ This flag supersedes both `set_allow_newbuild` and `set_allow_conversion`.
 
 This command sets a boolean flag indicating whether a specific vessel from the list is allowed as a newbuild in the fleet.
 
-If this command is set to FALSE the vessel cannot enter the fleet as a newbuild.
+If this command is set to FALSE the vessel cannot enter the fleet as a newbuild, and the fleet no longer expects it to.
 A fleet with no vessel type available as a newbuild builds none, so trade beyond the capacity of its vessels goes uncarried.
 
 * **Primary key type**: String (Vessel name; supports wildcards)
