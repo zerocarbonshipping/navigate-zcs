@@ -84,7 +84,7 @@ Fleet "fleet_b" {
 	set_allow_conversion("vessel_ammonia", FALSE)
 }
 
-# --- 2029: Technology & Energy -----------------------------------------------
+# --- 2029: Technology ----------------------------------------------------------
 
 Date "01-01-2029"
 
@@ -93,15 +93,6 @@ Technology "tech_ees" {
 	Opex = 5500
 	Lifetime = 16
 	Replacement = 0.35
-	ShorePowerCapacity = 0.5
-	set_energy_saving(PROPULSION, 0.06)
-	set_energy_saving(ELECTRICAL, 0.04)
-	set_energy_saving(HEAT, 0.03)
-}
-
-Technology "tech_shore" {
-	set_external_power(ELECTRICAL, 6.0)
-	set_power_transfer(PROPULSION, ELECTRICAL, Variable("var_shore_transfer"))
 }
 
 # --- 2030: Speed management --------------------------------------------------

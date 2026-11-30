@@ -12,13 +12,13 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.core.increment import VesselIncrement
+from navigate.core.technology_package import PackageCostFlows
 from navigate.simulation.cohort import split_by_age
 from navigate.simulation.fleet._composition import extract_cargo_miles, get_counts
 from navigate.simulation.fleet._package import (
     build_empty_package_uptake,
     build_technology_packages,
     calculate_package_charter_rates,
-    update_packages,
 )
 from navigate.simulation.fleet.expectation import calculate_fleet_evolution_expectation
 from navigate.simulation.fleet.technology_adoption import (
@@ -70,7 +70,7 @@ def initialize_existing_fleet(fleet: Fleet, timeline: FloatArray) -> None:
     # this must precede seeding the initial technology uptake, which levelizes
     # the cost flows into the carried technology charter rate
     fleet.technology_packages = build_technology_packages(fleet.technologies)
-    update_packages(fleet.technology_packages, fleet.package_cost_flows, start)
+    fleet.package_cost_flows = PackageCostFlows(start)
 
     n_packages = fleet.get_number_of_packages()
     fleet.newbuild_package_uptake = [

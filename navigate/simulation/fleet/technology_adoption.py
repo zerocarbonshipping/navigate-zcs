@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.core.enum_ import UtilityID
+from navigate.core.technology_package import PackageCostFlows
 from navigate.simulation.economics import build_operating_flows, calculate_asset_shares
 from navigate.simulation.fleet._composition import (
     get_counts,
@@ -47,7 +48,6 @@ from navigate.simulation.fleet._package import (
     calculate_retrofit_npv,
     get_package_cost_flows,
     get_technologies_by_capex,
-    update_packages,
 )
 from navigate.simulation.fleet._trip import bind_conditions_to_legs
 from navigate.util import divide_nonzero, drop_negligible, subtract
@@ -250,7 +250,7 @@ def perform_technology_installation(
         return
 
     time = timeline[idx]
-    update_packages(fleet.technology_packages, fleet.package_cost_flows, time)
+    fleet.package_cost_flows = PackageCostFlows(time)
 
     # the fleet count before newbuilds is the denominator of both the retrofit and the
     # newbuild technology caps

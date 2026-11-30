@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from navigate.core import (
+    SECTION_DEFINE,
     Scalar,
     as_scalar,
     assign_id,
@@ -56,7 +57,7 @@ class Technology(_Machinery):
         }
 
     # external methods (DSL attributes) ------------------------------------------------
-    @deck_attribute()
+    @deck_attribute(SECTION_DEFINE)
     def set_shore_power_capacity(self, value: ScalarArgument) -> None:
         """Set the vessel-side shore power connection capacity."""
         self.shore_power_capacity = assign_value(
@@ -64,7 +65,7 @@ class Technology(_Machinery):
         )
 
     # external methods (DSL commands) --------------------------------------------------
-    @deck_command()
+    @deck_command(SECTION_DEFINE)
     def set_energy_saving(self, key: str, value: ScalarArgument) -> None:
         """Set the fraction of the raw energy demand the technology saves."""
         energy_type = assign_id(key, EnergyDemandID)
@@ -74,7 +75,7 @@ class Technology(_Machinery):
 
         write_matching_keys(energy_type, saving, self.energy_savings)
 
-    @deck_command()
+    @deck_command(SECTION_DEFINE)
     def set_external_power(self, key: str, value: ScalarArgument) -> None:
         """Set the external power the technology supplies to an energy demand type."""
         energy_type = assign_id(key, EnergyDemandID)
@@ -82,7 +83,7 @@ class Technology(_Machinery):
 
         write_matching_keys(energy_type, power, self.external_power)
 
-    @deck_command()
+    @deck_command(SECTION_DEFINE)
     def set_power_transfer(self, key1: str, key2: str, value: CurveArgument) -> None:
         """Set the power transferred from a source energy type to a sink energy type."""
         source = assign_id(key1, EnergyDemandID)
