@@ -7,7 +7,7 @@
 #   Regulation: Active, Scheme, Jurisdiction, Emissions, Fuels, Scope,
 #               EmissionsLifetime, IncludeSlip, Measure,
 #               IntraFraction, InterFraction, ExtraFraction, RemedialCost,
-#               AllowThresholdAdjustment, FlexibilityHorizon
+#               AllowThresholdAdjustment
 #   Levy:       Active, Scheme, Jurisdiction, Emissions, Fuels, Scope,
 #               EmissionsLifetime, IncludeSlip, Rate,
 #               LowerThreshold, UpperThreshold
@@ -62,7 +62,6 @@ Regulation "reg_intensity" {
 	Active = TRUE
 	IncludeSlip = FALSE
 	RemedialCost = Forecast("fc_remedial_cost")
-	FlexibilityHorizon = 3
 	set_include_vessel("*", TRUE)
 	set_vessel_threshold("*", Forecast("fc_regulation_threshold"))
 	# specific assignment after the wildcard overrides it (declaration order),

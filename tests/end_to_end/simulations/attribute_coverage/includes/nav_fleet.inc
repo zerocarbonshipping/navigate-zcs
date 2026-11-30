@@ -19,7 +19,7 @@
 #                AllowSpeedManagement, MaximumSpeedChange, SpeedAlignment,
 #                RouteSpeedOptimal, TechnologySensitivity, RetrofitInterval,
 #                ConversionSensitivity, MinimumConversionAge,
-#                AllowTechnologyApproximation, TechnologyHorizon, SpeedHorizon
+#                AllowTechnologyApproximation
 #
 # Commands covered:
 #   Converter:  set_slip, set_ttw
@@ -238,8 +238,6 @@ Fleet "fleet_a" {
 	ConversionSensitivity = 2
 	MinimumConversionAge = 5
 	AllowTechnologyApproximation = TRUE
-	TechnologyHorizon = 3
-	SpeedHorizon = 1
 	set_conversion_cost("vessel_oil", "vessel_methane", 10e6)
 	set_allow_vessel("vessel_oil", TRUE)
 	set_allow_vessel("vessel_methane", TRUE)

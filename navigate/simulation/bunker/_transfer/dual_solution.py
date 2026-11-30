@@ -31,8 +31,8 @@ def transfer_dual_solution(alg: BunkerAlgorithm) -> None:
     limit rises by. It is zero or negative, and zero at a stop where the vessel has
     no such row, as it cannot draw shore power there.
 
-    A vessel type outside the LP gets nothing: its prices at the time step stay NaN
-    and its demands zero, as ``reset_expected_bunkering`` left them.
+    A vessel type outside the LP gets nothing: its prices and demands at the time
+    step stay zero, as ``reset_expected_bunkering`` left them.
 
     Parameters
     ----------

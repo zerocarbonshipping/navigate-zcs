@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING
 
 from navigate.core import (
@@ -32,8 +31,6 @@ if TYPE_CHECKING:
     from navigate.core.results import ResultsContext
     from navigate.core.types_ import ForecastArgument, ForecastInput
 
-logger = logging.getLogger(__name__)
-
 
 class Regulation(_Policy):
     """A regulation holding policed vessels to an emission threshold in its measure."""
@@ -52,7 +49,6 @@ class Regulation(_Policy):
         self.extra_fraction: ForecastInput = Scalar(0.0)
 
         self.remedial_cost: ForecastInput = Scalar(0.0)
-        self.flexibility_horizon: ForecastInput = Scalar(3.0)
 
         self.allow_threshold_adjustment: bool = False
 
@@ -62,9 +58,6 @@ class Regulation(_Policy):
         # internal variables -----------------------------------------------------------
         self.expectation: RegulationExpectation
         self.results: RegulationResults = RegulationResults()
-
-        # set on assignment, cleared once the unused-under-this-scheme warning fires
-        self._flexibility_horizon_unreported: bool = False
 
     # external methods (DSL attributes) ------------------------------------------------
     @deck_attribute(SECTION_DEFINE, required=True)
@@ -117,16 +110,6 @@ class Regulation(_Policy):
         )
 
     @deck_attribute()
-    def set_flexibility_horizon(self, value: ForecastArgument) -> None:
-        """Set the decision horizon smoothing the flexibility-cost belief."""
-        self.flexibility_horizon = assign_value(
-            as_scalar(value),
-            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
-            lower=0.0,
-        )
-        self._flexibility_horizon_unreported = True
-
-    @deck_attribute()
     def set_allow_threshold_adjustment(self, value: str) -> None:
         """Set whether the threshold is automatically adjusted on non-compliance."""
         self.allow_threshold_adjustment = assign_boolean(value)
@@ -166,16 +149,6 @@ class Regulation(_Policy):
                     f'{self}: Vessel("{vessel_name}") is included in the regulation but'
                     " no vessel_threshold is defined."
                 )
-
-        is_flexible = self.scheme == RegulationSchemeID.FLEXIBLE
-        if self._flexibility_horizon_unreported and not is_flexible:
-            logger.warning(
-                "%s: 'FlexibilityHorizon' is assigned but is unused for Scheme = %s.",
-                self,
-                self.scheme.name,
-            )
-
-            self._flexibility_horizon_unreported = False
 
     def initialize_dependencies(self, vessels: dict[str, Vessel]) -> None:
         """

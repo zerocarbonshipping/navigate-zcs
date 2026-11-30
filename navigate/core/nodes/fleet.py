@@ -91,8 +91,6 @@ class Fleet(Node):
         self.fuel_sensitivity: ForecastInput
         self.technology_sensitivity: ForecastInput | None = None
         self.technology_cost_of_capital: ForecastInput | None = None
-        self.technology_horizon: ForecastInput = Scalar(3.0)
-        self.speed_horizon: ForecastInput = Scalar(1.0)
         self.retrofit_interval: ForecastInput = Scalar(5.0)
         self.orderbooks: list[ForecastInput] = []
         self.allow_speed_management: bool = False
@@ -259,24 +257,6 @@ class Fleet(Node):
     def set_technology_cost_of_capital(self, value: ForecastArgument) -> None:
         """Set the cost of capital used for evaluating technology investments."""
         self.technology_cost_of_capital = assign_value(
-            as_scalar(value),
-            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
-            lower=0.0,
-        )
-
-    @deck_attribute()
-    def set_technology_horizon(self, value: ForecastArgument) -> None:
-        """Set the smoothing horizon of the technology shadow-price beliefs."""
-        self.technology_horizon = assign_value(
-            as_scalar(value),
-            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
-            lower=0.0,
-        )
-
-    @deck_attribute()
-    def set_speed_horizon(self, value: ForecastArgument) -> None:
-        """Set the smoothing horizon of the speed energy-scarcity belief."""
-        self.speed_horizon = assign_value(
             as_scalar(value),
             type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
             lower=0.0,

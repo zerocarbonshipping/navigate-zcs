@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""The flexibility markets of flexible regulations and the beliefs of their cost."""
+"""The flexibility markets of flexible regulations."""
 
 from __future__ import annotations
 
@@ -9,17 +9,11 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from navigate.core.enum_ import BunkerScopeID, ExpenseID, RegulationSchemeID
 from navigate.simulation.policy._policed import calculate_vessel_account, select_policed
-from navigate.util import (
-    calculate_smoothing_alpha,
-    divide_nonzero,
-    smooth_belief_path,
-    subtract,
-)
+from navigate.util import divide_nonzero, subtract
 
 if TYPE_CHECKING:
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
-    from navigate.util.types_ import FloatArray
 
 
 class _Units(NamedTuple):
@@ -68,7 +62,7 @@ def calculate_flexibility_markets(
         Solution tolerance the bunkering LP was solved to.
     scope
         Scope of the bunkering LP: the existing market goes to the results, the
-        expected one to the expectations.
+        expected one to the vessels' expected expenses.
     idx
         Time-step index of the bunkering LP.
     """
@@ -82,56 +76,7 @@ def calculate_flexibility_markets(
         if scope == BunkerScopeID.EXISTING:
             _record_market(regulation, vessels, market, idx)
         else:
-            _calculate_market_expectations(regulation, vessels, market, idx)
-
-
-def update_regulation_flexibility_beliefs(
-    regulations: dict[str, Regulation],
-    vessels: dict[str, Vessel],
-    timeline: FloatArray,
-    idx: int,
-) -> None:
-    """
-    Smooth each active FLEXIBLE regulation's flexibility cost and apply its expenses.
-
-    The raw flexibility cost the market clearing derived from the shadow price is
-    smoothed into the expectation's belief by an exponential moving average, so that
-    small changes in future fuel availability do not become expectations of large
-    differences in flexibility cost. An inactive regulation keeps its belief as it is.
-
-    A policed vessel's expected flexibility expenses are its net flexibility units,
-    flexibility minus surplus units, valued at the smoothed cost, which values its
-    surplus revenue at that cost too.
-
-    Parameters
-    ----------
-    regulations
-        All regulations in the simulation.
-    vessels
-        All vessels in the simulation.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
-    """
-    for regulation in regulations.values():
-        is_flexible = regulation.scheme == RegulationSchemeID.FLEXIBLE
-        if not (regulation.active and is_flexible):
-            continue
-
-        expectation = regulation.expectation
-        horizon = regulation.flexibility_horizon.get()
-
-        alpha = calculate_smoothing_alpha(horizon, timeline, idx)
-        raw_cost = expectation.flexibility_cost
-        prior = expectation.belief_flexibility_cost
-        belief = smooth_belief_path(raw_cost, prior, alpha, idx)
-        expectation.belief_flexibility_cost[idx:] = belief
-
-        for vessel_name, vessel in select_policed(regulation, vessels).items():
-            net_units = expectation.vessel_net_flexibility_units[vessel_name]
-            expenses = net_units[idx:] * belief
-            vessel.expectation.expenses[ExpenseID.FLEXIBILITY][idx:] += expenses
+            _calculate_expected_expenses(vessels, market, idx)
 
 
 def _clear_flexibility_market(
@@ -238,20 +183,22 @@ def _record_market(
         vessel.results.surplus_revenue[idx] += surplus_revenue
 
 
-def _calculate_market_expectations(
-    regulation: Regulation, vessels: dict[str, Vessel], market: _Market, idx: int
+def _calculate_expected_expenses(
+    vessels: dict[str, Vessel], market: _Market, idx: int
 ) -> None:
-    """Write a cleared flexibility market to the expectations."""
-    expectation = regulation.expectation
-    expectation.flexibility_cost[idx] = market.flexibility_cost
+    """
+    Add a cleared market's expenses to the expected expenses of its vessels.
 
-    # the flexibility expenses and surplus revenue wait for the belief update, which
-    # values the net flexibility units at the smoothed rather than the raw cost
+    A vessel's remedial units are valued at the remedial cost, and its net
+    flexibility units, flexibility minus surplus units, at the cost the market
+    cleared at, which values its surplus revenue at that cost too.
+    """
     for vessel_name, units in market.vessels.items():
-        vessel = vessels[vessel_name]
-
-        remedial_expenses = units.remedial * market.remedial_cost
+        expenses = vessels[vessel_name].expectation.expenses
         net_units = units.flexibility - units.surplus
 
-        vessel.expectation.expenses[ExpenseID.REMEDIAL][idx] += remedial_expenses
-        expectation.vessel_net_flexibility_units[vessel_name][idx] = net_units
+        remedial_expenses = units.remedial * market.remedial_cost
+        flexibility_expenses = net_units * market.flexibility_cost
+
+        expenses[ExpenseID.REMEDIAL][idx] += remedial_expenses
+        expenses[ExpenseID.FLEXIBILITY][idx] += flexibility_expenses
