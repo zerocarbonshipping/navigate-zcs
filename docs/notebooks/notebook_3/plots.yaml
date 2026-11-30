@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: CC-BY-4.0
 
 # The plots Session 3 draws with Lantern, which reads this catalogue when it is
-# started in this folder. Each draws input numbers that Navigate writes into the
-# results file as it read them, or works out from them, as what a plant's fuel
-# costs to make. The entries follow Lantern's own plots.yaml.
+# started in this folder. Each draws input numbers as Navigate prepares them for
+# a run, before it decides: as it read them, or worked out from them, such as what
+# a plant's fuel costs to make. Navigate keeps them in the run's results file. The
+# entries follow Lantern's own plots.yaml.
 
 labels:
   eu_ets: EU ETS
