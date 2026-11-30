@@ -459,7 +459,7 @@
 <p>Users are responsible for selecting and adapting assumptions appropriate to their own circumstances and for exercising their own independent judgement when interpreting or relying on any model outputs.</p>
 </div></blockquote>
 <p>To have a full understanding of Navigate’s structure and language, we recommend working through the <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/tutorials/index.html">Tutorials</a> and having a look at the <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/index.html">Reference Manual</a> before starting this session.</p>
-<p>This session opens up the case of <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_1/notebook_1.ipynb">Session 1</a> (the copper trade) or of <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_2/notebook_2.ipynb">Session 2</a> (the global case): how its deck is put together from Navigate’s library of components, where each number it uses is written, and how Navigate reads those numbers. It uses the tools of Sessions 1 and 2: the deck’s own text files, <code class="docutils literal notranslate"><span class="pre">navigate</span></code> to run it, and <a class="reference external" href="https://github.com/zerocarbonshipping/lantern-zcs/tree/dev">Lantern</a> to plot the numbers the run works with. <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb">Session 4</a> shows how the model solves the case step by step, and its results in detail.</p>
+<p>This session opens up the case of <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_1/notebook_1.ipynb">Session 1</a> (the copper trade) or of <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_2/notebook_2.ipynb">Session 2</a> (the global case): how its deck is put together from Navigate’s library of components, where each number it uses is written, and how Navigate reads those numbers. It uses the tools of Sessions 1 and 2: the deck’s own text files, <code class="docutils literal notranslate"><span class="pre">navigate</span></code> to run it, and <a class="reference external" href="https://github.com/zerocarbonshipping/lantern-zcs/tree/dev">Lantern</a> to plot the numbers the run works with.</p>
 <section id="what-you-ll-do">
 <span id="what-youll-do"></span><h2>What you’ll do<a class="headerlink" href="#what-you-ll-do" title="Link to this heading">#</a></h2>
 <p><strong>Pick the case and run it.</strong> The copper trade of Session 1 or the global case of Session 2, with a log of every file Navigate reads.</p>
@@ -1635,7 +1635,7 @@ levelizes a new ship’s CAPEX over its operating years, and works out what a pl
 go in: the decisions start from them. Navigate keeps them for each time step of the run in the run’s results file,
 beside the results (see <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/results_file.html">Results file</a> in the Reference Manual): the cells below read
 them with <code class="docutils literal notranslate"><span class="pre">prepared()</span></code>, or draw them with Lantern. The global case’s coarse grid has 8 time steps, so its plots of
-these numbers join 8 dates with straight lines. <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb">Session 4</a> shows what comes out of the run.</p>
+these numbers join 8 dates with straight lines.</p>
 </details></section>
 <hr class="docutils" />
 <section id="data-about-the-fleet">
@@ -3066,8 +3066,7 @@ it is. With <span class="math notranslate nohighlight">\(\mathrm{NPV}_i\)</span>
 <p>The producers choose their plants the same way, in two steps: the year’s build is
 first shared between fuels by expected demand (the <code class="docutils literal notranslate"><span class="pre">Producer</span></code>’s <code class="docutils literal notranslate"><span class="pre">FuelSensitivity</span></code>), then each
 fuel’s share is split between the plants that make it, by delivered cost
-(<code class="docutils literal notranslate"><span class="pre">VariantSensitivity</span></code>). <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb">Session 4</a> shows both steps at work, in
-“Stage 3 — The producers decide too”.</p>
+(<code class="docutils literal notranslate"><span class="pre">VariantSensitivity</span></code>).</p>
 <details>
 <summary>The formulas: fuel demand sensitivity and fuel cost sensitivity</summary>
 <p>First, the year’s
@@ -3167,14 +3166,13 @@ its share and <span class="math notranslate nohighlight">\(S\)</span> the value 
 </section>
 <section id="workshop-sessions">
 <h2>Workshop sessions<a class="headerlink" href="#workshop-sessions" title="Link to this heading">#</a></h2>
-<p><strong>Next: <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb">Session 4: How Navigate solves</a></strong></p>
 <p>Each link opens the notebook in Google Colab, in a fresh session, so run it
 from the top.</p>
 <ol class="arabic simple">
 <li><p><a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_1/notebook_1.ipynb">Run a simple case</a></p></li>
 <li><p><a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_2/notebook_2.ipynb">Run a global case</a></p></li>
 <li><p><strong>How a Navigate model is built</strong> (this session)</p></li>
-<li><p><a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb">How Navigate solves</a></p></li>
+<li><p>How Navigate solves</p></li>
 <li><p><a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/05-build-your-own-case.ipynb">Build your own case</a></p></li>
 </ol>
 </section>

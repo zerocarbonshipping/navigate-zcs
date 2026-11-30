@@ -979,7 +979,7 @@
     "1. [Run a simple case](https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_1/notebook_1.ipynb)\n",
     "2. **Run a global case** (this session)\n",
     "3. [How a Navigate model is built](https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_3/notebook_3.ipynb)\n",
-    "4. [How Navigate solves](https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb)\n",
+    "4. How Navigate solves\n",
     "5. [Build your own case](https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/05-build-your-own-case.ipynb)"
    ]
   }
