@@ -46,23 +46,9 @@ def assign_vessels_to_fleets(fleets: Iterable[Fleet]) -> None:
     ----------
     fleets
         All fleets in the simulation.
-
-    Raises
-    ------
-    ValueError
-        If a vessel is listed in more than one fleet.
     """
-    first_fleet_names: dict[Vessel, str] = {}
-
     for fleet in fleets:
         for vessel in fleet.vessels:
-            if vessel in first_fleet_names:
-                raise ValueError(
-                    f'Fleet("{fleet.name}"): {vessel} is already assigned to a'
-                    f' different fleet, Fleet("{first_fleet_names[vessel]}").'
-                )
-
-            first_fleet_names[vessel] = fleet.name
             vessel.fleet_assignment = fleet.name
 
 

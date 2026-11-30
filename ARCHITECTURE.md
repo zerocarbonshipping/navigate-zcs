@@ -264,7 +264,8 @@ steps 2 to 8 run again, then step 10.
    - in the DEFINE pass, the `initialize` sweep: `apply_defaults`, then
      `apply_command_defaults`;
    - at each date, the `reinitialize` sweep: `apply_command_defaults` only.
-8. The `validate` sweep: `check_requirements`, then `check_consistency`.
+8. The `validate` sweep: `check_requirements`, then `check_consistency`, on
+   every node, then the rules relating nodes that do not reference each other.
 9. `Simulation.initialize`, once: `initialize_expectation`,
    `initialize_results`.
 10. `Simulation` calls `check_dynamic_consistency` at the start of each step,

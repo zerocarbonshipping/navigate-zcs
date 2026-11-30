@@ -15,6 +15,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from navigate.core.node import Node
     from navigate.core.node_registry import Nodes
 
 
@@ -97,6 +100,10 @@ def validate(nodes: Nodes) -> None:
     """
     Run every node's requirement and consistency checks after its defaults.
 
+    The rules no node's own attributes show follow, as they relate nodes that do
+    not reference each other: a vessel belongs to one fleet, and a plant to one
+    producer.
+
     Parameters
     ----------
     nodes
@@ -105,3 +112,26 @@ def validate(nodes: Nodes) -> None:
     for node in nodes.all_nodes():
         node.check_requirements()
         node.check_consistency()
+
+    vessels = {fleet: fleet.vessels for fleet in nodes.fleets.values()}
+    plants = {producer: producer.plants for producer in nodes.producers.values()}
+
+    _check_one_owner(vessels, "Vessels")
+    _check_one_owner(plants, "Plants")
+
+
+def _check_one_owner[Owner: Node](
+    assets: Mapping[Owner, Sequence[Node]], attribute: str
+) -> None:
+    """Raise where two owners list the same asset under the attribute."""
+    owners: dict[Node, Owner] = {}
+
+    for owner, listed in assets.items():
+        for asset in listed:
+            if asset in owners:
+                raise ValueError(
+                    f"{owner}: '{attribute}' lists {asset}, which {owners[asset]}"
+                    f" lists too; a {asset.type} belongs to one {owner.type}."
+                )
+
+            owners[asset] = owner
