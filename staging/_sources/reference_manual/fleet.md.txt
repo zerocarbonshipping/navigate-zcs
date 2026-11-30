@@ -40,7 +40,7 @@ Fleet "tug" {
 
 This attribute sets the list of vessel types that exist for the fleet. Vessel types can be viewed as a discretization of the fuel types and technologies of the fleet.
 
-Every Vessel node assigned must be unique.
+Every Vessel node assigned must be unique. A Vessel node belongs to one fleet: a deck in which two fleets list the same Vessel node is rejected when it is read.
 
 * **Data type**: List of `Vessel` nodes
 * **Example values**:
@@ -79,6 +79,8 @@ This attribute sets the exponential decay of the memory of the fleet used in the
 This attribute sets the fixed scrap rate of the fleet in fraction/year. If the fixed scrap rate is set it overwrites the age-based scrapping functionality resulting in vessels potentially being scrapped prior to their technical lifetime.
 
 The rate compounds over a time step of any length: each year scraps its fraction of what the years before left, so a rate of 0.1 scraps 41% of the fleet over a 5-year step.
+
+A rate too low to keep the vessels within their [`Lifetime`](vessel.md#lifetime) stops the run with an error naming the fleet and the vessel type.
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:

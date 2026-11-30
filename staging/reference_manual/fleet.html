@@ -512,7 +512,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <section id="vessels">
 <h3>Vessels<a class="headerlink" href="#vessels" title="Link to this heading">#</a></h3>
 <p>This attribute sets the list of vessel types that exist for the fleet. Vessel types can be viewed as a discretization of the fuel types and technologies of the fleet.</p>
-<p>Every Vessel node assigned must be unique.</p>
+<p>Every Vessel node assigned must be unique. A Vessel node belongs to one fleet: a deck in which two fleets list the same Vessel node is rejected when it is read.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Vessel</span></code> nodes</p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -562,6 +562,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <h3>FixedScrapRate<a class="headerlink" href="#fixedscraprate" title="Link to this heading">#</a></h3>
 <p>This attribute sets the fixed scrap rate of the fleet in fraction/year. If the fixed scrap rate is set it overwrites the age-based scrapping functionality resulting in vessels potentially being scrapped prior to their technical lifetime.</p>
 <p>The rate compounds over a time step of any length: each year scraps its fraction of what the years before left, so a rate of 0.1 scraps 41% of the fleet over a 5-year step.</p>
+<p>A rate too low to keep the vessels within their <a class="reference internal" href="vessel.html#lifetime"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">Lifetime</span></code></span></a> stops the run with an error naming the fleet and the vessel type.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
