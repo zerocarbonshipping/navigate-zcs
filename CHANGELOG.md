@@ -482,6 +482,10 @@ change.
   refused; delete the line (#1013).
 
 ### Fixed
+- The energy prices that technology uptake and speed management weigh a vessel
+  type's savings at start at the type's own price when it is first expected in
+  service, instead of ramping up from zero, and no longer drift towards an
+  earlier projection's price at dates where it is no longer expected (#1038).
 - A route's port duration, distance, speed or utilization, a vessel's load or a
   fleet's operational saving that changes over time reaches the expected
   bunkering and the fleet's decisions at its own step, not one step late; a
