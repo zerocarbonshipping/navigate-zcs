@@ -69,10 +69,6 @@ class RegulationExpectation(_Expectation):
         self.shore_power_emission_coefficient = self._paths(port_names)  # tCO2e/GJ
         self.shore_power_spend_coefficient = self._paths(vessel_ports)  # tCO2e/GJ
 
-        # the belief is NaN until its first update: zero is a real shadow price
-        self.flexibility_cost = self._path()  # currency/tCO2e
-        self.belief_flexibility_cost = self._path(default=np.nan)  # currency/tCO2e
-        self.vessel_net_flexibility_units = self._paths(vessels)  # tCO2e/year
         self.remedial_cost = self._path()  # currency/tCO2e
 
         # a leg is keyed by the names of its departure and arrival port
@@ -96,10 +92,3 @@ class RegulationExpectation(_Expectation):
         # NaN where the threshold adjustment does not apply
         self.adjusted_vessel_threshold = self._paths(vessels, default=np.nan)  # measure
         self.adjusted_shared_threshold = self._path(default=np.nan)  # measure (pool)
-
-    def reset_expected_bunkering(self) -> None:
-        """Clear the flexibility market outcomes of the expected bunkering LPs."""
-        vessel_names = self.vessel_net_flexibility_units.keys()
-
-        self.flexibility_cost = self._path()
-        self.vessel_net_flexibility_units = self._paths(vessel_names)

@@ -52,12 +52,10 @@ from navigate.simulation.fleet import (
     perform_speed_management,
     perform_technology_installation,
     record_fleet_results,
-    record_investment_signals,
     record_vessel_results,
     transfer_technology_charter_rate,
     update_operations,
     update_residual_energy_demand,
-    update_vessel_scarcity_beliefs,
     verify_power_capacity,
     verify_speed_limits,
 )
@@ -94,7 +92,6 @@ from navigate.simulation.policy import (
     calculate_regulation_measures,
     complete_regulation_results,
     record_regulation_results,
-    update_regulation_flexibility_beliefs,
 )
 from navigate.util import Timings, dates_to_years, step_lengths, timed
 
@@ -549,7 +546,7 @@ class Simulation:
 
         The expected bunkering runs from this step to the end of the horizon first;
         the fleets' technology, speeds and composition and the producers' pipelines
-        then evolve on the fuel demand and scarcity it foresees.
+        then evolve on the fuel demand and prices it foresees.
         """
         # the evolution expectations are calculated before the expected bunkering,
         # so that vessels allowed in the current time step have a non-zero count
@@ -563,10 +560,6 @@ class Simulation:
         # the bunker demand weights the expected bunkering with the expected counts
         # the LPs ran with, which the fleet evolution below rewrites
         self._calculate_fleet_bunker_demand()
-
-        # smooth the LP duals the fleets read into the belief paths of the
-        # technology and speed-management heuristics below
-        self._update_scarcity_signals()
 
         self._perform_fleet_technology_installation()
         self._perform_fleet_speed_management()
@@ -661,9 +654,6 @@ class Simulation:
         for vessel in self.nodes.vessels.values():
             vessel.expectation.reset_expected_bunkering()
 
-        for regulation in self.nodes.regulations.values():
-            regulation.expectation.reset_expected_bunkering()
-
         for i in range(self._idx, self.timeline.size):
             self._perform_bunkering(bunker, i)
 
@@ -722,13 +712,6 @@ class Simulation:
     def _calculate_fleet_bunker_demand(self) -> None:
         for fleet in self.nodes.fleets.values():
             calculate_fleet_bunker_demand(fleet, self._idx)
-
-    def _update_scarcity_signals(self) -> None:
-        update_vessel_scarcity_beliefs(self.nodes.fleets, self.timeline, self._idx)
-        update_regulation_flexibility_beliefs(
-            self.nodes.regulations, self.nodes.vessels, self.timeline, self._idx
-        )
-        record_investment_signals(self.nodes.fleets, self._idx)
 
     @timed(TimingID.TECHNOLOGY_INSTALLATION)
     def _perform_fleet_technology_installation(self) -> None:

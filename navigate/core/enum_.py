@@ -184,8 +184,6 @@ class BunkerScopeID(Enum):
 # each sum of them takes every term, but where decided here:
 # - the bunkering LP prices every term but FLEXIBILITY, as the flexibility units are
 #   a transfer between the vessels of a regulation's pool;
-# - the expected expenses value the flexibility units at the smoothed flexibility
-#   cost, the achieved ones at the cost the market cleared at;
 # - the LP leaves the technology charge out, as no bunkering choice changes it, and
 #   so does the fuel conversion, as converted vessels carry their charge along;
 #   the cargo charter, speed management and the achieved rates add it

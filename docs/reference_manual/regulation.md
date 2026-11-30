@@ -172,22 +172,6 @@ This attribute sets the cost of a remedial compliance unit. A vessel that does n
 * **Minimum value**: 0
 * **Default**: 0
 
-### FlexibilityHorizon
-
-This attribute sets the decision horizon, in years, used to smooth the belief of the flexibility cost that enters the expected policy expenses of the policed vessels. It only applies when 'Scheme' is FLEXIBLE; assigning it under any other scheme is unused and logged as a warning.
-
-A longer horizon makes the belief respond more slowly to changes in the flexibility cost between outer time-steps, preventing small changes in future fuel availability from translating into expectations of large flexibility-cost differences.
-
-With a horizon H, the belief keeps H/(1 + H) of its previous value per year, whatever the length of the time step: 0.75 at the default of 3.
-
-* **Data type**: `Float`, `Forecast`, `Variable`
-* **Example values**:
-  + `3.0`
-  + `Forecast("name")`
-* **Unit**: Years
-* **Minimum value**: 0
-* **Default**: 3
-
 ### AllowThresholdAdjustment
 
 This attribute sets whether the regulation threshold is automatically adjusted when the bunker algorithm detects non-compliance. If enabled, the bunker algorithm performs a multi-step solve where it first solves normally, then adjusts the threshold to match achievable compliance levels, and re-solves with the adjusted thresholds. If 'Scheme' is FLEXIBLE and 'Measure' is ABSOLUTE, the adjustment scales the threshold of every included vessel by the same factor, so that the thresholds of the pool add up to the emissions it achieved. Where the thresholds of the pool are all 0, each vessel's threshold is set to its own emissions instead.

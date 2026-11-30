@@ -68,7 +68,6 @@ Fleet "fleet_a" {
 	ConversionSensitivity = 3
 	MinimumConversionAge = 4
 	AllowTechnologyApproximation = FALSE
-	TechnologyHorizon = 4
 	set_conversion_cost("vessel_oil", "vessel_methane", 12e6)
 	set_allow_newbuild("vessel_methane", TRUE)
 	set_allow_conversion("vessel_methane", TRUE)
@@ -102,7 +101,6 @@ Date "01-01-2030"
 Fleet "fleet_a" {
 	AllowSpeedManagement = TRUE
 	MaximumSpeedChange = INF
-	SpeedHorizon = 2
 	SpeedAlignment = AVERAGE
 	RouteSpeedOptimal = TRUE
 	set_operational_saving_sea(PROPULSION, 0.06)
@@ -155,7 +153,6 @@ Regulation "reg_absolute" {
 
 Regulation "reg_intensity" {
 	RemedialCost = 80
-	FlexibilityHorizon = 2
 	set_vessel_threshold("*", 45)
 }
 

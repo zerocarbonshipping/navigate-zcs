@@ -35,8 +35,8 @@ def calculate_marginal_technology_saving(
     """
     Calculate the marginal cost saving of installing a technology package.
 
-    The package is valued by each input of the bunkering LP it changes, at the
-    technology-horizon belief of that input's shadow price. The change from the
+    The package is valued by each input of the bunkering LP it changes, at that
+    input's shadow price in the expected bunkering solve. The change from the
     baseline energy to the residual energy after the package is valued at the energy
     prices, summed at sea and in port. The package's shore-power limit in each port,
     the port's availability times the package's shore-power potential, is valued at
@@ -80,9 +80,9 @@ def calculate_marginal_technology_saving(
     baseline_sea = expectation.operational_energy_sea_leg.at[idx]
     baseline_port = expectation.operational_energy_port.at[idx]
 
-    price_sea = expectation.belief_pi_sea_technology.at[idx]
-    price_port = expectation.belief_pi_port_technology.at[idx]
-    price_limit = expectation.belief_pi_shore_power_limit_technology.at[idx]
+    price_sea = expectation.energy_conservation_pi_sea.at[idx]
+    price_port = expectation.energy_conservation_pi_port.at[idx]
+    price_limit = expectation.shore_power_limit_pi_port.at[idx]
 
     saving_sea = _sum_energy_savings(residual_sea_leg, baseline_sea, price_sea)
     saving_port = _sum_energy_savings(residual_port, baseline_port, price_port)
@@ -102,10 +102,10 @@ def calculate_marginal_speed_saving(
     """
     Calculate the marginal cost saving of a speed change.
 
-    The change from the energy of the last bunker solve, the optimal polytope's
-    reference, to the residual energy at the new speed is valued at the speed-horizon
-    shadow-price beliefs, summed at sea and in port. The residual energies must
-    include the effect of the current technology uptake to match the reference.
+    The change from the energy of the expected bunkering solve, the optimal
+    polytope's reference, to the residual energy at the new speed is valued at that
+    solve's energy shadow prices, summed at sea and in port. The residual energies
+    must include the effect of the current technology uptake to match the reference.
 
     Parameters
     ----------
@@ -132,8 +132,8 @@ def calculate_marginal_speed_saving(
     baseline_sea = expectation.energy_conservation_rhs_sea.at[idx]
     baseline_port = expectation.energy_conservation_rhs_port.at[idx]
 
-    price_sea = expectation.belief_pi_sea_speed.at[idx]
-    price_port = expectation.belief_pi_port_speed.at[idx]
+    price_sea = expectation.energy_conservation_pi_sea.at[idx]
+    price_port = expectation.energy_conservation_pi_port.at[idx]
 
     saving_sea = _sum_energy_savings(residual_sea_leg, baseline_sea, price_sea)
     saving_port = _sum_energy_savings(residual_port, baseline_port, price_port)
@@ -159,8 +159,7 @@ def _sum_energy_savings(
     baseline_energy
         Baseline energy per energy demand type and step, in GJ/year.
     shadow_prices
-        Shadow price per energy demand type and step, NaN where unpriced, in
-        currency/GJ.
+        Shadow price per energy demand type and step, in currency/GJ.
 
     Returns
     -------
@@ -173,7 +172,7 @@ def _sum_energy_savings(
         baselines = baseline_energy[energy_id]
         prices = shadow_prices[energy_id]
         for residual, baseline, price in zip(residuals, baselines, prices, strict=True):
-            saving += _zero_where_unpriced(price) * (baseline - residual)
+            saving += price * (baseline - residual)
 
     return saving
 
@@ -184,7 +183,7 @@ def _sum_limit_savings(
     """
     Sum the cost saved by raising each port's shore-power limit from zero.
 
-    The price of a limit is the belief of its shadow price in the bunkering LP, a
+    The price of a limit is its shadow price in the expected bunkering solve, a
     change of the cost per GJ the limit rises by, zero or negative, so a limit saves
     the negative of its price per GJ.
 
@@ -193,7 +192,7 @@ def _sum_limit_savings(
     limits
         Shore-power limit per port, in GJ/year.
     prices
-        Price of the shore-power limit per port, NaN where unpriced, in currency/GJ.
+        Price of the shore-power limit per port, in currency/GJ.
 
     Returns
     -------
@@ -203,13 +202,6 @@ def _sum_limit_savings(
     saving: FloatLike = 0.0
 
     for limit, price in zip(limits, prices, strict=True):
-        saving -= _zero_where_unpriced(price) * limit
+        saving -= price * limit
 
     return saving
-
-
-def _zero_where_unpriced(price: FloatLike) -> FloatLike:
-    """Return a price belief, zero at a date no solve has priced the vessel type at."""
-    # no projection has expected vessels of the type at such a date, so energy saved
-    # there is worth nothing to it
-    return np.where(np.isnan(price), 0.0, price)

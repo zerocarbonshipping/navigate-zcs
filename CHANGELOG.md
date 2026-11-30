@@ -60,6 +60,9 @@ change.
 - The uptake of a `Technology` with `ShorePowerCapacity` responds to what the
   capacity saves in the ports a vessel calls at; it used to be valued at
   nothing. Decks where a port offers shore power move (#668).
+- Technology, speed and newbuild decisions value energy, shore-power capacity
+  and flexibility units at the prices of the step's expected bunkering, not
+  smoothed over past steps; decks with regulation move (#1054, #957, #1038).
 - `retrofit_technology_uptake`, which the `RetrofitTechnologyUptake` report
   property gave as the share retrofitted over the step, is a share per year,
   unit `1/year`.
@@ -247,9 +250,6 @@ change.
   - an input the route type does not read, such as `TimeAtSea` on a `LINER`;
   - a speed `Curve` whose shares do not sum to 1, a `LINER` sailing a leg
     twice, or an `EVENTS` change to the number of speeds on a leg.
-- A smoothed price belief (flexibility cost, energy scarcity) ramps up when a
-  price first appears after a stretch of exactly zero instead of taking it in
-  full; `basecase_mid_regulation` moves by up to about 0.5% from 2030 (#25).
 - Nodes that no chain of references connects to a top-level node are removed
   after `DEFINE`, with one aggregated warning. As a result:
   - a `Port` counts only through a `Route`'s `Ports`, not a `Jurisdiction`;
@@ -484,6 +484,9 @@ change.
   time step's fuel demand, so it built none in the first planning step; its
   default and `Load DefaultCalibration` set it to 0. A deck that sets it is
   refused; delete the line (#1013).
+- `TechnologyHorizon`, `SpeedHorizon` (Fleet) and `FlexibilityHorizon`
+  (Regulation), as no price is smoothed any more. A deck that sets one is
+  refused; delete the line (#1054).
 
 ### Fixed
 - A fleet approximating its technology from the fleets that can retrofit no
@@ -494,10 +497,6 @@ change.
 - A fleet no longer expects newbuilds of a vessel type from the step it stops
   allowing it as a newbuild; it did until its `Memory` forgot the type's past
   uptake, which moves results in decks that disallow a type during a run (#1045).
-- The energy prices that technology uptake and speed management weigh a vessel
-  type's savings at start at the type's own price when it is first expected in
-  service, instead of ramping up from zero, and no longer drift towards an
-  earlier projection's price at dates where it is no longer expected (#1038).
 - A route's port duration, distance, speed or utilization, a vessel's load or a
   fleet's operational saving that changes over time reaches the expected
   bunkering and the fleet's decisions at its own step, not one step late; a
@@ -563,9 +562,6 @@ change.
 - Rates and carry-overs hold per calendar year whatever the length of the time
   step, so decks with steps other than one year move; yearly decks dated
   1 January do not:
-  - `TechnologyHorizon`, `SpeedHorizon` (Fleet) and `FlexibilityHorizon`
-    (Regulation) keep H/(1 + H) of the belief per year; two half-year steps
-    kept less of it than one year step;
   - `Memory` (Fleet) weighs each year of a past step by the memory raised to
     the years since it; it decayed per step;
   - `FixedScrapRate` (Fleet) compounds over a step: a rate of 0.25 scraps 76%
@@ -797,8 +793,7 @@ change.
     combine, and which attributes take an expression or `INF`;
   - commands that accept wildcards and commands allowed only in `DEFINE`
     say so;
-  - `TechnologyHorizon` (Fleet) shapes retrofits as well as newbuilds,
-    `JumpStartFraction` (Producer) blends into the expected uptake in every
+  - `JumpStartFraction` (Producer) blends into the expected uptake in every
     time-step, and `SolutionTolerance` is also the LP solver's tolerance;
   - a Plant's `Fuel` must not be a liquid-market fuel, a Fleet's `Vessels`
     must be unique, and an inactive Levy or Regulation is ignored.
@@ -899,8 +894,6 @@ change.
   report keeps those columns.
 - A `Variable` in `set_power_transfer` combined with another technology's
   `Curve` for the same energy-type pair no longer fails the run.
-- `FlexibilityHorizon` on a `Regulation` whose scheme is not `FLEXIBLE` logs
-  a warning that it is ignored.
 - A wildcard node declaration whose `InitialSplit` is rescaled logs the
   rescale for every matched node, not just the first.
 - The fuel-conversion proposal walk skips an increment with no eligible
@@ -1017,9 +1010,6 @@ change.
 - Vessels converted out of a vessel type that other conversions convert into
   in the same time-step keep the technology package and charter rate of the
   cohort they leave; they could carry those of an older cohort (#581).
-- An inactive FLEXIBLE regulation keeps its expected flexibility cost; it
-  decayed toward 0, so after reactivation the policed vessels' expected
-  flexibility expenses depended on how long the regulation was off (#562).
 - A vessel type with no existing vessels left sets no fuel inertia floor at a
   port's `set_bunkering_inertia`; it kept the fuel mass it last bunkered, which
   forced fuel purchases in its expected bunkering or made the expected
