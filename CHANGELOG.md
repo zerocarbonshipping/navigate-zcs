@@ -482,6 +482,11 @@ change.
   refused; delete the line (#1013).
 
 ### Fixed
+- A fleet approximating its technology from the fleets that can retrofit no
+  longer takes their `set_operational_saving_sea` and
+  `set_operational_saving_port` on top of its own: it takes their technology
+  effect alone. Decks with such a fleet and an operational saving in a fleet
+  that can retrofit move (#1046).
 - A fleet no longer expects newbuilds of a vessel type from the step it stops
   allowing it as a newbuild; it did until its `Memory` forgot the type's past
   uptake, which moves results in decks that disallow a type during a run (#1045).
