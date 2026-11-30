@@ -649,40 +649,6 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><strong>Default</strong>: Not set. Each vessel’s own <a class="reference internal" href="vessel.html#costofcapital"><span class="std std-ref">CostOfCapital</span></a> is used for its technology adoption decisions, which typically leads to a higher uptake of technologies.</p></li>
 </ul>
 </section>
-<section id="technologyhorizon">
-<h3>TechnologyHorizon<a class="headerlink" href="#technologyhorizon" title="Link to this heading">#</a></h3>
-<p>Smoothing horizon (in years) for the energy-scarcity belief that scales technology marginal-saving evaluations. A longer horizon dampens transient LP shadow-price spikes, so technology choices on newbuilds and retrofits respond to persistent scarcity rather than year-to-year noise. The value of a technology’s <a class="reference internal" href="technology.html#shorepowercapacity"><span class="std std-ref">ShorePowerCapacity</span></a> is smoothed over the same horizon.</p>
-<p>With a horizon H, the belief keeps H/(1 + H) of its previous value per year, whatever the length of the time step: 0.75 at the default of 3. A vessel type’s belief for a year starts at the first price it is given there, and holds while the type is not expected in service in that year.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Years</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: 3</p></li>
-</ul>
-</section>
-<section id="speedhorizon">
-<h3>SpeedHorizon<a class="headerlink" href="#speedhorizon" title="Link to this heading">#</a></h3>
-<p>Smoothing horizon (in years) for the energy-scarcity belief that scales speed marginal-saving evaluations. Speed is an operational decision and typically uses a shorter horizon than <code class="docutils literal notranslate"><span class="pre">TechnologyHorizon</span></code> so it can respond faster to real tightness.</p>
-<p>With a horizon H, the belief keeps H/(1 + H) of its previous value per year, whatever the length of the time step: 0.5 at the default of 1. A vessel type’s belief for a year starts at the first price it is given there, and holds while the type is not expected in service in that year.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Years</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: 1</p></li>
-</ul>
-</section>
 <section id="tradegrowth">
 <h3>TradeGrowth<a class="headerlink" href="#tradegrowth" title="Link to this heading">#</a></h3>
 <p>This attribute sets the trade-growth rate of the fleet, expressed in fraction/year.</p>
@@ -1120,8 +1086,6 @@ A fleet with no vessel type available as a newbuild builds none, so trade beyond
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#variantsensitivity">VariantSensitivity</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#technologysensitivity">TechnologySensitivity</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#technologycostofcapital">TechnologyCostOfCapital</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#technologyhorizon">TechnologyHorizon</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#speedhorizon">SpeedHorizon</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tradegrowth">TradeGrowth</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#initialvessels">InitialVessels</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#initialsplit">InitialSplit</a></li>
