@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Session 3: How a Navigate model is built &#8212; Navigate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../_static/documentation_options.js?v=58478f90"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=fd10adb8"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'notebooks/notebook_3/notebook_3';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://zerocarbonshipping.github.io/navigate-zcs/_static/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Reference Manual" href="../../reference_manual/index.html" />
+    <link rel="prev" title="Session 2: Run a global case" href="../notebook_2/notebook_2.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="1.1.0.dev0" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Navigate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/index.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Notebooks
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference_manual/index.html">
+    Reference Manual
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/zerocarbonshipping/navigate-zcs" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../tutorials/index.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Notebooks
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference_manual/index.html">
+    Reference Manual
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/zerocarbonshipping/navigate-zcs" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../notebook_1/notebook_1.html">Session 1: Run a simple case</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../notebook_2/notebook_2.html">Session 2: Run a global case</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Session 3: How a Navigate model is built</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Notebooks</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Session 3: How a Navigate model is built</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <!-- The badge's branch, the setup cell's `git clone -b` and the folders it copies the cases from must name the same branch. -->
+<blockquote>
+<div><p><strong>Recommended: run this notebook in Google Colab, nothing to install.</strong></p>
+<p><a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_3/notebook_3.ipynb"><img alt="Open In Colab" src="https://colab.research.google.com/assets/colab-badge.svg" /></a></p>
+<p>The notebook opens with the results of an earlier run. To start from a clean notebook, choose Edit → Clear all outputs in Colab’s menu first.</p>
+<p>Click the ▶ button on each cell (or press Shift+Enter) to see the results and move on to the next one.</p>
+<p>If you can’t or don’t want to use Colab, the documentation website shows the pre-run results.</p>
+</div></blockquote>
+<section class="tex2jax_ignore mathjax_ignore" id="session-3-how-a-navigate-model-is-built">
+<h1>Session 3: How a Navigate model is built<a class="headerlink" href="#session-3-how-a-navigate-model-is-built" title="Link to this heading">#</a></h1>
+<blockquote>
+<div><p><strong>Disclaimer</strong></p>
+<p>Navigate is an open-source analytical model intended for research and scenario analysis of maritime decarbonisation pathways. The model, its assumptions and any outputs are provided for illustrative and analytical purposes only.</p>
+<p>Model outputs depend on the assumptions selected by the user and should not be interpreted as forecasts, benchmarks, recommendations or commercially optimal outcomes, nor as legal, financial or investment advice.</p>
+<p>Users are responsible for selecting and adapting assumptions appropriate to their own circumstances and for exercising their own independent judgement when interpreting or relying on any model outputs.</p>
+</div></blockquote>
+<p>To have a full understanding of Navigate’s structure and language, we recommend working through the <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/tutorials/index.html">Tutorials</a> and having a look at the <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/index.html">Reference Manual</a> before starting this session.</p>
+<p>This session opens up the case of <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_1/notebook_1.ipynb">Session 1</a> (the copper trade) or of <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_2/notebook_2.ipynb">Session 2</a> (the global case): how its deck is put together from Navigate’s library of components, where each number it uses is written, and how Navigate reads those numbers. It uses the tools of Sessions 1 and 2: the deck’s own text files, <code class="docutils literal notranslate"><span class="pre">navigate</span></code> to run it and <a class="reference external" href="https://github.com/zerocarbonshipping/lantern-zcs/tree/dev">Lantern</a> to plot what the run wrote, with polars to read the results file directly. <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb">Session 4</a> shows how the model solves the case step by step, and its results in detail.</p>
+<section id="what-you-ll-do">
+<span id="what-youll-do"></span><h2>What you’ll do<a class="headerlink" href="#what-you-ll-do" title="Link to this heading">#</a></h2>
+<p><strong>Pick the case and run it.</strong> The copper trade of Session 1 or the global case of Session 2, with a log of every file Navigate reads.</p>
+<p><strong>Build the simulation.</strong> See how the case is put together from Navigate’s library of components, and follow one fleet down to the numbers it rests on.</p>
+<p><strong>Explore the input data.</strong> Look at the numbers that drive the case, in the files that hold them and in the results file, where Navigate writes some of them back as it read them.</p>
+</section>
+<section id="step-1-setup">
+<h2>STEP 1: Setup<a class="headerlink" href="#step-1-setup" title="Link to this heading">#</a></h2>
+<p>Run the two cells below on Colab or <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/staging/notebooks/index.html#running-a-notebook-on-your-own-machine">locally</a>. The first sets up the Navigate model and Lantern, and copies the cases of Sessions 1 and 2 into this session’s folder, <code class="docutils literal notranslate"><span class="pre">session_3</span></code>, next to <code class="docutils literal notranslate"><span class="pre">plots.yaml</span></code>, the plots this session draws. The second defines a helper that shows Lantern’s plots in the notebook.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ROOT</span> <span class="o">=</span> <span class="s2">"/content"</span>
+<span class="c1"># ROOT = "/tmp/notebook"  # running locally: any folder of your own, without spaces in its path</span>
+<span class="o">%</span><span class="k">cd</span> {ROOT}
+
+<span class="o">!</span>git<span class="w"> </span>clone<span class="w"> </span>-q<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>-b<span class="w"> </span>dev<span class="w"> </span>https://github.com/zerocarbonshipping/navigate-zcs<span class="w"> </span><span class="o">{</span>ROOT<span class="o">}</span>/navigate-zcs
+<span class="o">%</span><span class="k">pip</span> install -q {ROOT}/navigate-zcs \
+    <span class="n">git</span><span class="o">+</span><span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">github</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">zerocarbonshipping</span><span class="o">/</span><span class="n">lantern</span><span class="o">-</span><span class="n">zcs</span><span class="nd">@dev</span>
+<span class="n">LIBRARY</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ROOT</span><span class="si">}</span><span class="s2">/navigate-zcs/assumptions"</span>
+<span class="o">%</span><span class="k">env</span> ASSUMPTIONS_DATA_DIR={LIBRARY}
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+
+<span class="n">notebooks</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ROOT</span><span class="si">}</span><span class="s2">/navigate-zcs/docs/notebooks"</span>
+<span class="n">shutil</span><span class="o">.</span><span class="n">copytree</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">notebooks</span><span class="si">}</span><span class="s2">/notebook_1/copper_trade"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ROOT</span><span class="si">}</span><span class="s2">/session_3/copper_trade"</span><span class="p">,</span> <span class="n">dirs_exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">shutil</span><span class="o">.</span><span class="n">copytree</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">notebooks</span><span class="si">}</span><span class="s2">/notebook_2/global_case"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ROOT</span><span class="si">}</span><span class="s2">/session_3/global_case"</span><span class="p">,</span> <span class="n">dirs_exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">shutil</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">notebooks</span><span class="si">}</span><span class="s2">/notebook_3/plots.yaml"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ROOT</span><span class="si">}</span><span class="s2">/session_3/plots.yaml"</span><span class="p">)</span>
+<span class="o">%</span><span class="k">cd</span> {ROOT}/session_3
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/tmp/claude-1000/-home-julius-repos-navigate-zcs/61d9727a-7595-480b-b33c-cb02eb46f88d/scratchpad/nbroot
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span class=" -Color -Color-Bold">[</span><span class=" -Color -Color-Blue">notice</span><span class=" -Color -Color-Bold">]</span> A new release of pip is available: <span class=" -Color -Color-Red">26.2.2</span> -&gt; <span class=" -Color -Color-Green">26.3</span>
+<span class=" -Color -Color-Bold">[</span><span class=" -Color -Color-Blue">notice</span><span class=" -Color -Color-Bold">]</span> To update, run: <span class=" -Color -Color-Green">pip install --upgrade pip</span>
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Note: you may need to restart the kernel to use updated packages.
+env: ASSUMPTIONS_DATA_DIR=/tmp/claude-1000/-home-julius-repos-navigate-zcs/61d9727a-7595-480b-b33c-cb02eb46f88d/scratchpad/nbroot/navigate-zcs/assumptions
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>/tmp/claude-1000/-home-julius-repos-navigate-zcs/61d9727a-7595-480b-b33c-cb02eb46f88d/scratchpad/nbroot/session_3
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># notebook helper: show the pages Lantern writes in the notebook</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">html</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTML</span><span class="p">,</span> <span class="n">display</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="o">*</span><span class="n">pages</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">360</span><span class="p">):</span>
+    <span class="c1"># the pages side by side, each in a frame of its own, height pixels tall</span>
+    <span class="n">frames</span> <span class="o">=</span> <span class="s2">""</span>
+    <span class="k">for</span> <span class="n">page</span> <span class="ow">in</span> <span class="n">pages</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">page</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+            <span class="n">frames</span> <span class="o">+=</span> <span class="sa">f</span><span class="s1">'&lt;iframe srcdoc="</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">file</span><span class="o">.</span><span class="n">read</span><span class="p">())</span><span class="si">}</span><span class="s1">" style="flex: 1 1 320px; height: </span><span class="si">{</span><span class="n">height</span><span class="si">}</span><span class="s1">px; border: 0"&gt;&lt;/iframe&gt;'</span>
+    <span class="n">display</span><span class="p">(</span><span class="n">HTML</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;div style="display: flex; flex-wrap: wrap"&gt;</span><span class="si">{</span><span class="n">frames</span><span class="si">}</span><span class="s1">&lt;/div&gt;'</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<hr class="docutils" />
+<section id="step-2-pick-the-case-and-run-it">
+<h2>STEP 2: Pick the case and run it<a class="headerlink" href="#step-2-pick-the-case-and-run-it" title="Link to this heading">#</a></h2>
+<p>Pick the case with <code class="docutils literal notranslate"><span class="pre">CASE</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;copper_trade&quot;</span></code>, the copper trade of Session 1, or <code class="docutils literal notranslate"><span class="pre">&quot;global_case&quot;</span></code>, the mid regulation scenario of Session 2. The cell then runs it as its session does: the copper trade in a few seconds, the global case on its coarse time grid of 8 time steps in a minute or two.</p>
+<p><code class="docutils literal notranslate"><span class="pre">-l</span> <span class="pre">DEBUG</span></code> asks Navigate to write into the run’s log every file it reads and every node it takes from the assumptions library: STEP 3 reads the deck through that log. STEP 4 reads the results file, where Navigate writes some of the input numbers back as it read them.</p>
+<p>To switch case, change <code class="docutils literal notranslate"><span class="pre">CASE</span></code> and run the cells from here again.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># THE CASE: "copper_trade", the copper trade of Session 1, or "global_case", the global case of Session 2</span>
+<span class="n">CASE</span> <span class="o">=</span> <span class="s2">"copper_trade"</span>
+
+<span class="c1"># each case's deck, the options its session runs it with, and the log and results file the run writes: next to</span>
+<span class="c1"># the deck, or, for a run with --set, in the logs/ and parquets/ folders beside it</span>
+<span class="n">CASES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"copper_trade"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"deck"</span><span class="p">:</span> <span class="s2">"copper_trade/example_4.nav"</span><span class="p">,</span> <span class="s2">"options"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span>
+                     <span class="s2">"log"</span><span class="p">:</span> <span class="s2">"copper_trade/example_4.log"</span><span class="p">,</span>
+                     <span class="s2">"results"</span><span class="p">:</span> <span class="s2">"copper_trade/example_4.parquet"</span><span class="p">},</span>
+    <span class="s2">"global_case"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"deck"</span><span class="p">:</span> <span class="s2">"global_case/basecase_mid_regulation.nav"</span><span class="p">,</span> <span class="s2">"options"</span><span class="p">:</span> <span class="s2">"--set GRID=coarse"</span><span class="p">,</span>
+                    <span class="s2">"log"</span><span class="p">:</span> <span class="s2">"global_case/logs/basecase_mid_regulation.log"</span><span class="p">,</span>
+                    <span class="s2">"results"</span><span class="p">:</span> <span class="s2">"global_case/parquets/basecase_mid_regulation.parquet"</span><span class="p">},</span>
+<span class="p">}</span>
+<span class="n">DECK</span> <span class="o">=</span> <span class="n">CASES</span><span class="p">[</span><span class="n">CASE</span><span class="p">][</span><span class="s2">"deck"</span><span class="p">]</span>
+<span class="n">OPTIONS</span> <span class="o">=</span> <span class="n">CASES</span><span class="p">[</span><span class="n">CASE</span><span class="p">][</span><span class="s2">"options"</span><span class="p">]</span>
+<span class="n">LOG</span> <span class="o">=</span> <span class="n">CASES</span><span class="p">[</span><span class="n">CASE</span><span class="p">][</span><span class="s2">"log"</span><span class="p">]</span>
+<span class="n">RESULTS</span> <span class="o">=</span> <span class="n">CASES</span><span class="p">[</span><span class="n">CASE</span><span class="p">][</span><span class="s2">"results"</span><span class="p">]</span>
+<span class="n">RUN</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">RESULTS</span><span class="p">)</span><span class="o">.</span><span class="n">stem</span>  <span class="c1"># the run's name, which Lantern files its pages under</span>
+
+<span class="c1"># solve the case; -l DEBUG logs every file Navigate reads and every node it takes from the library</span>
+<span class="o">!</span>navigate<span class="w"> </span><span class="o">{</span>DECK<span class="o">}</span><span class="w"> </span><span class="o">{</span>OPTIONS<span class="o">}</span><span class="w"> </span>-l<span class="w"> </span>DEBUG
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>——————————————————————————————————————————————————————————————————————————————————————————————————
+            |    |    |                                  .oO
+           )_)  )_)  )_)                             __/___                  _    _
+          )___))___))___)\                     _____/______|              __|_|__|_|__
+         )____)____)_____)\\           _______/_____\_______\_____      _|____________|__
+       _____|____|____|____\\\__       \              &lt; &lt; &lt;       |    |o o o o o o o o /
+~~~~~~~\                   /~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        ´´´´´´´´´´´´´´´´´´´              Navigate
+——————————————————————————————————————————————————————————————————————————————————————————————————
+        Navigate - an integrated assessment model for decarbonizing shipping
+        Developed by Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+        Version 1.1.0.dev0 - for questions, contact navigate@zerocarbonshipping.com
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2026-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2027-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2028-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2029-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2030-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2031-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2032-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2033-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2034-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2035-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2036-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2037-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2038-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2039-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2040-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2041-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2042-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2043-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2044-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2045-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2046-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2047-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2048-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2049-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Date: 2050-01-01
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Finished simulation, elapsed time: 0m and 4s.
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<hr class="docutils" />
+<section id="step-3-build-the-simulation">
+<h2>STEP 3: Build the simulation<a class="headerlink" href="#step-3-build-the-simulation" title="Link to this heading">#</a></h2>
+<p>This section is a “fast track” version of the <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/tutorials/index.html">Tutorials</a>. We recommend working through them first.</p>
+<details>
+<summary>Summary from the tutorials</summary>
+<p>Navigate is a bit like a “drag and drop” model: you pick some components (<em>nodes</em>) from the ones available and add them to your simulation (<em>deck</em>).</p>
+<p>A <strong>node</strong> is one specific component of the model: a fleet, a vessel, a route, a port, a fuel plant, a regulation, and so on. Ready-made components are stored in the assumptions library, in <code class="docutils literal notranslate"><span class="pre">assumptions/defaults/</span></code>, one folder per type of node (<code class="docutils literal notranslate"><span class="pre">Fleet</span></code>, <code class="docutils literal notranslate"><span class="pre">Vessel</span></code>, <code class="docutils literal notranslate"><span class="pre">Port</span></code>, …).</p>
+<p><strong>Modules</strong> are lists of components that can be added all at once: for example, <code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">DefaultFleet</span></code> (<code class="docutils literal notranslate"><span class="pre">assumptions/modules/default_fleet.inc</span></code>) adds all 23 fleets of the library.</p>
+<p>A <strong>deck</strong> is the input to a Navigate simulation: one <code class="docutils literal notranslate"><span class="pre">.nav</span></code> file plus the <code class="docutils literal notranslate"><span class="pre">.inc</span></code> files it includes. The <code class="docutils literal notranslate"><span class="pre">.nav</span></code> file is a table of contents with two sections: <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> for the nodes the simulation is made of, and <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> for the timeline it steps through.</p>
+<p>Two commands in the <code class="docutils literal notranslate"><span class="pre">.nav</span></code> file add components to the deck. <code class="docutils literal notranslate"><span class="pre">Load</span></code> adds a ready-made module from the assumptions library, by its name (<code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">DefaultCalibration</span></code>). <code class="docutils literal notranslate"><span class="pre">Include</span></code> adds one of the deck’s own <code class="docutils literal notranslate"><span class="pre">.inc</span></code> files, by its path (<code class="docutils literal notranslate"><span class="pre">Include</span> <span class="pre">&quot;includes/fleet.inc&quot;</span></code>). A single node can also be taken from the library with <code class="docutils literal notranslate"><span class="pre">Import</span></code>, or copied under a new name with <code class="docutils literal notranslate"><span class="pre">Copy</span></code>.</p>
+<p>In the deck, a node is written as a type (e.g. <code class="docutils literal notranslate"><span class="pre">Fleet</span></code>), a name in quotes (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;bulk_carrier_80k_dwt&quot;</span></code>), and a block of attributes in braces. For example, the <code class="docutils literal notranslate"><span class="pre">Fleet</span></code> node <code class="docutils literal notranslate"><span class="pre">bulk_carrier_80k_dwt</span></code> declares the Panamax bulk carriers, the ships both cases have. An attribute can be a number (<code class="docutils literal notranslate"><span class="pre">InitialVessels</span></code>, the number of ships in the first year), a list of numbers (<code class="docutils literal notranslate"><span class="pre">InitialSplit</span></code>, the share of each vessel type in the first year), or a link to other nodes (<code class="docutils literal notranslate"><span class="pre">Vessels</span></code>, <code class="docutils literal notranslate"><span class="pre">TradeGrowth</span></code>).</p>
+</details>
+<p>Run the next cell to read the case’s deck: its <code class="docutils literal notranslate"><span class="pre">.nav</span></code> file, then, from the run’s log, the files Navigate read for it, in the order it read them.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># the case's deck: its .nav file</span>
+<span class="o">!</span>cat<span class="w"> </span><span class="o">{</span>DECK<span class="o">}</span>
+
+<span class="c1"># the files Navigate read for it, from the log: a module of the library for each Load, a file of the case for</span>
+<span class="c1"># each Include</span>
+<span class="o">!</span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"\] (Load|Include) "</span><span class="w"> </span><span class="o">{</span>LOG<span class="o">}</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-e<span class="w"> </span><span class="s2">"s|.*_collect: ||"</span><span class="w"> </span>-e<span class="w"> </span><span class="s2">"s|{ROOT}/||g"</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# EXAMPLE 4 - Panamax fleet, Chile to Rotterdam.
+
+DEFINE {
+    Load DefaultModelDefinition
+
+    # ---- fleet ----
+    Include "includes/fleet.inc"
+
+    # ---- route ----
+    Include "includes/route.inc"
+    Include "includes/ports.inc"
+
+    # ---- fuel ----
+    Load DefaultSource
+    Load DefaultTransport
+    Include "includes/fuel_production.inc"
+    Include "includes/regions.inc"
+    Include "includes/producer.inc"
+    Include "includes/fuel_delivery.inc"
+    Load DefaultEmission
+
+    # ---- regulation ----
+    Include "includes/eu_ets.inc"
+    Include "includes/fuel_eu.inc"
+
+    # ---- behavioural traits ----
+    Load DefaultCalibration
+}
+
+EVENTS {
+    Load DefaultTimeStepYearly
+}
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>[DEFINE] Load DefaultModelDefinition from navigate-zcs/assumptions/modules/default_model_definition.inc
+[DEFINE] Include session_3/copper_trade/includes/fleet.inc
+[DEFINE] Include session_3/copper_trade/includes/route.inc
+[DEFINE] Include session_3/copper_trade/includes/ports.inc
+[DEFINE] Load DefaultSource from navigate-zcs/assumptions/modules/default_source.inc
+[DEFINE] Load DefaultTransport from navigate-zcs/assumptions/modules/default_transport.inc
+[DEFINE] Include session_3/copper_trade/includes/fuel_production.inc
+[DEFINE] Include session_3/copper_trade/includes/regions.inc
+[DEFINE] Include session_3/copper_trade/includes/producer.inc
+[DEFINE] Include session_3/copper_trade/includes/fuel_delivery.inc
+[DEFINE] Load DefaultEmission from navigate-zcs/assumptions/modules/default_emission.inc
+[DEFINE] Include session_3/copper_trade/includes/eu_ets.inc
+[DEFINE] Include session_3/copper_trade/includes/fuel_eu.inc
+[DEFINE] Load DefaultCalibration from navigate-zcs/assumptions/modules/default_calibration.inc
+[EVENTS] Load DefaultTimeStepYearly from navigate-zcs/assumptions/modules/default_time_step_yearly.inc
+</pre></div>
+</div>
+</div>
+</div>
+<p>A module mostly <code class="docutils literal notranslate"><span class="pre">Import</span></code>s nodes, and a deck can name a node it does not write itself: Navigate reads each such node from the library’s <code class="docutils literal notranslate"><span class="pre">defaults/</span></code> folder, which holds one file per node, in a folder named after the node’s type, the file named after the node. <code class="docutils literal notranslate"><span class="pre">Forecast(&quot;electricity_cost_europe_mid&quot;)</span></code> is in <code class="docutils literal notranslate"><span class="pre">assumptions/defaults/Forecast/electricity_cost_europe_mid.inc</span></code>.</p>
+<p>Run the next cell to list the library’s folders and count the nodes Navigate read from them for this case, by type. It then lists every file the run read as <code class="docutils literal notranslate"><span class="pre">FILES</span></code>, for the cells below to search. On Colab, every file can also be opened from the Files panel on the left (the 📁 folder icon): the cases under <code class="docutils literal notranslate"><span class="pre">session_3/</span></code>, the library under <code class="docutils literal notranslate"><span class="pre">navigate-zcs/assumptions/</span></code>.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># the library: a folder per node type, a file per node</span>
+<span class="o">!</span>ls<span class="w"> </span><span class="o">{</span>LIBRARY<span class="o">}</span>/defaults
+
+<span class="c1"># the nodes Navigate read from it for this case, by type, from the log</span>
+<span class="o">!</span>grep<span class="w"> </span>-oE<span class="w"> </span><span class="s1">'[A-Za-z]+\("[^"]+"\) was retrieved from the defaults'</span><span class="w"> </span><span class="o">{</span>LOG<span class="o">}</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-u<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="w"> </span><span class="s1">'('</span><span class="w"> </span>-f<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c
+
+<span class="c1"># every file the run read, from the log, as paths from ROOT: the files it loaded or included, then the library</span>
+<span class="c1"># file of each node it read from the library</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+
+<span class="n">log</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">LOG</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">files</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?:from|Include) (\S+\.inc)$"</span><span class="p">,</span> <span class="n">log</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">MULTILINE</span><span class="p">)</span>
+<span class="n">files</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">LIBRARY</span><span class="si">}</span><span class="s2">/defaults/</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.inc"</span>
+          <span class="k">for</span> <span class="n">kind</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s1">'(\w+)\("([^"]+)"\) was retrieved from the defaults'</span><span class="p">,</span> <span class="n">log</span><span class="p">)]</span>
+<span class="n">FILES</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">relpath</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">ROOT</span><span class="p">)</span> <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">files</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The run read </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">FILES</span><span class="o">.</span><span class="n">split</span><span class="p">())</span><span class="si">}</span><span class="s2"> files."</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Converter  Feedstock  Fuel   Process   Regulation  Surface     Timetable  Vessel
+Curve	   Fleet      Plant  Producer  Route	   Tank	       Transport
+Emission   Forecast   Port   Region    Source	   Technology  Variable
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>      9 Converter
+      9 Curve
+      3 Emission
+      3 Feedstock
+      1 Fleet
+     79 Forecast
+      5 Fuel
+      3 Plant
+      6 Process
+      1 Region
+      2 Source
+      1 Surface
+      5 Tank
+      7 Technology
+      8 Timetable
+      1 Transport
+     60 Variable
+      4 Vessel
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>The run read 222 files.
+</pre></div>
+</div>
+</div>
+</div>
+<p>Nodes refer to each other, forming a nested structure: the <code class="docutils literal notranslate"><span class="pre">Fleet</span></code> lists its <code class="docutils literal notranslate"><span class="pre">Vessel</span></code> nodes, each vessel names its <code class="docutils literal notranslate"><span class="pre">Tank</span></code> nodes (as well as its <code class="docutils literal notranslate"><span class="pre">Route</span></code> and its engines, the <code class="docutils literal notranslate"><span class="pre">Converter</span></code> nodes) and links to the nodes that hold its CAPEX and OPEX.</p>
+<p>The nested structure ends with a numerical assumption. A numerical assumption is either written in the attribute itself (<code class="docutils literal notranslate"><span class="pre">InitialSplit</span> <span class="pre">=</span> <span class="pre">[0.000,</span> <span class="pre">0.001,</span> <span class="pre">0.000,</span> <span class="pre">0.999]</span></code>) or held in a “numerical assumption node” that the attribute links to: a <code class="docutils literal notranslate"><span class="pre">Variable</span></code>, <code class="docutils literal notranslate"><span class="pre">Curve</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Surface</span></code> or <code class="docutils literal notranslate"><span class="pre">Timetable</span></code> (see STEP 4).</p>
+<p>Run the next cell to follow the nested structure for one of the case’s fleets, <code class="docutils literal notranslate"><span class="pre">FLEET</span></code>. It first searches the files the run read for the fleet: the library writes it, and a case’s own files can change it after importing it, as the copper trade’s <code class="docutils literal notranslate"><span class="pre">includes/fleet.inc</span></code> does to set its number of ships.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># THE FLEET to follow: the copper trade has only bulk_carrier_80k_dwt, the global case the 23 fleets of DefaultFleet</span>
+<span class="n">FLEET</span> <span class="o">=</span> <span class="s2">"bulk_carrier_80k_dwt"</span>
+
+<span class="c1"># where the files the run read write the fleet, import it or change it</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>ROOT<span class="o">}</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span><span class="s1">'Fleet "{FLEET}"'</span><span class="w"> </span><span class="o">{</span>FILES<span class="o">}</span>
+
+<span class="c1"># then three files of the library, each under its name (tail -n +1 prints them whole):</span>
+<span class="c1"># - the fleet: Vessels lists its ship types, one for each fuel they can burn</span>
+<span class="c1"># - its ship that burns LNG: its Capex adds two Forecasts, Tanks names its tanks</span>
+<span class="c1"># - the first Forecast of that Capex: the hull, in USD, from 2025 to 2050</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>LIBRARY<span class="o">}</span>/defaults<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span>+1<span class="w"> </span>Fleet/<span class="o">{</span>FLEET<span class="o">}</span>.inc<span class="w"> </span>Vessel/<span class="o">{</span>FLEET<span class="o">}</span>_ice_methane.inc<span class="w"> </span>Forecast/<span class="o">{</span>FLEET<span class="o">}</span>_capex.inc
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>session_3/copper_trade/includes/fleet.inc:12:Import Fleet "bulk_carrier_80k_dwt"
+session_3/copper_trade/includes/fleet.inc:22:Fleet "bulk_carrier_80k_dwt" {
+navigate-zcs/assumptions/defaults/Fleet/bulk_carrier_80k_dwt.inc:4:Fleet "bulk_carrier_80k_dwt" {
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>==&gt; Fleet/bulk_carrier_80k_dwt.inc &lt;==
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+Fleet "bulk_carrier_80k_dwt" {
+
+    # vessel types		
+	Vessels = [
+		Vessel("bulk_carrier_80k_dwt_ice_ammonia"),
+		Vessel("bulk_carrier_80k_dwt_ice_methane"),
+ 		Vessel("bulk_carrier_80k_dwt_ice_methanol"),
+		Vessel("bulk_carrier_80k_dwt_ice_oil")
+	]
+	
+	# initial conditions
+	InitialVessels = Variable("initial_vessels_bulk_carrier_80k_dwt")
+	
+	InitialSplit = [
+		0.000,
+		0.001,
+		0.000,
+		0.999
+	]
+	
+	InitialAgeDistribution = [
+		0,
+		Curve("age_dist_bulk_carrier_80k_dwt_methane"),
+		0,
+		Curve("age_dist_bulk_carrier_80k_dwt_oil")
+	]
+	
+	
+	# trade growth
+	TradeGrowth = Forecast("trade_growth_bulk_carrier")
+	
+	# orderbook
+	Orderbooks = [
+		Forecast("orderbook_bulk_carrier_80k_dwt_ammonia"),
+		Forecast("orderbook_bulk_carrier_80k_dwt_methane"),
+		Forecast("orderbook_bulk_carrier_80k_dwt_methanol"),
+		Forecast("orderbook_bulk_carrier_80k_dwt_oil")
+	]
+
+	# technologies
+	Technologies = [
+		Technology("air_lubrication_bulk_carrier_panamax"),
+		Technology("exhaust_gas_boiler_ae_bulk_carrier_panamax"),
+		Technology("flettner_rotor_bulk_carrier_panamax"),
+		Technology("hull_painting_bulk_carrier_panamax"),
+		Technology("lighting_system_bulk_carrier_panamax"),
+		Technology("propeller_improvement_devices_bulk_carrier_panamax"),
+		Technology("variable_frequency_drive_bulk_carrier_panamax")
+	]
+
+	set_initial_technology_share("*", "exhaust_gas_boiler_ae_bulk_carrier_panamax", Curve("uptake_exhaust_gas_boiler_ae_bulk_carrier_panamax"))
+	set_initial_technology_share("*", "hull_painting_bulk_carrier_panamax", Curve("uptake_hull_painting_bulk_carrier_panamax"))
+	set_initial_technology_share("*", "lighting_system_bulk_carrier_panamax", Curve("uptake_lighting_system_bulk_carrier_panamax"))
+	set_initial_technology_share("*", "propeller_improvement_devices_bulk_carrier_panamax", Curve("uptake_propeller_improvement_devices_bulk_carrier_panamax"))
+	set_initial_technology_share("*", "variable_frequency_drive_bulk_carrier_panamax", Curve("uptake_variable_frequency_drive_bulk_carrier_panamax"))
+
+	# fuel conversions
+	set_conversion_cost("*ice_oil*", "*ice_methanol*", 17.5e6)
+	set_conversion_cost("*ice_oil*", "*ice_ammonia*", 24.1e6)
+	set_conversion_cost("*ice_methane*", "*ice_ammonia*", 14.2e6)
+
+	# speed management
+	AllowSpeedManagement = TRUE
+	MaximumSpeedChange = 0.7
+}
+
+==&gt; Vessel/bulk_carrier_80k_dwt_ice_methane.inc &lt;==
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+Vessel "bulk_carrier_80k_dwt_ice_methane" {
+	
+	PropulsionLoad = Surface("bulk_carrier_80k_dwt_propulsion_load")
+	ElectricalLoadAtSea = Variable("bulk_carrier_80k_dwt_electrical_load_sea")
+	ElectricalLoadInPort = Variable("bulk_carrier_80k_dwt_electrical_load_port")
+	HeatLoadAtSea = Variable("bulk_carrier_80k_dwt_heat_load_sea")
+	HeatLoadInPort = Variable("bulk_carrier_80k_dwt_heat_load_port")
+	
+	PropulsionConverter = Converter("propulsion_ice_methane_bulk_carrier_80k_dwt")
+	ElectricalConverter = Converter("electrical_ice_methane_bulk_carrier_80k_dwt")
+	HeatConverter = Converter("heat_boiler_oil_bulk_carrier_80k_dwt")
+	Tanks = [Tank("main_methane_bulk_carrier_80k_dwt"), Tank("pilot_oil_bulk_carrier_80k_dwt")]
+	
+	Route = Route("operational_profile_bulk_carrier_80k_dwt")
+	NominalCapacity = Variable("bulk_carrier_80k_dwt_nominal_capacity")
+	Lifetime = Variable("bulk_carrier_80k_dwt_lifetime")
+	
+	Capex = &lt;Forecast("bulk_carrier_80k_dwt_capex") + Forecast("bulk_carrier_80k_dwt_supply_system_methane_capex")&gt;
+	Opex = &lt;Forecast("bulk_carrier_80k_dwt_opex") + Forecast("bulk_carrier_80k_dwt_supply_system_methane_capex") * Variable("supply_system_opex_percentage_of_capex")&gt;
+	CostOfCapital = Variable("cost_of_capital_vessel")
+}
+
+==&gt; Forecast/bulk_carrier_80k_dwt_capex.inc &lt;==
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+Forecast "bulk_carrier_80k_dwt_capex" {
+	Table = [
+		"01-01-2025",	42.4e6;
+		"01-01-2050",	42.4e6;
+	]
+}
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<hr class="docutils" />
+<section id="step-4-explore-the-input-data">
+<h2>STEP 4: Explore the input data<a class="headerlink" href="#step-4-explore-the-input-data" title="Link to this heading">#</a></h2>
+<section id="general-introduction-to-navigate-numerical-assumptions">
+<h3>General introduction to Navigate numerical assumptions<a class="headerlink" href="#general-introduction-to-navigate-numerical-assumptions" title="Link to this heading">#</a></h3>
+<p>Most numerical assumptions in the library are written into a <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file as one
+of five node types. A <code class="docutils literal notranslate"><span class="pre">Variable</span></code> is a single number. The other four are lookup
+tables, from which the model reads a value when it needs one: a <code class="docutils literal notranslate"><span class="pre">Curve</span></code> is looked
+up by one number, a <code class="docutils literal notranslate"><span class="pre">Forecast</span></code> by a date, a <code class="docutils literal notranslate"><span class="pre">Surface</span></code> by two numbers, and a
+<code class="docutils literal notranslate"><span class="pre">Timetable</span></code> by a date and a number.</p>
+<p>The default numbers in the <code class="docutils literal notranslate"><span class="pre">assumptions</span></code> folder were collected by the Center.
+Extended documentation of the underlying assumptions is under development. The
+unit of a number depends on the attribute that uses it: the Reference Manual gives
+it for each attribute, and many library files also state it in a <code class="docutils literal notranslate"><span class="pre">#</span> <span class="pre">Unit:</span></code> line.</p>
+<details>
+<summary>Using your own numbers instead of the Center's</summary>
+<p>To change a number for one simulation, <code class="docutils literal notranslate"><span class="pre">Import</span></code> its node in the deck and reassign
+the attributes to change, as Session 2’s <code class="docutils literal notranslate"><span class="pre">levers.inc</span></code> does for the fuel prices. To
+change the defaults for every simulation, keep your own copy of the <code class="docutils literal notranslate"><span class="pre">assumptions</span></code>
+folder and give it to Navigate with <code class="docutils literal notranslate"><span class="pre">-d</span></code> (or <code class="docutils literal notranslate"><span class="pre">ASSUMPTIONS_DATA_DIR</span></code>).</p>
+</details>
+<p>See the Reference Manual for
+<a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/variable.html">Variable</a>,
+<a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/curve.html">Curve</a>,
+<a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/forecast.html">Forecast</a>,
+<a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/surface.html">Surface</a>
+and
+<a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/timetable.html">Timetable</a>
+for more details.</p>
+<p>Run the next cell to see one node of each of the five types, all of them read by both cases.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># one node of each type, from the library, each file under its name:</span>
+<span class="c1"># - a Variable, a single number: the cost of capital a ship burning oil, LNG or methanol is financed at</span>
+<span class="c1"># - a Curve, looked up by one number: the share of the Panamax bulk carriers burning oil at each age, in years</span>
+<span class="c1"># - a Forecast, looked up by a date: the cost of electricity in Europe</span>
+<span class="c1"># - a Surface, looked up by two numbers: the propulsion power of a Panamax bulk carrier, in MW, by its speed in</span>
+<span class="c1">#   knots (rows) and its cargo utilisation (columns: 0 in ballast, 1 laden)</span>
+<span class="c1"># - a Timetable, looked up by a date and a number: what a hydrogen plant costs to build, by its size in tons a day</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>LIBRARY<span class="o">}</span>/defaults<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span>+1<span class="w"> </span>Variable/cost_of_capital_vessel.inc<span class="w"> </span>Curve/age_dist_bulk_carrier_80k_dwt_oil.inc<span class="w">     </span>Forecast/electricity_cost_europe_mid.inc<span class="w"> </span>Surface/bulk_carrier_80k_dwt_propulsion_load.inc<span class="w">     </span>Timetable/hydrogen_electro_alkaline_capex.inc
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>==&gt; Variable/cost_of_capital_vessel.inc &lt;==
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# Description: Cost of capital for financing a MF-oil, DF-methane, and DF-methanol vessel.
+# Unit: Fraction / year
+
+Variable "cost_of_capital_vessel" {
+	Value = 0.0889
+}
+
+==&gt; Curve/age_dist_bulk_carrier_80k_dwt_oil.inc &lt;==
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+Curve "age_dist_bulk_carrier_80k_dwt_oil" {
+	Table = [
+		0,	0.04;
+		1,	0.044;
+		2,	0.038;
+		3,	0.035;
+		4,	0.048;
+		5,	0.046;
+		6,	0.024;
+		7,	0.036;
+		8,	0.037;
+		9,	0.041;
+		10,	0.052;
+		11,	0.077;
+		12,	0.106;
+		13,	0.085;
+		14,	0.054;
+		15,	0.025;
+		16,	0.024;
+		17,	0.026;
+		18,	0.034;
+		19,	0.03;
+		20,	0.025;
+		21,	0.008;
+		22,	0.017;
+		23,	0.032;
+		24,	0.015;
+	]
+}
+
+==&gt; Forecast/electricity_cost_europe_mid.inc &lt;==
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# Description: Levelized cost of electricity in Europe (mid case).
+# Unit: USD / MWh / year
+
+
+Forecast "electricity_cost_europe_mid" {
+	Table = [
+		"01-01-2025",	77.1;
+		"01-01-2026",	72.1;
+		"01-01-2027",	69.2;
+		"01-01-2028",	72.1;
+		"01-01-2029",	70.9;
+		"01-01-2030",	70.9;
+		"01-01-2031",	68.8;
+		"01-01-2032",	67.4;
+		"01-01-2033",	66.1;
+		"01-01-2034",	64.8;
+		"01-01-2035",	63.7;
+		"01-01-2036",	62.6;
+		"01-01-2037",	61.6;
+		"01-01-2038",	60.6;
+		"01-01-2039",	59.7;
+		"01-01-2040",	58.8;
+		"01-01-2041",	57.9;
+		"01-01-2042",	57.1;
+		"01-01-2043",	56.4;
+		"01-01-2044",	55.8;
+		"01-01-2045",	55.2;
+		"01-01-2046",	54.6;
+		"01-01-2047",	54.0;
+		"01-01-2048",	53.5;
+		"01-01-2049",	53.2;
+		"01-01-2050",	52.7;
+	]
+	
+	Extrapolate = LINEAR
+}
+
+==&gt; Surface/bulk_carrier_80k_dwt_propulsion_load.inc &lt;==
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+Surface "bulk_carrier_80k_dwt_propulsion_load" {
+	Table = [		 
+				0,		 1;
+		 6.5,	0.78,	 1.25;
+		 7.5,	1.08,	 1.71;
+		 8.5,	1.44,	 2.28;
+		 9.5,	1.87,	 2.97;
+		10.5,	2.39,	 3.79;
+		11.5,	3.04,	 4.82;
+		12.5,	3.84,	 6.09;
+		13.5,	4.85,	 7.70;
+		14.5,	6.21,	 9.85;
+		15.5,	7.76,	12.31;
+	]
+}
+
+==&gt; Timetable/hydrogen_electro_alkaline_capex.inc &lt;==
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# Description: Capital expenditure of e-hydrogen production plant (alkaline).
+# Unit: USD / ton
+
+Timetable "hydrogen_electro_alkaline_capex" {
+	Table = [
+        	            10,  	20,  	30,  	40,  	50,  	75,  	100, 	200, 	300, 	400, 	500, 	750, 	1000,	1250;
+        "01-01-2025",	8210,	7173,	6641,	6292,	6037,	5607,	5325,	4718,	4405,	4199,	4049,	3794,	3626,	3503;
+        "01-01-2050",	8210,	7173,	6641,	6292,	6037,	5607,	5325,	4718,	4405,	4199,	4049,	3794,	3626,	3503;
+	]
+	
+	Extrapolate = LINEAR
+}
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="the-results-file">
+<h3>The results file<a class="headerlink" href="#the-results-file" title="Link to this heading">#</a></h3>
+<p>STEP 2’s run wrote its results to one Parquet file, a long table with a row for each series and date (see <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/results_file.html">Results file</a> in the Reference Manual). Lantern plots it, and any Parquet reader reads it; the cells below use polars.</p>
+<p>The results file holds the results of the run, not its inputs, but some results are input numbers as Navigate read them: a regulation’s price and limit, a producer’s feedstock cap, the share of today’s ships already fitted with a technology. Others are worked out from several inputs at once, such as what a plant’s fuel costs to make. The sections below read both. The file holds the dates of the run’s time steps only: on the global case’s coarse grid, 8 dates, which its plots join with straight lines.</p>
+<p>Run the next cell to read the results file.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+
+<span class="c1"># tables with names in full, and numbers with two decimals and a thousands separator</span>
+<span class="n">pl</span><span class="o">.</span><span class="n">Config</span><span class="o">.</span><span class="n">set_fmt_str_lengths</span><span class="p">(</span><span class="mi">60</span><span class="p">)</span>
+<span class="n">pl</span><span class="o">.</span><span class="n">Config</span><span class="o">.</span><span class="n">set_float_precision</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">pl</span><span class="o">.</span><span class="n">Config</span><span class="o">.</span><span class="n">set_thousands_separator</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span>
+
+<span class="c1"># the results file of STEP 2: a row for each series and date</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">RESULTS</span><span class="p">)</span>
+<span class="n">first</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">results</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">results</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+<span class="n">results</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (19_250, 7)</small><table border="1" class="dataframe"><thead><tr><th>kind</th><th>node</th><th>attribute</th><th>key1</th><th>key2</th><th>date</th><th>value</th></tr><tr><td>str</td><td>str</td><td>str</td><td>str</td><td>str</td><td>date</td><td>f32</td></tr></thead><tbody><tr><td>&quot;global&quot;</td><td>&quot;&quot;</td><td>&quot;baseline_energy&quot;</td><td>null</td><td>null</td><td>2026-01-01</td><td>33,457,384.00</td></tr><tr><td>&quot;global&quot;</td><td>&quot;&quot;</td><td>&quot;baseline_energy&quot;</td><td>null</td><td>null</td><td>2027-01-01</td><td>34,190,100.00</td></tr><tr><td>&quot;global&quot;</td><td>&quot;&quot;</td><td>&quot;baseline_energy&quot;</td><td>null</td><td>null</td><td>2028-01-01</td><td>34,938,864.00</td></tr><tr><td>&quot;global&quot;</td><td>&quot;&quot;</td><td>&quot;baseline_energy&quot;</td><td>null</td><td>null</td><td>2029-01-01</td><td>35,704,024.00</td></tr><tr><td>&quot;global&quot;</td><td>&quot;&quot;</td><td>&quot;baseline_energy&quot;</td><td>null</td><td>null</td><td>2030-01-01</td><td>36,485,944.00</td></tr><tr><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;vessel&quot;</td><td>&quot;bulk_carrier_80k_dwt_ice_ammonia&quot;</td><td>&quot;total_fuel_related_expenses&quot;</td><td>null</td><td>null</td><td>2046-01-01</td><td>6,945,452.50</td></tr><tr><td>&quot;vessel&quot;</td><td>&quot;bulk_carrier_80k_dwt_ice_ammonia&quot;</td><td>&quot;total_fuel_related_expenses&quot;</td><td>null</td><td>null</td><td>2047-01-01</td><td>6,924,990.00</td></tr><tr><td>&quot;vessel&quot;</td><td>&quot;bulk_carrier_80k_dwt_ice_ammonia&quot;</td><td>&quot;total_fuel_related_expenses&quot;</td><td>null</td><td>null</td><td>2048-01-01</td><td>6,911,783.00</td></tr><tr><td>&quot;vessel&quot;</td><td>&quot;bulk_carrier_80k_dwt_ice_ammonia&quot;</td><td>&quot;total_fuel_related_expenses&quot;</td><td>null</td><td>null</td><td>2049-01-01</td><td>6,891,189.50</td></tr><tr><td>&quot;vessel&quot;</td><td>&quot;bulk_carrier_80k_dwt_ice_ammonia&quot;</td><td>&quot;total_fuel_related_expenses&quot;</td><td>null</td><td>null</td><td>2050-01-01</td><td>6,884,680.00</td></tr></tbody></table></div></div></div>
+</div>
+</section>
+<section id="exploring-the-input-data-specific-to-the-case">
+<h3>Exploring the input data specific to the case<a class="headerlink" href="#exploring-the-input-data-specific-to-the-case" title="Link to this heading">#</a></h3>
+<p>The rest of this part checks the numbers that drive this case, in four groups:</p>
+<ol class="arabic simple">
+<li><p><strong>Fleet</strong>: what the ships cost to build and to retrofit, and the efficiency technologies
+on offer</p></li>
+<li><p><strong>Fuels</strong>: the price of the fossil fuels and of electricity, what each alternative
+fuel costs to make, how much feedstock is available, and what it costs to ship a
+fuel from the plant to the bunker port</p></li>
+<li><p><strong>Regulations</strong>: the prices and limits each regulation sets, its penalty, and what each
+regulation counts</p></li>
+<li><p><strong>Behavioural traits</strong>: how sharply the owners react to a difference in cost or value, and the producers
+to a difference in demand or cost, and how much of last year’s choices the owners and the operators repeat</p></li>
+</ol>
+<p>Each group searches the files the run read, <code class="docutils literal notranslate"><span class="pre">FILES</span></code>, for the attributes and commands that set its numbers, then reads what it can from the results file. To find any other number, do the same: search <code class="docutils literal notranslate"><span class="pre">FILES</span></code> for the attribute, then open the node it names, until you reach the number.</p>
+</section>
+<hr class="docutils" />
+<section id="data-about-the-fleet">
+<span id="1-data-about-the-fleet"></span><h3>1. Data about the fleet<a class="headerlink" href="#data-about-the-fleet" title="Link to this heading">#</a></h3>
+<p>The most important data that will affect how the fleet ends up being designed are:</p>
+<ul class="simple">
+<li><p>the ship retrofitting costs from one fuel to another</p></li>
+<li><p>the CAPEX of newbuild ships and their financing conditions</p></li>
+<li><p>the efficiency technology on offer, and what it costs</p></li>
+</ul>
+<p>The fleet design also depends on the composition of the initial fleet (<code class="docutils literal notranslate"><span class="pre">InitialVessels</span></code>, <code class="docutils literal notranslate"><span class="pre">InitialSplit</span></code> and <code class="docutils literal notranslate"><span class="pre">InitialAgeDistribution</span></code>), the efficiency technology already installed, how fast the trade grows (<code class="docutils literal notranslate"><span class="pre">TradeGrowth</span></code>), when ships are scrapped (<code class="docutils literal notranslate"><span class="pre">Lifetime</span></code>, <code class="docutils literal notranslate"><span class="pre">FixedScrapRate</span></code>), and the ship orderbook (<code class="docutils literal notranslate"><span class="pre">Orderbooks</span></code>, the ships already ordered but not yet delivered).</p>
+<section id="newbuild-capex-retrofitting-costs-and-financing-conditions">
+<h4>Newbuild CAPEX, retrofitting costs and financing conditions<a class="headerlink" href="#newbuild-capex-retrofitting-costs-and-financing-conditions" title="Link to this heading">#</a></h4>
+<p>A newbuild is charged in four parts: the vessel’s own <code class="docutils literal notranslate"><span class="pre">Capex</span></code>, here the hull plus the fuel supply system (fuel handling and safety), the engines (each <code class="docutils literal notranslate"><span class="pre">Converter</span></code> priced per MW installed) and the tanks (each <code class="docutils literal notranslate"><span class="pre">Tank</span></code> priced per m3 of containment).</p>
+<p>Notes:</p>
+<ul class="simple">
+<li><p>The cargo space lost to larger fuel tanks is deliberately not included in the base assumptions: with an optimised ship design it can be reduced to a negligible amount.</p></li>
+<li><p>The ammonia ship is financed at a higher cost of capital in the early years, because of the higher risk.</p></li>
+</ul>
+<p>Run the next cell to see the lines of the fleet’s vessel files that set its CAPEX, cost of capital and lifetime, then the conversion costs of the fleet’s file. Last, from the results file, what a new ship costs its operator per year, the asset charter rate: the CAPEX and fixed OPEX of its four parts, levelized over its operating years at its cost of capital.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># what each of the fleet's ships costs to build and finance, and how long it lasts, in its vessel file</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>LIBRARY<span class="o">}</span>/defaults<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"Capex|CostOfCapital|Lifetime"</span><span class="w"> </span>Vessel/<span class="o">{</span>FLEET<span class="o">}</span>_*.inc
+
+<span class="c1"># what converting an existing ship to another fuel costs, in USD, in the fleet's file</span>
+<span class="o">!</span>grep<span class="w"> </span>set_conversion_cost<span class="w"> </span><span class="o">{</span>LIBRARY<span class="o">}</span>/defaults/Fleet/<span class="o">{</span>FLEET<span class="o">}</span>.inc
+
+<span class="c1"># what a new ship costs its operator per year, in USD, ordered in the first year and in the last, from the results file</span>
+<span class="n">charter</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"attribute"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"asset_charter_rate"</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"node"</span><span class="p">)</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">starts_with</span><span class="p">(</span><span class="n">FLEET</span> <span class="o">+</span> <span class="s2">"_"</span><span class="p">))</span>
+<span class="n">charter</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"date"</span><span class="p">)</span><span class="o">.</span><span class="n">is_in</span><span class="p">([</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">]))</span><span class="o">.</span><span class="n">pivot</span><span class="p">(</span><span class="n">on</span><span class="o">=</span><span class="s2">"date"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="s2">"node"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Vessel/bulk_carrier_80k_dwt_ice_ammonia.inc:	Lifetime = Variable("bulk_carrier_80k_dwt_lifetime")
+Vessel/bulk_carrier_80k_dwt_ice_ammonia.inc:	Capex = &lt;Forecast("bulk_carrier_80k_dwt_capex") + Forecast("bulk_carrier_80k_dwt_supply_system_ammonia_capex")&gt;
+Vessel/bulk_carrier_80k_dwt_ice_ammonia.inc:	CostOfCapital = Forecast("cost_of_capital_vessel_ammonia")
+Vessel/bulk_carrier_80k_dwt_ice_methane.inc:	Lifetime = Variable("bulk_carrier_80k_dwt_lifetime")
+Vessel/bulk_carrier_80k_dwt_ice_methane.inc:	Capex = &lt;Forecast("bulk_carrier_80k_dwt_capex") + Forecast("bulk_carrier_80k_dwt_supply_system_methane_capex")&gt;
+Vessel/bulk_carrier_80k_dwt_ice_methane.inc:	CostOfCapital = Variable("cost_of_capital_vessel")
+Vessel/bulk_carrier_80k_dwt_ice_methanol.inc:	Lifetime = Variable("bulk_carrier_80k_dwt_lifetime")
+Vessel/bulk_carrier_80k_dwt_ice_methanol.inc:	Capex = &lt;Forecast("bulk_carrier_80k_dwt_capex") + Forecast("bulk_carrier_80k_dwt_supply_system_methanol_capex")&gt;
+Vessel/bulk_carrier_80k_dwt_ice_methanol.inc:	CostOfCapital = Variable("cost_of_capital_vessel")
+Vessel/bulk_carrier_80k_dwt_ice_oil.inc:	Lifetime = Variable("bulk_carrier_80k_dwt_lifetime")
+Vessel/bulk_carrier_80k_dwt_ice_oil.inc:	Capex = &lt;Forecast("bulk_carrier_80k_dwt_capex") + Forecast("bulk_carrier_80k_dwt_supply_system_oil_capex")&gt;
+Vessel/bulk_carrier_80k_dwt_ice_oil.inc:	CostOfCapital = Variable("cost_of_capital_vessel")
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>	set_conversion_cost("*ice_oil*", "*ice_methanol*", 17.5e6)
+	set_conversion_cost("*ice_oil*", "*ice_ammonia*", 24.1e6)
+	set_conversion_cost("*ice_methane*", "*ice_ammonia*", 14.2e6)
+</pre></div>
+</div>
+<div class="output text_html"><div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (4, 3)</small><table border="1" class="dataframe"><thead><tr><th>node</th><th>2026-01-01</th><th>2050-01-01</th></tr><tr><td>str</td><td>f32</td><td>f32</td></tr></thead><tbody><tr><td>&quot;bulk_carrier_80k_dwt_ice_oil&quot;</td><td>6,874,061.00</td><td>6,874,061.00</td></tr><tr><td>&quot;bulk_carrier_80k_dwt_ice_methane&quot;</td><td>7,754,126.00</td><td>7,754,126.00</td></tr><tr><td>&quot;bulk_carrier_80k_dwt_ice_methanol&quot;</td><td>7,036,686.00</td><td>7,036,686.00</td></tr><tr><td>&quot;bulk_carrier_80k_dwt_ice_ammonia&quot;</td><td>8,692,976.00</td><td>7,812,293.50</td></tr></tbody></table></div></div></div>
+</div>
+</section>
+<section id="efficiency-technology-on-offer-and-what-is-already-fitted">
+<h4>Efficiency technology on offer, and what is already fitted<a class="headerlink" href="#efficiency-technology-on-offer-and-what-is-already-fitted" title="Link to this heading">#</a></h4>
+<p>The assumptions library carries efficiency measures for most vessel classes,
+seven for the Panamax bulk carrier, each with its own cost and saving. The fleet starts with a share of its
+ships already carrying each technology, which <code class="docutils literal notranslate"><span class="pre">set_initial_technology_share</span></code> sets by the ship’s age.</p>
+<p>Run the next cell to see, from the results file, the share of each of the fleet’s ship types carrying each technology in the first year, before the model decides anything. Then, from each technology’s file: the share of an energy demand it saves, its life in years (none: it stays until the ship leaves the fleet), its CAPEX and its yearly OPEX, in USD.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># the share of each of the fleet's ship types (columns) carrying each technology (rows) in the first year</span>
+<span class="n">uptake</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"attribute"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"technology_uptake"</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"node"</span><span class="p">)</span> <span class="o">==</span> <span class="n">FLEET</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"date"</span><span class="p">)</span> <span class="o">==</span> <span class="n">first</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">uptake</span><span class="o">.</span><span class="n">pivot</span><span class="p">(</span><span class="n">on</span><span class="o">=</span><span class="s2">"key1"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="s2">"key2"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span><span class="o">.</span><span class="n">rename</span><span class="p">({</span><span class="s2">"key2"</span><span class="p">:</span> <span class="s2">"technology"</span><span class="p">}))</span>
+
+<span class="c1"># the technologies the fleet's file lists, and what each saves and costs, in its own file</span>
+<span class="n">fleet</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">LIBRARY</span><span class="si">}</span><span class="s2">/defaults/Fleet/</span><span class="si">{</span><span class="n">FLEET</span><span class="si">}</span><span class="s2">.inc"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+<span class="n">technologies</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Technology/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.inc"</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="sa">r</span><span class="s1">'Technology\("([^"]+)"\)'</span><span class="p">,</span> <span class="n">fleet</span><span class="p">))</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>LIBRARY<span class="o">}</span>/defaults<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"set_energy_saving|set_external_power|Lifetime|Capex|Opex"</span><span class="w"> </span><span class="o">{</span>technologies<span class="o">}</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (7, 5)</small><table border="1" class="dataframe"><thead><tr><th>technology</th><th>bulk_carrier_80k_dwt_ice_ammonia</th><th>bulk_carrier_80k_dwt_ice_methane</th><th>bulk_carrier_80k_dwt_ice_methanol</th><th>bulk_carrier_80k_dwt_ice_oil</th></tr><tr><td>str</td><td>f32</td><td>f32</td><td>f32</td><td>f32</td></tr></thead><tbody><tr><td>&quot;air_lubrication_bulk_carrier_panamax&quot;</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr><tr><td>&quot;exhaust_gas_boiler_ae_bulk_carrier_panamax&quot;</td><td>0.00</td><td>0.50</td><td>0.00</td><td>0.50</td></tr><tr><td>&quot;flettner_rotor_bulk_carrier_panamax&quot;</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td></tr><tr><td>&quot;hull_painting_bulk_carrier_panamax&quot;</td><td>0.00</td><td>0.10</td><td>0.00</td><td>0.10</td></tr><tr><td>&quot;lighting_system_bulk_carrier_panamax&quot;</td><td>0.00</td><td>0.50</td><td>0.00</td><td>0.50</td></tr><tr><td>&quot;propeller_improvement_devices_bulk_carrier_panamax&quot;</td><td>0.00</td><td>0.25</td><td>0.00</td><td>0.25</td></tr><tr><td>&quot;variable_frequency_drive_bulk_carrier_panamax&quot;</td><td>0.00</td><td>0.25</td><td>0.00</td><td>0.25</td></tr></tbody></table></div></div><div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Technology/air_lubrication_bulk_carrier_panamax.inc:	set_energy_saving(PROPULSION, 0.04)
+Technology/air_lubrication_bulk_carrier_panamax.inc:	Lifetime = 25
+Technology/air_lubrication_bulk_carrier_panamax.inc:	Capex = 1.5e6
+Technology/air_lubrication_bulk_carrier_panamax.inc:	Opex = 20e3
+Technology/exhaust_gas_boiler_ae_bulk_carrier_panamax.inc:	set_energy_saving(HEAT, 0.05)
+Technology/exhaust_gas_boiler_ae_bulk_carrier_panamax.inc:	Capex = 100e3
+Technology/exhaust_gas_boiler_ae_bulk_carrier_panamax.inc:	Opex = 10e3
+Technology/flettner_rotor_bulk_carrier_panamax.inc:	set_external_power(PROPULSION, 0.4)
+Technology/flettner_rotor_bulk_carrier_panamax.inc:	Capex = 2e6
+Technology/flettner_rotor_bulk_carrier_panamax.inc:	Opex = 40e3
+Technology/hull_painting_bulk_carrier_panamax.inc:	set_energy_saving(PROPULSION, 0.05)
+Technology/hull_painting_bulk_carrier_panamax.inc:	Lifetime = 5.
+Technology/hull_painting_bulk_carrier_panamax.inc:	Capex = 200e3
+Technology/hull_painting_bulk_carrier_panamax.inc:	Opex = 24e3
+Technology/lighting_system_bulk_carrier_panamax.inc:	set_energy_saving(ELECTRICAL, 0.025)
+Technology/lighting_system_bulk_carrier_panamax.inc:	Capex = 1e5
+Technology/lighting_system_bulk_carrier_panamax.inc:	Opex = 0.
+Technology/propeller_improvement_devices_bulk_carrier_panamax.inc:	set_energy_saving(PROPULSION, 0.02)
+Technology/propeller_improvement_devices_bulk_carrier_panamax.inc:	Capex = 150e3
+Technology/propeller_improvement_devices_bulk_carrier_panamax.inc:	Opex = 0.
+Technology/variable_frequency_drive_bulk_carrier_panamax.inc:	set_energy_saving(ELECTRICAL, 0.1)
+Technology/variable_frequency_drive_bulk_carrier_panamax.inc:	Capex = 100e3
+Technology/variable_frequency_drive_bulk_carrier_panamax.inc:	Opex = 5e3
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<hr class="docutils" />
+<section id="data-about-the-fuels">
+<span id="2-data-about-the-fuels"></span><h3>2. Data about the fuels<a class="headerlink" href="#data-about-the-fuels" title="Link to this heading">#</a></h3>
+<p>The most important data related to fuels are:</p>
+<ul class="simple">
+<li><p>the market price of the fuels bought on a liquid market, such as fuel oil and LNG</p></li>
+<li><p>the cost of making each alternative fuel: the plant, the electricity and the feedstock it uses</p></li>
+<li><p>how much feedstock there is, which limits how much of a fuel can be made</p></li>
+<li><p>what it costs to deliver a fuel to the bunker port, and the port’s handling cost</p></li>
+</ul>
+<p>The supply also depends on each plant’s cost of capital, lead time, lifetime and uptime, and on how much a port can deliver (<code class="docutils literal notranslate"><span class="pre">set_bunkering_limit</span></code>).</p>
+<p>In both cases, we assume that fossil fuels (fuel oil and LNG) have a flat price until 2050. Electricity is the largest part of what an e-fuel costs to make. It is assumed that its cost decreases in the future.</p>
+<p>Run the next cell to see where the case sets the market price of fuel oil and LNG, the ports’ handling cost and the cost of renewable electricity in each region, then the bunker price the ports charge in the first year, from the results file: the market price plus the port’s handling cost.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># where the case sets the market price of a fuel, a port's handling cost and the cost of renewable electricity</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>ROOT<span class="o">}</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-E<span class="w"> </span><span class="s1">'set_fuel_price|set_handling_cost|set_source_opex\("renewable"'</span><span class="w"> </span><span class="o">{</span>FILES<span class="o">}</span>
+
+<span class="c1"># the market price of fuel oil, in USD/t</span>
+<span class="o">!</span>cat<span class="w"> </span><span class="o">{</span>LIBRARY<span class="o">}</span>/defaults/Forecast/fossil_fuel_oil_price_global.inc
+
+<span class="c1"># the bunker price of fuel oil and LNG at each port in the first year, in USD/t, from the results file</span>
+<span class="n">results</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"attribute"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"bunker_price"</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"date"</span><span class="p">)</span> <span class="o">==</span> <span class="n">first</span><span class="p">,</span>
+               <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"key1"</span><span class="p">)</span><span class="o">.</span><span class="n">is_in</span><span class="p">([</span><span class="s2">"fossil_fuel_oil"</span><span class="p">,</span> <span class="s2">"liquefied_natural_gas"</span><span class="p">]))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>session_3/copper_trade/includes/ports.inc:20:    set_fuel_price("fossil_fuel_oil", Forecast("fossil_fuel_oil_price_global"))
+session_3/copper_trade/includes/ports.inc:22:    set_fuel_price("liquefied_natural_gas", Forecast("liquefied_natural_gas_price_global"))
+session_3/copper_trade/includes/ports.inc:27:    set_handling_cost("fossil_fuel_oil", Variable("handling_cost_oil"))
+session_3/copper_trade/includes/ports.inc:28:    set_handling_cost("liquefied_natural_gas", Variable("handling_cost_lng"))
+session_3/copper_trade/includes/ports.inc:29:    set_handling_cost("methanol_electro", Variable("handling_cost_methanol"))
+session_3/copper_trade/includes/ports.inc:30:    set_handling_cost("methanol_bio", Variable("handling_cost_methanol"))
+session_3/copper_trade/includes/ports.inc:31:    set_handling_cost("ammonia_electro", Variable("handling_cost_ammonia"))
+session_3/copper_trade/includes/regions.inc:19:    set_source_opex("renewable", Forecast("electricity_cost_europe_mid"))
+navigate-zcs/assumptions/defaults/Region/americas.inc:7:    set_source_opex("renewable", Forecast("electricity_cost_americas_mid"))
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# Description: Forecast of the global fossil fuel oil price.
+# Unit: USD / ton
+
+Forecast "fossil_fuel_oil_price_global" {
+	Table = [
+		"01-01-2026",	485;
+		"01-01-2050",	485;
+	]
+
+	Extrapolate = FLAT
+}
+</pre></div>
+</div>
+<div class="output text_html"><div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (4, 7)</small><table border="1" class="dataframe"><thead><tr><th>kind</th><th>node</th><th>attribute</th><th>key1</th><th>key2</th><th>date</th><th>value</th></tr><tr><td>str</td><td>str</td><td>str</td><td>str</td><td>str</td><td>date</td><td>f32</td></tr></thead><tbody><tr><td>&quot;port&quot;</td><td>&quot;san_antonio&quot;</td><td>&quot;bunker_price&quot;</td><td>&quot;fossil_fuel_oil&quot;</td><td>null</td><td>2026-01-01</td><td>493.00</td></tr><tr><td>&quot;port&quot;</td><td>&quot;san_antonio&quot;</td><td>&quot;bunker_price&quot;</td><td>&quot;liquefied_natural_gas&quot;</td><td>null</td><td>2026-01-01</td><td>451.00</td></tr><tr><td>&quot;port&quot;</td><td>&quot;rotterdam&quot;</td><td>&quot;bunker_price&quot;</td><td>&quot;fossil_fuel_oil&quot;</td><td>null</td><td>2026-01-01</td><td>493.00</td></tr><tr><td>&quot;port&quot;</td><td>&quot;rotterdam&quot;</td><td>&quot;bunker_price&quot;</td><td>&quot;liquefied_natural_gas&quot;</td><td>null</td><td>2026-01-01</td><td>451.00</td></tr></tbody></table></div></div></div>
+</div>
+<p>A fuel is made in a chain of processes (<code class="docutils literal notranslate"><span class="pre">Process</span></code> nodes), for example hydrogen production by electrolysis, then methanol synthesis. Each region sets what each process costs to build and run (<code class="docutils literal notranslate"><span class="pre">set_process_capex</span></code>, <code class="docutils literal notranslate"><span class="pre">set_process_opex</span></code>) and the energy it uses (<code class="docutils literal notranslate"><span class="pre">set_process_energy</span></code>).</p>
+<p>The synthesis and electrolyser cost tables are currently assumed to be flat over time. Learning rates (costs falling as more capacity is built) may be added in a future version of Navigate.</p>
+<p>A process’s CAPEX and fixed OPEX are given in USD per ton/year of nominal production capacity, and depend on the process’s size, in tons/day of output: the <code class="docutils literal notranslate"><span class="pre">Timetable</span></code> of STEP 4’s introduction is the hydrogen plant’s. The plant’s full load hours (the hours it runs at full capacity) are set with <code class="docutils literal notranslate"><span class="pre">Uptime</span></code>, as a share of the year: 0.9 for a biofuel plant in the library, such as bio-methanol from gasification, about 7,900 hours.</p>
+<p>Run the next cell to see where the case sets what each process costs to build, then, from the results file, what each plant’s fuel costs to make: the cost of a plant built in the first year and in the last, its processes, electricity, feedstock and capital levelized over the fuel it makes, in USD/t, cheapest last year first.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># where the case sets what each process costs to build: a Forecast, or a Timetable by the process's size</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>ROOT<span class="o">}</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>set_process_capex<span class="w"> </span><span class="o">{</span>FILES<span class="o">}</span>
+
+<span class="c1"># what each plant's fuel costs to make, in USD/t, for a plant built in the first year and in the last, from the results file</span>
+<span class="n">costs</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"attribute"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"investment_cost"</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"date"</span><span class="p">)</span><span class="o">.</span><span class="n">is_in</span><span class="p">([</span><span class="n">first</span><span class="p">,</span> <span class="n">last</span><span class="p">]))</span>
+<span class="n">costs</span><span class="o">.</span><span class="n">pivot</span><span class="p">(</span><span class="n">on</span><span class="o">=</span><span class="s2">"date"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="s2">"node"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="s2">"value"</span><span class="p">)</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">last</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>session_3/copper_trade/includes/regions.inc:36:    set_process_capex("electrolysis_stack_alkaline", Timetable("electrolysis_stack_alkaline_capex"))
+session_3/copper_trade/includes/regions.inc:42:    set_process_capex("hydrogen_electro_alkaline", Timetable("hydrogen_electro_alkaline_capex"))
+session_3/copper_trade/includes/regions.inc:49:    set_process_capex("methanol_synthesis_electro_*", Timetable("methanol_synthesis_electro_capex"))
+session_3/copper_trade/includes/regions.inc:56:    set_process_capex("ammonia_synthesis_electro_*", Timetable("ammonia_synthesis_capex"))
+session_3/copper_trade/includes/regions.inc:61:    set_process_capex("methanol_synthesis_bio_gasification", Forecast("methanol_synthesis_bio_gasification_capex"))
+</pre></div>
+</div>
+<div class="output text_html"><div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 3)</small><table border="1" class="dataframe"><thead><tr><th>node</th><th>2026-01-01</th><th>2050-01-01</th></tr><tr><td>str</td><td>f32</td><td>f32</td></tr></thead><tbody><tr><td>&quot;plant_ammonia_electro_alkaline_americas&quot;</td><td>1,258.06</td><td>718.58</td></tr><tr><td>&quot;plant_methanol_bio_gasification_europe&quot;</td><td>962.14</td><td>810.15</td></tr><tr><td>&quot;plant_ammonia_electro_alkaline_europe&quot;</td><td>1,369.08</td><td>833.05</td></tr><tr><td>&quot;plant_methanol_electro_alkaline_americas&quot;</td><td>1,596.48</td><td>1,012.84</td></tr><tr><td>&quot;plant_methanol_electro_alkaline_europe&quot;</td><td>1,724.64</td><td>1,146.40</td></tr></tbody></table></div></div></div>
+</div>
+<section id="feedstock-availability">
+<h4>Feedstock availability<a class="headerlink" href="#feedstock-availability" title="Link to this heading">#</a></h4>
+<p>The availability of a fuel made from biomass or biogenic CO2 is limited by its feedstock supply.
+For example, bio-methanol needs gasifiable biomass, and e-methanol needs biogenic CO2. Each cap is set on the producer that makes the fuel, with <code class="docutils literal notranslate"><span class="pre">set_feed_limit</span></code>.</p>
+<p>Run the next cell to see where the case sets each cap, then draw the caps from the results file with Lantern. Lantern reads the plots it draws from <code class="docutils literal notranslate"><span class="pre">plots.yaml</span></code> in the folder it is started in: this session’s lists the input numbers the results file holds, under <code class="docutils literal notranslate"><span class="pre">inputs</span></code>.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># where the case caps the feedstock each producer may use</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>ROOT<span class="o">}</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>set_feed_limit<span class="w"> </span><span class="o">{</span>FILES<span class="o">}</span>
+
+<span class="c1"># the caps as Navigate read them, drawn from the results file with this session's plots.yaml, and shown</span>
+<span class="o">!</span>lantern<span class="w"> </span><span class="o">{</span>RESULTS<span class="o">}</span><span class="w"> </span>--scale<span class="w"> </span><span class="m">0</span>.8<span class="w"> </span>--plot<span class="w"> </span>inputs_feed_constraint
+<span class="n">show</span><span class="p">(</span><span class="sa">f</span><span class="s2">"plots/</span><span class="si">{</span><span class="n">RUN</span><span class="si">}</span><span class="s2">/inputs_feed_constraint.html"</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">480</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>session_3/copper_trade/includes/producer.inc:16:	set_feed_limit("carbon_dioxide_biogenic", &lt;Forecast("carbon_dioxide_biogenic_availability_flat") * Forecast("carbon_dioxide_biogenic_share_shipping") * Variable("trade_share_biogenic_carbon_dioxide")&gt;)
+session_3/copper_trade/includes/producer.inc:25:	set_feed_limit("feedstock_biomethanol_gasification", &lt;Forecast("feedstock_biomethanol_gasification_availability") * Forecast("feedstock_biomethanol_gasification_share_shipping") * Variable("trade_share_gasifiable_biomass")&gt;)
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Plots from /tmp/claude-1000/-home-julius-repos-navigate-zcs/61d9727a-7595-480b-b33c-cb02eb46f88d/scratchpad/nbroot/session_3/plots.yaml
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Loaded example_4: 1 run(s), 3 of 3 plots with data
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Plotting:   0%|<span class=" -Color -Color-Green">                                        </span>| 0/1 [00:00&lt;?, ?plot/s]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Plotting: 100%|<span class=" -Color -Color-Green">████████████████████████████████</span>| 1/1 [00:00&lt;00:00, 10.41plot/s]
+Wrote 1 plots to plots
+plots/example_4/inputs_feed_constraint.html
+</pre></div>
+</div>
+<div class="output text_html"><div style="display: flex; flex-wrap: wrap"><iframe srcdoc="&lt;!doctype html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot; /&gt;
+    &lt;style&gt;html, body {height: 100%;}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;div style=&quot;height:max(100vh - 16px, 224.0px); width:100%;&quot;&gt;                        &lt;script&gt;window.PlotlyConfig = {MathJaxConfig: &#x27;local&#x27;};&lt;/script&gt;
+        &lt;script charset=&quot;utf-8&quot; src=&quot;https://cdn.plot.ly/plotly-4.1.1.min.js&quot; integrity=&quot;sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=&quot; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;                &lt;div id=&quot;50e4b7a0-10cc-49e7-8c1c-d290f766e1c5&quot; class=&quot;plotly-graph-div&quot; style=&quot;height:100%; width:100%;&quot;&gt;&lt;/div&gt;            &lt;script&gt;                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById(&quot;50e4b7a0-10cc-49e7-8c1c-d290f766e1c5&quot;)) {                    Plotly.newPlot(                        &quot;50e4b7a0-10cc-49e7-8c1c-d290f766e1c5&quot;,                        [{&quot;legendgroup&quot;:&quot;producer_biofuel&quot;,&quot;line&quot;:{&quot;color&quot;:&quot;#3d5f87&quot;,&quot;width&quot;:2.0},&quot;mode&quot;:&quot;lines&quot;,&quot;name&quot;:&quot;producer_biofuel&quot;,&quot;showlegend&quot;:true,&quot;x&quot;:[&quot;2026-01-01&quot;,&quot;2027-01-01&quot;,&quot;2028-01-01&quot;,&quot;2029-01-01&quot;,&quot;2030-01-01&quot;,&quot;2031-01-01&quot;,&quot;2032-01-01&quot;,&quot;2033-01-01&quot;,&quot;2034-01-01&quot;,&quot;2035-01-01&quot;,&quot;2036-01-01&quot;,&quot;2037-01-01&quot;,&quot;2038-01-01&quot;,&quot;2039-01-01&quot;,&quot;2040-01-01&quot;,&quot;2041-01-01&quot;,&quot;2042-01-01&quot;,&quot;2043-01-01&quot;,&quot;2044-01-01&quot;,&quot;2045-01-01&quot;,&quot;2046-01-01&quot;,&quot;2047-01-01&quot;,&quot;2048-01-01&quot;,&quot;2049-01-01&quot;,&quot;2050-01-01&quot;],&quot;y&quot;:[806.6800000000001,816.0600000000001,825.44,834.82,844.2,849.73,855.26,860.79,866.32,871.85,877.38,882.91,888.44,893.97,899.5,904.82,910.14,915.46,920.78,926.1,931.4200000000001,936.74,942.0600000000001,947.38,952.7],&quot;type&quot;:&quot;scatter&quot;,&quot;xaxis&quot;:&quot;x&quot;,&quot;yaxis&quot;:&quot;y&quot;},{&quot;legendgroup&quot;:&quot;producer_efuel&quot;,&quot;line&quot;:{&quot;color&quot;:&quot;#e8c17b&quot;,&quot;width&quot;:2.0},&quot;mode&quot;:&quot;lines&quot;,&quot;name&quot;:&quot;producer_efuel&quot;,&quot;showlegend&quot;:true,&quot;x&quot;:[&quot;2026-01-01&quot;,&quot;2027-01-01&quot;,&quot;2028-01-01&quot;,&quot;2029-01-01&quot;,&quot;2030-01-01&quot;,&quot;2031-01-01&quot;,&quot;2032-01-01&quot;,&quot;2033-01-01&quot;,&quot;2034-01-01&quot;,&quot;2035-01-01&quot;,&quot;2036-01-01&quot;,&quot;2037-01-01&quot;,&quot;2038-01-01&quot;,&quot;2039-01-01&quot;,&quot;2040-01-01&quot;,&quot;2041-01-01&quot;,&quot;2042-01-01&quot;,&quot;2043-01-01&quot;,&quot;2044-01-01&quot;,&quot;2045-01-01&quot;,&quot;2046-01-01&quot;,&quot;2047-01-01&quot;,&quot;2048-01-01&quot;,&quot;2049-01-01&quot;,&quot;2050-01-01&quot;],&quot;y&quot;:[137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002,137.32500000000002],&quot;type&quot;:&quot;scatter&quot;,&quot;xaxis&quot;:&quot;x2&quot;,&quot;yaxis&quot;:&quot;y2&quot;}],                        {&quot;template&quot;:{&quot;data&quot;:{&quot;barpolar&quot;:[{&quot;marker&quot;:{&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;,&quot;width&quot;:0.5},&quot;pattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2}},&quot;type&quot;:&quot;barpolar&quot;}],&quot;bar&quot;:[{&quot;error_x&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;},&quot;error_y&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;},&quot;marker&quot;:{&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;,&quot;width&quot;:0.5},&quot;pattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2}},&quot;type&quot;:&quot;bar&quot;}],&quot;carpet&quot;:[{&quot;aaxis&quot;:{&quot;endlinecolor&quot;:&quot;#2a3f5f&quot;,&quot;gridcolor&quot;:&quot;#C8D4E3&quot;,&quot;linecolor&quot;:&quot;#C8D4E3&quot;,&quot;minorgridcolor&quot;:&quot;#C8D4E3&quot;,&quot;startlinecolor&quot;:&quot;#2a3f5f&quot;},&quot;baxis&quot;:{&quot;endlinecolor&quot;:&quot;#2a3f5f&quot;,&quot;gridcolor&quot;:&quot;#C8D4E3&quot;,&quot;linecolor&quot;:&quot;#C8D4E3&quot;,&quot;minorgridcolor&quot;:&quot;#C8D4E3&quot;,&quot;startlinecolor&quot;:&quot;#2a3f5f&quot;},&quot;type&quot;:&quot;carpet&quot;}],&quot;choropleth&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;type&quot;:&quot;choropleth&quot;}],&quot;contourcarpet&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;type&quot;:&quot;contourcarpet&quot;}],&quot;contour&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;contour&quot;}],&quot;heatmap&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;heatmap&quot;}],&quot;histogram2dcontour&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;histogram2dcontour&quot;}],&quot;histogram2d&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;histogram2d&quot;}],&quot;histogram&quot;:[{&quot;marker&quot;:{&quot;pattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2}},&quot;type&quot;:&quot;histogram&quot;}],&quot;mesh3d&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;type&quot;:&quot;mesh3d&quot;}],&quot;parcoords&quot;:[{&quot;line&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;parcoords&quot;}],&quot;pie&quot;:[{&quot;automargin&quot;:true,&quot;type&quot;:&quot;pie&quot;}],&quot;scatter3d&quot;:[{&quot;line&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatter3d&quot;}],&quot;scattercarpet&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattercarpet&quot;}],&quot;scattergeo&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattergeo&quot;}],&quot;scattergl&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattergl&quot;}],&quot;scattermap&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattermap&quot;}],&quot;scatterpolargl&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatterpolargl&quot;}],&quot;scatterpolar&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatterpolar&quot;}],&quot;scatter&quot;:[{&quot;fillpattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2},&quot;type&quot;:&quot;scatter&quot;}],&quot;scatterternary&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatterternary&quot;}],&quot;surface&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;surface&quot;}],&quot;table&quot;:[{&quot;cells&quot;:{&quot;fill&quot;:{&quot;color&quot;:&quot;#EBF0F8&quot;},&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;}},&quot;header&quot;:{&quot;fill&quot;:{&quot;color&quot;:&quot;#C8D4E3&quot;},&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;}},&quot;type&quot;:&quot;table&quot;}]},&quot;layout&quot;:{&quot;annotationdefaults&quot;:{&quot;arrowcolor&quot;:&quot;#2a3f5f&quot;,&quot;arrowhead&quot;:0,&quot;arrowwidth&quot;:1},&quot;autotypenumbers&quot;:&quot;strict&quot;,&quot;coloraxis&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;colorscale&quot;:{&quot;diverging&quot;:[[0,&quot;#8e0152&quot;],[0.1,&quot;#c51b7d&quot;],[0.2,&quot;#de77ae&quot;],[0.3,&quot;#f1b6da&quot;],[0.4,&quot;#fde0ef&quot;],[0.5,&quot;#f7f7f7&quot;],[0.6,&quot;#e6f5d0&quot;],[0.7,&quot;#b8e186&quot;],[0.8,&quot;#7fbc41&quot;],[0.9,&quot;#4d9221&quot;],[1,&quot;#276419&quot;]],&quot;sequential&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;sequentialminus&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]]},&quot;colorway&quot;:[&quot;#636efa&quot;,&quot;#EF553B&quot;,&quot;#00cc96&quot;,&quot;#ab63fa&quot;,&quot;#FFA15A&quot;,&quot;#19d3f3&quot;,&quot;#FF6692&quot;,&quot;#B6E880&quot;,&quot;#FF97FF&quot;,&quot;#FECB52&quot;],&quot;font&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;},&quot;geo&quot;:{&quot;bgcolor&quot;:&quot;white&quot;,&quot;lakecolor&quot;:&quot;white&quot;,&quot;landcolor&quot;:&quot;white&quot;,&quot;showlakes&quot;:true,&quot;showland&quot;:true,&quot;subunitcolor&quot;:&quot;#C8D4E3&quot;},&quot;hoverlabel&quot;:{&quot;align&quot;:&quot;left&quot;},&quot;hovermode&quot;:&quot;closest&quot;,&quot;paper_bgcolor&quot;:&quot;white&quot;,&quot;plot_bgcolor&quot;:&quot;white&quot;,&quot;polar&quot;:{&quot;angularaxis&quot;:{&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;},&quot;bgcolor&quot;:&quot;white&quot;,&quot;radialaxis&quot;:{&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;}},&quot;scene&quot;:{&quot;xaxis&quot;:{&quot;backgroundcolor&quot;:&quot;white&quot;,&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;gridwidth&quot;:2,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;showbackground&quot;:true,&quot;ticks&quot;:&quot;&quot;,&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;},&quot;yaxis&quot;:{&quot;backgroundcolor&quot;:&quot;white&quot;,&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;gridwidth&quot;:2,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;showbackground&quot;:true,&quot;ticks&quot;:&quot;&quot;,&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;},&quot;zaxis&quot;:{&quot;backgroundcolor&quot;:&quot;white&quot;,&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;gridwidth&quot;:2,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;showbackground&quot;:true,&quot;ticks&quot;:&quot;&quot;,&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;}},&quot;shapedefaults&quot;:{&quot;line&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;}},&quot;ternary&quot;:{&quot;aaxis&quot;:{&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;linecolor&quot;:&quot;#A2B1C6&quot;,&quot;ticks&quot;:&quot;&quot;},&quot;baxis&quot;:{&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;linecolor&quot;:&quot;#A2B1C6&quot;,&quot;ticks&quot;:&quot;&quot;},&quot;bgcolor&quot;:&quot;white&quot;,&quot;caxis&quot;:{&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;linecolor&quot;:&quot;#A2B1C6&quot;,&quot;ticks&quot;:&quot;&quot;}},&quot;title&quot;:{&quot;x&quot;:0.05},&quot;xaxis&quot;:{&quot;automargin&quot;:true,&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;,&quot;title&quot;:{&quot;standoff&quot;:15},&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;,&quot;zerolinewidth&quot;:2},&quot;yaxis&quot;:{&quot;automargin&quot;:true,&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;,&quot;title&quot;:{&quot;standoff&quot;:15},&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;,&quot;zerolinewidth&quot;:2}}},&quot;xaxis&quot;:{&quot;anchor&quot;:&quot;y&quot;,&quot;domain&quot;:[0.0,0.45]},&quot;yaxis&quot;:{&quot;anchor&quot;:&quot;x&quot;,&quot;domain&quot;:[0.0,1.0],&quot;rangemode&quot;:&quot;tozero&quot;,&quot;hoverformat&quot;:&quot;,.3~r&quot;,&quot;title&quot;:{&quot;text&quot;:&quot;kt\u002fyear&quot;}},&quot;xaxis2&quot;:{&quot;anchor&quot;:&quot;y2&quot;,&quot;domain&quot;:[0.55,1.0]},&quot;yaxis2&quot;:{&quot;anchor&quot;:&quot;x2&quot;,&quot;domain&quot;:[0.0,1.0],&quot;rangemode&quot;:&quot;tozero&quot;,&quot;hoverformat&quot;:&quot;,.3~r&quot;},&quot;annotations&quot;:[{&quot;font&quot;:{&quot;size&quot;:12.8},&quot;showarrow&quot;:false,&quot;text&quot;:&quot;Gasification feedstock&quot;,&quot;x&quot;:0.225,&quot;xanchor&quot;:&quot;center&quot;,&quot;xref&quot;:&quot;paper&quot;,&quot;y&quot;:1.0,&quot;yanchor&quot;:&quot;bottom&quot;,&quot;yref&quot;:&quot;paper&quot;},{&quot;font&quot;:{&quot;size&quot;:12.8},&quot;showarrow&quot;:false,&quot;text&quot;:&quot;Biogenic CO\u2082 (PS)&quot;,&quot;x&quot;:0.775,&quot;xanchor&quot;:&quot;center&quot;,&quot;xref&quot;:&quot;paper&quot;,&quot;y&quot;:1.0,&quot;yanchor&quot;:&quot;bottom&quot;,&quot;yref&quot;:&quot;paper&quot;}],&quot;margin&quot;:{&quot;t&quot;:32.0,&quot;l&quot;:64.0,&quot;r&quot;:64.0,&quot;b&quot;:64.0},&quot;meta&quot;:{&quot;panels&quot;:[[&quot;feedstock_biomethanol_gasification&quot;,&quot;Gasification feedstock&quot;],[&quot;carbon_dioxide_biogenic&quot;,&quot;Biogenic CO\u2082 (PS)&quot;]],&quot;cells&quot;:[&quot;feedstock_biomethanol_gasification&quot;,&quot;carbon_dioxide_biogenic&quot;],&quot;colors&quot;:{&quot;example_4&quot;:&quot;#3d5f87&quot;}},&quot;legend&quot;:{&quot;orientation&quot;:&quot;h&quot;,&quot;yanchor&quot;:&quot;top&quot;,&quot;y&quot;:-0.08,&quot;x&quot;:0},&quot;font&quot;:{&quot;family&quot;:&quot;Calibri&quot;,&quot;weight&quot;:300,&quot;size&quot;:9.600000000000001},&quot;hovermode&quot;:&quot;x unified&quot;},                        {&quot;displaylogo&quot;: false, &quot;responsive&quot;: true}                    )                };            &lt;/script&gt;        &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;" style="flex: 1 1 320px; height: 480px; border: 0"></iframe></div></div></div>
+</div>
+</section>
+<section id="delivering-the-fuel-to-the-bunker-ports">
+<h4>Delivering the fuel to the bunker ports<a class="headerlink" href="#delivering-the-fuel-to-the-bunker-ports" title="Link to this heading">#</a></h4>
+<p>Shipping a fuel from its plant to the bunker port adds to its cost (<code class="docutils literal notranslate"><span class="pre">set_fuel_distance</span></code> on the <code class="docutils literal notranslate"><span class="pre">Plant</span></code>, at the
+rate its region sets with <code class="docutils literal notranslate"><span class="pre">set_transport_cost</span></code>), so fuel is cheap at the port next door and carries a penalty
+at the far one. Run the next cell to see where the case sets them.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># where the case sets how far each plant ships its fuel, in nautical miles, and at what cost, in USD per ton and mile</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>ROOT<span class="o">}</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-E<span class="w"> </span><span class="s2">"set_fuel_distance|set_transport_cost"</span><span class="w"> </span><span class="o">{</span>FILES<span class="o">}</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"No plant of this case ships its fuel to the ports at a cost."</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>session_3/copper_trade/includes/fuel_delivery.inc:15:	set_transport_cost("fuel_shipping", 0.02)
+session_3/copper_trade/includes/fuel_delivery.inc:24:	set_fuel_distance("san_antonio", 1250)
+session_3/copper_trade/includes/fuel_delivery.inc:25:	set_fuel_distance("rotterdam", 7600)
+session_3/copper_trade/includes/fuel_delivery.inc:29:	set_fuel_distance("rotterdam", 540)
+session_3/copper_trade/includes/fuel_delivery.inc:30:	set_fuel_distance("san_antonio", 7600)
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<hr class="docutils" />
+<section id="data-about-the-regulations">
+<span id="3-data-about-the-regulations"></span><h3>3. Data about the regulations<a class="headerlink" href="#data-about-the-regulations" title="Link to this heading">#</a></h3>
+<p>The most important data about a regulation are:</p>
+<ul class="simple">
+<li><p>the <strong>price</strong> it puts on emissions, for a scheme that prices them</p></li>
+<li><p>the <strong>limit</strong> it sets, for a scheme that caps the intensity of the fuel</p></li>
+<li><p>the <strong>penalty</strong> for missing that limit</p></li>
+<li><p>its <strong>scope</strong>: which emissions it counts, with its own emission factors</p></li>
+<li><p><strong>how much of the voyage</strong> it counts: which ports are inside the scheme</p></li>
+</ul>
+<p>Besides these, a regulation sets which ships it covers (<code class="docutils literal notranslate"><span class="pre">set_include_vessel</span></code>) and whether each ship complies alone or the ships pool their compliance (<code class="docutils literal notranslate"><span class="pre">Scheme</span></code>).</p>
+<p>Both cases model FuelEU Maritime and the EU ETS as <code class="docutils literal notranslate"><span class="pre">Regulation</span></code> nodes, a yearly target with a penalty for missing it: the global case from the library, the copper trade in its own files. The global case adds a global fuel standard (<code class="docutils literal notranslate"><span class="pre">gfs</span></code>), an intensity limit with a penalty, as FuelEU, on every voyage. Navigate’s other policy node, the <code class="docutils literal notranslate"><span class="pre">Levy</span></code>, charges or subsidises a fuel per ton of emissions; neither case uses one. The two EU instruments work differently:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p></p></th>
+<th class="head text-left"><p>FuelEU Maritime</p></th>
+<th class="head text-left"><p>EU ETS</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><strong>What it measures</strong></p></td>
+<td class="text-left"><p>the <strong>intensity</strong> of the energy used, gCO2eq/MJ</p></td>
+<td class="text-left"><p>the <strong>quantity</strong> emitted, tons CO2eq</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>What you pay</strong></p></td>
+<td class="text-left"><p>a penalty on how far you miss the annual target</p></td>
+<td class="text-left"><p>a price on every covered ton: a target of zero tons, with the allowance price as the penalty</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong>Emissions counted</strong></p></td>
+<td class="text-left"><p><strong>well-to-wake</strong>: how the fuel was made counts</p></td>
+<td class="text-left"><p><strong>tank-to-wake</strong>: only what the ship burns on board</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The ports inside a scheme are its <code class="docutils literal notranslate"><span class="pre">Jurisdiction</span></code>. Each leg (a ship’s one-way sailing from one port to the next) is counted by a share: <code class="docutils literal notranslate"><span class="pre">IntraFraction</span></code> when both ends are inside, <code class="docutils literal notranslate"><span class="pre">InterFraction</span></code> when one is, <code class="docutils literal notranslate"><span class="pre">ExtraFraction</span></code> when neither; a stay in a port inside counts as <code class="docutils literal notranslate"><span class="pre">IntraFraction</span></code>.</p>
+<p>Run the next cell to see how the case sets each regulation’s measure, scheme, scope and geography, then its price or penalty (<code class="docutils literal notranslate"><span class="pre">RemedialCost</span></code>) and its limit (<code class="docutils literal notranslate"><span class="pre">set_vessel_threshold</span></code>). It then draws both from the results file with Lantern.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># where the case writes each regulation, and the lines that set what it measures, where and at what price</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>ROOT<span class="o">}</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^Regulation |^\s*(Measure|Scheme|Scope|Jurisdiction|IntraFraction|InterFraction|ExtraFraction|RemedialCost) |set_vessel_threshold'</span><span class="w"> </span><span class="o">{</span>FILES<span class="o">}</span>
+
+<span class="c1"># the price of a ton and the intensity limits as Navigate read them, drawn from the results file, and shown</span>
+<span class="o">!</span>lantern<span class="w"> </span><span class="o">{</span>RESULTS<span class="o">}</span><span class="w"> </span>--scale<span class="w"> </span><span class="m">0</span>.8<span class="w"> </span>--plot<span class="w"> </span>inputs_remedial_cost<span class="w"> </span>--plot<span class="w"> </span>inputs_intensity_limit
+<span class="n">show</span><span class="p">(</span><span class="sa">f</span><span class="s2">"plots/</span><span class="si">{</span><span class="n">RUN</span><span class="si">}</span><span class="s2">/inputs_remedial_cost.html"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"plots/</span><span class="si">{</span><span class="n">RUN</span><span class="si">}</span><span class="s2">/inputs_intensity_limit.html"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>session_3/copper_trade/includes/eu_ets.inc:16:Regulation "eu_ets" {
+session_3/copper_trade/includes/eu_ets.inc:17:	Measure = ABSOLUTE
+session_3/copper_trade/includes/eu_ets.inc:18:	Scheme = INDIVIDUAL
+session_3/copper_trade/includes/eu_ets.inc:19:	Scope = TTW
+session_3/copper_trade/includes/eu_ets.inc:25:	Jurisdiction = [Port("rotterdam")]
+session_3/copper_trade/includes/eu_ets.inc:26:	IntraFraction = 1     # both ends in the EU
+session_3/copper_trade/includes/eu_ets.inc:27:	InterFraction = 0.5   # one end in the EU
+session_3/copper_trade/includes/eu_ets.inc:28:	ExtraFraction = 0     # neither end in the EU
+session_3/copper_trade/includes/eu_ets.inc:30:	RemedialCost = &lt;Forecast("eu_ets_carbon_credit_price") * Forecast("eu_ets_maritime_phase_in")&gt;
+session_3/copper_trade/includes/eu_ets.inc:33:	set_vessel_threshold("*", 0.)
+session_3/copper_trade/includes/fuel_eu.inc:16:Regulation "fuel_eu" {
+session_3/copper_trade/includes/fuel_eu.inc:17:	Measure = INTENSITY
+session_3/copper_trade/includes/fuel_eu.inc:18:	Scheme = FLEXIBLE     # pooled and banked across years, unlike the ETS
+session_3/copper_trade/includes/fuel_eu.inc:19:	Scope = WTW
+session_3/copper_trade/includes/fuel_eu.inc:24:	Jurisdiction = [Port("rotterdam")]
+session_3/copper_trade/includes/fuel_eu.inc:25:	IntraFraction = 1
+session_3/copper_trade/includes/fuel_eu.inc:26:	InterFraction = 0.5
+session_3/copper_trade/includes/fuel_eu.inc:27:	ExtraFraction = 0
+session_3/copper_trade/includes/fuel_eu.inc:29:	RemedialCost = Variable("fuel_eu_remedial_cost")
+session_3/copper_trade/includes/fuel_eu.inc:31:	set_vessel_threshold("*", Forecast("fuel_eu_target_reduction"))
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Plots from /tmp/claude-1000/-home-julius-repos-navigate-zcs/61d9727a-7595-480b-b33c-cb02eb46f88d/scratchpad/nbroot/session_3/plots.yaml
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Loaded example_4: 1 run(s), 3 of 3 plots with data
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Plotting:   0%|<span class=" -Color -Color-Green">                                        </span>| 0/2 [00:00&lt;?, ?plot/s]
+</pre></div>
+</div>
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Plotting: 100%|<span class=" -Color -Color-Green">████████████████████████████████</span>| 2/2 [00:00&lt;00:00, 16.95plot/s]
+Plotting: 100%|<span class=" -Color -Color-Green">████████████████████████████████</span>| 2/2 [00:00&lt;00:00, 16.89plot/s]
+Wrote 2 plots to plots
+plots/example_4/inputs_remedial_cost.html
+plots/example_4/inputs_intensity_limit.html
+</pre></div>
+</div>
+<div class="output text_html"><div style="display: flex; flex-wrap: wrap"><iframe srcdoc="&lt;!doctype html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot; /&gt;
+    &lt;style&gt;html, body {height: 100%;}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;div style=&quot;height:max(100vh - 16px, 224.0px); width:100%;&quot;&gt;                        &lt;script&gt;window.PlotlyConfig = {MathJaxConfig: &#x27;local&#x27;};&lt;/script&gt;
+        &lt;script charset=&quot;utf-8&quot; src=&quot;https://cdn.plot.ly/plotly-4.1.1.min.js&quot; integrity=&quot;sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=&quot; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;                &lt;div id=&quot;d6565a46-fd1c-4cfd-afe3-55d4130bcc22&quot; class=&quot;plotly-graph-div&quot; style=&quot;height:100%; width:100%;&quot;&gt;&lt;/div&gt;            &lt;script&gt;                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById(&quot;d6565a46-fd1c-4cfd-afe3-55d4130bcc22&quot;)) {                    Plotly.newPlot(                        &quot;d6565a46-fd1c-4cfd-afe3-55d4130bcc22&quot;,                        [{&quot;legendgroup&quot;:&quot;eu_ets&quot;,&quot;line&quot;:{&quot;color&quot;:&quot;#3d5f87&quot;,&quot;width&quot;:2.0},&quot;mode&quot;:&quot;lines&quot;,&quot;name&quot;:&quot;EU ETS&quot;,&quot;showlegend&quot;:true,&quot;x&quot;:[&quot;2026-01-01&quot;,&quot;2027-01-01&quot;,&quot;2028-01-01&quot;,&quot;2029-01-01&quot;,&quot;2030-01-01&quot;,&quot;2031-01-01&quot;,&quot;2032-01-01&quot;,&quot;2033-01-01&quot;,&quot;2034-01-01&quot;,&quot;2035-01-01&quot;,&quot;2036-01-01&quot;,&quot;2037-01-01&quot;,&quot;2038-01-01&quot;,&quot;2039-01-01&quot;,&quot;2040-01-01&quot;,&quot;2041-01-01&quot;,&quot;2042-01-01&quot;,&quot;2043-01-01&quot;,&quot;2044-01-01&quot;,&quot;2045-01-01&quot;,&quot;2046-01-01&quot;,&quot;2047-01-01&quot;,&quot;2048-01-01&quot;,&quot;2049-01-01&quot;,&quot;2050-01-01&quot;],&quot;y&quot;:[126.19999694824219,133.39999389648438,140.60000610351562,147.8000030517578,155.0,163.60000610351562,172.1999969482422,180.8000030517578,189.39999389648438,198.0,208.8000030517578,219.60000610351562,230.39999389648438,241.1999969482422,252.0,266.6000061035156,281.20001220703125,295.79998779296875,310.3999938964844,325.0,343.3999938964844,361.79998779296875,380.20001220703125,398.6000061035156,417.0],&quot;type&quot;:&quot;scatter&quot;,&quot;xaxis&quot;:&quot;x&quot;,&quot;yaxis&quot;:&quot;y&quot;},{&quot;legendgroup&quot;:&quot;fuel_eu&quot;,&quot;line&quot;:{&quot;color&quot;:&quot;#e8c17b&quot;,&quot;width&quot;:2.0},&quot;mode&quot;:&quot;lines&quot;,&quot;name&quot;:&quot;FuelEU Maritime&quot;,&quot;showlegend&quot;:true,&quot;x&quot;:[&quot;2026-01-01&quot;,&quot;2027-01-01&quot;,&quot;2028-01-01&quot;,&quot;2029-01-01&quot;,&quot;2030-01-01&quot;,&quot;2031-01-01&quot;,&quot;2032-01-01&quot;,&quot;2033-01-01&quot;,&quot;2034-01-01&quot;,&quot;2035-01-01&quot;,&quot;2036-01-01&quot;,&quot;2037-01-01&quot;,&quot;2038-01-01&quot;,&quot;2039-01-01&quot;,&quot;2040-01-01&quot;,&quot;2041-01-01&quot;,&quot;2042-01-01&quot;,&quot;2043-01-01&quot;,&quot;2044-01-01&quot;,&quot;2045-01-01&quot;,&quot;2046-01-01&quot;,&quot;2047-01-01&quot;,&quot;2048-01-01&quot;,&quot;2049-01-01&quot;,&quot;2050-01-01&quot;],&quot;y&quot;:[760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0,760.0],&quot;type&quot;:&quot;scatter&quot;,&quot;xaxis&quot;:&quot;x&quot;,&quot;yaxis&quot;:&quot;y&quot;}],                        {&quot;template&quot;:{&quot;data&quot;:{&quot;barpolar&quot;:[{&quot;marker&quot;:{&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;,&quot;width&quot;:0.5},&quot;pattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2}},&quot;type&quot;:&quot;barpolar&quot;}],&quot;bar&quot;:[{&quot;error_x&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;},&quot;error_y&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;},&quot;marker&quot;:{&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;,&quot;width&quot;:0.5},&quot;pattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2}},&quot;type&quot;:&quot;bar&quot;}],&quot;carpet&quot;:[{&quot;aaxis&quot;:{&quot;endlinecolor&quot;:&quot;#2a3f5f&quot;,&quot;gridcolor&quot;:&quot;#C8D4E3&quot;,&quot;linecolor&quot;:&quot;#C8D4E3&quot;,&quot;minorgridcolor&quot;:&quot;#C8D4E3&quot;,&quot;startlinecolor&quot;:&quot;#2a3f5f&quot;},&quot;baxis&quot;:{&quot;endlinecolor&quot;:&quot;#2a3f5f&quot;,&quot;gridcolor&quot;:&quot;#C8D4E3&quot;,&quot;linecolor&quot;:&quot;#C8D4E3&quot;,&quot;minorgridcolor&quot;:&quot;#C8D4E3&quot;,&quot;startlinecolor&quot;:&quot;#2a3f5f&quot;},&quot;type&quot;:&quot;carpet&quot;}],&quot;choropleth&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;type&quot;:&quot;choropleth&quot;}],&quot;contourcarpet&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;type&quot;:&quot;contourcarpet&quot;}],&quot;contour&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;contour&quot;}],&quot;heatmap&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;heatmap&quot;}],&quot;histogram2dcontour&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;histogram2dcontour&quot;}],&quot;histogram2d&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;histogram2d&quot;}],&quot;histogram&quot;:[{&quot;marker&quot;:{&quot;pattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2}},&quot;type&quot;:&quot;histogram&quot;}],&quot;mesh3d&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;type&quot;:&quot;mesh3d&quot;}],&quot;parcoords&quot;:[{&quot;line&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;parcoords&quot;}],&quot;pie&quot;:[{&quot;automargin&quot;:true,&quot;type&quot;:&quot;pie&quot;}],&quot;scatter3d&quot;:[{&quot;line&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatter3d&quot;}],&quot;scattercarpet&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattercarpet&quot;}],&quot;scattergeo&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattergeo&quot;}],&quot;scattergl&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattergl&quot;}],&quot;scattermap&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattermap&quot;}],&quot;scatterpolargl&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatterpolargl&quot;}],&quot;scatterpolar&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatterpolar&quot;}],&quot;scatter&quot;:[{&quot;fillpattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2},&quot;type&quot;:&quot;scatter&quot;}],&quot;scatterternary&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatterternary&quot;}],&quot;surface&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;surface&quot;}],&quot;table&quot;:[{&quot;cells&quot;:{&quot;fill&quot;:{&quot;color&quot;:&quot;#EBF0F8&quot;},&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;}},&quot;header&quot;:{&quot;fill&quot;:{&quot;color&quot;:&quot;#C8D4E3&quot;},&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;}},&quot;type&quot;:&quot;table&quot;}]},&quot;layout&quot;:{&quot;annotationdefaults&quot;:{&quot;arrowcolor&quot;:&quot;#2a3f5f&quot;,&quot;arrowhead&quot;:0,&quot;arrowwidth&quot;:1},&quot;autotypenumbers&quot;:&quot;strict&quot;,&quot;coloraxis&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;colorscale&quot;:{&quot;diverging&quot;:[[0,&quot;#8e0152&quot;],[0.1,&quot;#c51b7d&quot;],[0.2,&quot;#de77ae&quot;],[0.3,&quot;#f1b6da&quot;],[0.4,&quot;#fde0ef&quot;],[0.5,&quot;#f7f7f7&quot;],[0.6,&quot;#e6f5d0&quot;],[0.7,&quot;#b8e186&quot;],[0.8,&quot;#7fbc41&quot;],[0.9,&quot;#4d9221&quot;],[1,&quot;#276419&quot;]],&quot;sequential&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;sequentialminus&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]]},&quot;colorway&quot;:[&quot;#636efa&quot;,&quot;#EF553B&quot;,&quot;#00cc96&quot;,&quot;#ab63fa&quot;,&quot;#FFA15A&quot;,&quot;#19d3f3&quot;,&quot;#FF6692&quot;,&quot;#B6E880&quot;,&quot;#FF97FF&quot;,&quot;#FECB52&quot;],&quot;font&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;},&quot;geo&quot;:{&quot;bgcolor&quot;:&quot;white&quot;,&quot;lakecolor&quot;:&quot;white&quot;,&quot;landcolor&quot;:&quot;white&quot;,&quot;showlakes&quot;:true,&quot;showland&quot;:true,&quot;subunitcolor&quot;:&quot;#C8D4E3&quot;},&quot;hoverlabel&quot;:{&quot;align&quot;:&quot;left&quot;},&quot;hovermode&quot;:&quot;closest&quot;,&quot;paper_bgcolor&quot;:&quot;white&quot;,&quot;plot_bgcolor&quot;:&quot;white&quot;,&quot;polar&quot;:{&quot;angularaxis&quot;:{&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;},&quot;bgcolor&quot;:&quot;white&quot;,&quot;radialaxis&quot;:{&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;}},&quot;scene&quot;:{&quot;xaxis&quot;:{&quot;backgroundcolor&quot;:&quot;white&quot;,&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;gridwidth&quot;:2,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;showbackground&quot;:true,&quot;ticks&quot;:&quot;&quot;,&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;},&quot;yaxis&quot;:{&quot;backgroundcolor&quot;:&quot;white&quot;,&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;gridwidth&quot;:2,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;showbackground&quot;:true,&quot;ticks&quot;:&quot;&quot;,&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;},&quot;zaxis&quot;:{&quot;backgroundcolor&quot;:&quot;white&quot;,&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;gridwidth&quot;:2,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;showbackground&quot;:true,&quot;ticks&quot;:&quot;&quot;,&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;}},&quot;shapedefaults&quot;:{&quot;line&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;}},&quot;ternary&quot;:{&quot;aaxis&quot;:{&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;linecolor&quot;:&quot;#A2B1C6&quot;,&quot;ticks&quot;:&quot;&quot;},&quot;baxis&quot;:{&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;linecolor&quot;:&quot;#A2B1C6&quot;,&quot;ticks&quot;:&quot;&quot;},&quot;bgcolor&quot;:&quot;white&quot;,&quot;caxis&quot;:{&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;linecolor&quot;:&quot;#A2B1C6&quot;,&quot;ticks&quot;:&quot;&quot;}},&quot;title&quot;:{&quot;x&quot;:0.05},&quot;xaxis&quot;:{&quot;automargin&quot;:true,&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;,&quot;title&quot;:{&quot;standoff&quot;:15},&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;,&quot;zerolinewidth&quot;:2},&quot;yaxis&quot;:{&quot;automargin&quot;:true,&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;,&quot;title&quot;:{&quot;standoff&quot;:15},&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;,&quot;zerolinewidth&quot;:2}}},&quot;xaxis&quot;:{&quot;anchor&quot;:&quot;y&quot;,&quot;domain&quot;:[0.0,1.0]},&quot;yaxis&quot;:{&quot;anchor&quot;:&quot;x&quot;,&quot;domain&quot;:[0.0,1.0],&quot;rangemode&quot;:&quot;tozero&quot;,&quot;hoverformat&quot;:&quot;,.3~r&quot;,&quot;title&quot;:{&quot;text&quot;:&quot;USD\u002ftCO2e&quot;}},&quot;margin&quot;:{&quot;t&quot;:12.8,&quot;l&quot;:64.0,&quot;r&quot;:64.0,&quot;b&quot;:64.0},&quot;meta&quot;:{&quot;panels&quot;:[[&quot;&quot;,&quot;&quot;]],&quot;cells&quot;:[&quot;&quot;],&quot;colors&quot;:{&quot;example_4&quot;:&quot;#3d5f87&quot;}},&quot;legend&quot;:{&quot;orientation&quot;:&quot;h&quot;,&quot;yanchor&quot;:&quot;top&quot;,&quot;y&quot;:-0.08,&quot;x&quot;:0},&quot;font&quot;:{&quot;family&quot;:&quot;Calibri&quot;,&quot;weight&quot;:300,&quot;size&quot;:9.600000000000001},&quot;hovermode&quot;:&quot;x unified&quot;},                        {&quot;displaylogo&quot;: false, &quot;responsive&quot;: true}                    )                };            &lt;/script&gt;        &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;" style="flex: 1 1 320px; height: 360px; border: 0"></iframe><iframe srcdoc="&lt;!doctype html&gt;
+&lt;html&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot; /&gt;
+    &lt;style&gt;html, body {height: 100%;}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;div style=&quot;height:max(100vh - 16px, 224.0px); width:100%;&quot;&gt;                        &lt;script&gt;window.PlotlyConfig = {MathJaxConfig: &#x27;local&#x27;};&lt;/script&gt;
+        &lt;script charset=&quot;utf-8&quot; src=&quot;https://cdn.plot.ly/plotly-4.1.1.min.js&quot; integrity=&quot;sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=&quot; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;                &lt;div id=&quot;f67b6c6a-3072-4ce7-9cf9-33a42c61b30a&quot; class=&quot;plotly-graph-div&quot; style=&quot;height:100%; width:100%;&quot;&gt;&lt;/div&gt;            &lt;script&gt;                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById(&quot;f67b6c6a-3072-4ce7-9cf9-33a42c61b30a&quot;)) {                    Plotly.newPlot(                        &quot;f67b6c6a-3072-4ce7-9cf9-33a42c61b30a&quot;,                        [{&quot;legendgroup&quot;:&quot;fuel_eu&quot;,&quot;line&quot;:{&quot;color&quot;:&quot;#3d5f87&quot;,&quot;width&quot;:2.0},&quot;mode&quot;:&quot;lines&quot;,&quot;name&quot;:&quot;FuelEU Maritime&quot;,&quot;showlegend&quot;:true,&quot;x&quot;:[&quot;2026-01-01&quot;,&quot;2027-01-01&quot;,&quot;2028-01-01&quot;,&quot;2029-01-01&quot;,&quot;2030-01-01&quot;,&quot;2031-01-01&quot;,&quot;2032-01-01&quot;,&quot;2033-01-01&quot;,&quot;2034-01-01&quot;,&quot;2035-01-01&quot;,&quot;2036-01-01&quot;,&quot;2037-01-01&quot;,&quot;2038-01-01&quot;,&quot;2039-01-01&quot;,&quot;2040-01-01&quot;,&quot;2041-01-01&quot;,&quot;2042-01-01&quot;,&quot;2043-01-01&quot;,&quot;2044-01-01&quot;,&quot;2045-01-01&quot;,&quot;2046-01-01&quot;,&quot;2047-01-01&quot;,&quot;2048-01-01&quot;,&quot;2049-01-01&quot;,&quot;2050-01-01&quot;],&quot;y&quot;:[89.33679962158203,89.33679962158203,89.33679962158203,89.33679962158203,85.69039916992188,85.69039916992188,85.69039916992188,85.69039916992188,85.69039916992188,77.94180297851562,77.94180297851562,77.94180297851562,77.94180297851562,77.94180297851562,62.90039825439453,62.90039825439453,62.90039825439453,62.90039825439453,62.90039825439453,34.64080047607422,34.64080047607422,34.64080047607422,34.64080047607422,34.64080047607422,18.23200035095215],&quot;type&quot;:&quot;scatter&quot;,&quot;xaxis&quot;:&quot;x&quot;,&quot;yaxis&quot;:&quot;y&quot;}],                        {&quot;template&quot;:{&quot;data&quot;:{&quot;barpolar&quot;:[{&quot;marker&quot;:{&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;,&quot;width&quot;:0.5},&quot;pattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2}},&quot;type&quot;:&quot;barpolar&quot;}],&quot;bar&quot;:[{&quot;error_x&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;},&quot;error_y&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;},&quot;marker&quot;:{&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;,&quot;width&quot;:0.5},&quot;pattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2}},&quot;type&quot;:&quot;bar&quot;}],&quot;carpet&quot;:[{&quot;aaxis&quot;:{&quot;endlinecolor&quot;:&quot;#2a3f5f&quot;,&quot;gridcolor&quot;:&quot;#C8D4E3&quot;,&quot;linecolor&quot;:&quot;#C8D4E3&quot;,&quot;minorgridcolor&quot;:&quot;#C8D4E3&quot;,&quot;startlinecolor&quot;:&quot;#2a3f5f&quot;},&quot;baxis&quot;:{&quot;endlinecolor&quot;:&quot;#2a3f5f&quot;,&quot;gridcolor&quot;:&quot;#C8D4E3&quot;,&quot;linecolor&quot;:&quot;#C8D4E3&quot;,&quot;minorgridcolor&quot;:&quot;#C8D4E3&quot;,&quot;startlinecolor&quot;:&quot;#2a3f5f&quot;},&quot;type&quot;:&quot;carpet&quot;}],&quot;choropleth&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;type&quot;:&quot;choropleth&quot;}],&quot;contourcarpet&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;type&quot;:&quot;contourcarpet&quot;}],&quot;contour&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;contour&quot;}],&quot;heatmap&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;heatmap&quot;}],&quot;histogram2dcontour&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;histogram2dcontour&quot;}],&quot;histogram2d&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;histogram2d&quot;}],&quot;histogram&quot;:[{&quot;marker&quot;:{&quot;pattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2}},&quot;type&quot;:&quot;histogram&quot;}],&quot;mesh3d&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;type&quot;:&quot;mesh3d&quot;}],&quot;parcoords&quot;:[{&quot;line&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;parcoords&quot;}],&quot;pie&quot;:[{&quot;automargin&quot;:true,&quot;type&quot;:&quot;pie&quot;}],&quot;scatter3d&quot;:[{&quot;line&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatter3d&quot;}],&quot;scattercarpet&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattercarpet&quot;}],&quot;scattergeo&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattergeo&quot;}],&quot;scattergl&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattergl&quot;}],&quot;scattermap&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scattermap&quot;}],&quot;scatterpolargl&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatterpolargl&quot;}],&quot;scatterpolar&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatterpolar&quot;}],&quot;scatter&quot;:[{&quot;fillpattern&quot;:{&quot;fillmode&quot;:&quot;overlay&quot;,&quot;size&quot;:10,&quot;solidity&quot;:0.2},&quot;type&quot;:&quot;scatter&quot;}],&quot;scatterternary&quot;:[{&quot;marker&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;type&quot;:&quot;scatterternary&quot;}],&quot;surface&quot;:[{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;},&quot;colorscale&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;type&quot;:&quot;surface&quot;}],&quot;table&quot;:[{&quot;cells&quot;:{&quot;fill&quot;:{&quot;color&quot;:&quot;#EBF0F8&quot;},&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;}},&quot;header&quot;:{&quot;fill&quot;:{&quot;color&quot;:&quot;#C8D4E3&quot;},&quot;line&quot;:{&quot;color&quot;:&quot;white&quot;}},&quot;type&quot;:&quot;table&quot;}]},&quot;layout&quot;:{&quot;annotationdefaults&quot;:{&quot;arrowcolor&quot;:&quot;#2a3f5f&quot;,&quot;arrowhead&quot;:0,&quot;arrowwidth&quot;:1},&quot;autotypenumbers&quot;:&quot;strict&quot;,&quot;coloraxis&quot;:{&quot;colorbar&quot;:{&quot;outlinewidth&quot;:0,&quot;ticks&quot;:&quot;&quot;}},&quot;colorscale&quot;:{&quot;diverging&quot;:[[0,&quot;#8e0152&quot;],[0.1,&quot;#c51b7d&quot;],[0.2,&quot;#de77ae&quot;],[0.3,&quot;#f1b6da&quot;],[0.4,&quot;#fde0ef&quot;],[0.5,&quot;#f7f7f7&quot;],[0.6,&quot;#e6f5d0&quot;],[0.7,&quot;#b8e186&quot;],[0.8,&quot;#7fbc41&quot;],[0.9,&quot;#4d9221&quot;],[1,&quot;#276419&quot;]],&quot;sequential&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]],&quot;sequentialminus&quot;:[[0.0,&quot;#0d0887&quot;],[0.1111111111111111,&quot;#46039f&quot;],[0.2222222222222222,&quot;#7201a8&quot;],[0.3333333333333333,&quot;#9c179e&quot;],[0.4444444444444444,&quot;#bd3786&quot;],[0.5555555555555556,&quot;#d8576b&quot;],[0.6666666666666666,&quot;#ed7953&quot;],[0.7777777777777778,&quot;#fb9f3a&quot;],[0.8888888888888888,&quot;#fdca26&quot;],[1.0,&quot;#f0f921&quot;]]},&quot;colorway&quot;:[&quot;#636efa&quot;,&quot;#EF553B&quot;,&quot;#00cc96&quot;,&quot;#ab63fa&quot;,&quot;#FFA15A&quot;,&quot;#19d3f3&quot;,&quot;#FF6692&quot;,&quot;#B6E880&quot;,&quot;#FF97FF&quot;,&quot;#FECB52&quot;],&quot;font&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;},&quot;geo&quot;:{&quot;bgcolor&quot;:&quot;white&quot;,&quot;lakecolor&quot;:&quot;white&quot;,&quot;landcolor&quot;:&quot;white&quot;,&quot;showlakes&quot;:true,&quot;showland&quot;:true,&quot;subunitcolor&quot;:&quot;#C8D4E3&quot;},&quot;hoverlabel&quot;:{&quot;align&quot;:&quot;left&quot;},&quot;hovermode&quot;:&quot;closest&quot;,&quot;paper_bgcolor&quot;:&quot;white&quot;,&quot;plot_bgcolor&quot;:&quot;white&quot;,&quot;polar&quot;:{&quot;angularaxis&quot;:{&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;},&quot;bgcolor&quot;:&quot;white&quot;,&quot;radialaxis&quot;:{&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;}},&quot;scene&quot;:{&quot;xaxis&quot;:{&quot;backgroundcolor&quot;:&quot;white&quot;,&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;gridwidth&quot;:2,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;showbackground&quot;:true,&quot;ticks&quot;:&quot;&quot;,&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;},&quot;yaxis&quot;:{&quot;backgroundcolor&quot;:&quot;white&quot;,&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;gridwidth&quot;:2,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;showbackground&quot;:true,&quot;ticks&quot;:&quot;&quot;,&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;},&quot;zaxis&quot;:{&quot;backgroundcolor&quot;:&quot;white&quot;,&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;gridwidth&quot;:2,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;showbackground&quot;:true,&quot;ticks&quot;:&quot;&quot;,&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;}},&quot;shapedefaults&quot;:{&quot;line&quot;:{&quot;color&quot;:&quot;#2a3f5f&quot;}},&quot;ternary&quot;:{&quot;aaxis&quot;:{&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;linecolor&quot;:&quot;#A2B1C6&quot;,&quot;ticks&quot;:&quot;&quot;},&quot;baxis&quot;:{&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;linecolor&quot;:&quot;#A2B1C6&quot;,&quot;ticks&quot;:&quot;&quot;},&quot;bgcolor&quot;:&quot;white&quot;,&quot;caxis&quot;:{&quot;gridcolor&quot;:&quot;#DFE8F3&quot;,&quot;linecolor&quot;:&quot;#A2B1C6&quot;,&quot;ticks&quot;:&quot;&quot;}},&quot;title&quot;:{&quot;x&quot;:0.05},&quot;xaxis&quot;:{&quot;automargin&quot;:true,&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;,&quot;title&quot;:{&quot;standoff&quot;:15},&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;,&quot;zerolinewidth&quot;:2},&quot;yaxis&quot;:{&quot;automargin&quot;:true,&quot;gridcolor&quot;:&quot;#EBF0F8&quot;,&quot;linecolor&quot;:&quot;#EBF0F8&quot;,&quot;ticks&quot;:&quot;&quot;,&quot;title&quot;:{&quot;standoff&quot;:15},&quot;zerolinecolor&quot;:&quot;#EBF0F8&quot;,&quot;zerolinewidth&quot;:2}}},&quot;xaxis&quot;:{&quot;anchor&quot;:&quot;y&quot;,&quot;domain&quot;:[0.0,1.0]},&quot;yaxis&quot;:{&quot;anchor&quot;:&quot;x&quot;,&quot;domain&quot;:[0.0,1.0],&quot;rangemode&quot;:&quot;tozero&quot;,&quot;hoverformat&quot;:&quot;,.3~r&quot;,&quot;title&quot;:{&quot;text&quot;:&quot;gCO2eq\u002fMJ&quot;}},&quot;margin&quot;:{&quot;t&quot;:12.8,&quot;l&quot;:64.0,&quot;r&quot;:64.0,&quot;b&quot;:64.0},&quot;meta&quot;:{&quot;panels&quot;:[[&quot;&quot;,&quot;&quot;]],&quot;cells&quot;:[&quot;&quot;],&quot;colors&quot;:{&quot;example_4&quot;:&quot;#3d5f87&quot;}},&quot;legend&quot;:{&quot;orientation&quot;:&quot;h&quot;,&quot;yanchor&quot;:&quot;top&quot;,&quot;y&quot;:-0.08,&quot;x&quot;:0},&quot;font&quot;:{&quot;family&quot;:&quot;Calibri&quot;,&quot;weight&quot;:300,&quot;size&quot;:9.600000000000001},&quot;hovermode&quot;:&quot;x unified&quot;},                        {&quot;displaylogo&quot;: false, &quot;responsive&quot;: true}                    )                };            &lt;/script&gt;        &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;" style="flex: 1 1 320px; height: 360px; border: 0"></iframe></div></div></div>
+</div>
+<section id="regulation-emission-factors">
+<h4>Regulation emission factors<a class="headerlink" href="#regulation-emission-factors" title="Link to this heading">#</a></h4>
+<p>Navigate’s own estimate counts each fuel’s emissions well-to-wake: the fuel’s emission factors, each engine’s GHG slip, and what making and transporting the fuel emitted. A regulation can count the same fuel by its own rules. Besides its scope (well-to-wake or tank-to-wake), a regulation’s count differs from Navigate’s estimate in three ways:</p>
+<ol class="arabic simple">
+<li><p><strong>Its own emission factors</strong>: <code class="docutils literal notranslate"><span class="pre">set_fuel_ttw</span></code> and <code class="docutils literal notranslate"><span class="pre">set_fuel_wtt</span></code> in the regulation’s file replace Navigate’s
+own where the regulation states them. That is how the EU ETS counts no combustion CO2 for bio- and e-fuels.</p></li>
+<li><p><strong>Its own warming potentials</strong>: the EU ETS weights methane 28 and nitrous oxide 265, FuelEU 25 and 298;
+Navigate’s results use the library’s, 29.8 for methane over 100 years.</p></li>
+<li><p><strong>Its geography</strong>: only the legs and port stays its <code class="docutils literal notranslate"><span class="pre">Jurisdiction</span></code> and fractions cover are counted.</p></li>
+</ol>
+<p>Run the next cell to see the factors each regulation states for e-methanol and its warming potentials (<code class="docutils literal notranslate"><span class="pre">set_gwp</span></code>). Change <code class="docutils literal notranslate"><span class="pre">FUEL</span></code> to see another fuel’s.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># THE FUEL whose emission factors to see: fossil_fuel_oil, liquefied_natural_gas, methanol_bio, methanol_electro, ...</span>
+<span class="n">FUEL</span> <span class="o">=</span> <span class="s2">"methanol_electro"</span>
+
+<span class="c1"># the emission factors each regulation states for it, and the warming potentials it weights them by</span>
+<span class="o">!</span><span class="nb">cd</span><span class="w"> </span><span class="o">{</span>ROOT<span class="o">}</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-n<span class="w"> </span>-E<span class="w"> </span><span class="s1">'set_fuel_(ttw|wtt)\("{FUEL}"|set_gwp'</span><span class="w"> </span><span class="o">{</span>FILES<span class="o">}</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>session_3/copper_trade/includes/eu_ets.inc:36:	set_gwp("carbon_dioxide", 1)
+session_3/copper_trade/includes/eu_ets.inc:37:	set_gwp("methane", 28)
+session_3/copper_trade/includes/eu_ets.inc:38:	set_gwp("nitrous_oxide", 265)
+session_3/copper_trade/includes/eu_ets.inc:51:	set_fuel_ttw("methanol_electro", "carbon_dioxide", 0)
+session_3/copper_trade/includes/eu_ets.inc:52:	set_fuel_ttw("methanol_electro", "methane", &lt;Variable("eu_default_diesel_ice_methane") * Forecast("eu_ets_ghg_phase_in")&gt;)
+session_3/copper_trade/includes/eu_ets.inc:53:	set_fuel_ttw("methanol_electro", "nitrous_oxide", &lt;Variable("eu_default_diesel_ice_nitrous_oxide") * Forecast("eu_ets_ghg_phase_in")&gt;)
+session_3/copper_trade/includes/fuel_eu.inc:34:	set_gwp("carbon_dioxide", 1)
+session_3/copper_trade/includes/fuel_eu.inc:35:	set_gwp("methane", 25)
+session_3/copper_trade/includes/fuel_eu.inc:36:	set_gwp("nitrous_oxide", 298)
+session_3/copper_trade/includes/fuel_eu.inc:60:	set_fuel_ttw("methanol_electro", "carbon_dioxide", Variable("fuel_eu_default_methanol_ice_carbon_dioxide"))
+session_3/copper_trade/includes/fuel_eu.inc:61:	set_fuel_ttw("methanol_electro", "methane", Variable("eu_default_diesel_ice_methane"))
+session_3/copper_trade/includes/fuel_eu.inc:62:	set_fuel_ttw("methanol_electro", "nitrous_oxide", Variable("eu_default_diesel_ice_nitrous_oxide"))
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<hr class="docutils" />
+<section id="data-about-behavioural-traits">
+<span id="4-data-about-behavioural-traits"></span><h3>4. Data about behavioural traits<a class="headerlink" href="#data-about-behavioural-traits" title="Link to this heading">#</a></h3>
+<p>The most important data about how the owners and the producers decide are:</p>
+<ul class="simple">
+<li><p>the <strong>decision sensitivities</strong>: how sharply the owners respond to a cost difference, and the producers to a difference in expected demand or cost</p></li>
+<li><p>the two <strong>inertias</strong>: the owners and the operators (when bunkering) each repeat part of the previous year’s choices, as much as the inertia says</p></li>
+</ul>
+<details>
+<summary>What else bounds the decisions</summary>
+<p>Besides these, the decisions are bounded by limits: how often a ship can be retrofitted (<code class="docutils literal notranslate"><span class="pre">RetrofitInterval</span></code>), how far the operators may change speed (<code class="docutils literal notranslate"><span class="pre">MaximumSpeedChange</span></code>) and how fast the producers can build (<code class="docutils literal notranslate"><span class="pre">MaximumDevelopment</span></code>).</p>
+</details>
+<p>Each sensitivity says how strongly the owners favour the cheaper option. The
+fleet stands for many owners who face the same costs but do not all decide
+alike, so a choice comes out as shares spread across them. A value close to 1
+means they hardly care about cost and their choices stay evenly spread. A value
+far from 1 means nearly all of them pick the cheapest.</p>
+<details>
+<summary>The formulas: fuel type sensitivity (newbuild and retrofit)</summary>
+<p>For the choice of fuel type for a newbuild ship, with <span class="math notranslate nohighlight">\(c_i\)</span> the levelised cost per cargo-mile of a new ship of fuel type <span class="math notranslate nohighlight">\(i\)</span>, <span class="math notranslate nohighlight">\(s_i\)</span> its share of the newbuilds and <span class="math notranslate nohighlight">\(S\)</span> the value of
+<code class="docutils literal notranslate"><span class="pre">FuelSensitivity</span></code>:</p>
+<div class="math notranslate nohighlight">
+\[\frac{s_i}{s_j} = \left(\frac{c_i}{c_j}\right)^{-\beta},
+\qquad \beta = -\frac{\ln S}{\ln 1.1}\]</div>
+<p>Retrofits work the same way, but on NPV rather than cost. When a ship reaches a
+retrofit cycle, each possible conversion is weighed against keeping the ship as
+it is. With <span class="math notranslate nohighlight">\(\mathrm{NPV}_i\)</span> the net present value of conversion <span class="math notranslate nohighlight">\(i\)</span> (the fuel and compliance savings over the ship’s remaining life, minus the conversion cost), CAPEX the capital cost of a new ship of its type and <span class="math notranslate nohighlight">\(S\)</span> the value of <code class="docutils literal notranslate"><span class="pre">ConversionSensitivity</span></code>:</p>
+<div class="math notranslate nohighlight">
+\[\frac{s_i}{s_\mathrm{keep}} = e^{\beta \, \mathrm{NPV}_i / \mathrm{CAPEX}},
+\qquad \beta = \frac{\ln S}{0.05}\]</div>
+</details>
+<p>The producers choose their plants the same way, in two steps: the year’s build is
+first shared between fuels by expected demand (the <code class="docutils literal notranslate"><span class="pre">Producer</span></code>’s <code class="docutils literal notranslate"><span class="pre">FuelSensitivity</span></code>), then each
+fuel’s share is split between the plants that make it, by delivered cost
+(<code class="docutils literal notranslate"><span class="pre">VariantSensitivity</span></code>). <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb">Session 4</a> shows both steps at work, in
+“Stage 3 — The producers decide too”.</p>
+<details>
+<summary>The formulas: fuel demand sensitivity and fuel cost sensitivity</summary>
+<p>First, the year’s
+build is shared between fuels by demand. With <span class="math notranslate nohighlight">\(D_i\)</span> the expected unmet demand for
+fuel <span class="math notranslate nohighlight">\(i\)</span> over a plant’s lifetime, discounted so the first years count most, <span class="math notranslate nohighlight">\(s_i\)</span>
+its share of the build and <span class="math notranslate nohighlight">\(S\)</span> the value of the <code class="docutils literal notranslate"><span class="pre">Producer</span></code>’s <code class="docutils literal notranslate"><span class="pre">FuelSensitivity</span></code>:</p>
+<div class="math notranslate nohighlight">
+\[\frac{s_i}{s_j} = \left(\frac{D_i}{D_j}\right)^{\beta},
+\qquad \beta = \frac{\ln S}{\ln 1.1}\]</div>
+<p>With the default calibration’s 1.25, a fuel with 10 % more expected demand gets 1.25 times the
+odds. Then each fuel’s share is split between the plants that make it, by cost.
+With <span class="math notranslate nohighlight">\(c_p\)</span> the levelised cost of the fuel that plant <span class="math notranslate nohighlight">\(p\)</span> delivers to the ports, <span class="math notranslate nohighlight">\(s_p\)</span>
+its share and <span class="math notranslate nohighlight">\(S\)</span> the value of <code class="docutils literal notranslate"><span class="pre">VariantSensitivity</span></code>:</p>
+<div class="math notranslate nohighlight">
+\[\frac{s_p}{s_q} = \left(\frac{c_p}{c_q}\right)^{-\beta},
+\qquad \beta = -\frac{\ln S}{\ln 1.1}\]</div>
+</details>
+<p>In both cases, the sensitivities and the inertias come from <code class="docutils literal notranslate"><span class="pre">Load</span> <span class="pre">DefaultCalibration</span></code>. It sets both inertias to 0: each year’s choices start afresh. Run the next cell to read it: its comments say what each value means.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># the decision sensitivities and the inertias, which both cases load from the library with Load DefaultCalibration</span>
+<span class="o">!</span>cat<span class="w"> </span><span class="o">{</span>LIBRARY<span class="o">}</span>/modules/default_calibration.inc
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+Port "*" {
+	set_bunkering_inertia("*", 0.0)
+}
+
+# Fleet decision-process calibration.
+#
+# Each sensitivity is an odds ratio against a fixed reference change. For the cost-based choices
+# (lower-is-better levelized cost of transport) a value below 1 penalizes a 10% higher cost; for the
+# NPV-based choices (higher-is-better) a value above 1 rewards an NPV advantage equal to 5% of the
+# summed ship Capex. A value of 1 means no preference.
+Fleet "*" {
+	Inertia = 0.0
+	FuelSensitivity = 0.75         # a 10% higher cost gives 25% lower odds of a fuel type
+	VariantSensitivity = 0.75         # a 10% higher cost gives 25% lower odds of a technology variant
+	ConversionSensitivity = 2       # an NPV advantage of 5% of ship Capex doubles the odds
+	TechnologySensitivity = 2           # an NPV advantage of 5% of ship Capex doubles the odds
+}
+
+# Producer decision-process calibration.
+#
+# FuelSensitivity is higher-is-better (odds for a 10% higher expected demand); VariantSensitivity
+# is lower-is-better (odds for a 10% higher levelized cost of fuel). A value of 1 means no preference.
+Producer "*" {
+	FuelSensitivity = 1.25        # a 10% higher expected demand gives 1.25x the odds of a pathway
+	VariantSensitivity = 0.75          # a 10% higher LCoF gives 25% lower odds of a plant
+}
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="workshop-sessions">
+<h2>Workshop sessions<a class="headerlink" href="#workshop-sessions" title="Link to this heading">#</a></h2>
+<p><strong>Next: <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb">Session 4: How Navigate solves</a></strong></p>
+<p>Each link opens the notebook in Google Colab, in a fresh session, so run it
+from the top.</p>
+<ol class="arabic simple">
+<li><p><a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_1/notebook_1.ipynb">Run a simple case</a></p></li>
+<li><p><a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_2/notebook_2.ipynb">Run a global case</a></p></li>
+<li><p><strong>How a Navigate model is built</strong> (this session)</p></li>
+<li><p><a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/04-how-navigate-solves.ipynb">How Navigate solves</a></p></li>
+<li><p><a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/workshop-colab/docs/workshop/05-build-your-own-case.ipynb">Build your own case</a></p></li>
+</ol>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../notebook_2/notebook_2.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Session 2: Run a global case</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../../reference_manual/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Reference Manual</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-you-ll-do">What you’ll do</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-setup">STEP 1: Setup</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-pick-the-case-and-run-it">STEP 2: Pick the case and run it</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-build-the-simulation">STEP 3: Build the simulation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-explore-the-input-data">STEP 4: Explore the input data</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#general-introduction-to-navigate-numerical-assumptions">General introduction to Navigate numerical assumptions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-results-file">The results file</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#exploring-the-input-data-specific-to-the-case">Exploring the input data specific to the case</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-about-the-fleet">1. Data about the fleet</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#newbuild-capex-retrofitting-costs-and-financing-conditions">Newbuild CAPEX, retrofitting costs and financing conditions</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#efficiency-technology-on-offer-and-what-is-already-fitted">Efficiency technology on offer, and what is already fitted</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-about-the-fuels">2. Data about the fuels</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#feedstock-availability">Feedstock availability</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#delivering-the-fuel-to-the-bunker-ports">Delivering the fuel to the bunker ports</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-about-the-regulations">3. Data about the regulations</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#regulation-emission-factors">Regulation emission factors</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-about-behavioural-traits">4. Data about behavioural traits</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#workshop-sessions">Workshop sessions</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/notebooks/notebook_3/notebook_3.ipynb.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
