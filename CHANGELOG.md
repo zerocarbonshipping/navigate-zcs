@@ -482,6 +482,9 @@ change.
   refused; delete the line (#1013).
 
 ### Fixed
+- A fleet no longer expects newbuilds of a vessel type from the step it stops
+  allowing it as a newbuild; it did until its `Memory` forgot the type's past
+  uptake, which moves results in decks that disallow a type during a run (#1045).
 - The energy prices that technology uptake and speed management weigh a vessel
   type's savings at start at the type's own price when it is first expected in
   service, instead of ramping up from zero, and no longer drift towards an
