@@ -3,7 +3,8 @@
 
 # The plots Session 3 draws with Lantern, which reads this catalogue when it is
 # started in this folder. Each draws input numbers that Navigate writes into the
-# results file as it read them. The entries follow Lantern's own plots.yaml.
+# results file as it read them, or works out from them, as what a plant's fuel
+# costs to make. The entries follow Lantern's own plots.yaml.
 
 labels:
   eu_ets: EU ETS
@@ -11,6 +12,15 @@ labels:
   gfs: Global fuel standard
 
 inputs:
+  # a Plant's levelized cost of fuel, for a plant invested in at the date
+  production_cost:
+    title: What a plant's fuel costs to make
+    unit: "{currency}/GJ"
+    y_axis: fit
+    split_by: node
+    per_gj: true
+    series: plant.investment_cost
+
   # a Regulation's RemedialCost: the allowance price under the EU ETS, whose
   # threshold is zero, and the penalty per ton above the limit under the others
   remedial_cost:
