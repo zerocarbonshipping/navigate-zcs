@@ -35,9 +35,6 @@ def initialize_existing_producer(producer: Producer, timeline: FloatArray) -> No
     """
     Initialize the existing producer, splitting its plants into increments by age.
 
-    Must be called exactly once per producer: it assigns the producer's plants to it,
-    which a second call rejects.
-
     Parameters
     ----------
     producer
@@ -46,9 +43,6 @@ def initialize_existing_producer(producer: Producer, timeline: FloatArray) -> No
         Simulation timeline, in years.
     """
     idx = 0
-
-    for plant in producer.plants:
-        plant.set_producer_assignment(producer.name)
 
     producer.increments = _build_initial_increments(producer, timeline)
     producer.pipeline = _build_existing_pipeline(producer, timeline)

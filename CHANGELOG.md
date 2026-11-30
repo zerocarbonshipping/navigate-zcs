@@ -541,6 +541,12 @@ change.
 - A vessel whose tanks store no fuel type a converter needs, or whose fuel
   types match no `Fuel`, stops the run with an `Error:` line naming it instead
   of a Python traceback (#459).
+- Two fleets listing the same `Vessel`, or two producers the same `Plant`, are
+  rejected when the deck is read, with an `Error:` line naming both; the run
+  used to stop at the first time step with a Python traceback (#459).
+- A `FixedScrapRate` too low to keep a fleet's vessels within their `Lifetime`
+  stops the run with an `Error:` line naming the fleet, the rate and the
+  vessel type, instead of a Python traceback (#459).
 - A plant whose `LeadTime` plus `Lifetime` does not exceed its `LeadTime`
   rounded up to whole years stops the run with an `Error:` line naming the
   plant and the date, instead of a Python traceback in planning (#890).

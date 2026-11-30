@@ -33,7 +33,7 @@ Producer "engineering_procurement_construction" {
 
 This attribute defines a list of plant types that can be built.
 
-All 'Plants' must be unique, i.e., a plant cannot be duplicated in the input list.
+All 'Plants' must be unique, i.e., a plant cannot be duplicated in the input list. A Plant node belongs to one producer: a deck in which two producers list the same Plant node is rejected when it is read.
 
 * **Data type**: List of `Plant` nodes
 * **Example values**:

@@ -315,10 +315,18 @@ its section layout; the rules below cover the content.
 ## Validation and dynamic access
 
 - Validate deck input in the `assign_*` functions (`navigate/core/assign.py`)
-  the setters call and in the `check_*` hooks. An error names the node, the
-  attribute and the offending value; an `assign_*` error leaves the node and
-  attribute to the parser. `calculate_*` functions contain no checks; past
-  validation, trust the types.
+  the setters call and in the `check_*` hooks. A rule relating nodes that do
+  not reference each other, such as a vessel belonging to one fleet, is no
+  node's to check and goes in the `validate` sweep
+  (`navigate/core/lifecycle.py`). An error names the node, the attribute and
+  the offending value; an `assign_*` error leaves the node and attribute to the
+  parser. `calculate_*` functions contain no checks; past validation, trust the
+  types.
+- These checks raise `ValueError`, which the parser, or `Simulation` for
+  `check_dynamic_consistency`, reports as a `DeckError`. A deck fault only a
+  time step's values show, such as a `FixedScrapRate` too low for the ages of
+  its fleet, raises `DeckError` itself where it is found: nothing catches a
+  `ValueError` raised there, so it ends the run in a traceback.
 - Reject at validation any input that leaves the model without meaning, and
   never guard against it where it is used, as a guard at each use spreads a
   default through the model: `set_vessels` takes at least one vessel, so no

@@ -72,7 +72,6 @@ class Plant(Node):
 
         self.feed_deliveries: dict[str, tuple[Transport, ForecastInput] | None] = {}
         self.fuel_deliveries: dict[str, tuple[Transport, ForecastInput] | None] = {}
-        self.producer_assignment: str | None = None
 
     # external methods (DSL attributes) ------------------------------------------------
     @deck_attribute(SECTION_DEFINE, required=True)
@@ -263,16 +262,6 @@ class Plant(Node):
                 f" {lead_time[k]:g} + {lifetime[k]:g}, which does not exceed"
                 f" {np.ceil(lead_time[k]):g}."
             )
-
-    def set_producer_assignment(self, producer_name: str) -> None:
-        """Record the producer building this plant, raising if another already does."""
-        if self.producer_assignment is not None:
-            raise ValueError(
-                f'Producer("{producer_name}"): {self} is already assigned to a'
-                f' different producer, Producer("{self.producer_assignment}").'
-            )
-
-        self.producer_assignment = producer_name
 
     @staticmethod
     def _deliveries(
