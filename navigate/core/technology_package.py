@@ -20,8 +20,8 @@ class TechnologyPackage:
     """
     A bundle of technologies with their combined effects.
 
-    The combined effects derive from the technologies and are set by
-    ``update_packages`` every time-step, as technology properties may depend on time.
+    The effects are combined when the package is built and hold for the whole run, as a
+    technology's effects can be set in DEFINE only.
     The cost flows are held apart, per amortization horizon, in ``PackageCostFlows``.
 
     Parameters
@@ -39,12 +39,10 @@ class TechnologyPackage:
     """
 
     technologies: list[Technology]
-    energy_saving: dict[EnergyDemandID, float] = field(init=False)
-    external_power: dict[EnergyDemandID, float] = field(init=False)
-    transfer_curves: dict[tuple[EnergyDemandID, EnergyDemandID], list[CurveInput]] = (
-        field(init=False)
-    )
-    shore_power_capacity: float = field(init=False)
+    energy_saving: dict[EnergyDemandID, float]
+    external_power: dict[EnergyDemandID, float]
+    transfer_curves: dict[tuple[EnergyDemandID, EnergyDemandID], list[CurveInput]]
+    shore_power_capacity: float
 
     @property
     def is_empty(self) -> bool:
@@ -64,8 +62,8 @@ class PackageCostFlows:
 
     An installation is amortized over the years it serves: a vessel's lifetime for a
     newbuild, the remaining lifetime of the vessels at a retrofit cycle for a retrofit.
-    The flows are built on demand for the investment decision time and dropped when
-    the time moves on.
+    The flows are built on demand for the investment decision time, and a new decision
+    time starts a new set.
 
     Parameters
     ----------
@@ -76,5 +74,5 @@ class PackageCostFlows:
         currency/year.
     """
 
-    time: float = field(init=False)
+    time: float
     by_horizon: dict[float, list[FloatArray]] = field(default_factory=dict)

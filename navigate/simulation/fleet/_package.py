@@ -51,7 +51,7 @@ def build_technology_packages(
         technology ``i`` of the CAPEX order.
     """
     ordered = sorted(technologies, key=lambda technology: technology.capex.get())
-    return [TechnologyPackage(ordered[:i]) for i in range(len(ordered) + 1)]
+    return [_build_package(ordered[:i]) for i in range(len(ordered) + 1)]
 
 
 def get_technologies_by_capex(packages: list[TechnologyPackage]) -> list[Technology]:
@@ -91,19 +91,23 @@ def build_empty_package_uptake(n_packages: int) -> FloatArray:
     return uptake
 
 
-def _calculate_combined_effects(package: TechnologyPackage) -> None:
+def _build_package(technologies: list[Technology]) -> TechnologyPackage:
     """
-    Calculate a package's combined savings, powers, transfer curves and shore power.
+    Build a package with its combined savings, powers, transfer curves and shore power.
 
     The residual-energy calculation reads these instead of recombining the
     technologies on every call.
 
     Parameters
     ----------
-    package
-        Technology package whose combined effects are calculated in place.
+    technologies
+        Technologies in the package.
+
+    Returns
+    -------
+    TechnologyPackage
+        The package with the combined effects of its technologies.
     """
-    technologies = package.technologies
     energy_savings = [technology.energy_savings for technology in technologies]
     external_powers = [technology.external_power for technology in technologies]
     capacities = [technology.shore_power_capacity.get() for technology in technologies]
@@ -128,37 +132,18 @@ def _calculate_combined_effects(package: TechnologyPackage) -> None:
         if transferring:
             transfer_curves[pair] = transferring
 
-    package.energy_saving = savings
-    package.external_power = powers
-    package.transfer_curves = transfer_curves
-    package.shore_power_capacity = math.fsum(capacities)
+    return TechnologyPackage(
+        technologies,
+        energy_saving=savings,
+        external_power=powers,
+        transfer_curves=transfer_curves,
+        shore_power_capacity=math.fsum(capacities),
+    )
 
 
 def _transfers_power(curve: CurveInput) -> bool:
     """Return whether a power-transfer curve transfers any power."""
     return not (isinstance(curve, Scalar) and curve.get() == 0.0)
-
-
-def update_packages(
-    packages: list[TechnologyPackage], package_cost_flows: PackageCostFlows, time: float
-) -> None:
-    """
-    Update every package's combined effects and move the cost flows to a new time.
-
-    Parameters
-    ----------
-    packages
-        All technology packages, from empty to full, ordered by increasing size.
-    package_cost_flows
-        Package cost flows; the flows of the previous decision time are dropped.
-    time
-        Investment decision time, in years.
-    """
-    package_cost_flows.time = time
-    package_cost_flows.by_horizon.clear()
-
-    for package in packages:
-        _calculate_combined_effects(package)
 
 
 def get_package_cost_flows(
@@ -173,7 +158,7 @@ def get_package_cost_flows(
     ``horizon`` years the installation serves, the last partial year prorated. A
     replacement whose lifetime outlasts the horizon is charged for the share of it the
     horizon holds. The flows are built on the first request for a horizon and kept until
-    ``update_packages`` moves the time on.
+    the fleet's next decision time replaces them.
 
     Parameters
     ----------

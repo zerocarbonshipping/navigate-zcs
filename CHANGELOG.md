@@ -399,6 +399,10 @@ change.
 - Vessels that scrapping leaves less than a day past a retrofit cycle can
   retrofit or convert at that cycle, and vessel cohorts of the same ages merge
   whatever their history. No example deck's results move.
+- A `Technology`'s `ShorePowerCapacity`, `set_energy_saving`,
+  `set_external_power` and `set_power_transfer` are allowed in `DEFINE` only; a
+  deck that changes them in `EVENTS` is rejected when it is read. Such a change
+  took effect in the expected bunkering one step late (#1043).
 
 ### Removed
 - The `Plot` and `Report` nodes, the built-in plots and the

@@ -42,7 +42,6 @@ from navigate.core.expectations import FleetExpectation
 from navigate.core.node import Node
 from navigate.core.nodes.forecast import Forecast
 from navigate.core.results import FleetResults
-from navigate.core.technology_package import PackageCostFlows, TechnologyPackage
 from navigate.exceptions import UnassignedAttributeError
 
 if TYPE_CHECKING:
@@ -55,6 +54,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.technology import Technology
     from navigate.core.nodes.vessel import Vessel
     from navigate.core.results import ResultsContext
+    from navigate.core.technology_package import PackageCostFlows, TechnologyPackage
     from navigate.core.types_ import (
         CurveTableArgument,
         CurveTableInput,
@@ -133,7 +133,7 @@ class Fleet(Node):
         self.orders_delivered: FloatArray
         self.orders_postponed: FloatArray
         self.technology_packages: list[TechnologyPackage]
-        self.package_cost_flows: PackageCostFlows = PackageCostFlows()
+        self.package_cost_flows: PackageCostFlows
 
     # external methods (DSL attributes) ------------------------------------------------
     @deck_attribute(SECTION_DEFINE, required=True)
