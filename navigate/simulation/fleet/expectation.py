@@ -5,20 +5,28 @@
 
 from __future__ import annotations
 
-import itertools
 from typing import TYPE_CHECKING
 
 import numpy as np
 
 from navigate.core.enum_ import BunkerScopeID
-from navigate.simulation.fleet._composition import extract_cargo_miles, is_in_service
+from navigate.simulation.cohort import calculate_share_kept
+from navigate.simulation.fleet._composition import (
+    count_by_type,
+    extract_cargo_miles,
+    is_in_service,
+)
 from navigate.simulation.fleet._newbuild import is_newbuild_allowed
 from navigate.simulation.fleet.scrapping import (
-    calculate_survivors,
-    group_by_age,
-    split_oldest_first,
+    calculate_fixed_rate_scrap,
+    scrap_oldest_first,
 )
-from navigate.util import divide_nonzero, subtract
+from navigate.util import (
+    calculate_kept_fraction,
+    divide_nonzero,
+    step_lengths,
+    subtract,
+)
 
 if TYPE_CHECKING:
     from navigate.core.nodes.converter import Converter
@@ -63,7 +71,7 @@ def calculate_fleet_expectations(
 
 def _calculate_effective_lhv(vessel: Vessel, converter: Converter, fuel: Fuel) -> None:
     """Set the fuel's heating value in the converter net of slip, in GJ/ton fuel-in."""
-    slip = converter.slip_fractions[fuel.fuel_type].get()
+    slip = converter.slip[fuel.fuel_type].get()
     effective_lhv = (1.0 - slip) * fuel.lower_heating_value.get()
 
     vessel.expectation.effective_lhv[converter.name, fuel.name] = effective_lhv
@@ -81,14 +89,14 @@ def _calculate_ttw(
     """
     expectation = vessel.expectation
     fuel_type = fuel.fuel_type
-    slip = converter.slip_fractions[fuel_type].get()
+    slip = converter.slip[fuel_type].get()
 
     for emission_name, emission in emissions.items():
         fuel_ttw = fuel.ttw[emission_name].get()
-        converter_ttw = converter.consumption_ttw[(fuel_type, emission_name)].get()
+        converter_ttw = converter.ttw[(fuel_type, emission_name)].get()
 
         ttw_consumption = (1.0 - slip) * fuel_ttw + converter_ttw
-        ttw_slip = slip if emission.fuel_type == fuel_type else 0.0
+        ttw_slip = slip if emission.slip_fuel_type == fuel_type else 0.0
 
         key = (converter.name, fuel.name, emission_name)
         expectation.ttw_consumption[key] = ttw_consumption
@@ -185,10 +193,10 @@ def calculate_fleet_evolution_expectation(
     """
     Calculate the existing and expected vessel counts from this time-step on.
 
-    The existing vessels decline as primary scrapping removes them: each cohort over
-    its age span as it passes the vessel lifetime, or at the fleet's fixed scrap rate
-    where it sets one. The trade gap this leaves is filled with newbuilds split by the
-    memory-weighted recent uptake.
+    The existing vessels decline as primary scrapping removes them, by the rule it
+    applies at each time-step: at the vessel lifetime then, or at the fleet's fixed
+    scrap rate, oldest first, where it sets one. The trade gap this leaves is filled
+    with newbuilds split by the memory-weighted recent uptake.
 
     Parameters
     ----------
@@ -259,7 +267,7 @@ def _forecast_by_age(
     forward = np.s_[idx:]
     trade = fleet.trade[forward]
     cargo_miles = extract_cargo_miles(fleet.vessels, forward)
-    split = _newbuild_split(fleet, idx)
+    split = _newbuild_split(fleet, timeline, idx)
 
     existing = _existing_by_age(fleet, timeline[forward], first_pending)
     newbuild = _gap_newbuilds(trade, existing, cargo_miles, split)
@@ -270,6 +278,9 @@ def _forecast_by_age(
 def _existing_by_age(fleet: Fleet, times: FloatArray, first_pending: int) -> FloatArray:
     """
     Return the existing vessel counts, scrapped by age.
+
+    Each increment keeps at each time the share that scrapping at the vessel lifetime
+    of each time-step still to scrap leaves it; before those, it keeps its count.
 
     Parameters
     ----------
@@ -286,20 +297,20 @@ def _existing_by_age(fleet: Fleet, times: FloatArray, first_pending: int) -> Flo
         Number of vessels of each type (rows) over the horizon (columns).
     """
     existing = np.zeros((len(fleet.vessels), times.size))
+    pending = np.s_[first_pending:]
+    steps = times[pending]
 
     for v, vessel in enumerate(fleet.vessels):
-        lifetimes = vessel.lifetime.get(times)
+        lifetimes = vessel.lifetime.get(steps)
 
         for increment in fleet.increments[v]:
-            survivors = calculate_survivors(increment, lifetimes, times)
+            kept = calculate_share_kept(increment, steps, lifetimes, steps, lifetimes)
 
             # with no scrapping left to run at the current time-step, the vessels at
             # or past their lifetime stay in the fleet for it
-            survivors[:first_pending] = increment.count
-
-            # scrapping never returns vessels, so where the lifetime lengthens again
-            # an increment keeps the fewest vessels an earlier time-step left it
-            existing[v] += np.minimum.accumulate(survivors)
+            survivors = np.full(times.size, increment.count)
+            survivors[pending] *= kept
+            existing[v] += survivors
 
     return existing
 
@@ -314,13 +325,13 @@ def _forecast_at_fixed_rate(
     """
     Forecast the existing vessels scrapped at the fixed rate and the newbuilds.
 
-    Each time-step scraps the rate's share of the capacity of the fleet expected at
-    the time-step before, oldest age group first across vessel types, as primary
-    scrapping does; the first time-step scrapped counts the fleet as it is. As the
-    expected fleet holds the newbuilds that fill each gap, the time-steps are
-    forecast one after another. All ages advance equally, so the age order holds
-    over the horizon. Scrapping left once the existing vessels are gone would only
-    scrap expected newbuilds, which the gap refills, so it is dropped.
+    Each time-step scraps what primary scrapping at the fixed rate would, from the
+    increments the time-steps before left: the capacity the rate gives on the fleet
+    expected at the time-step before, the oldest vessels first across vessel types;
+    the first time-step scrapped counts the fleet as it is. As the expected fleet
+    holds the newbuilds that fill each gap, the time-steps are forecast one after
+    another. Scrapping left once the existing vessels are gone would only scrap
+    expected newbuilds, which the gap refills, so it is dropped.
 
     Parameters
     ----------
@@ -344,88 +355,35 @@ def _forecast_at_fixed_rate(
     forward = np.s_[idx:]
     trade = fleet.trade[forward]
     rates = scrap_rate.get(timeline[forward])
-    split = _newbuild_split(fleet, idx)
+    split = _newbuild_split(fleet, timeline, idx)
 
     # the time-steps are rows here, as the forecast runs one time-step at a time
     cargo_miles = extract_cargo_miles(fleet.vessels, forward).T
     existing = np.zeros_like(cargo_miles)
     newbuild = np.zeros_like(cargo_miles)
 
-    grouped = _grouped_counts(fleet)
-    counted = np.sum(grouped, axis=0)
+    increments = fleet.increments
+    counted = np.array(count_by_type(increments))
 
     for k in range(trade.size):
         is_pending = k >= first_pending
+        miles = cargo_miles[k]
 
         if is_pending:
             time_step = timeline[idx + k] - timeline[idx + k - 1]
-            target = rates[k] * time_step * np.dot(counted, cargo_miles[k])
-            grouped = _scrap_oldest_groups(grouped, cargo_miles[k], target)
+            trade_capacity = float(np.dot(counted, miles))
+            capacity = calculate_fixed_rate_scrap(rates[k], time_step, trade_capacity)
+            scrapping = scrap_oldest_first(increments, miles, capacity)
+            increments = scrapping.increments
 
-        existing[k] = np.sum(grouped, axis=0)
-        newbuild[k] = _gap_newbuilds(trade[k], existing[k], cargo_miles[k], split)
+        existing[k] = count_by_type(increments)
+        newbuild[k] = _gap_newbuilds(trade[k], existing[k], miles, split)
 
         # a time-step whose evolution has run leaves its gap open, so the next
         # scrapping counts its expected newbuilds only where it is still to run
         counted = existing[k] + newbuild[k] if is_pending else existing[k]
 
     return existing.T, newbuild.T
-
-
-def _grouped_counts(fleet: Fleet) -> FloatArray:
-    """
-    Return the vessel counts of the fleet's age groups.
-
-    Parameters
-    ----------
-    fleet
-        Fleet whose increments are grouped.
-
-    Returns
-    -------
-    FloatArray
-        Number of vessels in each age group (rows), oldest first, of each vessel type
-        (columns).
-    """
-    groups = group_by_age(fleet)
-    grouped = np.zeros((len(groups), len(fleet.vessels)))
-
-    for g, group in enumerate(groups):
-        for v, i in group:
-            grouped[g, v] += fleet.increments[v][i].count
-
-    return grouped
-
-
-def _scrap_oldest_groups(
-    grouped: FloatArray, cargo_miles: FloatArray, capacity: float
-) -> FloatArray:
-    """
-    Return the age groups' vessel counts left after scrapping a capacity, oldest first.
-
-    Parameters
-    ----------
-    grouped
-        Number of vessels in each age group (rows), oldest first, of each vessel type
-        (columns).
-    cargo_miles
-        Cargo-miles of one vessel of each type, in cargo-miles/year.
-    capacity
-        Capacity to scrap, in cargo-miles/year.
-
-    Returns
-    -------
-    FloatArray
-        Number of vessels left in each age group (rows), oldest first, of each vessel
-        type (columns).
-    """
-    whole, fraction = split_oldest_first(grouped @ cargo_miles, capacity)
-    left = grouped[whole:].copy()
-
-    if fraction is not None:
-        left[0] *= 1.0 - fraction
-
-    return left
 
 
 def _gap_newbuilds(
@@ -465,19 +423,21 @@ def _gap_newbuilds(
     return newbuild_trade / cargo_miles
 
 
-def _newbuild_split(fleet: Fleet, idx: int) -> FloatArray:
+def _newbuild_split(fleet: Fleet, timeline: FloatArray, idx: int) -> FloatArray:
     """
     Return the share of the newbuilds each vessel type is expected to take.
 
-    The recent uptake is expected to continue, weighted by memory over the time-steps
-    that recorded any. Where no such time-step carries any weight, the current uptake
-    is renormalized, in case inertia has reduced it. The weights ignore the time-step
-    size, so they misweigh a timeline of varying step sizes.
+    The recent uptake is expected to continue, averaged over the time-steps that
+    recorded any: each year of a time-step weighs by the memory raised to the years
+    since it. Where no such time-step carries any weight, the current uptake is
+    renormalized, in case inertia has reduced it.
 
     Parameters
     ----------
     fleet
         Fleet whose newbuilds are split.
+    timeline
+        Simulation timeline, in years.
     idx
         Current time-step index.
 
@@ -486,12 +446,23 @@ def _newbuild_split(fleet: Fleet, idx: int) -> FloatArray:
     FloatArray
         Share of the newbuilds of each vessel type.
     """
-    uptakes = fleet.expectation.uptakes[:, : idx + 1]
+    past = np.s_[: idx + 1]
+    uptakes = fleet.expectation.uptakes[:, past]
     recorded = np.any(uptakes != 0.0, axis=0)
 
-    steps_back = idx - np.arange(idx + 1)
-    decay = fleet.memory.get() ** steps_back
-    weights: FloatArray = np.where(recorded, decay, 0.0)
+    memory = fleet.memory.get()
+    forgotten = 1.0 - memory
+    years_back = timeline[idx] - timeline[past]
+    spans = step_lengths(timeline)[past]
+
+    # a time-step's years, each decayed by the memory to the time-step's end; a
+    # memory of 1 forgets nothing, so every year counts in full
+    decay = calculate_kept_fraction(memory, years_back)
+    if forgotten > 0.0:
+        remembered_years = (1.0 - calculate_kept_fraction(memory, spans)) / forgotten
+    else:
+        remembered_years = spans
+    weights: FloatArray = np.where(recorded, decay * remembered_years, 0.0)
 
     if np.any(weights):
         return np.sum(uptakes * weights, axis=1) / np.sum(weights)
@@ -501,35 +472,30 @@ def _newbuild_split(fleet: Fleet, idx: int) -> FloatArray:
     return divide_nonzero(current, np.sum(current), default=default)
 
 
-def calculate_fleet_fuel_demand(fleet: Fleet, fuels: dict[str, Fuel], idx: int) -> None:
+def calculate_fleet_bunker_demand(fleet: Fleet, idx: int) -> None:
     """
-    Calculate the fleet's fuel demand over the horizon from the expected bunkering.
+    Calculate the fleet's demand for each fuel at each port over the horizon.
 
-    Each vessel's expected bunkered mass is weighted by its expected count.
+    The demand is the expected bunkering: each vessel's expected bunkered mass at a
+    port, weighted by its expected count. It is kept per port, as the fuel producers
+    weigh it against the supply each port receives.
 
     Parameters
     ----------
     fleet
-        Fleet whose fuel demand is calculated.
-    fuels
-        All fuels in the simulation.
+        Fleet whose bunker demand is calculated.
     idx
         Current time-step index.
     """
     forward = np.s_[idx:]
     scope = BunkerScopeID.EXPECTED
-    demand: dict[str, FloatLike] = dict.fromkeys(fuels, 0.0)
+    bunker_demand = fleet.expectation.bunker_demand
+    demand: dict[tuple[str, str], FloatLike] = dict.fromkeys(bunker_demand, 0.0)
 
     for vessel in fleet.vessels:
-        expectation = vessel.expectation
         counts = fleet.expectation.count[vessel.name, scope][forward]
 
-        # the bunkered mass is per port, so a port the route calls more than once
-        # counts once
-        ports = vessel.route.distinct_ports
-        for port, fuel_name in itertools.product(ports, fuels):
-            mass = expectation.bunker_mass_expected[port.name, fuel_name][forward]
-            demand[fuel_name] += counts * mass
+        for key, mass in vessel.expectation.bunker_mass_expected.items():
+            demand[key] += counts * mass[forward]
 
-    for key, value in demand.items():
-        fleet.expectation.fuel_demand[key][idx:] = value
+    bunker_demand.at[idx:] = demand

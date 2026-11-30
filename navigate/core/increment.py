@@ -23,7 +23,9 @@ class Increment:
     One cohort of assets that entered service together.
 
     Its times are on the simulation timeline, in years since the start, so the
-    cohort's age is read off the current time rather than kept.
+    cohort's age is read off the current time rather than kept. Its assets are spread
+    uniformly over the ages they hold, from the youngest to the oldest; removing the
+    oldest of them shortens the age span.
 
     Parameters
     ----------
@@ -33,7 +35,7 @@ class Increment:
         Time the cohort's youngest asset entered service; its assets entered
         uniformly over the age span before it.
     age_span
-        Width in years of the age bin the cohort spans.
+        Width in years of the ages the cohort's assets hold.
     origin
         Time-step index whose attributes the cohort carries.
     """
@@ -43,9 +45,17 @@ class Increment:
     age_span: float
     origin: int
 
-    def age(self, time: float) -> float:
+    def youngest_age(self, time: float) -> float:
         """Return the age of the cohort's youngest asset at a time, in years."""
         return time - self.entered
+
+    def oldest_age(self, time: float) -> float:
+        """Return the age of the cohort's oldest asset at a time, in years."""
+        return self.youngest_age(time) + self.age_span
+
+    def mean_age(self, time: float) -> float:
+        """Return the mean age of the cohort's assets at a time, in years."""
+        return self.youngest_age(time) + 0.5 * self.age_span
 
 
 @dataclass(slots=True)
@@ -54,6 +64,8 @@ class VesselIncrement(Increment):
     One cohort of vessels, with the technology it carries.
 
     Its origin is the time step it was built at, the first for the initial fleet.
+    Cohorts copied from one share its package uptake, so a change to the uptake
+    replaces the array rather than writing into it.
 
     Parameters
     ----------
@@ -62,20 +74,17 @@ class VesselIncrement(Increment):
     entered
         Time the cohort's youngest vessel entered service.
     age_span
-        Width in years of the age bin the cohort spans.
+        Width in years of the ages the cohort's vessels hold.
     origin
         Time-step index whose vessel attributes the cohort carries.
     package_uptake
-        Share of the cohort on each technology package, one entry per package.
-    scrapped_past_lifetime
-        Vessels scrapped from the cohort's part past the vessel lifetime; with the
-        count, the cohort's size before that scrapping.
+        Share of the cohort on each technology package, one entry per package,
+        summing to one: vessels without technology are on the empty package.
     technology_charter_rate
         Levelized technology cost carried by the cohort, currency/year/vessel.
     """
 
     package_uptake: FloatArray
-    scrapped_past_lifetime: float = 0.0
     technology_charter_rate: float = 0.0
 
 
@@ -94,7 +103,7 @@ class PlantIncrement(Increment):
         Time the cohort's last plant is delivered, in the future while it is still
         in the pipeline.
     age_span
-        Width in years of the age bin the cohort spans.
+        Width in years of the ages the cohort's plants hold.
     origin
         Time-step index whose plant attributes the cohort carries.
     decided

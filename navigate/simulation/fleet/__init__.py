@@ -14,9 +14,9 @@ from navigate.simulation.fleet.conversion import (
     perform_fuel_conversions,
 )
 from navigate.simulation.fleet.expectation import (
+    calculate_fleet_bunker_demand,
     calculate_fleet_evolution_expectation,
     calculate_fleet_expectations,
-    calculate_fleet_fuel_demand,
 )
 from navigate.simulation.fleet.fuel_option import (
     check_fuel_options,
@@ -43,7 +43,7 @@ from navigate.simulation.fleet.scarcity_beliefs import (
     update_vessel_scarcity_beliefs,
 )
 from navigate.simulation.fleet.scrapping import perform_primary_scrapping
-from navigate.simulation.fleet.shore_power import calculate_shore_power_limits
+from navigate.simulation.fleet.shore_power import calculate_vessel_shore_power_limits
 from navigate.simulation.fleet.speed import perform_speed_management
 from navigate.simulation.fleet.technology_adoption import (
     perform_technology_installation,

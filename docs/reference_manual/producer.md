@@ -9,14 +9,21 @@ A `Producer` node defines an engineering, procurement, and construction (EPC) ma
 used to control the decisions made by actors of that market.  Examples of producers are the global EPC market
 for large scale methanol, ammonia, methane, and diesel plants and regional markets for bio-methane plants.
 
+A producer develops plants for the expected demand that the plants in service and in the pipeline leave unmet,
+counted port by port: at each port, the fleets' expected bunkering of a fuel beyond the supply that port receives
+from those plants, by the producers' export weights within the ports' bunkering limits. A port supplied beyond its
+demand does not make up for another port's shortfall. A plant's output reaches each port by the producer's export
+weights, so the producer plans the production that, by those weights, brings its share of the shortfall to every
+port it exports to that is short of the fuel; what the production brings to the other ports is surplus there.
+
 Example:
 
 ```python
 Producer "engineering_procurement_construction" {
     Plants = [Plant("plant_methane_electro"), Plant("plant_ammonia_blue")]
 
-    FuelDemandSensitivity = 1.25
-    FuelCostSensitivity = 0.5
+    FuelSensitivity = 1.25
+    VariantSensitivity = 0.5
 }
 ```
 
@@ -34,21 +41,6 @@ All 'Plants' must be unique, i.e., a plant cannot be duplicated in the input lis
   + `[Plant("*")]`
 * **Default**: None. Must be provided by the user.
 
-### Inertia
-
-This attribute sets the inertia used in the uptake decision of newbuild plants.
-
-The inertia is defined as the fraction of newbuilds that must follow the same plant type distribution as the previous time-step. It is defined in fraction/year.
-
-* **Data type**: `Float`, `Forecast`, `Variable`
-* **Example values**:
-  + `0.66`
-  + `Forecast("name")`
-* **Unit**: fraction/year
-* **Minimum value**: 0
-* **Maximum value**: 1
-* **Default**: 0
-
 ### MinimumOfftakeDuration
 
 This attribute sets the minimum offtake duration required for building new plants. The duration is rounded up to whole years, so a duration under one year counts as one year.
@@ -61,7 +53,7 @@ This attribute sets the minimum offtake duration required for building new plant
 * **Minimum value**: >0
 * **Default**: 1
 
-### FuelDemandSensitivity
+### FuelSensitivity
 
 Set how strongly the split between plants producing different fuel pathways responds to expected demand.
 
@@ -74,7 +66,7 @@ The value is an odds ratio against a 10% increase: a pathway whose expected dema
 * **Minimum value**: >0
 * **Default**: None. Must be provided by the user.
 
-### FuelCostSensitivity
+### VariantSensitivity
 
 Set how strongly the split between plants producing the same fuel responds to the levelized cost of fuel (LCoF).
 
@@ -112,7 +104,7 @@ The list must have a length corresponding to the number of plant types. Each ent
 
 ### MaximumDevelopment
 
-This attribute sets the development constraint limiting the maximum number of plants which can be built per year.
+This attribute sets the maximum number of plants the producer can build per year. The limit applies in every time step, whatever its length: a step builds at most this number times the step's length in years.
 
 If an unconstrained scenario is required, assign a value far above any development the demand could call for, such as `1e6`; `INF` is rejected.
 
@@ -124,24 +116,11 @@ If an unconstrained scenario is required, assign a value far above any developme
 * **Minimum value**: 0
 * **Default**: None. Must be provided by the user.
 
-### MaximumRampUp
+### JumpStart
 
-This attribute sets the maximum ramp-up for the utilization of the development constraint per year. The utilization is the fraction of `MaximumDevelopment` that can be used, and it cannot exceed 1.
+This attribute sets the jump start, the weight of an even split between the plant types of a fuel in the producer's expected production.
 
-* **Data type**: `Float`, `Forecast`, `Variable`
-* **Example values**:
-  + `0.2`
-  + `Forecast("name")`
-* **Unit**: fraction/year
-* **Minimum value**: 0
-* **Maximum value**: 1
-* **Default**: 1
-
-### JumpStartFraction
-
-This attribute sets the jump-start fraction used to initiate the supply/demand interaction if there has been no production.
-
-The producer's expected production assumes that it goes on building each fuel up to its expected demand, and spreads the development this leaves unused evenly over its fuels, so that a fuel is expected to be available before the fleet demands it. The allowed plants of a fuel share its expected newbuilds by their share of the fuel's plants built in the last time step, blended with an even split weighted by the jump-start fraction; a fuel without plants built in the last time step splits them evenly. While the development constraint has not been utilized, the jump-start fraction also stands in for its utilization.
+The producer's expected production assumes that it goes on building each fuel up to its expected demand, and spreads the development this leaves unused evenly over its fuels, so that a fuel is expected to be available before the fleet demands it. The allowed plants of a fuel share its expected newbuilds by their share of the fuel's plants built in the last time step or, before the producer first plans, by their share of its existing pipeline, blended with an even split weighted by the jump start; a fuel without such plants splits them evenly.
 
 * **Data type**: `Float`, `Variable`
 * **Example values**:
@@ -178,9 +157,9 @@ This command sets a boolean flag for a given plant from the list of plants wheth
   + `"plant_name", FALSE`
 * **Default**: TRUE
 
-### set\_feed\_constraint
+### set\_feed\_limit
 
-This command sets a static constraint for the amount of feed (feedstock or process output) available to the producer in tons/year. `INF` means no constraint.
+This command sets a limit on the amount of feed (feedstock or process output) available to the producer in tons/year. `INF` means no limit.
 
 * **Primary key type**: String (Feedstock or Process name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`
@@ -189,9 +168,9 @@ This command sets a static constraint for the amount of feed (feedstock or proce
   + `"feedstock_name", Forecast("name")`
 * **Unit**: tons / year
 * **Minimum value**: 0
-* **Default**: Not set. The feed is unconstrained, as with `INF`.
+* **Default**: Not set. The feed is unlimited, as with `INF`.
 
-### set\_export\_distribution
+### set\_export\_weight
 
 This command sets the relative weight with which the fuel production of the producer is exported to a given port.
 

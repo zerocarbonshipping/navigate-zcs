@@ -4,19 +4,19 @@
 """
 Vintage-stock accounting over the asset cohorts of the fleet and fuel domains.
 
-What a domain adds to its cohorts, such as the vessels scrapped past the lifetime or
-the time a plant was decided, and building its Increment subclass stay in that
-domain.
+What a domain adds to its cohorts, such as the technology a vessel carries or the time
+a plant was decided, and building its Increment subclass stay in that domain.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from dataclasses import replace
+from typing import TYPE_CHECKING, overload
 
 import numpy as np
 
 from navigate.core.nodes.curve import Curve
-from navigate.util import drop_negligible
+from navigate.util import divide_nonzero, drop_negligible
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -68,83 +68,214 @@ def split_by_age(
     return list(zip(ages, spans, counts, strict=True))
 
 
-def calculate_share_below(increment: Increment, boundary: float, time: float) -> float:
+def calculate_share_below(
+    lower: FloatLike, upper: FloatLike, point: FloatLike
+) -> FloatArray:
     """
-    Return the share of an increment younger than an age boundary at a time.
+    Calculate the share of a uniform interval lying below a point.
 
-    The assets of an increment are spread uniformly over its age span. Its age at the
-    time carries the rounding of the subtraction it is read off, and a pipeline
-    plant's entry that of the lead time it was planned ahead by, so a boundary within
-    rounding of either end of the span, against the larger of the ends, splits
-    nothing off.
+    The ends and the point carry the rounding of the arithmetic they came from, such
+    as an age read off an entry time or a time advanced by steps, so a point within
+    rounding of either end, against the larger of the ends, splits nothing off. An
+    interval whose ends both lie within rounding of the point has none of it below.
+
+    Parameters
+    ----------
+    lower
+        Lower end of the interval, scalar or array.
+    upper
+        Upper end of the interval, scalar or array, in the units of the lower end;
+        not below it.
+    point
+        Point the interval is split at, scalar or array, in the units of the ends.
+
+    Returns
+    -------
+    FloatArray
+        Share of the interval below the point: 0.0 at or below the lower end, 1.0
+        at or above the upper end, with the broadcast shape of the inputs (0-d for
+        scalar inputs).
+    """
+    scale = np.maximum(np.abs(lower), np.abs(upper))
+    below = drop_negligible(point - lower, scale)
+    above = drop_negligible(upper - point, scale)
+
+    # the point lies inside an interval only where the interval is positive
+    inside = divide_nonzero(below, upper - lower)
+    shares: FloatArray = np.select([below <= 0.0, above <= 0.0], [0.0, 1.0], inside)
+
+    return shares
+
+
+@overload
+def calculate_share_younger(increment: Increment, age: float, time: float) -> float: ...
+
+
+@overload
+def calculate_share_younger(
+    increment: Increment, age: FloatLike, time: FloatArray
+) -> FloatArray: ...
+
+
+def calculate_share_younger(
+    increment: Increment, age: FloatLike, time: FloatLike
+) -> FloatLike:
+    """
+    Calculate the share of an increment younger than an age at a time.
+
+    The assets of an increment are spread uniformly over its age span. Its ages carry
+    the rounding of the subtraction they are read off, and a pipeline plant's entry
+    that of the lead time it was planned ahead by, so an age within rounding of
+    either end of the span splits nothing off.
 
     Parameters
     ----------
     increment
         Increment split.
-    boundary
-        Age the increment is split at, in years.
+    age
+        Age the increment is split at, in years: one for all times, or one per time.
     time
-        Time the increment's age is read at, in years.
+        Time the increment's ages are read at, in years; scalar or array.
 
     Returns
     -------
-    float
-        Share of the increment's assets younger than the boundary: 0.0 for an
-        increment at or past it, 1.0 for one wholly younger.
+    FloatLike
+        Share of the increment's assets younger than the age, in the shape of
+        ``time``: 0.0 for an increment at or past it, 1.0 for one wholly younger.
     """
-    youngest = increment.age(time)
+    youngest = time - increment.entered
     oldest = youngest + increment.age_span
-    scale = max(abs(youngest), abs(oldest))
+    shares = calculate_share_below(youngest, oldest, age)
 
-    below = float(drop_negligible(boundary - youngest, scale))
-    if below <= 0.0:
-        return 0.0
-
-    above = float(drop_negligible(oldest - boundary, scale))
-    if above <= 0.0:
-        return 1.0
-
-    # the boundary lies inside the span, which is then positive
-    return below / increment.age_span
+    return shares if np.ndim(shares) else float(shares)
 
 
-def calculate_retired_share(
-    retirement: FloatLike, window: float, times: FloatLike
+def calculate_share_kept(
+    increment: Increment,
+    steps: FloatArray,
+    step_ages: FloatArray,
+    times: FloatArray,
+    ages: FloatArray,
 ) -> FloatArray:
     """
-    Calculate the share of a cohort retired by the given times.
+    Calculate the share of an increment that retirement past an age leaves at times.
 
-    The cohort retires uniformly over the window up to its retirement; a window of
-    zero retires it at once at the retirement. The times carry the rounding of the
-    steps they were advanced by, so a time within rounding of either end of the
-    window, against the larger of the ends, retires none or all of the cohort.
+    Retirement runs at each step, on the assets at or past the age then, and a
+    retired asset never returns. At each of the times, which stand alone, the
+    increment keeps the smaller of its share younger than the age then and the share
+    retirement left it by the last step at or before the time, so where the age
+    rises again it keeps what an earlier step left. At a step, this is the smallest
+    share younger than the age at any step up to it.
 
     Parameters
     ----------
-    retirement
-        Time the last of the cohort retires at: one for all times, or one per time.
-    window
-        Window over which the cohort retires, in the units of the retirement.
+    increment
+        Increment retired.
+    steps
+        Times retirement runs at, in time order, in years.
+    step_ages
+        Age the assets retire at, at each of the steps, in years.
     times
-        Times the share is evaluated at, in the units of the retirement.
+        Times the share is read at, in any order, in years.
+    ages
+        Age the assets retire at, at each of the times, in years.
 
     Returns
     -------
     FloatArray
-        Share of the cohort retired by each of the times.
+        Share of the increment's assets kept at each of the times.
     """
-    start = retirement - window
-    scale = np.maximum(np.abs(start), np.abs(retirement))
+    history = np.minimum.accumulate(
+        calculate_share_younger(increment, step_ages, steps)
+    )
+    shares = calculate_share_younger(increment, ages, times)
 
-    elapsed = drop_negligible(times - start, scale)
-    remaining = drop_negligible(retirement - times, scale)
+    # before the first step, retirement has left every asset
+    last = np.searchsorted(steps, times, side="right") - 1
+    is_after_step = last >= 0
 
-    if window == 0.0:
-        return np.heaviside(elapsed, 1.0)
+    left = np.ones_like(shares)
+    left[is_after_step] = history[last[is_after_step]]
 
-    retired = np.where(remaining > 0.0, elapsed / window, 1.0)
-    return np.clip(retired, 0.0, 1.0)
+    return np.minimum(shares, left)
+
+
+def split_at_age[I: Increment](increment: I, age: float, time: float) -> tuple[I, I]:
+    """
+    Split an increment at an age inside its span into its younger and older part.
+
+    The assets are spread uniformly over the span, so each part holds the share of
+    the count its ages span, and both carry the increment's other fields.
+
+    Parameters
+    ----------
+    increment
+        Increment split.
+    age
+        Age the increment is split at, in years.
+    time
+        Time the age is read at, in years.
+
+    Returns
+    -------
+    tuple[I, I]
+        The part younger than the age and the part older.
+    """
+    younger_span = age - increment.youngest_age(time)
+    share = younger_span / increment.age_span
+
+    younger = replace(increment, count=increment.count * share, age_span=younger_span)
+    older = replace(
+        increment,
+        count=increment.count - younger.count,
+        entered=time - age,
+        age_span=increment.age_span - younger_span,
+    )
+
+    return younger, older
+
+
+def retire_past_age[I: Increment](
+    increments: list[I], age: float, time: float
+) -> tuple[list[I], float]:
+    """
+    Retire the assets of increments past an age, such as their lifetime.
+
+    An increment spanning the age keeps its part younger than the age, its span then
+    ending at the age; one at or past the age, to rounding, retires whole.
+
+    Parameters
+    ----------
+    increments
+        Increments of one asset type.
+    age
+        Age the assets retire at, in years.
+    time
+        Time the ages are read at, in years.
+
+    Returns
+    -------
+    tuple[list[I], float]
+        The increments left, in their order, and the number of assets retired.
+    """
+    kept = []
+    retired = 0.0
+
+    for increment in increments:
+        share = calculate_share_younger(increment, age, time)
+
+        if share == 1.0:
+            kept.append(increment)
+
+        elif share == 0.0:
+            retired += increment.count
+
+        else:
+            younger, older = split_at_age(increment, age, time)
+            kept.append(younger)
+            retired += older.count
+
+    return kept, retired
 
 
 def find_insertion_index(increments: Sequence[Increment], entered: float) -> int:

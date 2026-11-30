@@ -11,15 +11,15 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.simulation.fuel._profiles import (
-    calculate_cohort_running,
-    calculate_newbuild_reserved,
-    calculate_newbuild_running,
+    calculate_reserved_rate,
+    calculate_running_rate,
     iterate_increments,
 )
 from navigate.simulation.fuel.feed import (
     calculate_constrained_uptakes,
     calculate_feed_delivery,
 )
+from navigate.simulation.fuel.pipeline import build_pipeline_increment
 from navigate.util import MWH_TO_GJ, divide_nonzero, slice_dict
 
 if TYPE_CHECKING:
@@ -39,7 +39,7 @@ def calculate_port_expectations(
     ports: dict[str, Port], timeline: FloatArray, idx: int
 ) -> None:
     """
-    Calculate each port's bunkering, handling, overwrite and shore-power expectations.
+    Calculate each port's bunkering, handling, fuel price and shore-power expectations.
 
     Parameters
     ----------
@@ -89,7 +89,7 @@ def calculate_export_expectations(
 
 
 def _calculate_port_expectation(port: Port, times: FloatArray, idx: int) -> None:
-    """Set the port's limits, costs, overwrites and shore-power terms."""
+    """Set the port's limits, costs, fuel prices and WTT, and shore-power terms."""
     expectation = port.expectation
 
     for key, value in port.bunkering_limits.items():
@@ -99,27 +99,27 @@ def _calculate_port_expectation(port: Port, times: FloatArray, idx: int) -> None
     for key, value in port.handling_costs.items():
         expectation.handling_cost[key][idx:] = value.get(times)
 
-    for key, value in port.bunker_price_overwrites.items():
+    for key, value in port.fuel_prices.items():
         if value is not None:
-            expectation.bunker_price_overwrite[key][idx:] = value.get(times)
+            expectation.fuel_price[key][idx:] = value.get(times)
 
-    for key, value in port.bunker_wtt_overwrites.items():
+    for key, value in port.fuel_wtt.items():
         if value is not None:
-            expectation.bunker_wtt_overwrite[key][idx:] = value.get(times)
+            expectation.fuel_wtt[key][idx:] = value.get(times)
 
-    share = port.shore_power_connection_share.get(times)
+    availability = port.shore_power_availability.get(times)
 
     # convert from currency/MWh to currency/GJ, and ton/MWh to ton/GJ
-    cost = port.shore_power_cost.get(times) / MWH_TO_GJ
-    factors: dict[str, FloatArray] = {}
-    for key, value in port.shore_power_emission_factors.items():
-        factors[key] = value.get(times) / MWH_TO_GJ
+    price = port.shore_power_price.get(times) / MWH_TO_GJ
+    wtt: dict[str, FloatArray] = {}
+    for key, value in port.shore_power_wtt.items():
+        wtt[key] = value.get(times) / MWH_TO_GJ
 
-    expectation.shore_power_connection_share[idx:] = share
-    expectation.shore_power_cost[idx:] = cost
+    expectation.shore_power_availability[idx:] = availability
+    expectation.shore_power_price[idx:] = price
 
-    for key, value in factors.items():
-        expectation.shore_power_emission_factor[key][idx:] = value
+    for key, value in wtt.items():
+        expectation.shore_power_wtt[key][idx:] = value
 
 
 def _calculate_export_expectation(
@@ -149,7 +149,7 @@ def _calculate_export_expectation(
     expectation = producer.expectation
     weights: dict[str, FloatArray] = {}
 
-    for key, value in producer.export_distribution.items():
+    for key, value in producer.export_weights.items():
         weights[key] = value.get(times)
 
     for fuel_name in producer.fuels:
@@ -193,7 +193,7 @@ def _allowed_ports_per_fuel(
         allowed_ports[fuel_name] = []
 
         for port_name, port in ports.items():
-            if port.bunkering_allowed[fuel_name]:
+            if port.allow_bunkering[fuel_name]:
                 allowed_ports[fuel_name].append(port_name)
 
     return allowed_ports
@@ -266,8 +266,12 @@ def calculate_producer_evolution_expectation(
     emission_names = plants[0].expectation.production_wtt.keys()
     mix = _ProductionMix((len(plants), times.size), emission_names)
 
-    existing = _calculate_cohort_production(plants, in_service, mix, timeline, idx)
-    pipeline = _calculate_cohort_production(plants, in_pipeline, mix, timeline, idx)
+    existing = _calculate_cohort_production(
+        plants, in_service, mix, times, first_pending
+    )
+    pipeline = _calculate_cohort_production(
+        plants, in_pipeline, mix, times, first_pending
+    )
     guaranteed = existing + pipeline
     newbuild = _calculate_newbuild_production(
         producer, mix, guaranteed, timeline, idx, first_pending
@@ -326,14 +330,14 @@ def _calculate_cohort_production(
     plants: list[Plant],
     cohorts: list[list[PlantIncrement]],
     mix: _ProductionMix,
-    timeline: FloatArray,
-    idx: int,
+    times: FloatArray,
+    first_pending: int,
 ) -> FloatArray:
     """
     Calculate each plant's production from its increments, adding it to the mix.
 
-    Each increment enters and exits uniformly over its age span, as pipeline
-    delivery and decommissioning move it.
+    Each increment runs as pipeline delivery and decommissioning at the plant
+    lifetime of each time-step move it.
 
     Parameters
     ----------
@@ -343,28 +347,26 @@ def _calculate_cohort_production(
         Increments of each plant, all delivered or all in the pipeline.
     mix
         Production mix the increments are added to.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
+    times
+        Times of the time-steps, from the current one on, in years.
+    first_pending
+        Step of the horizon from which the decommissioning is still to run.
 
     Returns
     -------
     FloatArray
-        Production of each plant at each of the times from idx on, in tons/year.
+        Production of each plant at each of the times, in tons/year.
     """
-    times = timeline[idx:]
     profiles = np.zeros((len(plants), times.size))
 
     for p, plant, increment in iterate_increments(plants, cohorts):
         production = plant.expectation.production[increment.origin]
-        lifetime = plant.lifetime.get()
-        lifetime_then = plant.lifetime.get(increment.decided)
+        profile = calculate_running_rate(
+            plant, increment, production, times, first_pending
+        )
 
-        profile = calculate_cohort_running(increment, production, lifetime, times)
-        weight = calculate_cohort_running(increment, production, lifetime_then, times)
         profiles[p] += profile
-        mix.add(p, weight, plant.expectation, increment.origin)
+        mix.add(p, profile, plant.expectation, increment.origin)
 
     return profiles
 
@@ -381,9 +383,9 @@ def _calculate_newbuild_production(
     Calculate each plant's production from the newbuilds still to be planned.
 
     The producer is expected to build each fuel up to its gap at delivery and to
-    spread the development the gaps leave evenly over its fuels. The newbuilds
-    decided at each time are added to the mix; they close the gaps of the times
-    after, and the feed they reserve constrains the uptakes at those times.
+    spread what the gaps leave of its development limit evenly over its fuels. The
+    newbuilds decided at each time are added to the mix; they close the gaps of the
+    times after, and the feed they reserve constrains the uptakes at those times.
 
     Parameters
     ----------
@@ -409,26 +411,26 @@ def _calculate_newbuild_production(
     plants = producer.plants
     forward = np.s_[idx:]
     times = timeline[forward]
-    jump_start = producer.jump_start_fraction.get()
+    jump_start = producer.jump_start.get()
     profiles = np.zeros((len(plants), times.size))
     reserved_feed = _ReservedFeed(producer, times)
     fuel_names = list(producer.fuels)
     fuel_idx = [fuel_names.index(plant.fuel.name) for plant in plants]
 
-    # the fair-share demand was measured against the producer's guaranteed
+    # the fair-share production was measured against the producer's guaranteed
     # production then, so the production its plants gained since comes off it
-    demand = producer.expectation.fair_share_demand
+    required = producer.expectation.fair_share_production
     baseline = producer.expectation.fair_share_baseline
-    targets = [demand[name][forward] + baseline[name][forward] for name in fuel_names]
+    targets = [required[name][forward] + baseline[name][forward] for name in fuel_names]
     gaps = np.array(targets)
 
     for p, f in enumerate(fuel_idx):
         gaps[f] -= guaranteed[p]
 
     # the allowed plant types of a fuel split its newbuilds by their current uptake,
-    # blended with an even split weighted by the jump-start fraction; a fuel not
+    # blended with an even split weighted by the jump start; a fuel not
     # built in the last time step splits them evenly
-    limits = np.array([float(producer.allow_plant[plant.name]) for plant in plants])
+    limits = np.array([float(producer.allow_plants[plant.name]) for plant in plants])
     even = divide_nonzero(limits, np.bincount(fuel_idx, weights=limits)[fuel_idx])
     current = limits * producer.current_uptake
     fuel_current = np.bincount(fuel_idx, weights=current)[fuel_idx]
@@ -436,24 +438,12 @@ def _calculate_newbuild_production(
     intra_shares = (1.0 - jump_start) * built + jump_start * even
     spare_uptakes = divide_nonzero(intra_shares, np.sum(intra_shares))
 
-    # without previous development the expectation needs a minimum of development
-    # potential to jump-start production
-    current_utilization = producer.current_utilization
-    utilization = current_utilization if current_utilization > 0.0 else jump_start
-
     # the newbuilds of a time-step whose planning has run are in the pipeline
     for t in range(first_pending, times.size):
         time = times[t]
         origin = idx + t
         time_step = timeline[origin] - timeline[origin - 1]
-
-        # the utilization is only accounted for if the model is ramp-up
-        # constrained; otherwise the model cannot increase the utilization over
-        # time when the demand equals the supply
-        ramp_up = producer.maximum_ramp_up.get(time) * time_step
-        utilization = min(utilization + ramp_up, 1.0)
-
-        development = utilization * producer.maximum_development.get(time) * time_step
+        development = producer.maximum_development.get(time) * time_step
 
         # the production of a plant is locked when it is decided, not when it is
         # delivered, so it is read at time 't'
@@ -479,14 +469,16 @@ def _calculate_newbuild_production(
         )
 
         for p, plant in enumerate(plants):
-            expectation = plant.expectation
-            added = development * constrained_uptakes[p] * outputs[p]
+            count = development * constrained_uptakes[p]
+            increment = build_pipeline_increment(plant, count, time, time_step, origin)
 
-            profile = calculate_newbuild_running(plant, added, time, time_step, times)
+            profile = calculate_running_rate(
+                plant, increment, outputs[p], times, first_pending
+            )
             profiles[p] += profile
             gaps[fuel_idx[p]] -= profile
-            mix.add(p, profile, expectation, origin)
-            reserved_feed.add(plant, added, t, time, time_step, origin)
+            mix.add(p, profile, plant.expectation, origin)
+            reserved_feed.add(plant, increment, t)
 
     return profiles
 
@@ -495,11 +487,12 @@ class _ReservedFeed:
     """Accumulate the feed the newbuilds reserve, per constrained feed."""
 
     def __init__(self, producer: Producer, times: FloatArray) -> None:
+        self.times = times
         self.deliveries: dict[str, FloatArray] = {}
         self.reserved: dict[str, FloatArray] = {}
 
-        for feed_name, constraint in producer.feed_constraints.items():
-            if constraint is None:
+        for feed_name, limit in producer.feed_limits.items():
+            if limit is None:
                 continue
 
             delivery = calculate_feed_delivery(producer, feed_name, times)
@@ -507,19 +500,18 @@ class _ReservedFeed:
                 self.deliveries[feed_name] = delivery
                 self.reserved[feed_name] = np.zeros_like(times)
 
-    def add(
-        self,
-        plant: Plant,
-        added: float,
-        t: int,
-        time: float,
-        window: float,
-        origin: int,
-    ) -> None:
-        """Reserve the feed of `added` production of `plant` decided at `time`."""
-        for feed_name, times in self.deliveries.items():
-            conversion = plant.expectation.feed_conversion[feed_name][origin]
-            feed = added * conversion
+    def add(self, plant: Plant, increment: PlantIncrement, t: int) -> None:
+        """Reserve the feed of an increment of `plant` from its decision, the `t`-th."""
+        times = self.times[t:]
+        expectation = plant.expectation
+        origin = increment.origin
+        production = expectation.production[origin]
 
-            reserved = calculate_newbuild_reserved(plant, feed, t, time, window, times)
-            self.reserved[feed_name] += reserved
+        for feed_name, delivery in self.deliveries.items():
+            conversion = expectation.feed_conversion[feed_name][origin]
+            feed = production * conversion
+
+            reserved = calculate_reserved_rate(
+                plant, increment, feed, times, 0, delivery[t:]
+            )
+            self.reserved[feed_name][t:] += reserved

@@ -4,12 +4,15 @@
 """
 Fuel conversion of existing vessels, and the fuel-type balance it weighs.
 
-The evaluation runs in three phases per fleet and time-step:
+The evaluation runs in four phases per fleet and time-step:
 
-1. ``_propose_fuel_conversions`` computes the proposed conversion counts and changes
-   no fleet state.
-2. ``_reconcile_fuel_conversion_caps`` scales the proposals to the per-pair flow caps.
-3. ``_apply_fuel_conversions`` updates the fleet: counts, results and expenses.
+1. ``_split_at_conversion_cycle`` splits the vessels eligible for conversion off their
+   increments.
+2. ``_propose_fuel_conversions`` computes the proposed conversion counts and changes no
+   fleet state.
+3. ``_reconcile_fuel_conversion_caps`` scales the proposals to the per-pair flow caps.
+4. ``_apply_fuel_conversions`` updates the fleet: counts, results and expenses, and
+   joins back the parts of an increment no conversion changed.
 
 The phases communicate through one ``_ConversionProposal`` per (from-type, increment)
 cohort, each holding a ``_ConversionCandidate`` per destination type.
@@ -17,13 +20,12 @@ cohort, each holding a ``_ConversionCandidate`` per destination type.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import numpy as np
 
 from navigate.core.enum_ import FuelTypeID, UtilityID
-from navigate.core.increment import VesselIncrement
 from navigate.simulation.cohort import find_insertion_index
 from navigate.simulation.economics import (
     calculate_asset_shares,
@@ -35,19 +37,22 @@ from navigate.simulation.fleet._composition import (
     get_counts,
     get_total_count,
     is_in_service,
-    is_retrofit_cycle,
+    rejoin_unchanged,
+    split_at_cycle,
 )
 from navigate.simulation.fleet.charter import build_fuel_component
-from navigate.util import snap_to_whole, subtract
+from navigate.util import subtract
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.port import Port
     from navigate.core.nodes.vessel import Vessel
     from navigate.core.types_ import ForecastInput
+    from navigate.simulation.fleet._composition import CycleSplit
     from navigate.util.types_ import FloatArray
 
 
@@ -121,24 +126,21 @@ class _ConversionSource:
 @dataclass
 class _ConversionCohort:
     """
-    One cohort eligible for conversion in a propose pass.
+    The vessels of one cohort eligible for conversion in a propose pass.
 
     Parameters
     ----------
     source
         Invariants of the cohort's vessel type.
     increment
-        The cohort's increment.
+        Increment of the eligible vessels, split off their cohort.
     mean_age
-        Mean age of the cohort, in years.
-    remaining_lifetime
-        Remaining lifetime of the vessel type at the cohort's mean age, in years.
+        Mean age of the eligible vessels, in years.
     """
 
     source: _ConversionSource
     increment: VesselIncrement
     mean_age: float
-    remaining_lifetime: float
 
 
 @dataclass
@@ -182,17 +184,13 @@ class _ConversionProposal:
         Name of the source vessel type.
     increment
         The cohort's increment, which the conversions reduce and carry the
-        vintage, technology package and charter rate from.
-    scrapped_per_vessel
-        Vessels scrapped from the cohort's part past the lifetime per vessel left in
-        it; the converted vessels carry their share.
+        ages, technology package and charter rate from.
     candidates
         Evaluated candidates, keyed by destination vessel-type name.
     """
 
     name_from: str
     increment: VesselIncrement
-    scrapped_per_vessel: float
     candidates: dict[str, _ConversionCandidate]
 
 
@@ -202,7 +200,7 @@ def perform_fuel_conversions(
     """
     Convert existing vessels to another vessel type where the business case holds.
 
-    Runs the three phases described in the module docstring. The difference in future
+    Runs the four phases described in the module docstring. The difference in future
     maintenance cost is disregarded, as it is negligible next to the conversion cost
     and the difference in fuel cost.
 
@@ -220,13 +218,15 @@ def perform_fuel_conversions(
     if not fleet.can_fuel_convert():
         return
 
-    proposals = _propose_fuel_conversions(fleet, timeline, time_step, idx)
+    cohorts, splits = _split_at_conversion_cycle(fleet, timeline, time_step, idx)
+
+    proposals = _propose_fuel_conversions(fleet, cohorts)
     _reconcile_fuel_conversion_caps(fleet, proposals, time_step)
-    _apply_fuel_conversions(fleet, proposals, timeline, idx)
+    _apply_fuel_conversions(fleet, proposals, splits, timeline, idx)
 
 
 def _propose_fuel_conversions(
-    fleet: Fleet, timeline: FloatArray, time_step: float, idx: int
+    fleet: Fleet, cohorts: list[_ConversionCohort]
 ) -> list[_ConversionProposal]:
     """
     Walk the (from-type, eligible-cohort, to-type) nest to produce conversion counts.
@@ -250,13 +250,8 @@ def _propose_fuel_conversions(
     ----------
     fleet
         Fleet whose vessels may convert.
-    timeline
-        Simulation timeline, in years.
-    time_step
-        Current time-step size, in years.
-    idx
-        Current time-step index of the expectation lookups, where the fuel cost flows
-        start.
+    cohorts
+        The eligible cohorts, in walk order.
 
     Returns
     -------
@@ -275,7 +270,7 @@ def _propose_fuel_conversions(
 
     proposals = []
 
-    for cohort in _eligible_cohorts(fleet, timeline, time_step, idx):
+    for cohort in cohorts:
         candidates = _evaluate_candidates(cohort, supply_excess)
         if not candidates:
             continue
@@ -283,11 +278,7 @@ def _propose_fuel_conversions(
         _choose_conversions(fleet, cohort, candidates)
         _debit_supply_excess(supply_excess, cohort.source, candidates)
 
-        increment = cohort.increment
-        scrapped_per_vessel = increment.scrapped_past_lifetime / increment.count
-        proposal = _ConversionProposal(
-            cohort.source.name, increment, scrapped_per_vessel, candidates
-        )
+        proposal = _ConversionProposal(cohort.source.name, cohort.increment, candidates)
         proposals.append(proposal)
 
     return proposals
@@ -299,7 +290,7 @@ def _reconcile_fuel_conversion_caps(
     """
     Scale the proposals in place to the per-pair flow caps.
 
-    ``set_fuel_conversion_limit("from", "to", l)`` caps the fraction of the total fleet
+    ``set_conversion_limit("from", "to", l)`` caps the fraction of the total fleet
     allowed to convert on a (from, to) lane per year:
     ``pair_cap[from, to] = l * time_step * existing_total``, where
     ``existing_total`` is the number of vessels in the fleet before newbuilds. The cap
@@ -325,7 +316,7 @@ def _reconcile_fuel_conversion_caps(
 
     pair_scale = {}
     for pair, proposed in pair_proposed.items():
-        limit = fleet.fuel_conversion_limits[pair].get()
+        limit = fleet.conversion_limits[pair].get()
         pair_cap = limit * time_step * existing_total
         if proposed > pair_cap:
             pair_scale[pair] = pair_cap / proposed
@@ -337,13 +328,18 @@ def _reconcile_fuel_conversion_caps(
 
 
 def _apply_fuel_conversions(
-    fleet: Fleet, proposals: list[_ConversionProposal], timeline: FloatArray, idx: int
+    fleet: Fleet,
+    proposals: list[_ConversionProposal],
+    splits: list[CycleSplit],
+    timeline: FloatArray,
+    idx: int,
 ) -> None:
     """
     Apply the reconciled conversion counts to the fleet.
 
     Every source-side decrement runs before any destination-side insert, so no vessel
-    converts twice within one time-step.
+    converts twice within one time-step. The parts of an increment no conversion
+    changed join back in between, before an insert changes the increment lists.
 
     Parameters
     ----------
@@ -352,27 +348,30 @@ def _apply_fuel_conversions(
     proposals
         Output of ``_propose_fuel_conversions`` after
         ``_reconcile_fuel_conversion_caps``; read only.
+    splits
+        The split increments of each source vessel type.
     timeline
         Simulation timeline, in years.
     idx
         Current time-step index, where the results are written and the expenses start.
     """
+    _apply_from_side(fleet, proposals, timeline, idx)
+    rejoin_unchanged(fleet, splits)
+
     names = [vessel.name for vessel in fleet.vessels]
     increments = dict(zip(names, fleet.increments, strict=True))
-
-    _apply_from_side(fleet, proposals, timeline, idx)
     _apply_to_side(proposals, increments)
 
 
-def _eligible_cohorts(
+def _split_at_conversion_cycle(
     fleet: Fleet, timeline: FloatArray, time_step: float, idx: int
-) -> Iterator[_ConversionCohort]:
+) -> tuple[list[_ConversionCohort], list[CycleSplit]]:
     """
-    Yield the cohorts eligible for conversion, in walk order.
+    Split the vessels eligible for conversion off their increments.
 
-    A cohort is eligible when it is at a retrofit cycle, has reached the minimum
-    conversion age, has lifetime left at its mean age and holds vessels, and when an
-    open conversion lane starts at its vessel type.
+    A vessel is eligible when it is at a retrofit cycle, has reached the minimum
+    conversion age and is within its lifetime, and when an open conversion lane starts
+    at its vessel type. Its own increment lets a conversion act on it alone.
 
     Parameters
     ----------
@@ -386,14 +385,14 @@ def _eligible_cohorts(
         Current time-step index of the expectation lookups, where the fuel cost flows
         start.
 
-    Yields
-    ------
-    _ConversionCohort
-        Each eligible cohort, vessel type by vessel type, youngest first.
+    Returns
+    -------
+    tuple[list[_ConversionCohort], list[CycleSplit]]
+        The eligible cohorts in walk order, vessel type by vessel type and youngest
+        first, and the split increments of each vessel type with an open lane.
     """
     time = timeline[idx]
-    retrofit_frequency = fleet.retrofit_frequency.get()
-    minimum_age = fleet.fuel_conversion_minimum_age.get()
+    minimum_age = fleet.minimum_conversion_age.get()
 
     vessels = {vessel.name: vessel for vessel in fleet.vessels}
 
@@ -401,33 +400,27 @@ def _eligible_cohorts(
     for vessel in fleet.vessels:
         fuel_cost_flows[vessel.name] = _build_fuel_cost_flow(vessel, timeline, idx)
 
-    for vessel_from, increments in zip(fleet.vessels, fleet.increments, strict=True):
+    cohorts = []
+    splits = []
+
+    for v, vessel_from in enumerate(fleet.vessels):
         source = _extract_conversion_source(
             fleet, vessels, fuel_cost_flows, vessel_from, idx
         )
         if source is None:
             continue
 
-        # cohorts are walked youngest to oldest (index 0 is the oldest cohort); when
-        # target-fuel supply binds, younger cohorts with longer remaining lifetimes
-        # claim the working supply excess first
-        for increment in reversed(increments):
-            age = increment.age(time)
-            if not is_retrofit_cycle(age, retrofit_frequency, time_step):
-                continue
+        split = split_at_cycle(fleet, v, time, time_step, minimum_age)
+        splits.append(split)
 
-            mean_age = age + increment.age_span / 2.0
-            if subtract(mean_age, minimum_age) < 0.0:
-                continue
+        # cohorts are walked youngest to oldest; when target-fuel supply binds,
+        # younger cohorts with longer remaining lifetimes claim the working supply
+        # excess first
+        for increment in reversed(split.at_cycle):
+            mean_age = increment.mean_age(time)
+            cohorts.append(_ConversionCohort(source, increment, mean_age))
 
-            remaining_lifetime = float(subtract(source.lifetime, mean_age))
-            if remaining_lifetime <= 0.0:
-                continue
-
-            if increment.count <= 0.0:
-                continue
-
-            yield _ConversionCohort(source, increment, mean_age, remaining_lifetime)
+    return cohorts, splits
 
 
 def _extract_conversion_source(
@@ -464,11 +457,11 @@ def _extract_conversion_source(
         type.
     """
     targets = {}
-    for (name_from, name_to), cost in fleet.fuel_conversion_costs.items():
+    for (name_from, name_to), cost in fleet.conversion_costs.items():
         if name_from != vessel_from.name or cost is None:
             continue
 
-        if not (fleet.allow_vessel[name_to] and fleet.conversion_available[name_to]):
+        if not (fleet.allow_vessels[name_to] and fleet.allow_conversions[name_to]):
             continue
 
         vessel_to = vessels[name_to]
@@ -604,13 +597,15 @@ def _evaluate_candidate(
     Returns
     -------
     _ConversionCandidate | None
-        The evaluated candidate, its ``count`` still unset, or None when the
-        destination type has no remaining lifetime or no fuel supply excess.
+        The evaluated candidate, its ``count`` still unset, or None when either
+        vessel type has no remaining lifetime or there is no fuel supply excess.
     """
     source = cohort.source
-    remaining_from = cohort.remaining_lifetime
+    remaining_from = float(subtract(source.lifetime, cohort.mean_age))
     remaining_to = float(subtract(target.lifetime, cohort.mean_age))
-    if remaining_to <= 0.0:
+
+    # a slice within rounding of the lifetime leaves its vessels no years to save over
+    if remaining_from <= 0.0 or remaining_to <= 0.0:
         return None
 
     if supply <= 0.0:
@@ -659,7 +654,7 @@ def _choose_conversions(
     # dropped on return
     metrics = [candidate.metric for candidate in candidates.values()] + [0.0]
     limits = [candidate.limit for candidate in candidates.values()] + [1.0]
-    sensitivity = fleet.fuel_conversion_sensitivity.get()
+    sensitivity = fleet.conversion_sensitivity.get()
 
     shares, _ = calculate_asset_shares(
         metrics,
@@ -748,25 +743,25 @@ def _apply_from_side(
     idx
         Current time-step index.
     """
-    # a time-step a rounding remainder short of a whole year ahead lies on it
-    elapsed = timeline[idx:] - timeline[idx]
-    years_elapsed = np.floor(snap_to_whole(elapsed, timeline[idx:]))
+    # each date's period runs to the next date, the last date's for one year
+    periods = np.append(np.diff(timeline[idx:]), 1.0)
+    starts = timeline[idx:] - timeline[idx]
+    ends = starts + periods
 
     expenses_ahead = fleet.fuel_conversion_expenses[idx:]
 
     for proposal, name_to, candidate in _proposed_conversions(proposals):
         increment_from = proposal.increment
         count = candidate.count
-        scrapped = count * proposal.scrapped_per_vessel
 
         increment_from.count -= count
-        increment_from.scrapped_past_lifetime -= scrapped
         fleet.results.fuel_conversions[proposal.name_from, name_to][idx] += count
 
-        # the levelized charge is booked over the service window; the coverage
-        # prorates the final partial year so the booked amounts match the
-        # levelization identity
-        coverage = np.clip(candidate.window - years_elapsed, 0.0, 1.0)
+        # the levelized charge is booked over the service window: each date books
+        # the share of its period within the window, which keeps the undiscounted
+        # total over the window
+        covered_ends = np.clip(candidate.window, starts, ends)
+        coverage = (covered_ends - starts) / periods
         expenses_ahead += count * candidate.charge * coverage
 
 
@@ -788,52 +783,14 @@ def _apply_to_side(
     """
     for proposal, name_to, candidate in _proposed_conversions(proposals):
         increments_to = increments[name_to]
-        count = candidate.count
+        idx_to = find_insertion_index(increments_to, proposal.increment.entered)
 
-        _insert_converted_increment(increments_to, proposal.increment, proposal, count)
-
-
-def _insert_converted_increment(
-    increments_to: list[VesselIncrement],
-    increment_from: VesselIncrement,
-    proposal: _ConversionProposal,
-    count: float,
-) -> None:
-    """
-    Insert a converted increment into the destination's age-sorted increment list.
-
-    Parameters
-    ----------
-    increments_to
-        Destination increment list, sorted oldest first; mutated in place.
-    increment_from
-        Source increment providing the vintage, technology package and charter rate
-        carried along.
-    proposal
-        Proposal the vessels convert under; the converted increment takes its
-        vessels' share of those scrapped past the lifetime.
-    count
-        Number of vessels converted.
-    """
-    idx_to = find_insertion_index(increments_to, increment_from.entered)
-    scrapped = count * proposal.scrapped_per_vessel
-
-    # the carried technology charter rate rides along unchanged; the amortization window
-    # and discount rate stay those of the source vessel type, a simplification of the
-    # same order as disregarding the maintenance cost difference (see
-    # perform_fuel_conversions)
-    increments_to.insert(
-        idx_to,
-        VesselIncrement(
-            count=count,
-            entered=increment_from.entered,
-            age_span=increment_from.age_span,
-            origin=increment_from.origin,
-            package_uptake=increment_from.package_uptake.copy(),
-            scrapped_past_lifetime=scrapped,
-            technology_charter_rate=increment_from.technology_charter_rate,
-        ),
-    )
+        # the converted vessels keep their ages, technology package and charter rate;
+        # the charter rate's amortization window and discount rate stay those of the
+        # source vessel type, a simplification of the same order as disregarding the
+        # maintenance cost difference (see perform_fuel_conversions)
+        converted = replace(proposal.increment, count=candidate.count)
+        increments_to.insert(idx_to, converted)
 
 
 def calculate_fuel_type_balance(fleet: Fleet, fuels: dict[str, Fuel], idx: int) -> None:
@@ -993,5 +950,5 @@ def _port_fuels(vessel: Vessel, fuels: dict[str, Fuel]) -> Iterator[tuple[Port, 
     """
     for port in vessel.route.distinct_ports:
         for fuel in fuels.values():
-            if port.bunkering_allowed[fuel.name]:
+            if port.allow_bunkering[fuel.name]:
                 yield port, fuel

@@ -1,7 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Bunker price, supply and WTT of each fuel at each port."""
+"""
+Bunker price, supply and WTT of each fuel at each port.
+
+The supply guaranteed production brings to each port is calculated here too.
+"""
 
 from __future__ import annotations
 
@@ -69,6 +73,63 @@ def calculate_fuel_import_to_ports(
     )
 
 
+def calculate_guaranteed_bunker_supply(
+    ports: dict[str, Port],
+    producers: dict[str, Producer],
+    fuels: dict[str, Fuel],
+    timeline: FloatArray,
+    idx: int,
+) -> dict[tuple[str, str], FloatArray]:
+    """
+    Calculate the supply of each producer fuel at each port from guaranteed production.
+
+    The production of the plants in service and in the pipeline reaches the ports by
+    the producers' export shares, aligned with the ports' bunkering limits.
+
+    Parameters
+    ----------
+    ports
+        All ports in the simulation.
+    producers
+        All producers in the simulation.
+    fuels
+        All fuels in the simulation which do not belong to a liquid market.
+    timeline
+        Simulation timeline, in years.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    dict[tuple[str, str], FloatArray]
+        Supply of each fuel at each port from idx on, by port and fuel, in tons/year.
+    """
+    forward = np.s_[idx:]
+    times = timeline[forward]
+    imports = {fuel_name: _allocate_per_port(ports, times) for fuel_name in fuels}
+
+    for producer in producers.values():
+        expectation = producer.expectation
+
+        for plant in producer.plants:
+            fuel_name = plant.fuel.name
+            production = expectation.guaranteed_production[plant.name][forward]
+            shares = expectation.export_share[fuel_name].at[forward]
+
+            for port_name, share in shares.items():
+                imports[fuel_name][port_name] += production * share
+
+    supply = {}
+
+    for fuel_name, fuel_imports in imports.items():
+        aligned = _align_with_bunkering_limits(fuel_imports, ports, fuel_name, forward)
+
+        for port_name, port_supply in aligned.items():
+            supply[port_name, fuel_name] = port_supply
+
+    return supply
+
+
 def _calculate_import_from_liquid_market(
     ports: dict[str, Port],
     emissions: dict[str, Emission],
@@ -104,7 +165,7 @@ def _calculate_import_from_liquid_market(
         expectation = port.expectation
 
         for fuel_name in fuels:
-            allowed = port.bunkering_allowed[fuel_name]
+            allowed = port.allow_bunkering[fuel_name]
             limit = expectation.bunkering_limit[fuel_name][forward]
 
             bunker_price = _calculate_bunker_price(port, fuel_name, zeros, forward)
@@ -392,7 +453,7 @@ def _calculate_bunker_price(
     port: Port, fuel_name: str, fallback: FloatArray, forward: slice
 ) -> FloatArray:
     """
-    Calculate the bunker price, the port's overwrite where set, plus handling cost.
+    Calculate the bunker price, the port's fuel price where set, plus handling cost.
 
     Parameters
     ----------
@@ -401,7 +462,7 @@ def _calculate_bunker_price(
     fuel_name
         Name of the fuel.
     fallback
-        Price where the port sets no overwrite, in currency/t.
+        Price where the port sets no fuel price, in currency/t.
     forward
         Slice of the timeline from the current time step onwards.
 
@@ -410,11 +471,11 @@ def _calculate_bunker_price(
     FloatArray
         Bunker price, in currency/t.
     """
-    overwrite = port.expectation.bunker_price_overwrite[fuel_name][forward]
-    overwritten = port.bunker_price_overwrites[fuel_name] is not None
-    price = overwrite if overwritten else fallback
+    port_price = port.expectation.fuel_price[fuel_name][forward]
+    is_set = port.fuel_prices[fuel_name] is not None
+    price = port_price if is_set else fallback
 
-    # the overwrite getter returns a view into stored state, so the handling cost is
+    # the port's price path is a view into stored state, so the handling cost is
     # added out of place rather than onto it
     return price + port.expectation.handling_cost[fuel_name][forward]
 
@@ -423,7 +484,7 @@ def _calculate_bunker_wtts(
     port: Port, fuel_name: str, fallbacks: dict[str, FloatArray], forward: slice
 ) -> dict[str, FloatArray]:
     """
-    Calculate the bunker WTT per emission, the port's overwrite where set.
+    Calculate the bunker WTT per emission, the port's fuel WTT where set.
 
     Parameters
     ----------
@@ -432,7 +493,7 @@ def _calculate_bunker_wtts(
     fuel_name
         Name of the fuel.
     fallbacks
-        WTT per emission where the port sets no overwrite, in t/t.
+        WTT per emission where the port sets no fuel WTT, in t/t.
     forward
         Slice of the timeline from the current time step onwards.
 
@@ -445,9 +506,9 @@ def _calculate_bunker_wtts(
 
     for emission_name, fallback in fallbacks.items():
         key = (fuel_name, emission_name)
-        overwrite = port.expectation.bunker_wtt_overwrite[key][forward]
-        overwritten = port.bunker_wtt_overwrites[key] is not None
-        wtts[emission_name] = overwrite if overwritten else fallback
+        port_wtt = port.expectation.fuel_wtt[key][forward]
+        is_set = port.fuel_wtt[key] is not None
+        wtts[emission_name] = port_wtt if is_set else fallback
 
     return wtts
 

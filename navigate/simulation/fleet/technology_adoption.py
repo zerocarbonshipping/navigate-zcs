@@ -8,9 +8,11 @@ The cumulative technology package is the unit of choice.
 ``perform_technology_installation`` runs four phases per fleet and time-step:
 
 1. ``_propose_newbuild_uptake`` and ``_propose_retrofits`` make the unconstrained MNL
-   choices per vessel.
+   choices per vessel, the retrofits for the vessels at a retrofit cycle, which
+   ``split_at_cycle`` first splits off their increments.
 2. ``_reconcile_retrofit_technology_caps`` scales the retrofit proposals to the caps.
-3. ``_apply_retrofits`` updates the per-increment uptake and the carried charge.
+3. ``_apply_retrofits`` updates the per-increment uptake and the carried charge, and
+   the parts of an increment no retrofit changed join back.
 4. ``_transfer_retrofit_uptake`` and ``transfer_technology_charter_rate`` write the
    results.
 
@@ -33,7 +35,8 @@ from navigate.simulation.economics import build_operating_flows, calculate_asset
 from navigate.simulation.fleet._composition import (
     get_counts,
     get_total_count,
-    is_retrofit_cycle,
+    rejoin_unchanged,
+    split_at_cycle,
 )
 from navigate.simulation.fleet._marginal_saving import (
     calculate_marginal_technology_saving,
@@ -47,7 +50,7 @@ from navigate.simulation.fleet._package import (
     update_packages,
 )
 from navigate.simulation.fleet._trip import bind_conditions_to_legs
-from navigate.util import divide_nonzero, drop_negligible, snap_to_whole
+from navigate.util import divide_nonzero, drop_negligible, subtract
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -57,6 +60,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
     from navigate.core.technology_package import TechnologyPackage
     from navigate.core.types_ import ForecastInput
+    from navigate.simulation.fleet._composition import CycleSplit
     from navigate.util.types_ import FloatArray
 
 logger = logging.getLogger(__name__)
@@ -117,7 +121,7 @@ class _AdoptionBasis:
 @dataclass
 class _RetrofitProposal:
     """
-    MNL retrofit jumps for the eligible share of one (vessel, increment, package).
+    MNL retrofit jumps for the vessels of an increment at a cycle on one package.
 
     Parameters
     ----------
@@ -125,16 +129,17 @@ class _RetrofitProposal:
         Index of the vessel in ``fleet.vessels``; it groups the proposals per vessel in
         the transfer.
     increment
-        Age cohort whose ``package_uptake`` the apply step updates. Holding it is safe:
-        the structure of the ``fleet.increments`` lists changes only in the fleet
-        evolution, after the transfer.
+        Vessels at a retrofit cycle, split off their cohort, whose ``package_uptake``
+        the apply step replaces. Holding it is safe: the split's parts join back after
+        the apply step, and the transfer reads only the parts' counts, which the join
+        leaves.
     package_idx
-        Package the eligible share sits at.
+        Package the vessels that may jump sit at.
     choices
         MNL shares over the retrofit steps, fraction: ``choices[0]`` stays and
         ``choices[k]`` jumps to ``package_idx + k``; the cap reconciliation rescales
         it in place.
-    eligible_share
+    package_share
         Share of the increment at ``package_idx`` at propose time, fraction.
     annual_costs
         Levelized charge of each retrofit step, in currency/year per vessel.
@@ -144,13 +149,13 @@ class _RetrofitProposal:
     increment: VesselIncrement
     package_idx: int
     choices: FloatArray
-    eligible_share: float
+    package_share: float
     annual_costs: FloatArray
 
     @property
     def eligible_count(self) -> float:
         """Number of vessels able to make this jump."""
-        return self.increment.count * self.eligible_share
+        return self.increment.count * self.package_share
 
     def first_adopting_step(self, technology_idx: int) -> int:
         """
@@ -253,13 +258,20 @@ def perform_technology_installation(
     sensitivity = technology_sensitivity.get()
 
     proposals = []
+    splits = []
+
     for v, vessel in enumerate(fleet.vessels):
         basis = _extract_adoption_basis(fleet, vessel, v, sensitivity, timeline, idx)
+        split = split_at_cycle(fleet, v, time, time_step, minimum_age=0.0)
+
         fleet.newbuild_package_uptake[v] = _propose_newbuild_uptake(fleet, basis)
-        proposals += _propose_retrofits(fleet, basis, time, time_step)
+        proposals += _propose_retrofits(fleet, basis, split, time)
+        splits.append(split)
 
     _reconcile_retrofit_technology_caps(fleet, proposals, time_step, total_count)
     _apply_retrofits(proposals)
+    rejoin_unchanged(fleet, splits)
+
     _transfer_retrofit_uptake(fleet, proposals, idx)
 
     # transfer the fleet-average carried technology charge before speed management
@@ -395,12 +407,14 @@ def _propose_newbuild_uptake(fleet: Fleet, basis: _AdoptionBasis) -> FloatArray:
 
 
 def _propose_retrofits(
-    fleet: Fleet, basis: _AdoptionBasis, time: float, time_step: float
+    fleet: Fleet, basis: _AdoptionBasis, split: CycleSplit, time: float
 ) -> list[_RetrofitProposal]:
     """
     Propose unconstrained MNL retrofit jumps for every (increment, package) pair.
 
-    The reconciliation downstream scales them to the per-technology caps.
+    The increments are the parts of the vessel's increments at a retrofit cycle, so
+    that a retrofit acts on their vessels alone. The reconciliation downstream scales
+    the jumps to the per-technology caps.
 
     Parameters
     ----------
@@ -408,31 +422,36 @@ def _propose_retrofits(
         Fleet owning the vessel.
     basis
         Per-vessel invariants of the adoption pass.
+    split
+        The vessel's increments split at their retrofit cycles.
     time
         Current time, in years.
-    time_step
-        Current time-step size, in years.
 
     Returns
     -------
     list[_RetrofitProposal]
-        One proposal per (increment, package) pair with vessels eligible to move, in
-        decreasing package order, which `_apply_retrofits` relies on.
+        One proposal per (increment, package) pair with vessels eligible to move.
     """
-    cohorts = list(_retrofit_cohorts(fleet, basis, time, time_step))
-
     v = basis.vessel_idx
     lifetime = basis.vessel.lifetime.get()
+    packages = fleet.technology_packages
     savings = basis.packages_saving
     discount_rate = basis.discount_rate
     vessel_rate = basis.vessel_discount_rate
 
     proposals = []
 
-    for p in reversed(range(len(fleet.technology_packages))):
-        for increment, remaining, flows in cohorts:
-            share = float(increment.package_uptake[p])
-            if share <= 0.0:
+    for increment in split.at_cycle:
+        # a retrofit is amortized over the years the vessels at the cycle still serve,
+        # none for a part within rounding of the lifetime
+        remaining = float(subtract(lifetime, increment.mean_age(time)))
+        if remaining <= 0.0:
+            continue
+
+        flows = get_package_cost_flows(packages, fleet.package_cost_flows, remaining)
+
+        for p, uptake in enumerate(increment.package_uptake):
+            if uptake <= 0.0:
                 continue
 
             npv = calculate_retrofit_npv(
@@ -441,58 +460,10 @@ def _propose_retrofits(
             choices, _ = basis.calculate_shares(npv)
             costs = calculate_retrofit_charter_rates(p, flows, remaining, vessel_rate)
 
-            proposals.append(_RetrofitProposal(v, increment, p, choices, share, costs))
+            proposal = _RetrofitProposal(v, increment, p, choices, float(uptake), costs)
+            proposals.append(proposal)
 
     return proposals
-
-
-def _retrofit_cohorts(
-    fleet: Fleet, basis: _AdoptionBasis, time: float, time_step: float
-) -> Iterator[tuple[VesselIncrement, int, list[FloatArray]]]:
-    """
-    Yield the vessel's cohorts at a retrofit cycle that have lifetime left.
-
-    Parameters
-    ----------
-    fleet
-        Fleet owning the vessel.
-    basis
-        Per-vessel invariants of the adoption pass.
-    time
-        Current time, in years.
-    time_step
-        Current time-step size, in years.
-
-    Yields
-    ------
-    tuple[VesselIncrement, int, list[FloatArray]]
-        Each cohort, its remaining lifetime, in years, and the cost flow of each
-        package over that lifetime, in currency/year.
-    """
-    packages = fleet.technology_packages
-    frequency = fleet.retrofit_frequency.get()
-
-    for increment in fleet.increments[basis.vessel_idx]:
-        if not is_retrofit_cycle(increment.age(time), frequency, time_step):
-            continue
-
-        remaining = _get_remaining_lifetime(basis.vessel, increment, time)
-        if remaining <= 0:
-            continue
-
-        # a retrofit is amortized over the years the cohort still serves
-        flows = get_package_cost_flows(packages, fleet.package_cost_flows, remaining)
-        yield increment, remaining, flows
-
-
-def _get_remaining_lifetime(
-    vessel: Vessel, increment: VesselIncrement, time: float
-) -> int:
-    """Return the whole years of vessel lifetime left past the cohort's mean age."""
-    age = increment.age(time) + increment.age_span / 2.0
-    lifetime = vessel.lifetime.get()
-
-    return int(snap_to_whole(lifetime - age, lifetime))
 
 
 def _reconcile_retrofit_technology_caps(
@@ -659,28 +630,26 @@ def _apply_retrofits(proposals: list[_RetrofitProposal]) -> None:
     `technology_charter_rate`, so the retrofit cost is recovered as a constant yearly
     charge over the remaining vessel lifetime it was levelized against.
 
-    Proposals must arrive in decreasing package order (the order `_propose_retrofits`
-    emits): each apply only adds to higher packages, so the live `uptake[package_idx]`
-    read below still equals the `eligible_share` snapshot taken at propose time.
-
     Parameters
     ----------
     proposals
-        Reconciled retrofit proposals, in propose order.
+        Reconciled retrofit proposals.
     """
     for proposal in proposals:
         increment = proposal.increment
-        uptake = increment.package_uptake
-        choices = proposal.choices
         package_idx = proposal.package_idx
 
-        current = uptake[package_idx]
-        uptake[package_idx] = current * (1.0 - np.sum(choices[1:]))
+        # the share of the increment jumping to each larger package, and its charge
+        moved = proposal.package_share * proposal.choices[1:]
+        charges = moved * proposal.annual_costs[1:]
 
-        for step in range(1, len(choices)):
-            moved = current * choices[step]
-            uptake[package_idx + step] += moved
-            increment.technology_charter_rate += moved * proposal.annual_costs[step]
+        # a new array, as the parts split off one cohort share its uptake
+        uptake = increment.package_uptake.copy()
+        uptake[package_idx] = subtract(uptake[package_idx], np.sum(moved))
+        uptake[package_idx + 1 :] += moved
+
+        increment.package_uptake = uptake
+        increment.technology_charter_rate += float(np.sum(charges))
 
 
 def _transfer_retrofit_uptake(
@@ -691,7 +660,8 @@ def _transfer_retrofit_uptake(
 
     The stored value, laid out as the fleet results' technology uptake, is the share
     of the vessel type's existing fleet that retrofitted to the technology this
-    time-step, directly comparable to `set_retrofit_technology_limit * time_step`.
+    time-step, which the results file divides by the step length into a share per
+    year, as `set_retrofit_technology_limit` is given.
 
     Parameters
     ----------

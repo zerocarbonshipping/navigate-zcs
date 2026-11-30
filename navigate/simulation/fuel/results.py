@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.simulation.fuel._profiles import iterate_increments
-from navigate.util import interpolate_yearly_flow
+from navigate.util import average_yearly_flow
 
 if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
@@ -75,9 +75,9 @@ def _transfer_feed_constraints(producer: Producer, idx: int) -> None:
     idx
         Current time-step index.
     """
-    for feed_name, constraint in producer.feed_constraints.items():
-        if constraint is not None:
-            producer.results.feed_constraint[feed_name][idx] = constraint.get()
+    for feed_name, limit in producer.feed_limits.items():
+        if limit is not None:
+            producer.results.feed_constraint[feed_name][idx] = limit.get()
 
 
 def _transfer_production_and_feed_mass(producer: Producer, idx: int) -> None:
@@ -146,8 +146,8 @@ def _transfer_plant_tied_capital(producer: Producer, time: float, idx: int) -> N
     """
     Transfer the remaining tied-up capital per plant increment.
 
-    An increment ties up the capital of a plant decided when it was, at its age since
-    delivery.
+    An increment ties up the capital of a plant decided when it was, averaged over
+    the ages of its plants since delivery.
 
     Parameters
     ----------
@@ -161,8 +161,11 @@ def _transfer_plant_tied_capital(producer: Producer, time: float, idx: int) -> N
     results = producer.results
 
     for _, plant, increment in iterate_increments(producer.plants, producer.increments):
+        youngest = increment.youngest_age(time)
+        oldest = increment.oldest_age(time)
+
         tied_capital_flow = plant.expectation.tied_capital[increment.origin]
-        tied_capital = interpolate_yearly_flow(tied_capital_flow, increment.age(time))
+        tied_capital = average_yearly_flow(tied_capital_flow, youngest, oldest)
 
         results.plant_tied_capital[idx] += tied_capital * increment.count
 
@@ -205,7 +208,7 @@ def record_port_results(port: Port, idx: int) -> None:
     """
     results = port.results
 
-    for key, value in port.bunkering_allowed.items():
+    for key, value in port.allow_bunkering.items():
         results.bunkering_allowed[key][idx] = value
 
     for key, value in port.bunkering_limits.items():

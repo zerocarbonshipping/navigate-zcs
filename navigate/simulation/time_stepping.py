@@ -34,12 +34,12 @@ from navigate.simulation.fleet import (
     assign_vessels_to_fleets,
     calculate_asset_charter,
     calculate_cargo_charter,
+    calculate_fleet_bunker_demand,
     calculate_fleet_evolution_expectation,
     calculate_fleet_expectations,
-    calculate_fleet_fuel_demand,
     calculate_fuel_type_balance,
     calculate_potential_fuel_type_demand,
-    calculate_shore_power_limits,
+    calculate_vessel_shore_power_limits,
     check_fuel_options,
     close_trade_gap,
     complete_fleet_results,
@@ -63,11 +63,8 @@ from navigate.simulation.fleet import (
 )
 from navigate.simulation.fuel import (
     calculate_development_potential,
-    calculate_expected_fuel_demand,
-    calculate_expected_fuel_gap,
-    calculate_expected_fuel_supply,
     calculate_export_expectations,
-    calculate_fair_share_demand,
+    calculate_fair_shares,
     calculate_feed_availability,
     calculate_fuel_import_to_ports,
     calculate_plant_logistics_expectations,
@@ -260,7 +257,7 @@ class Simulation:
         length = self.timeline.size
 
         for fleet in nodes.fleets.values():
-            fleet.initialize_expectation(length, nodes.fuels)
+            fleet.initialize_expectation(length, nodes.ports, nodes.fuels)
 
         for levy in nodes.levies.values():
             levy.initialize_expectation(length, nodes.vessels)
@@ -373,12 +370,16 @@ class Simulation:
             self._initialize_existing_fleet()
             self._initialize_existing_production()
 
+        # the energy demand follows the operations just rewritten before the
+        # bunkering and the fleets' decisions read it
+        self._update_energy_demand()
         self._calculate_asset_charter()
 
         if not is_first_step:
             self._perform_evolution()
 
-        self._approximate_missing_technology()
+            # the evolution rewrote the speeds and fleet the energy demand follows
+            self._update_energy_demand()
 
         self._prepare_bunkering(self._bunker_existing)
         self._perform_existing_bunkering()
@@ -424,6 +425,18 @@ class Simulation:
             for vessel in fleet.vessels:
                 update_operations(vessel, fleet.allow_speed_management, self._idx)
 
+    def _update_energy_demand(self) -> None:
+        """
+        Update every vessel's energy demand to its current operations and fleet.
+
+        The fleets that cannot retrofit approximate their technology from the residual
+        energy of those that can, so they follow once every fleet is updated.
+        """
+        for fleet in self.nodes.fleets.values():
+            update_residual_energy_demand(fleet, self._idx)
+
+        approximate_missing_technology(self.nodes.fleets, self._idx)
+
     def _recalculate_derived_expectations(self) -> None:
         """
         Recalculate the expectations derived from the deck's inputs alone.
@@ -442,9 +455,9 @@ class Simulation:
         self._calculate_plant_production_expectations()
         self._calculate_plant_logistics_expectations()
 
-        # the coefficients read the policies' levels and GWPs, the vessels' effective
-        # LHVs and TTW factors, the ports' WTT overwrites and shore-power emission
-        # factors, and the plants' production and delivery WTT, all written above
+        # the coefficients read the levies' rates and the policies' GWPs, the vessels'
+        # effective LHVs and TTW factors, the ports' fuel and shore-power WTT, and the
+        # plants' production and delivery WTT, all written above
         self._calculate_policy_emission_coefficients()
 
     def _calculate_policy_expectations(self) -> None:
@@ -506,9 +519,12 @@ class Simulation:
         )
 
     def _initialize_existing_fleet(self) -> None:
-        for vessel in self.nodes.vessels.values():
-            determine_fuel_type(vessel)
-            check_fuel_options(vessel)
+        try:
+            for vessel in self.nodes.vessels.values():
+                determine_fuel_type(vessel)
+                check_fuel_options(vessel)
+        except ValueError as error:
+            raise DeckError(str(error)) from None
 
         assign_vessels_to_fleets(self.nodes.fleets.values())
 
@@ -547,12 +563,12 @@ class Simulation:
         self._prepare_bunkering(self._bunker_expected)
         self._perform_expected_bunkering()
 
-        # the fuel demand weights the expected bunkering with the expected counts
+        # the bunker demand weights the expected bunkering with the expected counts
         # the LPs ran with, which the fleet evolution below rewrites
-        self._calculate_fleet_fuel_demand()
+        self._calculate_fleet_bunker_demand()
 
-        # smooth the energy-conservation LP duals into scarcity belief paths
-        # consumed by the technology and speed-management heuristics below
+        # smooth the LP duals the fleets read into the belief paths of the
+        # technology and speed-management heuristics below
         self._update_scarcity_signals()
 
         self._perform_fleet_technology_installation()
@@ -578,7 +594,9 @@ class Simulation:
         plants follows the step's events.
         """
         for producer in self.nodes.producers.values():
-            calculate_feed_availability(producer, self.timeline, self._idx)
+            calculate_feed_availability(
+                producer, self.timeline, self._idx, decommissioning_pending=True
+            )
             calculate_producer_evolution_expectation(
                 producer, self.timeline, self._idx, planning_pending=True
             )
@@ -598,7 +616,7 @@ class Simulation:
         self._calculate_fuel_import()
         self._calculate_potential_fuel_type_demand()
         self._calculate_fair_share_fuel_supply(bunker.scope)
-        self._calculate_shore_power_limits()
+        self._calculate_vessel_shore_power_limits()
         self._calculate_regulation_measures()
         self._calculate_regulation_bunkering_inputs()
 
@@ -620,8 +638,8 @@ class Simulation:
     def _calculate_fair_share_fuel_supply(self, scope: BunkerScopeID) -> None:
         calculate_fair_share_fuel_supply(self.nodes.fleets, self._idx, scope)
 
-    def _calculate_shore_power_limits(self) -> None:
-        calculate_shore_power_limits(self.nodes.fleets, self._idx)
+    def _calculate_vessel_shore_power_limits(self) -> None:
+        calculate_vessel_shore_power_limits(self.nodes.fleets, self._idx)
 
     @timed(TimingID.POLICY)
     def _calculate_regulation_measures(self) -> None:
@@ -704,9 +722,9 @@ class Simulation:
             bunker.idx,
         )
 
-    def _calculate_fleet_fuel_demand(self) -> None:
+    def _calculate_fleet_bunker_demand(self) -> None:
         for fleet in self.nodes.fleets.values():
-            calculate_fleet_fuel_demand(fleet, self.nodes.fuels, self._idx)
+            calculate_fleet_bunker_demand(fleet, self._idx)
 
     def _update_scarcity_signals(self) -> None:
         update_vessel_scarcity_beliefs(self.nodes.fleets, self.timeline, self._idx)
@@ -738,8 +756,8 @@ class Simulation:
         Evolve each fleet by one time step and recalculate its evolution expectation.
 
         Each fleet scraps its oldest vessels, converts vessels to other fuels and
-        closes the gap between its trade and the capacity left. The residual energy
-        demand and technology uptake of the resulting fleet are then updated.
+        closes the gap between its trade and the capacity left. The carried technology
+        charge of the resulting fleet is then refreshed.
         """
         time = self.timeline[self._idx]
 
@@ -747,9 +765,6 @@ class Simulation:
             perform_primary_scrapping(fleet, time, self._time_step, self._idx)
             perform_fuel_conversions(fleet, self.timeline, self._time_step, self._idx)
             close_trade_gap(fleet, time, self._time_step, self._idx)
-
-            # the residual energy demand reads the updated fleet composition
-            update_residual_energy_demand(fleet, self._idx)
 
             # refresh the fleet-average carried technology charge after evolution, so
             # it reflects this time step's scrapping, conversions and newbuilds (the
@@ -767,9 +782,8 @@ class Simulation:
         Progress each producer in time and plan its pipeline from its share of the gap.
 
         Each producer first decommissions its retired plants, takes delivery from its
-        pipeline, and updates its feed gap and development potential. The gap between
-        the expected fuel demand and the guaranteed production of the step's evolution
-        expectations is then shared out among the producers, and each plans new plants
+        pipeline, and updates its feed gap and development potential. The expected gap
+        of each fuel is then shared out among the producers, and each plans new plants
         into its pipeline, updates its feed gap again and recalculates its evolution
         expectation with the planning done.
         """
@@ -778,13 +792,19 @@ class Simulation:
         for producer in self.nodes.producers.values():
             perform_decommissioning(producer, time)
             perform_pipeline_delivery(producer, time)
-            calculate_feed_availability(producer, self.timeline, self._idx)
+            calculate_feed_availability(
+                producer, self.timeline, self._idx, decommissioning_pending=False
+            )
             calculate_development_potential(producer, self._time_step, self._idx)
 
-        demand = calculate_expected_fuel_demand(self.nodes.fleets, self._idx)
-        supply = calculate_expected_fuel_supply(self.nodes.producers, self._idx)
-        gap = calculate_expected_fuel_gap(self._produced_fuels, supply, demand)
-        calculate_fair_share_demand(self.nodes.producers, gap, self._idx)
+        calculate_fair_shares(
+            self.nodes.producers,
+            self.nodes.fleets,
+            self.nodes.ports,
+            self._produced_fuels,
+            self.timeline,
+            self._idx,
+        )
 
         for producer in self.nodes.producers.values():
             perform_pipeline_planning(
@@ -793,18 +813,12 @@ class Simulation:
 
             # the feed gap is updated again before the evolution expectation, to
             # account for the plants just added to the pipeline
-            calculate_feed_availability(producer, self.timeline, self._idx)
+            calculate_feed_availability(
+                producer, self.timeline, self._idx, decommissioning_pending=False
+            )
             calculate_producer_evolution_expectation(
                 producer, self.timeline, self._idx, planning_pending=False
             )
-
-    def _approximate_missing_technology(self) -> None:
-        """
-        Estimate energy-efficiency uptake for fleets that cannot retrofit.
-
-        The estimate uses the fleet-average savings of the fleets that have them.
-        """
-        approximate_missing_technology(self.nodes.fleets, self._idx)
 
     def _perform_existing_bunkering(self) -> None:
         """Run the existing bunkering of this step and settle its regulations."""

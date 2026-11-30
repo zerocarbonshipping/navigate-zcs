@@ -102,7 +102,7 @@ aside.
   `check_consistency`, `initialize_dependencies`, `initialize_expectation`,
   `initialize_results`, `check_dynamic_consistency`, and getters last.
 - A DSL setter carries a docstring written for developers: one line naming
-  what the setter stores, e.g. `"""Set the volumetric size of the tank."""`.
+  what the setter stores, e.g. `"""Set the volume of the tank."""`.
   It has no sections and states no units, limits, defaults, legal values or
   behaviour: those are written once, in its entry on the node's
   reference-manual page. A second paragraph holds only an implementation note
@@ -113,10 +113,12 @@ aside.
   `key1, key2, value`. A local holding a converted key or value is named for
   what it holds (`energy_type`, `saving`).
 - An attribute setter `set_x` stores `self.x`, `set_table` aside (above). A
-  command sets one entry of a dictionary named for the collection, while the
-  setter stays singular: in the plural where the noun is countable
-  (`set_feed_constraint` writes `self.feed_constraints`), unchanged where it
-  is a mass noun (`set_process_capex` writes `self.process_capex`).
+  command `set_<words>`, a flag included, writes one entry of
+  `self.<words>`, with the noun naming an entry in the plural where it is
+  countable (`set_allow_vessel` writes `self.allow_vessels`,
+  `set_operational_saving_sea` `self.operational_savings_sea`) and unchanged
+  where it is a mass noun or an abbreviation (`set_process_capex` writes
+  `self.process_capex`, `set_gwp` `self.gwp`).
 - Deck-facing attribute names keep their DSL casing, Title case with acronyms
   as words (`Capex`, `LowerHeatingValue`), which `attribute_to_setter`
   (`navigate/util/naming.py`) splits at each capital into a setter name.
@@ -289,7 +291,8 @@ its section layout; the rules below cover the content.
     of its population, the fleet's or the producer's count with the newbuilds,
     whether a rounding residue or the tail of a logit. This is the model's
     resolution of a population, not rounding; `is_in_service` decides it for
-    the vessel types of a fleet.
+    the vessel types of a fleet, and `close_trade_gap`
+    (`navigate/simulation/fleet/trade.py`) for its newbuilds and cohorts.
 
   Test a one-sided bound by its dropped excess,
   `drop_negligible(energy - limit, limit) > 0.0`, not by widening the bound.
@@ -300,10 +303,14 @@ its section layout; the rules below cover the content.
   whose residual was dropped, where its branches agree at zero
   (`max(gap, 0.0)`), between values set once and copied rather than
   accumulated, such as the entry times that group cohorts by vintage
-  (`group_by_age` in `navigate/simulation/fleet/scrapping.py`,
-  `consolidate_increments` in `navigate/simulation/fleet/_composition.py`),
+  (`consolidate_increments` in `navigate/simulation/fleet/_composition.py`),
   and in a guard that only protects an operation undefined at zero, such as a
   division, against an assigned value (a default, a sentinel, a deck input).
+- A cut of a cohort's age span resolves days: a bound less than a day,
+  `1 / DAYS_PER_YEAR` years, from another cuts no part of its own, as whole
+  years from a date can end most of a day off its anniversary
+  (`ARCHITECTURE.md`, Vocabulary; `_join_short_parts` in
+  `navigate/simulation/fleet/_composition.py`).
 
 ## Validation and dynamic access
 
