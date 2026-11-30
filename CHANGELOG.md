@@ -486,6 +486,11 @@ change.
   type's savings at start at the type's own price when it is first expected in
   service, instead of ramping up from zero, and no longer drift towards an
   earlier projection's price at dates where it is no longer expected (#1038).
+- A route's port duration, distance, speed or utilization, a vessel's load or a
+  fleet's operational saving that changes over time reaches the expected
+  bunkering and the fleet's decisions at its own step, not one step late; a
+  port duration that turns 0 during a run no longer stops it with a power
+  demand of `inf MW` in that port (#1036).
 - Under a plant `Lifetime` that changes over time, a producer's expected and
   guaranteed production, reserved feed and expected production cost and WTT
   retired plants at the current or decision `Lifetime`, not each step's (#919).
@@ -1045,6 +1050,9 @@ change.
   cycle. Their type's energy demand and shore-power potential averaged the
   newbuilds' technology alone, and they never retrofitted; results move in such
   fleets and in those approximating their technology from them (#1034).
+- Speed management counts a fleet's `set_operational_saving_sea` and
+  `set_operational_saving_port` once, not twice; managed speeds, and the fuel
+  demand that follows them, move in fleets that set them (#1042).
 
 ## [1.0.0] - 2026-07-16
 
