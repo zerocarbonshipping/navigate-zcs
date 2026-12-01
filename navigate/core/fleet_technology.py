@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from navigate.core.enum_ import EnergyDemandID
     from navigate.core.types_ import CurveInput
-    from navigate.util.types_ import FloatArray
+    from navigate.util.types_ import FloatArray, IntArray
 
 
 @dataclass(slots=True, eq=False)
@@ -36,12 +36,17 @@ class TechnologyEffects:
         its index, per (source, sink) pair with any transfer.
     shore_power_capacity
         Shore power connection capacity of each technology, in MW.
+    saturating
+        Indices of the technologies whose effect can saturate: those with external
+        power, a power transfer or shore-power capacity, which serve a demand no
+        further than it reaches. The others only save a fraction of a demand.
     """
 
     energy_saving: dict[EnergyDemandID, FloatArray]
     external_power: dict[EnergyDemandID, FloatArray]
     transfer_curves: dict[tuple[EnergyDemandID, EnergyDemandID], dict[int, CurveInput]]
     shore_power_capacity: FloatArray
+    saturating: IntArray
 
 
 @dataclass(slots=True, eq=False)

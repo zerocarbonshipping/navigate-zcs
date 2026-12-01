@@ -74,11 +74,23 @@ def build_technology_effects(technologies: list[Technology]) -> TechnologyEffect
         if curves:
             transfer_curves[pair] = curves
 
+    # a technology that supplies power, transfers it or connects to shore serves a
+    # demand no further than it reaches
+    shore_power_capacity = np.array(capacities)
+    saturates = shore_power_capacity > 0.0
+
+    for external_power in powers.values():
+        saturates |= external_power > 0.0
+
+    for curves in transfer_curves.values():
+        saturates[list(curves)] = True
+
     return TechnologyEffects(
         energy_saving=savings,
         external_power=powers,
         transfer_curves=transfer_curves,
-        shore_power_capacity=np.array(capacities),
+        shore_power_capacity=shore_power_capacity,
+        saturating=np.flatnonzero(saturates),
     )
 
 

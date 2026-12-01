@@ -17,12 +17,12 @@ import numpy as np
 from navigate.core.enum_ import PORT_ENERGY_DEMANDS, EnergyDemandID
 from navigate.simulation.fleet._composition import get_count
 from navigate.simulation.fleet._residual_energy import (
-    calculate_residual_energy,
+    average_per_key,
+    calculate_mix_energy,
     scale_per_key,
 )
 from navigate.simulation.fleet._trip import bind_conditions_to_legs, sum_energy_per_leg
 from navigate.simulation.fleet.operation import transfer_operational_savings
-from navigate.simulation.fleet.shore_power import calculate_shore_power_potential
 from navigate.util import divide_nonzero, sum_per_key
 
 if TYPE_CHECKING:
@@ -200,7 +200,7 @@ def _average_over_mixes(
     Average the residual energy and shore-power potential over the vessel's mixes.
 
     The vessel's shore-power potential in a port is the average of its mixes'
-    potentials there (calculate_shore_power_potential).
+    potentials there (calculate_mix_energy).
 
     Parameters
     ----------
@@ -231,45 +231,17 @@ def _average_over_mixes(
     potentials = []
 
     for mix in mixes:
-        sea, port = calculate_residual_energy(vessel, effects, mix, idx)
-        potential = calculate_shore_power_potential(vessel, effects, mix, port, idx)
+        sea, port, potential = calculate_mix_energy(vessel, effects, mix, idx)
 
         residuals_sea.append(sea)
         residuals_port.append(port)
         potentials.append(potential)
 
-    average_sea = _average_per_key(residuals_sea, counts)
-    average_port = _average_per_key(residuals_port, counts)
+    average_sea = average_per_key(residuals_sea, counts)
+    average_port = average_per_key(residuals_port, counts)
     average_potential = np.average(potentials, axis=0, weights=counts)
 
     return average_sea, average_port, average_potential
-
-
-def _average_per_key(
-    energies: Sequence[Mapping[EnergyDemandID, FloatArray]], weights: Sequence[float]
-) -> dict[EnergyDemandID, FloatArray]:
-    """
-    Average the energy of each demand type over the mixes, weighted by their vessels.
-
-    Parameters
-    ----------
-    energies
-        Energy per energy demand type of each mix, in GJ/year.
-    weights
-        Vessels carrying each mix, summed over the cohorts, in vessels.
-
-    Returns
-    -------
-    dict[EnergyDemandID, FloatArray]
-        Weighted average energy per energy demand type, in GJ/year.
-    """
-    averages: dict[EnergyDemandID, FloatArray] = {}
-
-    for energy_id in energies[0]:
-        stacked = [energy[energy_id] for energy in energies]
-        averages[energy_id] = np.average(stacked, axis=0, weights=weights)
-
-    return averages
 
 
 def _transfer_residual_energy(

@@ -9,12 +9,9 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.simulation.fleet._residual_energy import calculate_residual_energy
+from navigate.simulation.fleet._residual_energy import calculate_mix_energy
 from navigate.simulation.fleet._trip import sum_energy_per_leg
-from navigate.simulation.fleet.shore_power import (
-    calculate_shore_power_limit,
-    calculate_shore_power_potential,
-)
+from navigate.simulation.fleet.shore_power import calculate_shore_power_limit
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -48,10 +45,9 @@ def calculate_marginal_technology_saving(
     The shadow prices hold at the energy and limits the expected bunkering was solved
     with, those of the vessel type's own mix: the further a mix lies from it, the less
     the prices say about the saving. Shore-power capacity is undervalued where the
-    vessel's limit already covers its whole electrical demand in a port: a GJ more
-    of limit then saves nothing, and its price is zero. That takes an availability
-    of 1 and a shore-power potential equal to the electrical demand, which several
-    technologies can reach together at shares below 1 each.
+    vessel's limit already covers its whole electrical demand in a port, which takes
+    an availability of 1 and enough capacity on every vessel of the type: a GJ more
+    of limit then saves nothing, and its price is zero.
 
     Parameters
     ----------
@@ -137,10 +133,9 @@ def _calculate_lp_inputs(
     list[FloatArray]
         Shore-power limit per port, in GJ/year.
     """
-    sea, port = calculate_residual_energy(vessel, effects, mix, idx)
-    sea_leg = sum_energy_per_leg(condition_legs, sea)
+    sea, port, potential = calculate_mix_energy(vessel, effects, mix, idx)
 
-    potential = calculate_shore_power_potential(vessel, effects, mix, port, idx)
+    sea_leg = sum_energy_per_leg(condition_legs, sea)
     limit = calculate_shore_power_limit(vessel, potential, idx)
 
     return sea_leg, port, limit

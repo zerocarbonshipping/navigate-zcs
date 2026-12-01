@@ -609,10 +609,14 @@ def _merge(vintage: list[VesselIncrement]) -> VesselIncrement:
     """
     Fold the increments of one vintage into the first, weighting by count.
 
-    The merged increment carries the average of the technology mixes, which no longer
-    tells the increments that carried little of a technology from those that carried
-    much, so a later retrofit can fall somewhat short of what they would have
-    retrofitted apart.
+    The merged increment carries the average of the technology mixes, which keeps
+    the vessels carrying each technology and no longer tells the increments that
+    carried little of it from those that carried much. Where the mixes differ in two
+    technologies, the energy of the average differs from the average of their
+    energies by the product of the two savings and of the two differences in share,
+    and a later retrofit can fall somewhat short of what the increments would have
+    retrofitted apart. Kept apart, the mixes of a vintage would multiply at every
+    retrofit cycle of a fleet whose vessels convert between types.
 
     Parameters
     ----------

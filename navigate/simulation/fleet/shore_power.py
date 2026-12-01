@@ -10,10 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.core.enum_ import EnergyDemandID
-from navigate.simulation.fleet._residual_energy import (
-    calculate_served_energy,
-    calculate_supplied_energy,
-)
+from navigate.util import power_to_energy
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -29,7 +26,7 @@ def calculate_vessel_shore_power_limits(fleets: dict[str, Fleet], idx: int) -> N
     Calculate the most shore-power energy every vessel can take in each of its ports.
 
     A vessel's limit in a port is the port's availability times the vessel's
-    shore-power potential there, the average over the mixes its cohorts carry.
+    shore-power potential there, the average over the vessels of its cohorts.
     The limits are in GJ/year.
 
     Parameters
@@ -52,45 +49,42 @@ def calculate_vessel_shore_power_limits(fleets: dict[str, Fleet], idx: int) -> N
 
 
 def calculate_shore_power_potential(
-    vessel: Vessel,
     effects: TechnologyEffects,
-    mix: FloatArray,
+    carried: FloatArray,
+    times_port: FloatArray,
     residual_port: Mapping[EnergyDemandID, FloatArray],
-    idx: int | slice,
 ) -> FloatArray:
     """
-    Calculate the shore-power potential of a technology mix in each port.
+    Calculate the shore-power potential in each port of vessels carrying technologies.
 
     The potential is the most electrical energy the vessels can take from shore were
-    they connected the whole time in port: what the shore-power capacity of the mix
-    delivers over that time, at most the electrical demand in port with the mix.
+    they connected the whole time in port: the lesser of what their shore-power
+    capacity delivers over that time and their electrical demand in port.
 
     Parameters
     ----------
-    vessel
-        Vessel providing the time in port.
     effects
         Effects of the fleet's technologies.
-    mix
-        Share of the vessels carrying each technology, fraction.
+    carried
+        What the vessels carry of each technology: 1 or 0 for a technology with
+        shore-power capacity.
+    times_port
+        Time spent in each port, in days/year.
     residual_port
-        Residual energy in port with the mix per energy demand type, the port axis
+        Residual energy of the vessels in port per energy demand type, the port axis
         first, in GJ/year.
-    idx
-        Time-step index or slice of the evaluation.
 
     Returns
     -------
     FloatArray
         Shore-power potential, the port axis first, in GJ/year.
     """
-    times_port = np.asarray(vessel.expectation.time_port.at[idx], dtype=float)
-    capacities = effects.shore_power_capacity
+    capacity = np.dot(carried, effects.shore_power_capacity)
 
-    deliverable = calculate_supplied_energy(capacities, times_port)
+    deliverable = power_to_energy(capacity, times_port)
     electrical = residual_port[EnergyDemandID.ELECTRICAL]
 
-    return calculate_served_energy(mix, deliverable, electrical)
+    return np.minimum(deliverable, electrical)
 
 
 def calculate_shore_power_limit(
