@@ -61,5 +61,6 @@ Fleet "gas_carrier_100k_cbm" {
 
 	# speed management
 	AllowSpeedManagement = TRUE
+	RouteSpeedOptimal = TRUE
 	MaximumSpeedChange = 0.6
 }

@@ -64,5 +64,6 @@ Fleet "container_4500_teu" {
 
 	# speed management
 	AllowSpeedManagement = TRUE
+	RouteSpeedOptimal = TRUE
 	MaximumSpeedChange = 0.5
 }
