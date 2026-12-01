@@ -10,14 +10,13 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.core.fleet_technology import TechnologyCostFlows
 from navigate.core.increment import VesselIncrement
 from navigate.simulation.cohort import split_by_age
 from navigate.simulation.fleet._composition import extract_cargo_miles, get_counts
 from navigate.simulation.fleet._technology_cost import (
+    build_technology_cost_flows,
     calculate_technology_charter_rates,
 )
-from navigate.simulation.fleet._technology_mix import build_technology_effects
 from navigate.simulation.fleet.expectation import calculate_fleet_evolution_expectation
 from navigate.simulation.fleet.technology_adoption import (
     transfer_technology_charter_rate,
@@ -59,12 +58,6 @@ def initialize_existing_fleet(fleet: Fleet, timeline: FloatArray) -> None:
     """
     idx = 0
     start = timeline[idx]
-
-    # gather the technology effects and anchor the technology cost flows at the
-    # start; this must precede seeding the initial technology mix, which levelizes
-    # the cost flows into the carried technology charter rate
-    fleet.technology_effects = build_technology_effects(fleet.technologies)
-    fleet.technology_cost_flows = TechnologyCostFlows(start)
 
     n_technologies = len(fleet.technologies)
     fleet.newbuild_technology_mix = [np.zeros(n_technologies) for _ in fleet.vessels]
@@ -266,7 +259,8 @@ def _seed_vessel_technology(fleet: Fleet, vessel_idx: int, start: float) -> None
 
     # the seeded technology is charged as if installed at build (consistent with the
     # hull, which the instantaneous freight rate charges at full newbuild cost)
-    rates = calculate_technology_charter_rates(fleet, vessel, lifetime)
+    cost_flows = build_technology_cost_flows(fleet, lifetime, start)
+    rates = calculate_technology_charter_rates(cost_flows, vessel, lifetime)
 
     for increment in fleet.increments[vessel_idx]:
         # an empty increment, such as an age distribution's oldest bin at a share of

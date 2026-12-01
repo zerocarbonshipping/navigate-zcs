@@ -17,8 +17,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from navigate.core.enum_ import EnergyDemandID
-    from navigate.core.fleet_technology import TechnologyEffects
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.fleet._technology_mix import TechnologyEffects
     from navigate.simulation.fleet._trip import ConditionLegs
     from navigate.util.types_ import FloatArray, FloatLike
 

@@ -14,20 +14,52 @@ saving on what the other leaves.
 from __future__ import annotations
 
 import itertools
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
 
 from navigate.core import Scalar
 from navigate.core.enum_ import EnergyDemandID
-from navigate.core.fleet_technology import TechnologyEffects
 from navigate.util import divide_nonzero
 
 if TYPE_CHECKING:
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.technology import Technology
     from navigate.core.types_ import CurveInput
-    from navigate.util.types_ import FloatArray
+    from navigate.util.types_ import FloatArray, IntArray
+
+
+@dataclass(slots=True, eq=False)
+class TechnologyEffects:
+    """
+    The effects of a fleet's technologies on a vessel that carries them.
+
+    Every array holds one entry per technology, in the fleet's technology order, the
+    order of a technology mix.
+
+    Parameters
+    ----------
+    energy_saving
+        Energy-saving fraction of each technology per energy demand type.
+    external_power
+        External power of each technology per energy demand type, in MW.
+    transfer_curves
+        Power-transfer curve of each technology that transfers any power, keyed by
+        its index, per (source, sink) pair with any transfer.
+    shore_power_capacity
+        Shore power connection capacity of each technology, in MW.
+    saturating
+        Indices of the technologies whose effect can saturate: those with external
+        power, a power transfer or shore-power capacity, which serve a demand no
+        further than it reaches. The others only save a fraction of a demand.
+    """
+
+    energy_saving: dict[EnergyDemandID, FloatArray]
+    external_power: dict[EnergyDemandID, FloatArray]
+    transfer_curves: dict[tuple[EnergyDemandID, EnergyDemandID], dict[int, CurveInput]]
+    shore_power_capacity: FloatArray
+    saturating: IntArray
 
 
 def build_technology_effects(technologies: list[Technology]) -> TechnologyEffects:

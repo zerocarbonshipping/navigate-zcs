@@ -25,23 +25,24 @@ if TYPE_CHECKING:
     from navigate.util.types_ import FloatArray
 
 
-def get_technology_cost_flows(fleet: Fleet, horizon: float) -> list[FloatArray]:
+def build_technology_cost_flows(
+    fleet: Fleet, horizon: float, time: float
+) -> list[FloatArray]:
     """
-    Return each technology's CAPEX and OPEX cost flow over a horizon.
+    Build each technology's CAPEX and OPEX cost flow over a horizon.
 
-    The flows start at the decision time of the fleet's cost flows and span the
-    ``horizon`` years the installation serves, the last partial year prorated. A
-    replacement whose lifetime outlasts the horizon is charged for the share of it the
-    horizon holds. The flows are built on the first request for a horizon and kept until
-    the fleet's next decision time replaces them.
+    The flows start at the decision time and span the ``horizon`` years the
+    installation serves, the last partial year prorated. A replacement whose lifetime
+    outlasts the horizon is charged for the share of it the horizon holds.
 
     Parameters
     ----------
     fleet
-        Fleet holding the technologies and their cost flows of the current decision
-        time.
+        Fleet holding the technologies.
     horizon
         Time the installation serves, in years.
+    time
+        Decision time, in years.
 
     Returns
     -------
@@ -49,15 +50,10 @@ def get_technology_cost_flows(fleet: Fleet, horizon: float) -> list[FloatArray]:
         Cost flow of each technology, in the fleet's technology order, in
         currency/year.
     """
-    cost_flows = fleet.technology_cost_flows
-    flows = cost_flows.by_horizon.get(horizon)
+    flows = []
 
-    if flows is None:
-        flows = []
-        for technology in fleet.technologies:
-            flows.append(_build_cost_flow(technology, horizon, cost_flows.time))
-
-        cost_flows.by_horizon[horizon] = flows
+    for technology in fleet.technologies:
+        flows.append(_build_cost_flow(technology, horizon, time))
 
     return flows
 
@@ -74,17 +70,15 @@ def _build_cost_flow(technology: Technology, horizon: float, time: float) -> Flo
 
 
 def calculate_technology_costs(
-    fleet: Fleet, horizon: float, discount_rate: float
+    cost_flows: list[FloatArray], discount_rate: float
 ) -> FloatArray:
     """
-    Calculate the present value of each technology's cost over a horizon.
+    Calculate the present value of each technology's cost flow.
 
     Parameters
     ----------
-    fleet
-        Fleet holding the technologies.
-    horizon
-        Time the installation serves, in years.
+    cost_flows
+        Cost flow of each technology, in currency/year.
     discount_rate
         Discount rate of the investment, fraction.
 
@@ -94,14 +88,13 @@ def calculate_technology_costs(
         Present value of the CAPEX, OPEX and replacements of each technology, in the
         fleet's technology order, in currency.
     """
-    flows = get_technology_cost_flows(fleet, horizon)
-    costs = [calculate_net_present_value(flow, discount_rate) for flow in flows]
+    costs = [calculate_net_present_value(flow, discount_rate) for flow in cost_flows]
 
     return np.array(costs)
 
 
 def calculate_technology_charter_rates(
-    fleet: Fleet, vessel: Vessel, horizon: float
+    cost_flows: list[FloatArray], vessel: Vessel, horizon: float
 ) -> FloatArray:
     """
     Levelize each technology's cost into a yearly charge over the horizon it serves.
@@ -114,8 +107,8 @@ def calculate_technology_charter_rates(
 
     Parameters
     ----------
-    fleet
-        Fleet holding the technologies.
+    cost_flows
+        Cost flow of each technology over the horizon, in currency/year.
     vessel
         Vessel type carrying the technologies, whose cost of capital governs the
         levelization.
@@ -129,7 +122,6 @@ def calculate_technology_charter_rates(
         in currency/year per vessel carrying it.
     """
     discount_rate = vessel.cost_of_capital.get()
-    cost_flows = get_technology_cost_flows(fleet, horizon)
 
     # the leveling flow prorates the final partial year as the cost flows do, so a
     # charge is recovered over exactly the horizon

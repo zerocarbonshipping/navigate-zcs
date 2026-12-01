@@ -17,6 +17,7 @@ from navigate.core.wrap import to_array
 from navigate.simulation.economics import calculate_two_axis_uptake
 from navigate.simulation.fleet._composition import extract_cargo_miles
 from navigate.simulation.fleet._technology_cost import (
+    build_technology_cost_flows,
     calculate_technology_charter_rates,
 )
 from navigate.util import (
@@ -193,7 +194,8 @@ def add_newbuilds(
 
         # the technology chosen at build is charged as a constant yearly rate
         # levelized over the full vessel lifetime
-        rates = calculate_technology_charter_rates(fleet, vessel, lifetime)
+        cost_flows = build_technology_cost_flows(fleet, lifetime, time)
+        rates = calculate_technology_charter_rates(cost_flows, vessel, lifetime)
         charter_rate = float(np.dot(mix, rates))
 
         increment = VesselIncrement(

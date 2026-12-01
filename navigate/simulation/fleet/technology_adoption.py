@@ -41,7 +41,6 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.core.fleet_technology import TechnologyCostFlows
 from navigate.simulation.economics import (
     build_operating_flows,
     calculate_adoption_shares,
@@ -58,10 +57,14 @@ from navigate.simulation.fleet._marginal_saving import (
     calculate_marginal_technology_saving,
 )
 from navigate.simulation.fleet._technology_cost import (
+    build_technology_cost_flows,
     calculate_technology_charter_rates,
     calculate_technology_costs,
 )
-from navigate.simulation.fleet._technology_mix import calculate_average_mix
+from navigate.simulation.fleet._technology_mix import (
+    build_technology_effects,
+    calculate_average_mix,
+)
 from navigate.simulation.fleet._trip import bind_conditions_to_legs
 from navigate.util import divide_nonzero, drop_negligible, subtract
 
@@ -71,6 +74,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
     from navigate.core.types_ import ForecastInput
     from navigate.simulation.fleet._composition import CycleSplit
+    from navigate.simulation.fleet._technology_mix import TechnologyEffects
     from navigate.util.types_ import FloatArray
 
 
@@ -157,7 +161,7 @@ def perform_technology_installation(
         return
 
     time = timeline[idx]
-    fleet.technology_cost_flows = TechnologyCostFlows(time)
+    effects = build_technology_effects(fleet.technologies)
 
     # the fleet count before newbuilds is the denominator of both the retrofit and the
     # newbuild technology caps
@@ -168,11 +172,14 @@ def perform_technology_installation(
     splits = []
 
     for v, vessel in enumerate(fleet.vessels):
-        basis = _extract_adoption_basis(fleet, v, sensitivity, timeline, idx)
+        basis = _extract_adoption_basis(fleet, v, effects, sensitivity, timeline, idx)
         split = split_at_cycle(fleet, v, time, time_step, minimum_age=0.0)
         lifetime = vessel.lifetime.get()
 
-        fleet.newbuild_technology_mix[v] = _calculate_target_mix(fleet, basis, lifetime)
+        cost_flows = build_technology_cost_flows(fleet, lifetime, time)
+        newbuild = _calculate_target_mix(basis, lifetime, cost_flows)
+
+        fleet.newbuild_technology_mix[v] = newbuild
         retrofits += _propose_retrofits(fleet, basis, split, time)
         splits.append(split)
 
@@ -190,6 +197,7 @@ def perform_technology_installation(
 def _extract_adoption_basis(
     fleet: Fleet,
     vessel_idx: int,
+    effects: TechnologyEffects,
     sensitivity: float,
     timeline: FloatArray,
     idx: int,
@@ -203,6 +211,8 @@ def _extract_adoption_basis(
         Fleet owning the vessel.
     vessel_idx
         Index of the vessel type the basis is built for in `fleet.vessels`.
+    effects
+        Effects of the fleet's technologies.
     sensitivity
         Odds ratio of the adoption choice.
     timeline
@@ -221,13 +231,17 @@ def _extract_adoption_basis(
     vessel_rate = vessel.cost_of_capital.get()
     discount_rate = vessel_rate if technology_rate is None else technology_rate.get()
 
-    savings = _calculate_technology_savings(fleet, vessel_idx, timeline, idx)
+    savings = _calculate_technology_savings(fleet, vessel_idx, effects, timeline, idx)
 
     return _AdoptionBasis(vessel, vessel_idx, savings, discount_rate, sensitivity)
 
 
 def _calculate_technology_savings(
-    fleet: Fleet, vessel_idx: int, timeline: FloatArray, idx: int
+    fleet: Fleet,
+    vessel_idx: int,
+    effects: TechnologyEffects,
+    timeline: FloatArray,
+    idx: int,
 ) -> list[FloatArray]:
     """
     Calculate each technology's marginal saving over the vessel lifetime.
@@ -247,6 +261,8 @@ def _calculate_technology_savings(
         Fleet owning the vessel.
     vessel_idx
         Index of the vessel type in `fleet.vessels`.
+    effects
+        Effects of the fleet's technologies.
     timeline
         Simulation timeline, in years.
     idx
@@ -258,7 +274,6 @@ def _calculate_technology_savings(
         Saving flow of each technology, in currency/year.
     """
     vessel = fleet.vessels[vessel_idx]
-    effects = fleet.technology_effects
     lifetime = vessel.lifetime.get()
     forward = np.s_[idx:]
     legs = bind_conditions_to_legs(vessel.route)
@@ -282,7 +297,7 @@ def _calculate_technology_savings(
 
 
 def _calculate_target_mix(
-    fleet: Fleet, basis: _AdoptionBasis, horizon: float
+    basis: _AdoptionBasis, horizon: float, cost_flows: list[FloatArray]
 ) -> FloatArray:
     """
     Calculate the share of a vessel type's vessels each technology pays back for.
@@ -294,13 +309,13 @@ def _calculate_target_mix(
 
     Parameters
     ----------
-    fleet
-        Fleet owning the vessel.
     basis
         Per-vessel invariants of the adoption pass.
     horizon
         Time the installation serves, in years: the vessel lifetime for a newbuild,
         the remaining lifetime for a retrofit.
+    cost_flows
+        Cost flow of each technology over the horizon, in currency/year.
 
     Returns
     -------
@@ -315,7 +330,7 @@ def _calculate_target_mix(
         kept = trim_flow_to_window(flow, lifetime, horizon)
         savings.append(calculate_net_present_value(kept, discount_rate))
 
-    costs = calculate_technology_costs(fleet, horizon, discount_rate)
+    costs = calculate_technology_costs(cost_flows, discount_rate)
 
     return calculate_adoption_shares(np.array(savings), costs, basis.sensitivity)
 
@@ -360,10 +375,11 @@ def _propose_retrofits(
         if remaining <= 0.0:
             continue
 
-        target = _calculate_target_mix(fleet, basis, remaining)
+        cost_flows = build_technology_cost_flows(fleet, remaining, time)
+        target = _calculate_target_mix(basis, remaining, cost_flows)
         gap = drop_negligible(target - increment.technology_mix, 1.0)
         shares = np.maximum(gap, 0.0)
-        costs = calculate_technology_charter_rates(fleet, vessel, remaining)
+        costs = calculate_technology_charter_rates(cost_flows, vessel, remaining)
 
         retrofits.append(_Retrofit(basis.vessel_idx, increment, shares, costs))
 

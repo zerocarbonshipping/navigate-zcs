@@ -47,7 +47,6 @@ from navigate.exceptions import UnassignedAttributeError
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from navigate.core.fleet_technology import TechnologyCostFlows, TechnologyEffects
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.curve import Curve
     from navigate.core.nodes.fuel import Fuel
@@ -130,8 +129,6 @@ class Fleet(Node):
         self.newbuild_technology_mix: list[FloatArray]
         self.orders_delivered: FloatArray
         self.orders_postponed: FloatArray
-        self.technology_effects: TechnologyEffects
-        self.technology_cost_flows: TechnologyCostFlows
 
     # external methods (DSL attributes) ------------------------------------------------
     @deck_attribute(SECTION_DEFINE, required=True)

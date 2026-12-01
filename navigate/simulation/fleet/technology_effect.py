@@ -20,6 +20,7 @@ from navigate.simulation.fleet._residual_energy import (
     calculate_mix_energy,
     scale_per_key,
 )
+from navigate.simulation.fleet._technology_mix import build_technology_effects
 from navigate.simulation.fleet._trip import bind_conditions_to_legs, sum_energy_per_leg
 from navigate.simulation.fleet.operation import transfer_operational_savings
 from navigate.util import divide_nonzero, sum_per_key
@@ -45,7 +46,7 @@ def update_residual_energy_demand(fleet: Fleet, idx: int) -> None:
         Current time-step index.
     """
     transfer_operational_savings(fleet)
-    effects = fleet.technology_effects
+    effects = build_technology_effects(fleet.technologies)
 
     for vessel, increments in zip(fleet.vessels, fleet.increments, strict=True):
         sea, port = _calculate_operational_energy(vessel, idx)
