@@ -77,8 +77,7 @@ def build_technology_effects(technologies: list[Technology]) -> TechnologyEffect
     Returns
     -------
     TechnologyEffects
-        The savings, external powers, transfer curves and shore-power capacities of
-        the technologies.
+        The effects of the technologies.
     """
     energy_savings = [technology.energy_savings for technology in technologies]
     external_powers = [technology.external_power for technology in technologies]

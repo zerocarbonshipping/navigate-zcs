@@ -201,8 +201,8 @@ def _value_technologies(
     """
     Value each technology's marginal saving on a vessel type over its lifetime.
 
-    A technology is valued on the vessel type's average mix, the point nearest the
-    energy the expected bunkering was solved with, where its shadow prices hold. A
+    A technology is valued on the vessel type's average mix, the mix nearest the
+    point its shadow prices hold at (``calculate_marginal_technology_saving``). A
     newbuild carrying more of the other technologies than that average is thereby
     valued slightly high, as a technology saves less on what more of the others
     leave. A vessel type without vessels is valued at the mix without any technology.
