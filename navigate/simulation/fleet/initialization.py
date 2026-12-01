@@ -71,7 +71,10 @@ def initialize_existing_fleet(fleet: Fleet, timeline: FloatArray) -> None:
     fleet.current_uptake = np.array(fleet.initial_split)
 
     fleet.increments = _build_initial_increments(fleet, start)
-    _seed_initial_technology(fleet, start)
+
+    for v in range(len(fleet.vessels)):
+        _seed_vessel_technology(fleet, v, start)
+
     _define_initial_trade(fleet, timeline)
 
     fleet.expectation.uptakes[:, idx] = fleet.current_uptake
@@ -214,27 +217,6 @@ def _calculate_initial_age_range(fleet: Fleet, vessel: Vessel) -> float:
         return min(lifetime, 1.0 / scrap_rate)
 
     return lifetime
-
-
-def _seed_initial_technology(fleet: Fleet, start: float) -> None:
-    """
-    Seed the initial technology mix of every vessel type from its technology shares.
-
-    Without any share the increments keep the mix without technology they were built
-    with.
-
-    Parameters
-    ----------
-    fleet
-        Fleet whose increments are seeded.
-    start
-        Start time of the simulation, in years.
-    """
-    if all(share is None for share in fleet.initial_technology_shares.values()):
-        return
-
-    for v in range(len(fleet.vessels)):
-        _seed_vessel_technology(fleet, v, start)
 
 
 def _seed_vessel_technology(fleet: Fleet, vessel_idx: int, start: float) -> None:
