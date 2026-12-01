@@ -423,13 +423,13 @@ def _apply_retrofits(retrofits: list[_Retrofit], scales: FloatArray) -> None:
     for retrofit in retrofits:
         increment = retrofit.increment
         shares = retrofit.gap * scales
-        charge = float(np.dot(shares, retrofit.charter_rates))
+        charter_rate = float(np.dot(shares, retrofit.charter_rates))
 
         # a share plus its gap to a target of 1 can pass 1 by a rounding residual
         mix = np.minimum(increment.technology_mix + shares, 1.0)
 
         increment.technology_mix = mix
-        increment.technology_charter_rate += charge
+        increment.technology_charter_rate += charter_rate
 
 
 def _transfer_retrofit_uptake(fleet: Fleet, retrofitted: FloatArray, idx: int) -> None:
