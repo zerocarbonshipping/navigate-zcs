@@ -8,15 +8,17 @@ Port "*" {
 # Fleet decision-process calibration.
 #
 # Each sensitivity is an odds ratio against a fixed reference change. For the cost-based choices
-# (lower-is-better levelized cost of transport) a value below 1 penalizes a 10% higher cost; for the
-# NPV-based choices (higher-is-better) a value above 1 rewards an NPV advantage equal to 5% of the
-# summed ship Capex. A value of 1 means no preference.
+# (lower-is-better levelized cost of transport) a value below 1 penalizes a 10% higher cost. For the
+# fuel conversion (higher-is-better NPV) a value above 1 rewards an NPV advantage equal to 5% of the
+# summed ship Capex. For the choice to install a technology (higher-is-better saving relative to its
+# cost) a value above 1 rewards a saving 10% higher relative to the cost; half the vessels install a
+# technology that saves what it costs. A value of 1 means no preference.
 Fleet "*" {
 	Inertia = 0.0
 	FuelSensitivity = 0.75         # a 10% higher cost gives 25% lower odds of a fuel type
 	VariantSensitivity = 0.75         # a 10% higher cost gives 25% lower odds of a technology variant
 	ConversionSensitivity = 2       # an NPV advantage of 5% of ship Capex doubles the odds
-	TechnologySensitivity = 2           # an NPV advantage of 5% of ship Capex doubles the odds
+	TechnologySensitivity = 2           # a saving 10% higher relative to the cost doubles the odds of installing
 }
 
 # Producer decision-process calibration.

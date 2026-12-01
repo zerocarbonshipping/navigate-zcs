@@ -13,7 +13,7 @@ Fleet "*" {
 	# Decision sensitivities for newbuilds (odds ratios)
 	FuelSensitivity = 0.5 # Between fuel types: a 10% higher LCOT halves the odds
 	VariantSensitivity = 0.5 # Within a single fuel type
-	TechnologySensitivity = 2  # Energy efficiency: a 5%-of-Capex NPV advantage doubles the odds
+	TechnologySensitivity = 2  # Energy efficiency: a saving 10% higher relative to the cost doubles the odds of installing
 }
 
 Producer "epc_europe" {

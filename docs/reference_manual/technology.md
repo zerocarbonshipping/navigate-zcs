@@ -71,9 +71,9 @@ This attribute sets the fraction of CAPEX paid when part of the machinery is rep
 
 ### ShorePowerCapacity
 
-This attribute sets the vessel-side shore power connection capacity. A vessel's shore power use in a port is capped at the port's `ShorePowerAvailability` of its time in port, times the lesser of a technology package's combined capacity and the electrical load in port with that package, averaged over the vessels by the packages they carry.
+This attribute sets the vessel-side shore power connection capacity. A vessel's shore power use in a port is capped at the port's `ShorePowerAvailability` of its time in port, times the lesser of the capacity and the vessel's electrical load in port, counted for the share of the vessels carrying the technology. The capacities of several technologies add up, to at most that load.
 
-The uptake of a technology with shore power capacity responds to what the capacity is expected to save in the ports the vessel calls at: the cost of the fuel the shore power replaces, less the port's `ShorePowerPrice`, each with its levy and regulation costs. Capacity that is never cheaper to use than fuel is valued at nothing, and only its cost counts.
+The uptake of a technology with shore power capacity responds to what the capacity is expected to save in the ports the vessel calls at: the cost of the fuel the shore power replaces, less the port's `ShorePowerPrice`, each with its levy and regulation costs. Capacity that is never cheaper to use than fuel saves nothing, and a technology that saves nothing else is then not installed.
 
 This attribute is only allowed in the `DEFINE` section.
 

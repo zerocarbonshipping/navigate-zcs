@@ -38,7 +38,7 @@ This attribute sets the price of shore power electricity in the port in currency
 
 ### ShorePowerAvailability
 
-This attribute sets the fraction of the time in port during which a shore power connection is available. A value of 0 means shore power is not available in the port. A vessel's shore power use in the port is capped at this share of its time in port, times the lesser of a technology package's combined `ShorePowerCapacity` and the electrical load in port with that package, averaged over the vessels by the packages they carry.
+This attribute sets the fraction of the time in port during which a shore power connection is available. A value of 0 means shore power is not available in the port. A vessel's shore power use in the port is capped at this share of its time in port, times the lesser of a technology's `ShorePowerCapacity` and the vessel's electrical load in port, counted for the share of the vessels carrying the technology. The capacities of several technologies add up, to at most that load.
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:
