@@ -375,9 +375,13 @@ def _subtract_transfers(
         residual_power = energy_to_power(residuals[source_id], times)
         load = _calculate_converter_load(vessel, source_id, residual_power)
 
+        # a technology that transfers power is on the vessels or not, and its curve
+        # is read only at the loads of the vessels carrying it
         for technology_idx, curve in curves.items():
-            transfer_power = carried[technology_idx] * curve.get(load)
-            transferred[sink_id] += power_to_energy(transfer_power, times)
+            if carried[technology_idx] == 0.0:
+                continue
+
+            transferred[sink_id] += power_to_energy(curve.get(load), times)
 
     remaining: dict[EnergyDemandID, FloatArray] = {}
 
