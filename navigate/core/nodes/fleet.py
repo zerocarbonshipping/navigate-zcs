@@ -47,6 +47,7 @@ from navigate.exceptions import UnassignedAttributeError
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from navigate.core.fleet_technology import TechnologyCostFlows, TechnologyEffects
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.curve import Curve
     from navigate.core.nodes.fuel import Fuel
@@ -54,7 +55,6 @@ if TYPE_CHECKING:
     from navigate.core.nodes.technology import Technology
     from navigate.core.nodes.vessel import Vessel
     from navigate.core.results import ResultsContext
-    from navigate.core.technology_package import PackageCostFlows, TechnologyPackage
     from navigate.core.types_ import (
         CurveTableArgument,
         CurveTableInput,
@@ -127,11 +127,11 @@ class Fleet(Node):
         self.current_uptake: FloatArray
         self.fuel_conversion_expenses: FloatArray
         self.trade: FloatArray
-        self.newbuild_package_uptake: list[FloatArray]
+        self.newbuild_technology_mix: list[FloatArray]
         self.orders_delivered: FloatArray
         self.orders_postponed: FloatArray
-        self.technology_packages: list[TechnologyPackage]
-        self.package_cost_flows: PackageCostFlows
+        self.technology_effects: TechnologyEffects
+        self.technology_cost_flows: TechnologyCostFlows
 
     # external methods (DSL attributes) ------------------------------------------------
     @deck_attribute(SECTION_DEFINE, required=True)
@@ -245,7 +245,7 @@ class Fleet(Node):
 
     @deck_attribute()
     def set_technology_sensitivity(self, value: ForecastArgument) -> None:
-        """Set the technology package choice's sensitivity to its NPV."""
+        """Set the technology choice's sensitivity to the saving-to-cost ratio."""
         self.technology_sensitivity = assign_value(
             as_scalar(value),
             type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
@@ -551,8 +551,3 @@ class Fleet(Node):
 
     def can_fuel_convert(self) -> bool:
         return any(value is not None for value in self.conversion_costs.values())
-
-    def get_number_of_packages(self) -> int:
-        # the packages are cumulative and start from the empty one, so their count
-        # is known from the technologies before the packages themselves are built
-        return len(self.technologies) + 1

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Shore-power potential of a technology package, and the limit a port holds it to."""
+"""Shore-power potential of a technology mix, and the limit a port holds it to."""
 
 from __future__ import annotations
 
@@ -10,14 +10,17 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.core.enum_ import EnergyDemandID
-from navigate.util import power_to_energy
+from navigate.simulation.fleet._residual_energy import (
+    calculate_served_energy,
+    calculate_supplied_energy,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from navigate.core.fleet_technology import TechnologyEffects
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
-    from navigate.core.technology_package import TechnologyPackage
     from navigate.util.types_ import FloatArray
 
 
@@ -26,7 +29,7 @@ def calculate_vessel_shore_power_limits(fleets: dict[str, Fleet], idx: int) -> N
     Calculate the most shore-power energy every vessel can take in each of its ports.
 
     A vessel's limit in a port is the port's availability times the vessel's
-    shore-power potential there, the average over the packages its vessels carry.
+    shore-power potential there, the average over the mixes its cohorts carry.
     The limits are in GJ/year.
 
     Parameters
@@ -50,26 +53,29 @@ def calculate_vessel_shore_power_limits(fleets: dict[str, Fleet], idx: int) -> N
 
 def calculate_shore_power_potential(
     vessel: Vessel,
-    package: TechnologyPackage,
+    effects: TechnologyEffects,
+    mix: FloatArray,
     residual_port: Mapping[EnergyDemandID, FloatArray],
     idx: int | slice,
 ) -> FloatArray:
     """
-    Calculate a package's shore-power potential in each port.
+    Calculate the shore-power potential of a technology mix in each port.
 
-    The potential is the most electrical energy the package can take from shore were
-    it connected the whole time in port: the lesser of its shore-power capacity over
-    that time and the electrical demand in port with the package.
+    The potential is the most electrical energy the vessels can take from shore were
+    they connected the whole time in port: what the shore-power capacity of the mix
+    delivers over that time, at most the electrical demand in port with the mix.
 
     Parameters
     ----------
     vessel
         Vessel providing the time in port.
-    package
-        Technology package holding the shore-power capacity.
+    effects
+        Effects of the fleet's technologies.
+    mix
+        Share of the vessels carrying each technology, fraction.
     residual_port
-        Residual energy in port with the package per energy demand type, the port
-        axis first, in GJ/year.
+        Residual energy in port with the mix per energy demand type, the port axis
+        first, in GJ/year.
     idx
         Time-step index or slice of the evaluation.
 
@@ -79,11 +85,12 @@ def calculate_shore_power_potential(
         Shore-power potential, the port axis first, in GJ/year.
     """
     times_port = np.asarray(vessel.expectation.time_port.at[idx], dtype=float)
+    capacities = effects.shore_power_capacity
 
-    deliverable = power_to_energy(package.shore_power_capacity, times_port)
+    deliverable = calculate_supplied_energy(capacities, times_port)
     electrical = residual_port[EnergyDemandID.ELECTRICAL]
 
-    return np.minimum(deliverable, electrical)
+    return calculate_served_energy(mix, deliverable, electrical)
 
 
 def calculate_shore_power_limit(

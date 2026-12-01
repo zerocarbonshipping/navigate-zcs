@@ -51,7 +51,7 @@ def calculate_asset_charter(vessel: Vessel, timeline: FloatArray, idx: int) -> N
     cost_flow = component.get_cost_flow()
     operating_flow = component.operating_flow
 
-    # reference for non-dimensionalizing technology and conversion investment NPVs
+    # reference for non-dimensionalizing conversion investment NPVs
     capex_npv = calculate_net_present_value(capex_flow, discount_rate)
 
     # the asset cost levelized over the operating years, lead time excluded

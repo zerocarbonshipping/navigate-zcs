@@ -1,7 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Residual energy demand of a vessel after a technology package, and its savings."""
+"""
+Residual energy demand of vessels carrying a technology mix.
+
+The technologies of a mix are carried independently of each other. An energy saving
+acts on the share of the vessels carrying its technology, so the savings of a mix
+compound exactly. External power, a power transfer and shore power serve a demand
+and cannot exceed it, which a mix holds them to technology by technology
+(``calculate_served_energy``). A mix of shares 0 and 1 is one set of technologies on
+every vessel and takes that set's energy exactly.
+"""
 
 from __future__ import annotations
 
@@ -19,30 +28,32 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from navigate.core.enum_ import EnergyDemandID
+    from navigate.core.fleet_technology import TechnologyEffects
     from navigate.core.nodes.vessel import Vessel
-    from navigate.core.technology_package import TechnologyPackage
-    from navigate.core.types_ import CurveInput
     from navigate.util.types_ import FloatArray, FloatLike
 
 
 def calculate_residual_energy(
     vessel: Vessel,
-    package: TechnologyPackage,
+    effects: TechnologyEffects,
+    mix: FloatArray,
     idx: int | slice,
 ) -> tuple[dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray]]:
     """
-    Calculate a vessel's residual energy demand at sea and in port with a package.
+    Calculate a vessel's residual energy demand at sea and in port with a mix.
 
-    The package's combined savings and external powers reduce the operational energy
-    demand of each sailing condition and port, and its power transfers move energy
-    between the energy demand types by the converter loads.
+    The savings and external powers of the mix reduce the operational energy demand
+    of each sailing condition and port, and its power transfers move energy between
+    the energy demand types by the converter loads.
 
     Parameters
     ----------
     vessel
         Vessel providing the operational energy demand and the converters.
-    package
-        Technology package holding the precomputed savings, powers and transfer curves.
+    effects
+        Effects of the fleet's technologies.
+    mix
+        Share of the vessels carrying each technology, fraction.
     idx
         Time-step index or slice of the evaluation.
 
@@ -60,16 +71,73 @@ def calculate_residual_energy(
     raw_demand_sea = _stack_steps(expectation.operational_energy_sea_condition.at[idx])
     raw_demand_port = _stack_steps(expectation.operational_energy_port.at[idx])
 
-    if package.is_empty:
+    if not mix.any():
         return raw_demand_sea, raw_demand_port
 
     times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
     times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
 
-    residual_sea = _calculate_residuals(vessel, package, times_sea, raw_demand_sea)
-    residual_port = _calculate_residuals(vessel, package, times_port, raw_demand_port)
+    sea = _calculate_residuals(vessel, effects, mix, times_sea, raw_demand_sea)
+    port = _calculate_residuals(vessel, effects, mix, times_port, raw_demand_port)
 
-    return residual_sea, residual_port
+    return sea, port
+
+
+def calculate_served_energy(
+    mix: FloatArray, supplies: FloatArray, demand: FloatArray
+) -> FloatArray:
+    """
+    Calculate the energy of a demand that the technologies of a mix serve.
+
+    On a vessel that carries it, a technology serves at most the demand, so its
+    supply is capped at the demand before its share weighs it. Together the
+    technologies serve at most the demand as well.
+
+    The share-weighted sum is exact where the shares are 0 or 1, where one technology
+    serves the demand, or where the supplies together stay below the demand. Where
+    several technologies that could each cover much of the demand are each carried by
+    part of the vessels, it serves more than vessels carrying them independently
+    would, as a vessel carrying two of them cannot use both in full.
+
+    Parameters
+    ----------
+    mix
+        Share of the vessels carrying each technology, fraction.
+    supplies
+        Energy each technology can supply to the demand on a vessel carrying it, the
+        technology axis first, in GJ/year.
+    demand
+        Energy demand the technologies serve, in GJ/year.
+
+    Returns
+    -------
+    FloatArray
+        Energy served, at most the demand, in GJ/year.
+    """
+    supplied = np.minimum(supplies, demand)
+    served: FloatArray = np.tensordot(mix, supplied, axes=1)
+
+    return np.minimum(served, demand)
+
+
+def calculate_supplied_energy(powers: FloatArray, times: FloatArray) -> FloatArray:
+    """
+    Calculate the energy each technology's power supplies over each step.
+
+    Parameters
+    ----------
+    powers
+        Power of each technology, in MW.
+    times
+        Time spent on each step, in days/year.
+
+    Returns
+    -------
+    FloatArray
+        Energy each technology supplies, the technology axis first, in GJ/year.
+    """
+    energy_per_power = power_to_energy(1.0, times)
+    return np.multiply.outer(powers, energy_per_power)
 
 
 def calculate_net_energy(
@@ -173,24 +241,27 @@ def _stack_steps(
 
 def _calculate_residuals(
     vessel: Vessel,
-    package: TechnologyPackage,
+    effects: TechnologyEffects,
+    mix: FloatArray,
     times: FloatArray,
     raw_demands: Mapping[EnergyDemandID, FloatArray],
 ) -> dict[EnergyDemandID, FloatArray]:
     """
     Calculate the residual energy of each sailing condition or port.
 
-    The combined saving and the external energy over each step's duration reduce the
-    demand, floored at zero, before any power transfer moves energy between the
-    types. Only the energy demand types of the given demands take part: there is no
-    propulsion in port.
+    The savings of the mix compound, and the external energy over each step's
+    duration serves the demand they leave, before any power transfer moves energy
+    between the types. Only the energy demand types of the given demands take part:
+    there is no propulsion in port.
 
     Parameters
     ----------
     vessel
         Vessel whose converters set the loads.
-    package
-        Technology package installed on the vessel.
+    effects
+        Effects of the fleet's technologies.
+    mix
+        Share of the vessels carrying each technology, fraction.
     times
         Time spent on each step, in days/year.
     raw_demands
@@ -205,22 +276,27 @@ def _calculate_residuals(
     residuals: dict[EnergyDemandID, FloatArray] = {}
 
     for energy_id, raw_demand in raw_demands.items():
-        saving = package.energy_saving[energy_id]
-        power = package.external_power[energy_id]
+        savings = effects.energy_saving[energy_id]
+        powers = effects.external_power[energy_id]
 
-        net_demand = raw_demand * (1.0 - saving)
-        external_energy = power_to_energy(power, times)
-        residuals[energy_id] = np.maximum(net_demand - external_energy, 0.0)
+        # a technology saves its fraction of what the others leave, on the share of
+        # the vessels carrying it
+        net_demand = raw_demand * np.prod(1.0 - mix * savings)
+        external_energy = calculate_supplied_energy(powers, times)
+        served = calculate_served_energy(mix, external_energy, net_demand)
 
-    if not package.transfers_power:
+        residuals[energy_id] = net_demand - served
+
+    if not effects.transfer_curves:
         return residuals
 
-    return _subtract_transfers(vessel, package, times, residuals)
+    return _subtract_transfers(vessel, effects, mix, times, residuals)
 
 
 def _subtract_transfers(
     vessel: Vessel,
-    package: TechnologyPackage,
+    effects: TechnologyEffects,
+    mix: FloatArray,
     times: FloatArray,
     residuals: Mapping[EnergyDemandID, FloatArray],
 ) -> dict[EnergyDemandID, FloatArray]:
@@ -228,15 +304,17 @@ def _subtract_transfers(
     Reduce each sink's residual energy by the energy transferred into it.
 
     The source's residual power before any transfer sets its converter's load, and
-    the energy every transfer into a sink moves over the step's duration is
-    subtracted from the sink's residual, floored at zero.
+    the energy a technology's transfers move into a sink over the step's duration
+    serves the sink's residual, whatever source it comes from.
 
     Parameters
     ----------
     vessel
         Vessel whose converters set the loads.
-    package
-        Technology package holding the transfer curves.
+    effects
+        Effects of the fleet's technologies.
+    mix
+        Share of the vessels carrying each technology, fraction.
     times
         Time spent on each step, in days/year.
     residuals
@@ -249,21 +327,26 @@ def _subtract_transfers(
         Residual energy after the transfers per energy demand type, the step axis
         first, in GJ/year.
     """
-    transferred = {key: np.zeros_like(value) for key, value in residuals.items()}
+    transferred = {}
+    for energy_id, residual in residuals.items():
+        transferred[energy_id] = np.zeros((mix.size, *residual.shape))
 
-    for (source_id, sink_id), curves in package.transfer_curves.items():
+    for (source_id, sink_id), curves in effects.transfer_curves.items():
         if source_id not in residuals or sink_id not in residuals:
             continue
 
         residual_power = energy_to_power(residuals[source_id], times)
         load = _calculate_converter_load(vessel, source_id, residual_power)
-        transfer_power = _calculate_power_transfer(curves, load)
-        transferred[sink_id] += power_to_energy(transfer_power, times)
+
+        for technology_idx, curve in curves.items():
+            transfer_energy = power_to_energy(curve.get(load), times)
+            transferred[sink_id][technology_idx] += transfer_energy
 
     remaining: dict[EnergyDemandID, FloatArray] = {}
 
     for energy_id, residual in residuals.items():
-        remaining[energy_id] = np.maximum(residual - transferred[energy_id], 0.0)
+        served = calculate_served_energy(mix, transferred[energy_id], residual)
+        remaining[energy_id] = residual - served
 
     return remaining
 
@@ -275,23 +358,3 @@ def _calculate_converter_load(
     converter = vessel.get_converter(energy_id)
     capacity = converter.power_capacity.get()
     return residual_power / capacity
-
-
-def _calculate_power_transfer(curves: list[CurveInput], load: FloatArray) -> FloatArray:
-    """
-    Sum the power the transfer curves of one (source, sink) pair move at a load.
-
-    Parameters
-    ----------
-    curves
-        Non-zero transfer curves of the pair.
-    load
-        Load of the source converter at each step, fraction.
-
-    Returns
-    -------
-    FloatArray
-        Power transferred from source to sink at each step, in MW.
-    """
-    powers = np.array([curve.get(load) for curve in curves])
-    return np.sum(powers, axis=0, dtype=float)
