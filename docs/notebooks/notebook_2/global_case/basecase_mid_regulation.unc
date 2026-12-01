@@ -3,8 +3,8 @@
 
 # BASECASE_MID_REGULATION - basecase_mid_regulation.nav with Session 2's
 # levers as %NAME% placeholders: run it with navigate --set NAME=VALUE, or
-# through Horizon with levers.hor. Every multiplier at 1 and every switch at 0
-# gives the scenario.
+# through Horizon, as the study in STEP 5 of notebook 2 does. Every multiplier
+# at 1 and every switch at 0 gives the scenario.
 
 DEFINE {
     Load DefaultModelDefinition

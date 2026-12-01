@@ -3,7 +3,7 @@
 
 # EXAMPLE 4 - Panamax fleet, Chile to Rotterdam, with Session 1's levers as
 # %NAME% placeholders: run it with navigate --set NAME=VALUE, or through
-# Horizon with levers.hor.
+# Horizon, as the study in STEP 4 of notebook 1 does.
 
 DEFINE {
     Load DefaultModelDefinition
