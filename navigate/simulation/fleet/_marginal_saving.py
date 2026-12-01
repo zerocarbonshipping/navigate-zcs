@@ -133,7 +133,7 @@ def _calculate_lp_inputs(
     list[FloatArray]
         Shore-power limit per port, in GJ/year.
     """
-    sea, port, potential = calculate_mix_energy(vessel, effects, mix, idx)
+    sea, port, potential = calculate_mix_energy(vessel, effects, [mix], [1.0], idx)
 
     sea_leg = sum_energy_per_leg(condition_legs, sea)
     limit = calculate_shore_power_limit(vessel, potential, idx)

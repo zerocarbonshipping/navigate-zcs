@@ -38,27 +38,29 @@ if TYPE_CHECKING:
 def calculate_mix_energy(
     vessel: Vessel,
     effects: TechnologyEffects,
-    mix: FloatArray,
+    mixes: Sequence[FloatArray],
+    counts: Sequence[float],
     idx: int | slice,
 ) -> tuple[
     dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray], FloatArray
 ]:
     """
-    Calculate the residual energy and shore-power potential of vessels carrying a mix.
+    Calculate the residual energy and shore-power potential of groups of vessels.
 
-    A technology whose effect can saturate is on a vessel or not, so the energy and
-    the potential are averaged over the combinations of those technologies a vessel
-    can carry, each weighted by the share of the vessels carrying exactly it. On the
-    vessels of a combination, the savings and external powers reduce the operational
-    energy demand of each sailing condition and port, the power transfers move
-    energy between the energy demand types by the converter loads, and the
-    shore-power capacity serves the electrical demand left in port.
+    Each group of vessels carries a mix. A technology whose effect can saturate is on
+    a vessel or not, so the energy and the potential are averaged over the
+    combinations of those technologies the vessels of each group can carry, each
+    weighted by the vessels carrying exactly it. On the vessels of a combination, the
+    savings and external powers reduce the operational energy demand of each sailing
+    condition and port, the power transfers move energy between the energy demand
+    types by the converter loads, and the shore-power capacity serves the electrical
+    demand left in port.
 
     The technologies that only save a fraction of a demand enter every combination
-    at their mean over the vessels, also where a supply is held against the demand
-    it serves and where a transfer curve is read at a converter load. That is exact
-    unless a demand is fully served on some of those vessels and not on others, or a
-    transfer curve bends between their loads.
+    at their mean over the vessels of its group, also where a supply is held against
+    the demand it serves and where a transfer curve is read at a converter load. That
+    is exact unless a demand is fully served on some of those vessels and not on
+    others, or a transfer curve bends between their loads.
 
     Parameters
     ----------
@@ -66,8 +68,10 @@ def calculate_mix_energy(
         Vessel providing the operational energy demand and the converters.
     effects
         Effects of the fleet's technologies.
-    mix
-        Share of the vessels carrying each technology, fraction.
+    mixes
+        Share of the vessels of each group carrying each technology, fraction.
+    counts
+        Vessels in each group, at least one group with any.
     idx
         Time-step index or slice of the evaluation.
 
@@ -90,29 +94,29 @@ def calculate_mix_energy(
     times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
     times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
 
-    shares = []
+    weights = []
     residuals_sea = []
     residuals_port = []
     potentials = []
 
-    for share, carried in _iterate_combinations(effects, mix):
+    for weight, carried in _iterate_combinations(effects, mixes, counts):
         sea = _calculate_residuals(vessel, effects, carried, times_sea, raw_sea)
         port = _calculate_residuals(vessel, effects, carried, times_port, raw_port)
         potential = calculate_shore_power_potential(effects, carried, times_port, port)
 
-        shares.append(share)
+        weights.append(weight)
         residuals_sea.append(sea)
         residuals_port.append(port)
         potentials.append(potential)
 
-    average_sea = average_per_key(residuals_sea, shares)
-    average_port = average_per_key(residuals_port, shares)
-    average_potential = np.average(potentials, axis=0, weights=shares)
+    average_sea = _average_per_key(residuals_sea, weights)
+    average_port = _average_per_key(residuals_port, weights)
+    average_potential = np.average(potentials, axis=0, weights=weights)
 
     return average_sea, average_port, average_potential
 
 
-def average_per_key(
+def _average_per_key(
     energies: Sequence[Mapping[EnergyDemandID, FloatArray]], weights: Sequence[float]
 ) -> dict[EnergyDemandID, FloatArray]:
     """
@@ -123,7 +127,7 @@ def average_per_key(
     energies
         Energy per energy demand type of each group, in GJ/year.
     weights
-        Weight of each group: its vessels, or its share of them.
+        Vessels in each group.
 
     Returns
     -------
@@ -239,44 +243,50 @@ def _stack_steps(
 
 
 def _iterate_combinations(
-    effects: TechnologyEffects, mix: FloatArray
+    effects: TechnologyEffects, mixes: Sequence[FloatArray], counts: Sequence[float]
 ) -> Iterator[tuple[float, FloatArray]]:
     """
-    Yield the combinations of saturating technologies that vessels of a mix carry.
+    Yield the combinations of saturating technologies that groups of vessels carry.
 
     Each saturating technology is carried or not, independently of the others, so a
-    combination holds the product of its technologies' shares and of what the shares
-    of the technologies it lacks leave. A combination no vessel carries is left out.
+    combination holds a group's vessels times the product of its technologies' shares
+    and of what the shares of the technologies it lacks leave. A combination no
+    vessel carries is left out.
 
     Parameters
     ----------
     effects
         Effects of the fleet's technologies.
-    mix
-        Share of the vessels carrying each technology, fraction.
+    mixes
+        Share of the vessels of each group carrying each technology, fraction.
+    counts
+        Vessels in each group.
 
     Yields
     ------
     tuple[float, FloatArray]
-        Share of the vessels carrying exactly the combination, fraction, and what
-        those vessels carry of each technology: 1 for a saturating technology of the
-        combination, 0 for one it lacks, and the share of the mix for a technology
-        that only saves.
+        Vessels of a group carrying exactly the combination, and what those vessels
+        carry of each technology: 1 for a saturating technology of the combination,
+        0 for one it lacks, and the share of the group's mix for a technology that
+        only saves.
     """
     saturating = effects.saturating
-    shares = mix[saturating]
 
-    for states in itertools.product((0.0, 1.0), repeat=saturating.size):
-        on = np.array(states)
-        share = float(np.prod(on * shares + (1.0 - on) * (1.0 - shares)))
+    for mix, count in zip(mixes, counts, strict=True):
+        shares = mix[saturating]
 
-        if share == 0.0:
-            continue
+        for states in itertools.product((0.0, 1.0), repeat=saturating.size):
+            on = np.array(states)
+            share = float(np.prod(on * shares + (1.0 - on) * (1.0 - shares)))
+            weight = count * share
 
-        carried = mix.copy()
-        carried[saturating] = on
+            if weight == 0.0:
+                continue
 
-        yield share, carried
+            carried = mix.copy()
+            carried[saturating] = on
+
+            yield weight, carried
 
 
 def _calculate_residuals(

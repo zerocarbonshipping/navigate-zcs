@@ -17,7 +17,6 @@ import numpy as np
 from navigate.core.enum_ import PORT_ENERGY_DEMANDS, EnergyDemandID
 from navigate.simulation.fleet._composition import get_count
 from navigate.simulation.fleet._residual_energy import (
-    average_per_key,
     calculate_mix_energy,
     scale_per_key,
 )
@@ -28,7 +27,6 @@ from navigate.util import divide_nonzero, sum_per_key
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from navigate.core.fleet_technology import TechnologyEffects
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
@@ -58,8 +56,8 @@ def update_residual_energy_demand(fleet: Fleet, idx: int) -> None:
         mixes, counts = _count_vessels_per_mix(increments)
         potential = np.zeros(len(vessel.route.ports))
         if mixes:
-            averages = _average_over_mixes(vessel, effects, mixes, counts, idx)
-            sea, port, potential = averages
+            energy = calculate_mix_energy(vessel, effects, mixes, counts, idx)
+            sea, port, potential = energy
 
         _transfer_residual_energy(vessel, sea, port, idx)
         vessel.expectation.shore_power_potential_port.at[idx:] = potential
@@ -185,63 +183,6 @@ def _count_vessels_per_mix(
     carried = [key for key, count in counts.items() if count > 0.0]
 
     return [mixes[key] for key in carried], [counts[key] for key in carried]
-
-
-def _average_over_mixes(
-    vessel: Vessel,
-    effects: TechnologyEffects,
-    mixes: Sequence[FloatArray],
-    counts: Sequence[float],
-    idx: int,
-) -> tuple[
-    dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray], FloatArray
-]:
-    """
-    Average the residual energy and shore-power potential over the vessel's mixes.
-
-    The vessel's shore-power potential in a port is the average of its mixes'
-    potentials there (calculate_mix_energy).
-
-    Parameters
-    ----------
-    vessel
-        Vessel providing the operational energy demand.
-    effects
-        Effects of the fleet's technologies.
-    mixes
-        The distinct technology mixes the vessel type's cohorts carry.
-    counts
-        Vessels carrying each mix, in vessels.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    dict[EnergyDemandID, FloatArray]
-        Residual energy at sea per energy demand type, one value per condition, in
-        GJ/year.
-    dict[EnergyDemandID, FloatArray]
-        Residual energy in port per energy demand type, one value per port call, in
-        GJ/year.
-    FloatArray
-        Shore-power potential, one value per port call, in GJ/year.
-    """
-    residuals_sea = []
-    residuals_port = []
-    potentials = []
-
-    for mix in mixes:
-        sea, port, potential = calculate_mix_energy(vessel, effects, mix, idx)
-
-        residuals_sea.append(sea)
-        residuals_port.append(port)
-        potentials.append(potential)
-
-    average_sea = average_per_key(residuals_sea, counts)
-    average_port = average_per_key(residuals_port, counts)
-    average_potential = np.average(potentials, axis=0, weights=counts)
-
-    return average_sea, average_port, average_potential
 
 
 def _transfer_residual_energy(
