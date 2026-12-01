@@ -190,7 +190,10 @@ def add_newbuilds(
 
         increments = fleet.increments[v]
         lifetime = vessel.lifetime.get()
-        mix = fleet.newbuild_technology_mix[v]
+
+        # a copy, as technology installation and the newbuild caps write the newbuild
+        # mixes in place
+        mix = fleet.newbuild_technology_mix[v].copy()
 
         # the technology chosen at build is charged as a constant yearly rate
         # levelized over the full vessel lifetime

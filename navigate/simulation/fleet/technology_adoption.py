@@ -21,9 +21,9 @@ served over a shorter horizon, and its target can then lie slightly above.
 ``perform_technology_installation`` runs four phases per fleet and time-step:
 
 1. ``_calculate_target_mix`` gives the newbuild mix of each vessel type, and
-   ``_propose_retrofits`` the uncapped retrofits of its vessels at a retrofit cycle,
-   which ``split_at_cycle`` first splits off their increments.
-2. ``_reconcile_retrofit_technology_caps`` scales the retrofits to the caps.
+   ``_propose_retrofit`` the uncapped retrofit of each of its increments at a
+   retrofit cycle, which ``split_at_cycle`` first splits off their cohorts.
+2. ``_calculate_cap_scales`` scales the retrofits of each technology to its cap.
 3. ``_apply_retrofits`` updates the per-increment mix and the carried charge, and
    the parts of an increment no retrofit changed join back.
 4. ``_transfer_retrofit_uptake`` and ``transfer_technology_charter_rate`` write the
@@ -45,7 +45,7 @@ from navigate.simulation.economics import (
     build_operating_flows,
     calculate_adoption_shares,
     calculate_net_present_value,
-    trim_flow_to_window,
+    expand_to_flow,
 )
 from navigate.simulation.fleet._composition import (
     get_counts,
@@ -73,65 +73,56 @@ if TYPE_CHECKING:
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
     from navigate.core.types_ import ForecastInput
-    from navigate.simulation.fleet._composition import CycleSplit
     from navigate.simulation.fleet._technology_mix import TechnologyEffects
     from navigate.util.types_ import FloatArray
 
 
 @dataclass
-class _AdoptionBasis:
+class _Valuation:
     """
-    Per-vessel invariants of one technology-adoption pass, newbuild and retrofit.
+    What a vessel type's technologies save, at one decision time and discount rate.
 
     Parameters
     ----------
-    vessel
-        Vessel type of the pass.
-    vessel_idx
-        Index of the vessel in ``fleet.vessels`` and ``fleet.increments``.
     savings
-        Yearly saving flow of each technology over the vessel lifetime, in
-        currency/year.
+        Saving of each technology in each year from the decision time, one row per
+        technology, in currency/year.
     discount_rate
         Discount rate of the adoption decision: the technology cost of capital,
         falling back to the vessel's, fraction.
-    sensitivity
+    odds
         Odds ratio of the adoption choice.
+    time
+        Decision time, in years.
     """
 
-    vessel: Vessel
-    vessel_idx: int
-    savings: list[FloatArray]
+    savings: FloatArray
     discount_rate: float
-    sensitivity: float
+    odds: float
+    time: float
 
 
 @dataclass
 class _Retrofit:
     """
-    The retrofits of the vessels of one increment at a retrofit cycle.
+    The uncapped retrofit of the vessels of one increment at a retrofit cycle.
 
     Parameters
     ----------
-    vessel_idx
-        Index of the vessel in ``fleet.vessels``; it groups the retrofits per vessel
-        in the transfer.
     increment
         Vessels at a retrofit cycle, split off their cohort, whose ``technology_mix``
         the apply step replaces. Holding it is safe: the split's parts join back after
-        the apply step, and the transfer reads only the parts' counts, which the join
-        leaves.
-    shares
-        Share of the increment's vessels retrofitted with each technology, fraction;
-        the cap reconciliation scales it in place.
+        the apply step.
+    gap
+        Share of the increment's vessels each technology pays back for beyond those
+        carrying it already, fraction.
     annual_costs
         Levelized charge of each technology over the remaining lifetime of the
         vessels, in currency/year per vessel retrofitted.
     """
 
-    vessel_idx: int
     increment: VesselIncrement
-    shares: FloatArray
+    gap: FloatArray
     annual_costs: FloatArray
 
 
@@ -156,95 +147,63 @@ def perform_technology_installation(
     """
     # a fleet with technologies always has a technology sensitivity, as its
     # requirements check enforces
-    technology_sensitivity = fleet.technology_sensitivity
-    if not fleet.technologies or technology_sensitivity is None:
+    sensitivity = fleet.technology_sensitivity
+    if not fleet.technologies or sensitivity is None:
         return
 
     time = timeline[idx]
+    odds = sensitivity.get()
     effects = build_technology_effects(fleet.technologies)
 
-    # the fleet count before newbuilds is the denominator of both the retrofit and the
-    # newbuild technology caps
+    # the retrofit caps are shares of the fleet before its newbuilds
     total_count = get_total_count(fleet)
-    sensitivity = technology_sensitivity.get()
 
     retrofits = []
     splits = []
+    installs = np.zeros((len(fleet.vessels), len(fleet.technologies)))
 
     for v, vessel in enumerate(fleet.vessels):
-        basis = _extract_adoption_basis(fleet, v, effects, sensitivity, timeline, idx)
+        valuation = _value_technologies(fleet, v, effects, odds, timeline, idx)
         split = split_at_cycle(fleet, v, time, time_step, minimum_age=0.0)
         lifetime = vessel.lifetime.get()
 
         cost_flows = build_technology_cost_flows(fleet, lifetime, time)
-        newbuild = _calculate_target_mix(basis, lifetime, cost_flows)
-
+        newbuild = _calculate_target_mix(valuation, lifetime, cost_flows)
         fleet.newbuild_technology_mix[v] = newbuild
-        retrofits += _propose_retrofits(fleet, basis, split, time)
+
+        for increment in split.at_cycle:
+            retrofit = _propose_retrofit(fleet, vessel, valuation, increment)
+            if retrofit is None:
+                continue
+
+            installs[v] += increment.count * retrofit.gap
+            retrofits.append(retrofit)
+
         splits.append(split)
 
-    _reconcile_retrofit_technology_caps(fleet, retrofits, time_step, total_count)
-    _apply_retrofits(retrofits)
+    limits = fleet.retrofit_technology_limits
+    scales = _calculate_cap_scales(fleet, limits, installs, time_step, total_count)
+
+    _apply_retrofits(retrofits, scales)
     rejoin_unchanged(fleet, splits)
 
-    _transfer_retrofit_uptake(fleet, retrofits, idx)
+    _transfer_retrofit_uptake(fleet, installs * scales, idx)
 
     # transfer the fleet-average carried technology charge before speed management
     # and the cargo charter read it later in the same timestep
     transfer_technology_charter_rate(fleet, idx)
 
 
-def _extract_adoption_basis(
+def _value_technologies(
     fleet: Fleet,
     vessel_idx: int,
     effects: TechnologyEffects,
-    sensitivity: float,
+    odds: float,
     timeline: FloatArray,
     idx: int,
-) -> _AdoptionBasis:
+) -> _Valuation:
     """
-    Bundle the per-vessel invariants of one technology-adoption pass.
-
-    Parameters
-    ----------
-    fleet
-        Fleet owning the vessel.
-    vessel_idx
-        Index of the vessel type the basis is built for in `fleet.vessels`.
-    effects
-        Effects of the fleet's technologies.
-    sensitivity
-        Odds ratio of the adoption choice.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    _AdoptionBasis
-        The basis bundle.
-    """
-    vessel = fleet.vessels[vessel_idx]
-
-    technology_rate = fleet.technology_cost_of_capital
-    vessel_rate = vessel.cost_of_capital.get()
-    discount_rate = vessel_rate if technology_rate is None else technology_rate.get()
-
-    savings = _calculate_technology_savings(fleet, vessel_idx, effects, timeline, idx)
-
-    return _AdoptionBasis(vessel, vessel_idx, savings, discount_rate, sensitivity)
-
-
-def _calculate_technology_savings(
-    fleet: Fleet,
-    vessel_idx: int,
-    effects: TechnologyEffects,
-    timeline: FloatArray,
-    idx: int,
-) -> list[FloatArray]:
-    """
-    Calculate each technology's marginal saving over the vessel lifetime.
+    Value each technology's marginal saving on a vessel type over its lifetime.
 
     A technology is valued on the vessel type's average mix, the point nearest the
     energy the expected bunkering was solved with, where its shadow prices hold. A
@@ -252,8 +211,7 @@ def _calculate_technology_savings(
     valued slightly high, as a technology saves less on what more of the others
     leave. A vessel type without vessels is valued at the mix without any technology.
 
-    The saving is sampled at the start of each year from the decision time; the last
-    partial year is prorated, as the technology cost flows are.
+    The saving is sampled at the start of each year from the decision time.
 
     Parameters
     ----------
@@ -263,6 +221,8 @@ def _calculate_technology_savings(
         Index of the vessel type in `fleet.vessels`.
     effects
         Effects of the fleet's technologies.
+    odds
+        Odds ratio of the adoption choice.
     timeline
         Simulation timeline, in years.
     idx
@@ -270,8 +230,8 @@ def _calculate_technology_savings(
 
     Returns
     -------
-    list[FloatArray]
-        Saving flow of each technology, in currency/year.
+    _Valuation
+        What the vessel type's technologies save.
     """
     vessel = fleet.vessels[vessel_idx]
     lifetime = vessel.lifetime.get()
@@ -280,8 +240,11 @@ def _calculate_technology_savings(
 
     time = timeline[idx]
     times = timeline[forward]
-    flows = build_operating_flows(lead_time=0.0, lifetime=lifetime, time_initial=time)
-    year_starts, operating_flow = flows
+    year_starts, _ = build_operating_flows(0.0, lifetime, time)
+
+    technology_rate = fleet.technology_cost_of_capital
+    vessel_rate = vessel.cost_of_capital.get()
+    discount_rate = vessel_rate if technology_rate is None else technology_rate.get()
 
     mix = calculate_average_mix(fleet, vessel_idx)
     savings = []
@@ -290,27 +253,26 @@ def _calculate_technology_savings(
         saving = calculate_marginal_technology_saving(
             vessel, legs, effects, mix, technology_idx, forward
         )
-        yearly_saving = np.interp(year_starts, times, saving)
-        savings.append(yearly_saving * operating_flow)
+        savings.append(np.interp(year_starts, times, saving))
 
-    return savings
+    return _Valuation(np.array(savings), discount_rate, odds, time)
 
 
 def _calculate_target_mix(
-    basis: _AdoptionBasis, horizon: float, cost_flows: list[FloatArray]
+    valuation: _Valuation, horizon: float, cost_flows: list[FloatArray]
 ) -> FloatArray:
     """
     Calculate the share of a vessel type's vessels each technology pays back for.
 
     The present value of what a technology saves over the horizon it would serve is
-    weighed against the present value of what it costs over the same years. The
-    shares are the mix a newbuild is built with, and the mix a retrofit closes the
-    gap to.
+    weighed against the present value of what it costs over the same years, the last
+    partial year prorated in both. The shares are the mix a newbuild is built with,
+    and the mix a retrofit closes the gap to.
 
     Parameters
     ----------
-    basis
-        Per-vessel invariants of the adoption pass.
+    valuation
+        What the vessel type's technologies save.
     horizon
         Time the installation serves, in years: the vessel lifetime for a newbuild,
         the remaining lifetime for a retrofit.
@@ -322,137 +284,86 @@ def _calculate_target_mix(
     FloatArray
         Share of the vessels each technology pays back for, fraction.
     """
-    lifetime = basis.vessel.lifetime.get()
-    discount_rate = basis.discount_rate
+    discount_rate = valuation.discount_rate
+    served = expand_to_flow(horizon, 1.0)
 
     savings = []
-    for flow in basis.savings:
-        kept = trim_flow_to_window(flow, lifetime, horizon)
-        savings.append(calculate_net_present_value(kept, discount_rate))
+    for saving in valuation.savings:
+        flow = saving[: served.size] * served
+        savings.append(calculate_net_present_value(flow, discount_rate))
 
     costs = calculate_technology_costs(cost_flows, discount_rate)
 
-    return calculate_adoption_shares(np.array(savings), costs, basis.sensitivity)
+    return calculate_adoption_shares(np.array(savings), costs, valuation.odds)
 
 
-def _propose_retrofits(
-    fleet: Fleet, basis: _AdoptionBasis, split: CycleSplit, time: float
-) -> list[_Retrofit]:
+def _propose_retrofit(
+    fleet: Fleet, vessel: Vessel, valuation: _Valuation, increment: VesselIncrement
+) -> _Retrofit | None:
     """
-    Propose the uncapped retrofits of a vessel type's vessels at a retrofit cycle.
+    Propose the uncapped retrofit of the vessels of an increment at a retrofit cycle.
 
     The vessels retrofit the gap between the share a technology pays back for over
     their remaining lifetime and the share already carrying it, and none where more
-    of them carry it already. The increments are the parts of the vessel's increments
-    at a retrofit cycle, so that a retrofit acts on their vessels alone. The
-    reconciliation downstream scales the retrofits to the per-technology caps.
+    of them carry it already. The increment is a part split off its cohort at the
+    cycle, so that a retrofit acts on its vessels alone.
 
     Parameters
     ----------
     fleet
         Fleet owning the vessel.
-    basis
-        Per-vessel invariants of the adoption pass.
-    split
-        The vessel's increments split at their retrofit cycles.
-    time
-        Current time, in years.
+    vessel
+        Vessel type of the increment.
+    valuation
+        What the vessel type's technologies save.
+    increment
+        Vessels at a retrofit cycle.
 
     Returns
     -------
-    list[_Retrofit]
-        The retrofits of each increment at a cycle with lifetime left.
+    _Retrofit | None
+        The retrofit, or None for vessels within rounding of their lifetime.
     """
-    vessel = basis.vessel
-    lifetime = vessel.lifetime.get()
+    time = valuation.time
 
-    retrofits = []
+    # a retrofit is amortized over the years the vessels at the cycle still serve,
+    # none for a part within rounding of the lifetime
+    remaining = float(subtract(vessel.lifetime.get(), increment.mean_age(time)))
+    if remaining <= 0.0:
+        return None
 
-    for increment in split.at_cycle:
-        # a retrofit is amortized over the years the vessels at the cycle still serve,
-        # none for a part within rounding of the lifetime
-        remaining = float(subtract(lifetime, increment.mean_age(time)))
-        if remaining <= 0.0:
-            continue
+    cost_flows = build_technology_cost_flows(fleet, remaining, time)
+    target = _calculate_target_mix(valuation, remaining, cost_flows)
+    gap = drop_negligible(target - increment.technology_mix, 1.0)
+    costs = calculate_technology_charter_rates(cost_flows, vessel, remaining)
 
-        cost_flows = build_technology_cost_flows(fleet, remaining, time)
-        target = _calculate_target_mix(basis, remaining, cost_flows)
-        gap = drop_negligible(target - increment.technology_mix, 1.0)
-        shares = np.maximum(gap, 0.0)
-        costs = calculate_technology_charter_rates(cost_flows, vessel, remaining)
-
-        retrofits.append(_Retrofit(basis.vessel_idx, increment, shares, costs))
-
-    return retrofits
-
-
-def _reconcile_retrofit_technology_caps(
-    fleet: Fleet, retrofits: list[_Retrofit], time_step: float, total_count: float
-) -> None:
-    """
-    Scale the retrofits of each technology to its cap.
-
-    The vessels retrofitted with a technology this time-step must not exceed
-    `limit * total_count * time_step` (see `_calculate_cap_scales`). A capped
-    retrofit leaves part of the gap open, so its vessels' cohort tries again at its
-    next cycle.
-
-    Parameters
-    ----------
-    fleet
-        Fleet whose retrofit caps are enforced.
-    retrofits
-        Output of `_propose_retrofits`; each retrofit's `shares` is scaled in place
-        where a technology has a binding cap.
-    time_step
-        Current time-step size, in years.
-    total_count
-        Number of vessels in the fleet before newbuilds.
-    """
-    installs = np.zeros(len(fleet.technologies))
-    for retrofit in retrofits:
-        installs += retrofit.increment.count * retrofit.shares
-
-    limits = fleet.retrofit_technology_limits
-    scales = _calculate_cap_scales(fleet, limits, installs, time_step, total_count)
-
-    for retrofit in retrofits:
-        retrofit.shares *= scales
+    return _Retrofit(increment, np.maximum(gap, 0.0), costs)
 
 
 def reconcile_newbuild_technology_caps(
     fleet: Fleet, newbuilds: FloatArray, time_step: float, total_count: float
 ) -> None:
     """
-    Scale `fleet.newbuild_technology_mix` to the per-technology caps.
+    Scale `fleet.newbuild_technology_mix` to the per-technology caps, in place.
 
-    The newbuilds carrying a technology this time-step must not exceed
-    `limit * total_count * time_step` (see `_calculate_cap_scales`). A capped
-    technology is scaled on the newbuilds of every vessel type alike.
+    A capped technology is scaled on the newbuilds of every vessel type alike.
 
     Parameters
     ----------
     fleet
         Fleet whose newbuild caps are enforced.
     newbuilds
-        Newbuilds of each vessel type this time-step, in vessels; they weight each
-        vessel's contribution to the installs.
+        Newbuilds of each vessel type this time-step, in vessels.
     time_step
         Current time-step size, in years.
     total_count
         Number of vessels in the fleet before newbuilds.
     """
     mixes = fleet.newbuild_technology_mix
-
-    installs = np.zeros(len(fleet.technologies))
-    for mix, count in zip(mixes, newbuilds, strict=True):
-        installs += count * mix
+    installs = newbuilds[:, np.newaxis] * mixes
 
     limits = fleet.newbuild_technology_limits
-    scales = _calculate_cap_scales(fleet, limits, installs, time_step, total_count)
-
-    # new arrays, as a newbuild cohort holds the mix it was built with
-    fleet.newbuild_technology_mix = [mix * scales for mix in mixes]
+    mixes *= _calculate_cap_scales(fleet, limits, installs, time_step, total_count)
 
 
 def _calculate_cap_scales(
@@ -477,7 +388,8 @@ def _calculate_cap_scales(
     limits
         Yearly cap of each technology as a share of the fleet, fraction.
     installs
-        Vessels installing each technology this time-step, before the caps.
+        Vessels installing each technology this time-step, before the caps, one row
+        per vessel type.
     time_step
         Current time-step size, in years.
     total_count
@@ -490,42 +402,45 @@ def _calculate_cap_scales(
         not bind.
     """
     if total_count <= 0.0:
-        return np.ones_like(installs)
+        return np.ones(len(fleet.technologies))
 
     budget = total_count * time_step
     caps = [limits[technology.name].get() * budget for technology in fleet.technologies]
 
-    return np.minimum(divide_nonzero(caps, installs, default=1.0), 1.0)
+    return np.minimum(divide_nonzero(caps, installs.sum(axis=0), default=1.0), 1.0)
 
 
-def _apply_retrofits(retrofits: list[_Retrofit]) -> None:
+def _apply_retrofits(retrofits: list[_Retrofit], scales: FloatArray) -> None:
     """
-    Add each retrofit's shares to the technology mix its increment carries.
+    Add each capped retrofit to the technology mix its increment carries.
 
     Each retrofitted share also adds its levelized retrofit charge to the increment's
     carried `technology_charter_rate`, so the retrofit cost is recovered as a constant
-    yearly charge over the remaining vessel lifetime it was levelized against.
+    yearly charge over the remaining vessel lifetime it was levelized against. A
+    capped retrofit leaves part of the gap open, so its vessels' cohort tries again
+    at its next cycle.
 
     Parameters
     ----------
     retrofits
-        Reconciled retrofits.
+        Uncapped retrofits.
+    scales
+        Factor of the caps on the retrofits of each technology, fraction.
     """
     for retrofit in retrofits:
         increment = retrofit.increment
-        charge = float(np.dot(retrofit.shares, retrofit.annual_costs))
+        shares = retrofit.gap * scales
+        charge = float(np.dot(shares, retrofit.annual_costs))
 
         # a new array, as the parts split off one cohort share its mix; the sum of a
         # share and its gap to 1 can pass 1 by a rounding residual
-        mix = np.minimum(increment.technology_mix + retrofit.shares, 1.0)
+        mix = np.minimum(increment.technology_mix + shares, 1.0)
 
         increment.technology_mix = mix
         increment.technology_charter_rate += charge
 
 
-def _transfer_retrofit_uptake(
-    fleet: Fleet, retrofits: list[_Retrofit], idx: int
-) -> None:
+def _transfer_retrofit_uptake(fleet: Fleet, retrofitted: FloatArray, idx: int) -> None:
     """
     Write each (vessel, technology) retrofit count to the results.
 
@@ -538,19 +453,12 @@ def _transfer_retrofit_uptake(
     ----------
     fleet
         Fleet whose retrofit uptake is recorded.
-    retrofits
-        Reconciled and applied retrofits.
+    retrofitted
+        Vessels retrofitted with each technology this time-step, one row per vessel
+        type.
     idx
         Current time-step index.
     """
-    if not retrofits:
-        return
-
-    retrofitted = np.zeros((len(fleet.vessels), len(fleet.technologies)))
-    for retrofit in retrofits:
-        v = retrofit.vessel_idx
-        retrofitted[v] += retrofit.increment.count * retrofit.shares
-
     counts = np.array(get_counts(fleet))
     shares = divide_nonzero(retrofitted, counts[:, np.newaxis])
     uptake = fleet.results.retrofit_technology_uptake

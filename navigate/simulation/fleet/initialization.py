@@ -60,7 +60,7 @@ def initialize_existing_fleet(fleet: Fleet, timeline: FloatArray) -> None:
     start = timeline[idx]
 
     n_technologies = len(fleet.technologies)
-    fleet.newbuild_technology_mix = [np.zeros(n_technologies) for _ in fleet.vessels]
+    fleet.newbuild_technology_mix = np.zeros((len(fleet.vessels), n_technologies))
     fleet.orders_delivered = np.zeros(len(fleet.vessels))
     fleet.orders_postponed = np.zeros(len(fleet.vessels))
     fleet.fuel_conversion_expenses = np.zeros_like(timeline)

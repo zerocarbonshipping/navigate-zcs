@@ -126,7 +126,7 @@ class Fleet(Node):
         self.current_uptake: FloatArray
         self.fuel_conversion_expenses: FloatArray
         self.trade: FloatArray
-        self.newbuild_technology_mix: list[FloatArray]
+        self.newbuild_technology_mix: FloatArray
         self.orders_delivered: FloatArray
         self.orders_postponed: FloatArray
 
