@@ -25,9 +25,9 @@ def calculate_vessel_shore_power_limits(fleets: dict[str, Fleet], idx: int) -> N
     """
     Calculate the most shore-power energy every vessel can take in each of its ports.
 
-    A vessel's limit in a port is the port's availability times the vessel's
-    shore-power potential there, the average over the vessels of its cohorts.
-    The limits are in GJ/year.
+    A vessel's limit follows from its shore-power potential, the average over the
+    vessels of its cohorts (``calculate_shore_power_limit``). The limits are in
+    GJ/year.
 
     Parameters
     ----------

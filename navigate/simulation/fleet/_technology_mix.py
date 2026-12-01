@@ -106,8 +106,6 @@ def build_technology_effects(technologies: list[Technology]) -> TechnologyEffect
         if curves:
             transfer_curves[pair] = curves
 
-    # a technology that supplies power, transfers it or connects to shore serves a
-    # demand no further than it reaches
     shore_power_capacity = np.array(capacities)
     saturates = shore_power_capacity > 0.0
 

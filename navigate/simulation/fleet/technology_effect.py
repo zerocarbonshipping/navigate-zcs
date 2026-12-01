@@ -181,9 +181,9 @@ def _count_vessels_per_mix(
         mixes[key] = mix
         counts[key] = counts.get(key, 0.0) + increment.count
 
-    carried = [key for key, count in counts.items() if count > 0.0]
+    populated = [key for key, count in counts.items() if count > 0.0]
 
-    return [mixes[key] for key in carried], [counts[key] for key in carried]
+    return [mixes[key] for key in populated], [counts[key] for key in populated]
 
 
 def _transfer_residual_energy(

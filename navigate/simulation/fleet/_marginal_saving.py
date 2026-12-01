@@ -39,8 +39,8 @@ def calculate_marginal_technology_saving(
     The change is valued by each input of the bunkering LP it moves, at that input's
     shadow price in the expected bunkering solve. The change of the residual energy
     is valued at the energy prices, summed at sea and in port. The change of the
-    shore-power limit in each port, the port's availability times the shore-power
-    potential of the mix, is valued at the price of the vessel's limit there.
+    shore-power limit in each port (``calculate_shore_power_limit``) is valued at the
+    price of the vessel's limit there.
 
     The shadow prices hold at the energy and limits the expected bunkering was solved
     with, those of the vessel type's own mix: the further a mix lies from it, the less

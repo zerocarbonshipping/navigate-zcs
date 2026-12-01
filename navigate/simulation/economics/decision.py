@@ -116,10 +116,11 @@ def calculate_adoption_shares(
     is_free = costs <= 0.0
     weighed = saves & ~is_free
 
-    # the logistic of the utility stays finite where the ratio to the power of beta
-    # would overflow
+    # the logistic of the utility stays finite where (cost / saving)^beta overflows
+    utilities = beta * np.log(savings[weighed] / costs[weighed])
+
     shares[saves & is_free] = 1.0
-    shares[weighed] = expit(beta * np.log(savings[weighed] / costs[weighed]))
+    shares[weighed] = expit(utilities)
 
     return shares
 

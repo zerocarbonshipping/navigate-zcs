@@ -6,10 +6,10 @@ Residual energy demand of vessels carrying a technology mix.
 
 The technologies of a mix are carried independently of each other. A technology that
 only saves a fraction of a demand acts on the share of the vessels carrying it, so
-the savings of a mix compound exactly. External power, a power transfer and shore
-power serve a demand no further than it reaches, on the vessels that carry them, so
-the energy of a mix is the average over the combinations of those technologies a
-vessel can carry (``calculate_mix_energy``).
+the savings of a mix compound exactly. A saturating technology
+(``TechnologyEffects.saturating``) serves a demand no further than it reaches, on
+the vessels that carry it, so the energy of a mix is the average over the
+combinations of those technologies a vessel can carry (``calculate_mix_energy``).
 """
 
 from __future__ import annotations
@@ -47,14 +47,13 @@ def calculate_mix_energy(
     """
     Calculate the residual energy and shore-power potential of groups of vessels.
 
-    Each group of vessels carries a mix. A technology whose effect can saturate is on
-    a vessel or not, so the energy and the potential are averaged over the
-    combinations of those technologies the vessels of each group can carry, each
-    weighted by the vessels carrying exactly it. On the vessels of a combination, the
-    savings and external powers reduce the operational energy demand of each sailing
-    condition and port, the power transfers move energy between the energy demand
-    types by the converter loads, and the shore-power capacity serves the electrical
-    demand left in port.
+    Each group of vessels carries a mix. The energy and the potential are averaged
+    over the combinations of saturating technologies the vessels of each group carry
+    (``_iterate_combinations``). On the vessels of a combination, the savings and
+    external powers reduce the operational energy demand of each sailing condition
+    and port, the power transfers move energy between the energy demand types by the
+    converter loads, and the shore-power capacity serves the electrical demand left
+    in port.
 
     The technologies that only save a fraction of a demand enter every combination
     at their mean over the vessels of its group, also where a supply is held against
@@ -88,8 +87,8 @@ def calculate_mix_energy(
     """
     expectation = vessel.expectation
 
-    raw_sea = _stack_steps(expectation.operational_energy_sea_condition.at[idx])
-    raw_port = _stack_steps(expectation.operational_energy_port.at[idx])
+    demand_sea = _stack_steps(expectation.operational_energy_sea_condition.at[idx])
+    demand_port = _stack_steps(expectation.operational_energy_port.at[idx])
 
     times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
     times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
@@ -100,8 +99,8 @@ def calculate_mix_energy(
     potentials = []
 
     for weight, carried in _iterate_combinations(effects, mixes, counts):
-        sea = _calculate_residuals(vessel, effects, carried, times_sea, raw_sea)
-        port = _calculate_residuals(vessel, effects, carried, times_port, raw_port)
+        sea = _calculate_residuals(vessel, effects, carried, times_sea, demand_sea)
+        port = _calculate_residuals(vessel, effects, carried, times_port, demand_port)
         potential = calculate_shore_power_potential(effects, carried, times_port, port)
 
         weights.append(weight)
@@ -114,33 +113,6 @@ def calculate_mix_energy(
     average_potential = np.average(potentials, axis=0, weights=weights)
 
     return average_sea, average_port, average_potential
-
-
-def _average_per_key(
-    energies: Sequence[Mapping[EnergyDemandID, FloatArray]], weights: Sequence[float]
-) -> dict[EnergyDemandID, FloatArray]:
-    """
-    Average the energy of each demand type over groups of vessels, by their weight.
-
-    Parameters
-    ----------
-    energies
-        Energy per energy demand type of each group, in GJ/year.
-    weights
-        Vessels in each group.
-
-    Returns
-    -------
-    dict[EnergyDemandID, FloatArray]
-        Weighted average energy per energy demand type, in GJ/year.
-    """
-    averages: dict[EnergyDemandID, FloatArray] = {}
-
-    for energy_id in energies[0]:
-        stacked = [energy[energy_id] for energy in energies]
-        averages[energy_id] = np.average(stacked, axis=0, weights=weights)
-
-    return averages
 
 
 def calculate_net_energy(
@@ -385,8 +357,7 @@ def _subtract_transfers(
         residual_power = energy_to_power(residuals[source_id], times)
         load = _calculate_converter_load(vessel, source_id, residual_power)
 
-        # a technology that transfers power is on the vessels or not, and its curve
-        # is read only at the loads of the vessels carrying it
+        # a technology that transfers power saturates, so the vessels carry it or not
         for technology_idx, curve in curves.items():
             if carried[technology_idx] == 0.0:
                 continue
@@ -408,3 +379,30 @@ def _calculate_converter_load(
     converter = vessel.get_converter(energy_id)
     capacity = converter.power_capacity.get()
     return residual_power / capacity
+
+
+def _average_per_key(
+    energies: Sequence[Mapping[EnergyDemandID, FloatArray]], weights: Sequence[float]
+) -> dict[EnergyDemandID, FloatArray]:
+    """
+    Average the energy of each demand type over groups of vessels, by their weight.
+
+    Parameters
+    ----------
+    energies
+        Energy per energy demand type of each group, in GJ/year.
+    weights
+        Vessels in each group.
+
+    Returns
+    -------
+    dict[EnergyDemandID, FloatArray]
+        Weighted average energy per energy demand type, in GJ/year.
+    """
+    averages: dict[EnergyDemandID, FloatArray] = {}
+
+    for energy_id in energies[0]:
+        stacked = [energy[energy_id] for energy in energies]
+        averages[energy_id] = np.average(stacked, axis=0, weights=weights)
+
+    return averages
