@@ -42,5 +42,6 @@ Fleet "general_cargo" {
 
 	# speed management
 	AllowSpeedManagement = TRUE
+	RouteSpeedOptimal = TRUE
 	MaximumSpeedChange = 0.4
 }

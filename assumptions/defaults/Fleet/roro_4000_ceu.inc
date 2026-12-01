@@ -59,5 +59,6 @@ Fleet "roro_4000_ceu" {
 
 	# speed management
 	AllowSpeedManagement = TRUE
+	RouteSpeedOptimal = TRUE
 	MaximumSpeedChange = 0.2
 }

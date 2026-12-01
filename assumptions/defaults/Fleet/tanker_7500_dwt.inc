@@ -66,5 +66,6 @@ Fleet "tanker_7500_dwt" {
 
 	# speed management
 	AllowSpeedManagement = TRUE
+	RouteSpeedOptimal = TRUE
 	MaximumSpeedChange = 0.4
 }

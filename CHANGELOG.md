@@ -57,6 +57,9 @@ change.
   requested; they used to produce no column.
 
 ### Changed
+- The default fleets with speed management set `RouteSpeedOptimal = TRUE`:
+  their routes' set speeds are taken as today's market optimum, so speeds
+  start from them. Decks that load the default fleets move.
 - The uptake of a `Technology` with `ShorePowerCapacity` responds to what the
   capacity saves in the ports a vessel calls at; it used to be valued at
   nothing. Decks where a port offers shore power move (#668).

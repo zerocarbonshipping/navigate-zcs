@@ -66,5 +66,6 @@ Fleet "bulk_carrier_200k_dwt" {
 
 	# speed management
 	AllowSpeedManagement = TRUE
+	RouteSpeedOptimal = TRUE
 	MaximumSpeedChange = 0.6
 }
