@@ -1065,12 +1065,12 @@ change.
 - A finite `set_bunkering_limit` on a liquid-market fuel no longer stops all
   bunkering of that fuel at the port: the limit is shared among the vessels
   calling there, by their demand for the fuel's type (#463).
-- Shore power in port is capped per technology, at the lesser of its
-  `ShorePowerCapacity` and the electrical load in port, counted for the share
-  of the vessels carrying it. Averaging the capacity and the load first
-  overstated the cap where only part of a vessel type carries shore power, such
-  as half its vessels with it and half without; shore power use and bunkering
-  change there (#374).
+- Shore power in port is capped per vessel, at the lesser of the combined
+  `ShorePowerCapacity` of the technologies it carries and its electrical load
+  in port with them, averaged over the vessels by the technologies they carry.
+  Averaging the capacity and the load first overstated the cap where only part
+  of a vessel type carries shore power, such as half its vessels with it and
+  half without; shore power use and bunkering change there (#374).
 - The starting vessels of a fleet with `Technologies` and no
   `set_initial_technology_share` start without technology and retrofit at their
   cycle. Their type's energy demand and shore-power potential averaged the
