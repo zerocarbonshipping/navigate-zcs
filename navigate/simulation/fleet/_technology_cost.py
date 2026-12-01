@@ -102,8 +102,9 @@ def calculate_technology_charter_rates(
     The horizon is the vessel lifetime for a technology installed at build and the
     remaining lifetime for a retrofit. The vessel cost of capital levelizes the cost,
     so the charge is consistent with the freight-rate NPVs it feeds; the adoption
-    decision keeps its own discount rate. Discounting the constant charge over the
-    horizon at that rate reproduces the present value of the cost flow exactly.
+    decision keeps its own discount rate. The constant charge prorates the last
+    partial year as the cost flows do, so discounting it over the horizon at that
+    rate reproduces the present value of the cost flow exactly.
 
     Parameters
     ----------
@@ -122,14 +123,11 @@ def calculate_technology_charter_rates(
         in currency/year per vessel carrying it.
     """
     discount_rate = vessel.cost_of_capital.get()
+    served = expand_to_flow(horizon, 1.0)
 
-    # the leveling flow prorates the final partial year as the cost flows do, so a
-    # charge is recovered over exactly the horizon
-    level_flow = expand_to_flow(horizon, 1.0)
     rates = []
 
-    for cost_flow in cost_flows:
-        rate = calculate_levelized_cost(cost_flow, level_flow, discount_rate)
-        rates.append(rate)
+    for flow in cost_flows:
+        rates.append(calculate_levelized_cost(flow, served, discount_rate))
 
     return np.array(rates)

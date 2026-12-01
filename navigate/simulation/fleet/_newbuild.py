@@ -195,8 +195,6 @@ def add_newbuilds(
         # mixes in place
         mix = fleet.newbuild_technology_mix[v].copy()
 
-        # the technology chosen at build is charged as a constant yearly rate
-        # levelized over the full vessel lifetime
         cost_flows = build_technology_cost_flows(fleet, lifetime, time)
         rates = calculate_technology_charter_rates(cost_flows, vessel, lifetime)
         charter_rate = float(np.dot(mix, rates))
