@@ -16,6 +16,7 @@ individual node pages as needed.
 
 overview
 dsl_reference
+results_file
 ```
 
 ```{toctree}
@@ -23,7 +24,6 @@ dsl_reference
 :caption: General nodes
 
 model_definition
-bunker_logistics
 bunker_options
 ```
 
@@ -40,14 +40,11 @@ forecast
 fuel
 levy
 plant
-plot
 port
-power_system
 process
 producer
 region
 regulation
-report
 route
 source
 surface

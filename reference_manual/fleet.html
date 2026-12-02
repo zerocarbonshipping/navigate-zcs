@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 
 
@@ -27,30 +26,31 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=cb8930eaaf36d9849b67" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=cb8930eaaf36d9849b67" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=cb8930eaaf36d9849b67"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../_static/documentation_options.js?v=fc837d61"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=fd10adb8"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'reference_manual/fleet';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.21.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://zerocarbonshipping.github.io/navigate-zcs/_static/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,8 +60,9 @@
     <link rel="next" title="Forecast" href="forecast.html" />
     <link rel="prev" title="Feedstock" href="feedstock.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.0" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -109,7 +110,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -150,6 +151,13 @@
 </li>
 
 
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../notebooks/index.html">
+    Notebooks
+  </a>
+</li>
+
+
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="index.html">
     Reference Manual
@@ -167,7 +175,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -198,15 +206,15 @@
         <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
       
@@ -232,7 +240,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -241,7 +249,7 @@
   
 
   
-    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -255,7 +263,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
@@ -274,6 +282,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../tutorials/index.html">
     Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../notebooks/index.html">
+    Notebooks
   </a>
 </li>
 
@@ -317,15 +332,15 @@
           <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
         
@@ -349,7 +364,7 @@
   </div>
   
     <div class="sidebar-primary-items__start sidebar-primary__section">
-        <div class="sidebar-primary-item pst-sidebar-collapse"><button id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
   <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
     <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
   </svg>
@@ -365,11 +380,11 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="overview.html">Introduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dsl_reference.html">DSL reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="results_file.html">Results file</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">General nodes</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="model_definition.html">ModelDefinition</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bunker_logistics.html">BunkerLogistics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bunker_options.html">BunkerOptions</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Nodes</span></p>
@@ -378,19 +393,16 @@
 <li class="toctree-l1"><a class="reference internal" href="curve.html">Curve</a></li>
 <li class="toctree-l1"><a class="reference internal" href="emission.html">Emission</a></li>
 <li class="toctree-l1"><a class="reference internal" href="feedstock.html">Feedstock</a></li>
-<li class="toctree-l1 current active"><a class="current reference internal" href="#">Fleet</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Fleet</a></li>
 <li class="toctree-l1"><a class="reference internal" href="forecast.html">Forecast</a></li>
 <li class="toctree-l1"><a class="reference internal" href="fuel.html">Fuel</a></li>
 <li class="toctree-l1"><a class="reference internal" href="levy.html">Levy</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plant.html">Plant</a></li>
-<li class="toctree-l1"><a class="reference internal" href="plot.html">Plot</a></li>
 <li class="toctree-l1"><a class="reference internal" href="port.html">Port</a></li>
-<li class="toctree-l1"><a class="reference internal" href="power_system.html">PowerSystem</a></li>
 <li class="toctree-l1"><a class="reference internal" href="process.html">Process</a></li>
 <li class="toctree-l1"><a class="reference internal" href="producer.html">Producer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="region.html">Region</a></li>
 <li class="toctree-l1"><a class="reference internal" href="regulation.html">Regulation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="report.html">Report</a></li>
 <li class="toctree-l1"><a class="reference internal" href="route.html">Route</a></li>
 <li class="toctree-l1"><a class="reference internal" href="source.html">Source</a></li>
 <li class="toctree-l1"><a class="reference internal" href="surface.html">Surface</a></li>
@@ -441,7 +453,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -500,6 +512,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <section id="vessels">
 <h3>Vessels<a class="headerlink" href="#vessels" title="Link to this heading">#</a></h3>
 <p>This attribute sets the list of vessel types that exist for the fleet. Vessel types can be viewed as a discretization of the fuel types and technologies of the fleet.</p>
+<p>Every Vessel node assigned must be unique. A Vessel node belongs to one fleet: a deck in which two fleets list the same Vessel node is rejected when it is read.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Vessel</span></code> nodes</p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -530,7 +543,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </section>
 <section id="memory">
 <h3>Memory<a class="headerlink" href="#memory" title="Link to this heading">#</a></h3>
-<p>This attribute sets the exponential decay of the memory of the fleet used in the expected uptake decision of newbuild vessels. A high memory means that the expected uptake of newbuild vessels is more stable.</p>
+<p>This attribute sets the exponential decay of the memory of the fleet used in the expected uptake decision of newbuild vessels: the expected uptake averages the past uptake over the years, each year’s weight multiplied by the memory for every year since. A high memory means that the expected uptake of newbuild vessels is more stable.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -539,6 +552,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
 </ul>
 </li>
+<li><p><strong>Unit</strong>: Fraction/year</p></li>
 <li><p><strong>Minimum value</strong>: 0</p></li>
 <li><p><strong>Maximum value</strong>: 1</p></li>
 <li><p><strong>Default</strong>: 0.5</p></li>
@@ -547,6 +561,8 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <section id="fixedscraprate">
 <h3>FixedScrapRate<a class="headerlink" href="#fixedscraprate" title="Link to this heading">#</a></h3>
 <p>This attribute sets the fixed scrap rate of the fleet in fraction/year. If the fixed scrap rate is set it overwrites the age-based scrapping functionality resulting in vessels potentially being scrapped prior to their technical lifetime.</p>
+<p>The rate compounds over a time step of any length: each year scraps its fraction of what the years before left, so a rate of 0.1 scraps 41% of the fleet over a 5-year step.</p>
+<p>A rate too low to keep the vessels within their <a class="reference internal" href="vessel.html#lifetime"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">Lifetime</span></code></span></a> stops the run with an error naming the fleet and the vessel type.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -558,7 +574,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><strong>Unit</strong>: Fraction/year</p></li>
 <li><p><strong>Minimum value</strong>: 0</p></li>
 <li><p><strong>Maximum value</strong>: 1</p></li>
-<li><p><strong>Default</strong>: None.</p></li>
+<li><p><strong>Default</strong>: Not set. Vessels are scrapped by age at the end of their lifetime.</p></li>
 </ul>
 </section>
 <section id="allowsecondaryscrapping">
@@ -569,42 +585,59 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><strong>Default</strong>: TRUE</p></li>
 </ul>
 </section>
-<section id="interfuelsensitivity">
-<h3>InterFuelSensitivity<a class="headerlink" href="#interfuelsensitivity" title="Link to this heading">#</a></h3>
+<section id="fuelsensitivity">
+<h3>FuelSensitivity<a class="headerlink" href="#fuelsensitivity" title="Link to this heading">#</a></h3>
 <p>Set how strongly newbuild fuel-type choice responds to the levelized cost of transport (LCOT).</p>
 <p>The value is an odds ratio against a 10% increase: a fuel whose LCOT is 10% higher receives this many times the odds of an otherwise identical fuel. For example <code class="docutils literal notranslate"><span class="pre">0.5</span></code> means a 10%-higher LCOT halves the odds, and <code class="docutils literal notranslate"><span class="pre">1</span></code> means no preference. LCOT is lower-is-better, so use a value below <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>: <code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></li>
-<li><p><strong>Minimum value</strong>: 0 (exclusive)</p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
+</ul>
+</li>
+<li><p><strong>Minimum value</strong>: &gt;0</p></li>
 <li><p><strong>Default</strong>: None. Must be provided by the user.</p></li>
 </ul>
 </section>
-<section id="intrafuelsensitivity">
-<h3>IntraFuelSensitivity<a class="headerlink" href="#intrafuelsensitivity" title="Link to this heading">#</a></h3>
+<section id="variantsensitivity">
+<h3>VariantSensitivity<a class="headerlink" href="#variantsensitivity" title="Link to this heading">#</a></h3>
 <p>Set how strongly newbuild technology-variant choice within a single fuel type responds to the levelized cost of transport (LCOT).</p>
 <p>The value is an odds ratio against a 10% increase: a variant whose LCOT is 10% higher receives this many times the odds of an otherwise identical variant. For example <code class="docutils literal notranslate"><span class="pre">0.5</span></code> means a 10%-higher LCOT halves the odds, and <code class="docutils literal notranslate"><span class="pre">1</span></code> means no preference. Use a value below <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>: <code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></li>
-<li><p><strong>Minimum value</strong>: 0 (exclusive)</p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
+</ul>
+</li>
+<li><p><strong>Minimum value</strong>: &gt;0</p></li>
 <li><p><strong>Default</strong>: None. Must be provided by the user.</p></li>
 </ul>
 </section>
 <section id="technologysensitivity">
 <h3>TechnologySensitivity<a class="headerlink" href="#technologysensitivity" title="Link to this heading">#</a></h3>
-<p>Set how strongly the energy-saving technology-package choice responds to its net present value (NPV).</p>
-<p>The value is an odds ratio against an advantage equal to 5% of the summed ship CAPEX: a package whose NPV advantage equals 5% of the ship CAPEX receives this many times the odds of an otherwise identical package. For example <code class="docutils literal notranslate"><span class="pre">2</span></code> means such an advantage doubles the odds, and <code class="docutils literal notranslate"><span class="pre">1</span></code> means no preference. NPV is higher-is-better, so use a value above <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
+<p>Set how strongly the choice to install an energy-saving technology responds to what the technology saves relative to what it costs.</p>
+<p>Each of the fleet’s <a class="reference internal" href="#technologies">Technologies</a> is a choice of its own, to install it or not. Its saving is the cost of the fuel it is expected to save over the years it would serve, with the fuel’s levy and regulation costs and what its <a class="reference internal" href="technology.html#shorepowercapacity"><span class="std std-ref">ShorePowerCapacity</span></a> saves in port. Its cost is its CAPEX, OPEX and replacements over the same years. Both are present values at the <a class="reference internal" href="#technologycostofcapital">TechnologyCostOfCapital</a>. Where the saving equals the cost, half the vessels install the technology. A technology that saves nothing is not installed.</p>
+<p>The value is an odds ratio against a 10% increase: a technology whose saving is 10% higher relative to its cost receives this many times the odds of being installed. For example <code class="docutils literal notranslate"><span class="pre">2</span></code> means a 10%-higher saving doubles the odds, and <code class="docutils literal notranslate"><span class="pre">1</span></code> means half the vessels install every technology that saves anything, whatever it costs. A higher saving is better, so use a value above <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>: <code class="docutils literal notranslate"><span class="pre">2</span></code></p></li>
-<li><p><strong>Minimum value</strong>: 0 (exclusive)</p></li>
-<li><p><strong>Default</strong>: None. Must be provided by the user when technologies are defined.</p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
+</ul>
+</li>
+<li><p><strong>Minimum value</strong>: &gt;0</p></li>
+<li><p><strong>Default</strong>: None. Must be provided by the user when Technologies are assigned.</p></li>
 </ul>
 </section>
 <section id="technologycostofcapital">
 <h3>TechnologyCostOfCapital<a class="headerlink" href="#technologycostofcapital" title="Link to this heading">#</a></h3>
-<p>This attribute sets the cost of capital used for evaluating technology investments. It represents the discount rate used to evaluate the net present value of technology investments and retrofits.</p>
+<p>This attribute sets the cost of capital used for evaluating technology investments. It is the discount rate at which what a technology saves and what it costs are valued, on newbuilds and in retrofits, and reflects the opportunity cost of capital and the risk associated with technology adoption.</p>
+<p>A technology’s cost falls mostly at installation and its saving over the years it serves, so a higher value lowers the saving against the cost and with it the uptake. Half the vessels install a technology whose saving equals its cost at this rate (<a class="reference internal" href="#technologysensitivity">TechnologySensitivity</a>); set a rate above the vessels’ cost of capital to ask more of a technology than breaking even.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -615,42 +648,13 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </li>
 <li><p><strong>Unit</strong>: Fraction</p></li>
 <li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: None</p></li>
-</ul>
-</section>
-<section id="technologyhorizon">
-<h3>TechnologyHorizon<a class="headerlink" href="#technologyhorizon" title="Link to this heading">#</a></h3>
-<p>Smoothing horizon (in years) for the energy-scarcity belief that scales technology marginal-saving evaluations. A longer horizon dampens transient LP shadow-price spikes, so newbuild technology choices respond to persistent scarcity rather than year-to-year noise.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Years</p></li>
-<li><p><strong>Default</strong>: 3</p></li>
-</ul>
-</section>
-<section id="speedhorizon">
-<h3>SpeedHorizon<a class="headerlink" href="#speedhorizon" title="Link to this heading">#</a></h3>
-<p>Smoothing horizon (in years) for the energy-scarcity belief that scales speed marginal-saving evaluations. Speed is an operational decision and typically uses a shorter horizon than <code class="docutils literal notranslate"><span class="pre">TechnologyHorizon</span></code> so it can respond faster to real tightness.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Years</p></li>
-<li><p><strong>Default</strong>: 1</p></li>
+<li><p><strong>Default</strong>: Not set. Each vessel’s own <a class="reference internal" href="vessel.html#costofcapital"><span class="std std-ref">CostOfCapital</span></a> is used for its technology adoption decisions, which typically leads to a higher uptake of technologies.</p></li>
 </ul>
 </section>
 <section id="tradegrowth">
 <h3>TradeGrowth<a class="headerlink" href="#tradegrowth" title="Link to this heading">#</a></h3>
 <p>This attribute sets the trade-growth rate of the fleet, expressed in fraction/year.</p>
+<p>The rate read at each whole year from the start date holds for the year after it, so the trade at a date does not depend on the other dates of the deck.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -666,51 +670,44 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <section id="initialvessels">
 <h3>InitialVessels<a class="headerlink" href="#initialvessels" title="Link to this heading">#</a></h3>
 <p>This attribute sets the initial number of vessels in the fleet.</p>
-<p>A minimum of one vessel is necessary to compound the trade-growth.</p>
 <ul class="simple">
-<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code></p></li>
-<li><p><strong>Example values</strong>: <code class="docutils literal notranslate"><span class="pre">150</span></code></p></li>
+<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
+<li><p><strong>Example value</strong>: <code class="docutils literal notranslate"><span class="pre">150</span></code></p></li>
 <li><p><strong>Unit</strong>: Number of vessels</p></li>
-<li><p><strong>Minimum value</strong>: 1</p></li>
-<li><p><strong>Default</strong>: None. Must be defined by the user.</p></li>
+<li><p><strong>Minimum value</strong>: &gt;0</p></li>
+<li><p><strong>Default</strong>: None. Must be provided by the user.</p></li>
 </ul>
 </section>
 <section id="initialsplit">
 <h3>InitialSplit<a class="headerlink" href="#initialsplit" title="Link to this heading">#</a></h3>
 <p>This attribute sets the initial distribution of vessel types in the fleet.</p>
 <p>The list must have the same length as the list of vessels.</p>
-<p>The list must sum to 1. If not, the list is normalized by equal fractions.</p>
+<p>Entries must be finite, non-negative numbers. The list should sum to 1; any other positive total is rescaled proportionally, and a deviation of more than 1% is logged at <code class="docutils literal notranslate"><span class="pre">WARNING</span></code>. A list whose total is 0 (an all-zero or empty list), an <code class="docutils literal notranslate"><span class="pre">INF</span></code> entry, or a total too large to represent is an error; omit <code class="docutils literal notranslate"><span class="pre">InitialSplit</span></code> for a uniform split over the vessels.</p>
 <ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">floats</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">[0.3,</span> <span class="pre">0.7]</span></code></p></li>
-</ul>
-</li>
+<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Float</span></code></p></li>
+<li><p><strong>Example value</strong>: <code class="docutils literal notranslate"><span class="pre">[0.3,</span> <span class="pre">0.7]</span></code></p></li>
 <li><p><strong>Unit</strong>: Fraction</p></li>
 <li><p><strong>Minimum value</strong>: 0</p></li>
 <li><p><strong>Maximum value</strong>: 1</p></li>
-<li><p><strong>Default</strong>: Determined through internal calculations.</p></li>
+<li><p><strong>Default</strong>: Not set. The split is uniform over the vessels.</p></li>
 </ul>
 </section>
 <section id="initialagedistribution">
 <h3>InitialAgeDistribution<a class="headerlink" href="#initialagedistribution" title="Link to this heading">#</a></h3>
 <p>This attribute sets the initial age distribution of each vessel type in the fleet.</p>
-<p>The list must have a length corresponding to the number of vessel types. Each entry is either a Curve reference (where the Curve’s x-values are ages in increasing order and y-values are the corresponding fractions) or <code class="docutils literal notranslate"><span class="pre">0</span></code> for vessel types with no custom distribution.</p>
+<p>The list must have a length corresponding to the number of vessel types. Each entry is either a Curve reference (where the Curve’s x-values are ages in increasing order and y-values are the corresponding fractions) or <code class="docutils literal notranslate"><span class="pre">0</span></code> for vessel types with no custom distribution. The Curve’s values must be finite, and its ages and fractions must not be negative.</p>
+<p>A number in place of a Curve gives a uniform age spread over the vessel type’s lifetime, shortened to 1/<a class="reference internal" href="#fixedscraprate">FixedScrapRate</a> when that is lower. <code class="docutils literal notranslate"><span class="pre">0</span></code> is the conventional entry, but any other non-negative number behaves the same.</p>
 <ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Curve</span></code> nodes and/or <code class="docutils literal notranslate"><span class="pre">0</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">[Curve(&quot;age_dist_1&quot;),</span> <span class="pre">0,</span> <span class="pre">Curve(&quot;age_dist_3&quot;)]</span></code></p></li>
-</ul>
-</li>
+<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Curve</span></code></p></li>
+<li><p><strong>Example value</strong>: <code class="docutils literal notranslate"><span class="pre">[Curve(&quot;age_dist_1&quot;),</span> <span class="pre">0,</span> <span class="pre">Curve(&quot;age_dist_3&quot;)]</span></code></p></li>
 <li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: None</p></li>
+<li><p><strong>Default</strong>: Not set. Every vessel type gets a uniform age spread over its lifetime.</p></li>
 </ul>
 </section>
-<section id="retrofitfrequency">
-<h3>RetrofitFrequency<a class="headerlink" href="#retrofitfrequency" title="Link to this heading">#</a></h3>
-<p>This attribute sets the retrofit frequency, namely the intervals at which a vessel can retrofit technology or perform a fuel conversion.</p>
+<section id="retrofitinterval">
+<h3>RetrofitInterval<a class="headerlink" href="#retrofitinterval" title="Link to this heading">#</a></h3>
+<p>This attribute sets the interval, in years of vessel age, between a vessel’s retrofit windows: a vessel can retrofit technology or perform a fuel conversion only in the time-step its age reaches a multiple of the interval. For example <code class="docutils literal notranslate"><span class="pre">5</span></code> opens a window at ages 5, 10, 15 and so on.</p>
+<p>A window does not by itself lead to a technology retrofit: the vessels at a window retrofit a technology only as far as it pays back for more of them than carry it (<a class="reference internal" href="#technologies">Technologies</a>).</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -720,47 +717,44 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </ul>
 </li>
 <li><p><strong>Unit</strong>: Years</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
+<li><p><strong>Minimum value</strong>: &gt;0</p></li>
 <li><p><strong>Default</strong>: 5</p></li>
 </ul>
 </section>
 <section id="orderbooks">
 <h3>Orderbooks<a class="headerlink" href="#orderbooks" title="Link to this heading">#</a></h3>
-<p>This attribute sets the list of orderbooks used for determining the newbuild uptake from orderbooks, i.e. defines the number of new vessels of a certain vessel type in a given year.</p>
+<p>This attribute sets the list of orderbooks used for determining the newbuild uptake from orderbooks. Each orderbook is the cumulative number of vessels of that vessel type ordered up to each date, not the number of new vessels per year. The vessels delivered in a time-step are the increase over the orders already delivered or postponed.</p>
 <p>The list must have the same length as the list of vessels.</p>
 <p>If the orderbook is a forecast, it must be non-strictly increasing (meaning that it cannot decrease as time progresses in the forecast).</p>
 <ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">floats</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecasts</span></code>, <code class="docutils literal notranslate"><span class="pre">Variables</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">[Forecast(&quot;name&quot;),</span> <span class="pre">0]</span></code></p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Number of vessels.</p></li>
+<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
+<li><p><strong>Example value</strong>: <code class="docutils literal notranslate"><span class="pre">[Forecast(&quot;name&quot;),</span> <span class="pre">0]</span></code></p></li>
+<li><p><strong>Unit</strong>: Number of vessels</p></li>
 <li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: None</p></li>
+<li><p><strong>Default</strong>: Not set. No vessels are delivered from orderbooks.</p></li>
 </ul>
 </section>
 <section id="allowspeedmanagement">
 <h3>AllowSpeedManagement<a class="headerlink" href="#allowspeedmanagement" title="Link to this heading">#</a></h3>
 <p>This attribute sets the flag for whether speed management is allowed.</p>
-<p>Speed management dynamically optimizes the speed profile of each vessel type based on a cost optimal approach between adding newbuilds to the model versus the change in fuel expenses,</p>
+<p>Speed management dynamically optimizes the speed profile of each vessel type based on a cost optimal approach between adding newbuilds to the model, at their charter and the fleet’s average technology cost per vessel, versus the change in fuel expenses.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Boolean</span></code></p></li>
-<li><p><strong>Default</strong>: None</p></li>
+<li><p><strong>Default</strong>: FALSE</p></li>
 </ul>
 </section>
 <section id="maximumspeedchange">
 <h3>MaximumSpeedChange<a class="headerlink" href="#maximumspeedchange" title="Link to this heading">#</a></h3>
-<p>This attribute sets the maximum speed change permissible per year during dynamic speed management.</p>
+<p>This attribute sets the maximum speed change permissible per year during dynamic speed management. <code class="docutils literal notranslate"><span class="pre">INF</span></code> means no limit. It is only used when <a class="reference internal" href="#allowspeedmanagement">AllowSpeedManagement</a> is TRUE.</p>
 <ul class="simple">
-<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
+<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
 </ul>
 </li>
+<li><p><strong>Unit</strong>: Knots/year</p></li>
 <li><p><strong>Minimum value</strong>: 0</p></li>
 <li><p><strong>Default</strong>: INF</p></li>
 </ul>
@@ -774,28 +768,33 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><strong>Default</strong>: INDIVIDUAL</p></li>
 </ul>
 </section>
-<section id="assumereferencespeedoptimal">
-<h3>AssumeReferenceSpeedOptimal<a class="headerlink" href="#assumereferencespeedoptimal" title="Link to this heading">#</a></h3>
-<p>This attribute sets the flag for whether the reference speed is assumed to be the current market optimum. When enabled, the route reference speed is treated as the market optimum (accounting for effects not modelled) and speed changes only occur relative to shifts in the modelled optimal speed.</p>
+<section id="routespeedoptimal">
+<h3>RouteSpeedOptimal<a class="headerlink" href="#routespeedoptimal" title="Link to this heading">#</a></h3>
+<p>This attribute sets the flag for whether the speeds of each vessel’s route, set with <a class="reference internal" href="route.html#set-speed"><span class="std std-ref">set_speed</span></a>, are assumed to be the current market optimum. When enabled, the route’s speeds are treated as the market optimum (accounting for effects not modelled) and speed changes only occur relative to shifts in the modelled optimal speed. It is only used when <a class="reference internal" href="#allowspeedmanagement">AllowSpeedManagement</a> is TRUE.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Boolean</span></code></p></li>
 <li><p><strong>Default</strong>: FALSE</p></li>
 </ul>
 </section>
-<section id="fuelconversionsensitivity">
-<h3>FuelConversionSensitivity<a class="headerlink" href="#fuelconversionsensitivity" title="Link to this heading">#</a></h3>
+<section id="conversionsensitivity">
+<h3>ConversionSensitivity<a class="headerlink" href="#conversionsensitivity" title="Link to this heading">#</a></h3>
 <p>Set how strongly the fuel-conversion choice responds to its net present value (NPV).</p>
 <p>The value is an odds ratio against an advantage equal to 5% of the summed ship CAPEX: a conversion whose NPV advantage equals 5% of the ship CAPEX receives this many times the odds of an otherwise identical conversion (the do-nothing option has an NPV of zero). For example <code class="docutils literal notranslate"><span class="pre">2</span></code> means such an advantage doubles the odds, and <code class="docutils literal notranslate"><span class="pre">1</span></code> means no preference. NPV is higher-is-better, so use a value above <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>: <code class="docutils literal notranslate"><span class="pre">2</span></code></p></li>
-<li><p><strong>Minimum value</strong>: 0 (exclusive)</p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
+</ul>
+</li>
+<li><p><strong>Minimum value</strong>: &gt;0</p></li>
 <li><p><strong>Default</strong>: 2</p></li>
 </ul>
 </section>
-<section id="fuelconversionminimumage">
-<h3>FuelConversionMinimumAge<a class="headerlink" href="#fuelconversionminimumage" title="Link to this heading">#</a></h3>
-<p>This method sets the minimum age for fuel conversion in years.</p>
+<section id="minimumconversionage">
+<h3>MinimumConversionAge<a class="headerlink" href="#minimumconversionage" title="Link to this heading">#</a></h3>
+<p>This attribute sets the minimum age, in years, at which a vessel can perform a fuel conversion.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -813,14 +812,16 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <h3>Technologies<a class="headerlink" href="#technologies" title="Link to this heading">#</a></h3>
 <p>This attribute sets the list of technologies which can be installed on vessels in the fleet either directly on newbuilds or via retrofit to existing vessels.</p>
 <p>Every Technology node assigned must be unique.</p>
+<p>Each technology is installed on its own, whatever the others and the order of the list. The share of the vessels it pays back for follows from what it saves and what it costs over the years it would serve (<a class="reference internal" href="#technologysensitivity">TechnologySensitivity</a>):</p>
+<ul class="simple">
+<li><p>Newbuilds carry the share the technology pays back for over the vessel’s lifetime.</p></li>
+<li><p>Vessels at a retrofit window (<a class="reference internal" href="#retrofitinterval">RetrofitInterval</a>) retrofit the gap between the share it pays back for over their remaining lifetime and the share of them already carrying it. Where as many carry it already, none retrofit, as with vessels built at prices that have not changed since.</p></li>
+</ul>
+<p>A technology’s saving is counted on top of what the vessels of its type already carry on average: it saves less where other technologies acting on the same energy demand are widely installed.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Technology</span></code> nodes</p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p><code class="docutils literal notranslate"><span class="pre">[Technology(&quot;name1&quot;),</span> <span class="pre">Technology(&quot;name2&quot;)]</span></code></p></li>
-</ul>
-</li>
-<li><p><strong>Default</strong>: None</p></li>
+<li><p><strong>Example value</strong>: <code class="docutils literal notranslate"><span class="pre">[Technology(&quot;name1&quot;),</span> <span class="pre">Technology(&quot;name2&quot;)]</span></code></p></li>
+<li><p><strong>Default</strong>: Not set. No technologies can be installed on the fleet’s vessels.</p></li>
 </ul>
 </section>
 <section id="allowtechnologyapproximation">
@@ -835,12 +836,14 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <section id="commands">
 <h2>Commands<a class="headerlink" href="#commands" title="Link to this heading">#</a></h2>
 <section id="set-initial-technology-share">
-<h3>set_initial_technology_share<a class="headerlink" href="#set-initial-technology-share" title="Link to this heading">#</a></h3>
+<span id="set_initial_technology_share"></span><h3>set_initial_technology_share<a class="headerlink" href="#set-initial-technology-share" title="Link to this heading">#</a></h3>
 <p>This command sets the initial technology uptake as a function of vessel age. The Curve’s x-axis is vessel age and its y-axis is the uptake fraction in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1]</span></code>. Wildcards are supported in both keys.</p>
+<p>The initial vessels of each age carry the technology at the Curve’s share, whatever the shares of the fleet’s other technologies: the share of the vessels carrying two technologies is the product of the two shares.</p>
+<p>This command is only allowed in the <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> section.</p>
 <ul class="simple">
 <li><p><strong>Primary key type</strong>: String (Vessel name; supports wildcards)</p></li>
 <li><p><strong>Secondary key type</strong>: String (Technology name; supports wildcards)</p></li>
-<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Curve</span></code> node</p></li>
+<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Curve</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;vessel_name&quot;,</span> <span class="pre">&quot;technology_name&quot;,</span> <span class="pre">Curve(&quot;uptake_curve&quot;)</span></code></p></li>
@@ -850,15 +853,15 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><strong>Unit</strong>: x: Years, y: Fraction</p></li>
 <li><p><strong>Minimum value</strong>: 0</p></li>
 <li><p><strong>Maximum value</strong>: 1</p></li>
-<li><p><strong>Default</strong>: None</p></li>
+<li><p><strong>Default</strong>: Not set. The vessel type starts with no uptake of the technology.</p></li>
 </ul>
 </section>
-<section id="set-fuel-conversion-cost">
-<h3>set_fuel_conversion_cost<a class="headerlink" href="#set-fuel-conversion-cost" title="Link to this heading">#</a></h3>
-<p>This command sets the cost of performing a fuel conversion from one vessel type to another, in USD.</p>
+<section id="set-conversion-cost">
+<span id="set_conversion_cost"></span><h3>set_conversion_cost<a class="headerlink" href="#set-conversion-cost" title="Link to this heading">#</a></h3>
+<p>This command sets the cost of performing a fuel conversion from one vessel type to another, in currency. A pair of vessel types without a cost cannot be converted.</p>
 <ul class="simple">
-<li><p><strong>Primary key type</strong>: String (Vessel name)</p></li>
-<li><p><strong>Secondary key type</strong>: String (Vessel name)</p></li>
+<li><p><strong>Primary key type</strong>: String (Vessel name being converted from; supports wildcards)</p></li>
+<li><p><strong>Secondary key type</strong>: String (Vessel name being converted to; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
@@ -866,19 +869,19 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;vessel_name_from&quot;,</span> <span class="pre">&quot;vessel_name_to&quot;,</span> <span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
 </ul>
 </li>
-<li><p><strong>Unit</strong>: USD</p></li>
+<li><p><strong>Unit</strong>: currency</p></li>
 <li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: None</p></li>
+<li><p><strong>Default</strong>: Not set. The pair cannot be converted.</p></li>
 </ul>
 </section>
 <section id="set-allow-vessel">
-<h3>set_allow_vessel<a class="headerlink" href="#set-allow-vessel" title="Link to this heading">#</a></h3>
+<span id="set_allow_vessel"></span><h3>set_allow_vessel<a class="headerlink" href="#set-allow-vessel" title="Link to this heading">#</a></h3>
 <p>This command sets a boolean flag indicating whether a specific vessel from the list is allowed in the fleet.</p>
 <p>If this command is set to FALSE, the vessel can neither enter the fleet as a newbuild nor enter the fleet through a fuel conversion.</p>
 <p>Any existing vessels in the fleet however are unaffected.</p>
-<p>This flag supersedes both attributes ‘Newbuild Available’ and ‘Conversion Available’.</p>
+<p>This flag supersedes both <code class="docutils literal notranslate"><span class="pre">set_allow_newbuild</span></code> and <code class="docutils literal notranslate"><span class="pre">set_allow_conversion</span></code>.</p>
 <ul class="simple">
-<li><p><strong>Primary key type</strong>: String (Vessel name)</p></li>
+<li><p><strong>Primary key type</strong>: String (Vessel name; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Boolean</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
@@ -889,12 +892,13 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><strong>Default</strong>: TRUE</p></li>
 </ul>
 </section>
-<section id="set-newbuild-available">
-<h3>set_newbuild_available<a class="headerlink" href="#set-newbuild-available" title="Link to this heading">#</a></h3>
+<section id="set-allow-newbuild">
+<span id="set_allow_newbuild"></span><h3>set_allow_newbuild<a class="headerlink" href="#set-allow-newbuild" title="Link to this heading">#</a></h3>
 <p>This command sets a boolean flag indicating whether a specific vessel from the list is allowed as a newbuild in the fleet.</p>
-<p>If this attribute is set to FALSE the vessel cannot enter the fleet as a newbuild.</p>
+<p>If this command is set to FALSE the vessel cannot enter the fleet as a newbuild, and the fleet no longer expects it to.
+A fleet with no vessel type available as a newbuild builds none, so trade beyond the capacity of its vessels goes uncarried.</p>
 <ul class="simple">
-<li><p><strong>Primary key type</strong>: String (Vessel name)</p></li>
+<li><p><strong>Primary key type</strong>: String (Vessel name; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Boolean</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
@@ -905,12 +909,12 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><strong>Default</strong>: TRUE</p></li>
 </ul>
 </section>
-<section id="set-conversion-available">
-<h3>set_conversion_available<a class="headerlink" href="#set-conversion-available" title="Link to this heading">#</a></h3>
-<p>This command sets a boolean flag indicating whether a specific vessel is allowed to undergo fuel conversion in the fleet.</p>
+<section id="set-allow-conversion">
+<span id="set_allow_conversion"></span><h3>set_allow_conversion<a class="headerlink" href="#set-allow-conversion" title="Link to this heading">#</a></h3>
+<p>This command sets a boolean flag indicating whether a specific vessel type is allowed as the target of a fuel conversion in the fleet.</p>
 <p>If this command is set to FALSE it is not possible to perform fuel conversions to vessels of that type.</p>
 <ul class="simple">
-<li><p><strong>Primary key type</strong>: String (Vessel name)</p></li>
+<li><p><strong>Primary key type</strong>: String (Vessel name; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Boolean</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
@@ -922,8 +926,8 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </ul>
 </section>
 <section id="set-newbuild-limit">
-<h3>set_newbuild_limit<a class="headerlink" href="#set-newbuild-limit" title="Link to this heading">#</a></h3>
-<p>This command sets the maximum share of a single time-step’s newbuild cargo-miles that can be delivered by a given vessel type. The limit is enforced across the orderbook, inertia, and modelled-uptake newbuild sources, so the cumulative share across the three sources cannot exceed the configured value.</p>
+<span id="set_newbuild_limit"></span><h3>set_newbuild_limit<a class="headerlink" href="#set-newbuild-limit" title="Link to this heading">#</a></h3>
+<p>This command caps the number of newbuilds of a given vessel type per year, as a fraction of the fleet’s vessel count before newbuilds. For example, in a fleet of 100 vessels, a limit of 0.05 allows at most 5 newbuilds of that vessel type per year. The cap is shared by the orderbook, inertia, and modelled-uptake newbuild sources, so their combined newbuilds cannot exceed it; orderbook deliveries above the cap are postponed.</p>
 <ul class="simple">
 <li><p><strong>Primary key type</strong>: String (Vessel name; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
@@ -939,8 +943,8 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li><p><strong>Default</strong>: 1</p></li>
 </ul>
 </section>
-<section id="set-fuel-conversion-limit">
-<h3>set_fuel_conversion_limit<a class="headerlink" href="#set-fuel-conversion-limit" title="Link to this heading">#</a></h3>
+<section id="set-conversion-limit">
+<span id="set_conversion_limit"></span><h3>set_conversion_limit<a class="headerlink" href="#set-conversion-limit" title="Link to this heading">#</a></h3>
 <p>This command sets the cap on fuel conversions from one vessel type to another, as the fraction of the total fleet allowed to convert on that pair per year. For example, in a fleet of 100 vessels, a limit of 0.05 allows at most 5 vessels per year to convert from <code class="docutils literal notranslate"><span class="pre">vessel_name_from</span></code> to <code class="docutils literal notranslate"><span class="pre">vessel_name_to</span></code>.</p>
 <ul class="simple">
 <li><p><strong>Primary key type</strong>: String (Vessel name being converted from; supports wildcards)</p></li>
@@ -959,8 +963,8 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </ul>
 </section>
 <section id="set-newbuild-technology-limit">
-<h3>set_newbuild_technology_limit<a class="headerlink" href="#set-newbuild-technology-limit" title="Link to this heading">#</a></h3>
-<p>This command sets the maximum fraction of the existing fleet that can install a given technology on newbuilds in one year. The cap is applied per technology and is independent of the retrofit cap set with <code class="docutils literal notranslate"><span class="pre">set_retrofit_technology_limit</span></code>.</p>
+<span id="set_newbuild_technology_limit"></span><h3>set_newbuild_technology_limit<a class="headerlink" href="#set-newbuild-technology-limit" title="Link to this heading">#</a></h3>
+<p>This command sets the maximum fraction of the existing fleet that can install a given technology on newbuilds in one year. The cap is applied per technology and is independent of the retrofit cap set with <code class="docutils literal notranslate"><span class="pre">set_retrofit_technology_limit</span></code>. A cap that binds scales down the installs of its own technology alone, on the newbuilds of every vessel type alike, and leaves the other technologies as they were.</p>
 <ul class="simple">
 <li><p><strong>Primary key type</strong>: String (Technology name; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
@@ -977,8 +981,8 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </ul>
 </section>
 <section id="set-retrofit-technology-limit">
-<h3>set_retrofit_technology_limit<a class="headerlink" href="#set-retrofit-technology-limit" title="Link to this heading">#</a></h3>
-<p>This command sets the maximum fraction of the existing fleet that can retrofit a given technology in one year. The cap is applied per technology and is independent of the newbuild cap set with <code class="docutils literal notranslate"><span class="pre">set_newbuild_technology_limit</span></code>.</p>
+<span id="set_retrofit_technology_limit"></span><h3>set_retrofit_technology_limit<a class="headerlink" href="#set-retrofit-technology-limit" title="Link to this heading">#</a></h3>
+<p>This command sets the maximum fraction of the existing fleet that can retrofit a given technology in one year. The cap is applied per technology and is independent of the newbuild cap set with <code class="docutils literal notranslate"><span class="pre">set_newbuild_technology_limit</span></code>. A cap that binds scales down the retrofits of its own technology alone and leaves the other technologies as they were; the vessels it holds back can retrofit at their next retrofit window (<a class="reference internal" href="#retrofitinterval">RetrofitInterval</a>).</p>
 <ul class="simple">
 <li><p><strong>Primary key type</strong>: String (Technology name; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
@@ -995,11 +999,11 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </ul>
 </section>
 <section id="set-operational-saving-sea">
-<h3>set_operational_saving_sea<a class="headerlink" href="#set-operational-saving-sea" title="Link to this heading">#</a></h3>
+<span id="set_operational_saving_sea"></span><h3>set_operational_saving_sea<a class="headerlink" href="#set-operational-saving-sea" title="Link to this heading">#</a></h3>
 <p>This command sets the fraction of energy saved at sea through operational measures that are not modeled through technology business cases. Examples include Just-In-Time (JIT) arrival, weather routing, trim optimization, and similar zero-cost energy reduction methods.</p>
 <p>The operational saving is applied as an intermediate step between the raw energy demand (from speed/operation) and the technology-adjusted energy demand. It reduces the baseline energy against which technology savings are evaluated.</p>
 <ul class="simple">
-<li><p><strong>Primary key type</strong>: <a class="reference internal" href="appendix_ids.html#energydemandtypeid"><span class="std std-ref">EnergyDemandTypeID</span></a></p></li>
+<li><p><strong>Primary key type</strong>: <a class="reference internal" href="appendix_ids.html#energydemandid"><span class="std std-ref">EnergyDemandID</span></a></p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
@@ -1014,11 +1018,11 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </ul>
 </section>
 <section id="set-operational-saving-port">
-<h3>set_operational_saving_port<a class="headerlink" href="#set-operational-saving-port" title="Link to this heading">#</a></h3>
+<span id="set_operational_saving_port"></span><h3>set_operational_saving_port<a class="headerlink" href="#set-operational-saving-port" title="Link to this heading">#</a></h3>
 <p>This command sets the fraction of energy saved in port through operational measures that are not modeled through technology business cases.</p>
 <p>The operational saving is applied as an intermediate step between the raw energy demand and the technology-adjusted energy demand.</p>
 <ul class="simple">
-<li><p><strong>Primary key type</strong>: <a class="reference internal" href="appendix_ids.html#energydemandtypeid"><span class="std std-ref">EnergyDemandTypeID</span></a></p></li>
+<li><p><strong>Primary key type</strong>: <a class="reference internal" href="appendix_ids.html#energydemandid"><span class="std std-ref">EnergyDemandID</span></a>, restricted to the demands a vessel has in port: <code class="docutils literal notranslate"><span class="pre">ELECTRICAL</span></code> and <code class="docutils literal notranslate"><span class="pre">HEAT</span></code></p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
@@ -1070,7 +1074,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -1088,36 +1092,34 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#memory">Memory</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fixedscraprate">FixedScrapRate</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#allowsecondaryscrapping">AllowSecondaryScrapping</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#interfuelsensitivity">InterFuelSensitivity</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#intrafuelsensitivity">IntraFuelSensitivity</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fuelsensitivity">FuelSensitivity</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#variantsensitivity">VariantSensitivity</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#technologysensitivity">TechnologySensitivity</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#technologycostofcapital">TechnologyCostOfCapital</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#technologyhorizon">TechnologyHorizon</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#speedhorizon">SpeedHorizon</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tradegrowth">TradeGrowth</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#initialvessels">InitialVessels</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#initialsplit">InitialSplit</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#initialagedistribution">InitialAgeDistribution</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#retrofitfrequency">RetrofitFrequency</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#retrofitinterval">RetrofitInterval</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#orderbooks">Orderbooks</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#allowspeedmanagement">AllowSpeedManagement</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#maximumspeedchange">MaximumSpeedChange</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#speedalignment">SpeedAlignment</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#assumereferencespeedoptimal">AssumeReferenceSpeedOptimal</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fuelconversionsensitivity">FuelConversionSensitivity</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fuelconversionminimumage">FuelConversionMinimumAge</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#routespeedoptimal">RouteSpeedOptimal</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#conversionsensitivity">ConversionSensitivity</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#minimumconversionage">MinimumConversionAge</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#technologies">Technologies</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#allowtechnologyapproximation">AllowTechnologyApproximation</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-initial-technology-share">set_initial_technology_share</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-fuel-conversion-cost">set_fuel_conversion_cost</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-conversion-cost">set_conversion_cost</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-allow-vessel">set_allow_vessel</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-newbuild-available">set_newbuild_available</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-conversion-available">set_conversion_available</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-allow-newbuild">set_allow_newbuild</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-allow-conversion">set_allow_conversion</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-newbuild-limit">set_newbuild_limit</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-fuel-conversion-limit">set_fuel_conversion_limit</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-conversion-limit">set_conversion_limit</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-newbuild-technology-limit">set_newbuild_technology_limit</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-retrofit-technology-limit">set_retrofit_technology_limit</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-operational-saving-sea">set_operational_saving_sea</a></li>
@@ -1149,8 +1151,8 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1170,8 +1172,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
   </p>
 </div>
       
@@ -1184,7 +1185,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.21.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
 </p></div>
       
     </div>

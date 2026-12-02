@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 
 
@@ -27,41 +26,43 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=cb8930eaaf36d9849b67" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=cb8930eaaf36d9849b67" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=cb8930eaaf36d9849b67"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../_static/documentation_options.js?v=fc837d61"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=fd10adb8"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'reference_manual/dsl_reference';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.21.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://zerocarbonshipping.github.io/navigate-zcs/_static/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="ModelDefinition" href="model_definition.html" />
+    <link rel="next" title="Results file" href="results_file.html" />
     <link rel="prev" title="Introduction" href="overview.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.0" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -109,7 +110,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -150,6 +151,13 @@
 </li>
 
 
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../notebooks/index.html">
+    Notebooks
+  </a>
+</li>
+
+
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="index.html">
     Reference Manual
@@ -167,7 +175,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -198,15 +206,15 @@
         <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
       
@@ -232,7 +240,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -241,7 +249,7 @@
   
 
   
-    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -255,7 +263,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
@@ -274,6 +282,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../tutorials/index.html">
     Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../notebooks/index.html">
+    Notebooks
   </a>
 </li>
 
@@ -317,15 +332,15 @@
           <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
         
@@ -349,7 +364,7 @@
   </div>
   
     <div class="sidebar-primary-items__start sidebar-primary__section">
-        <div class="sidebar-primary-item pst-sidebar-collapse"><button id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
   <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
     <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
   </svg>
@@ -364,12 +379,12 @@
   <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">General</span></p>
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="overview.html">Introduction</a></li>
-<li class="toctree-l1 current active"><a class="current reference internal" href="#">DSL reference</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">DSL reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="results_file.html">Results file</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">General nodes</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="model_definition.html">ModelDefinition</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bunker_logistics.html">BunkerLogistics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bunker_options.html">BunkerOptions</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Nodes</span></p>
@@ -383,14 +398,11 @@
 <li class="toctree-l1"><a class="reference internal" href="fuel.html">Fuel</a></li>
 <li class="toctree-l1"><a class="reference internal" href="levy.html">Levy</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plant.html">Plant</a></li>
-<li class="toctree-l1"><a class="reference internal" href="plot.html">Plot</a></li>
 <li class="toctree-l1"><a class="reference internal" href="port.html">Port</a></li>
-<li class="toctree-l1"><a class="reference internal" href="power_system.html">PowerSystem</a></li>
 <li class="toctree-l1"><a class="reference internal" href="process.html">Process</a></li>
 <li class="toctree-l1"><a class="reference internal" href="producer.html">Producer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="region.html">Region</a></li>
 <li class="toctree-l1"><a class="reference internal" href="regulation.html">Regulation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="report.html">Report</a></li>
 <li class="toctree-l1"><a class="reference internal" href="route.html">Route</a></li>
 <li class="toctree-l1"><a class="reference internal" href="source.html">Source</a></li>
 <li class="toctree-l1"><a class="reference internal" href="surface.html">Surface</a></li>
@@ -441,7 +453,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -489,7 +501,7 @@ SPDX-License-Identifier: CC-BY-4.0
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The first time the node syntax is encountered in an <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file is when it is defined. It is possible to access the node again using the same syntax to change the attributes of the node. This can be done both during the <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> section and the <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> section. However, certain attributes do not allow change during the <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> section and will throw an error if attempted. Notice that redefinition of attributes occurs in the order they are read. Meaning if an attribute is redefined further down in an <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file or in a later <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file it is the last read instance that will be the final value.</p>
+<p>The first time the node syntax is encountered in an <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file is when it is defined. It is possible to access the node again using the same syntax to change the attributes of the node. This can be done both during the <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> section and the <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> section. However, certain attributes do not allow change during the <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> section and will throw an error if attempted. A calculator node, such as a <code class="docutils literal notranslate"><span class="pre">Variable</span></code> or a <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, assigned to such an attribute, or to a command that does not allow change during the <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> section, is fixed with it, whether assigned directly, in a list or through an expression: none of its own attributes can be changed during the <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> section either, and the deck is rejected when it is read if one is. This holds even when a later <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> command rewrites the same entry with another value. A calculator held only by attributes that allow change in <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> can still be changed there. Notice that redefinition of attributes occurs in the order they are read. Meaning if an attribute is redefined further down in an <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file or in a later <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file it is the last read instance that will be the final value; a reference the earlier assignment made is then never looked up.</p>
 </section>
 <section id="defining-a-general-node">
 <h2>Defining a general node<a class="headerlink" href="#defining-a-general-node" title="Link to this heading">#</a></h2>
@@ -502,11 +514,10 @@ SPDX-License-Identifier: CC-BY-4.0
 <p>An example of a general node’s structure is included below:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">NodeType</span> <span class="p">{</span>
     <span class="n">Attribute</span> <span class="o">=</span> <span class="n">ValueA</span>
-    <span class="n">set_command</span><span class="p">(</span><span class="s2">"key"</span><span class="p">,</span> <span class="n">ValueB</span><span class="p">)</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>General nodes can only be defined in the <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> section.</p>
+<p>General nodes carry attributes only — they do not support commands — and can only be defined in the <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> section.</p>
 </section>
 <section id="assigning-attributes">
 <h2>Assigning attributes<a class="headerlink" href="#assigning-attributes" title="Link to this heading">#</a></h2>
@@ -514,15 +525,17 @@ SPDX-License-Identifier: CC-BY-4.0
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Attribute</span> <span class="o">=</span> <span class="n">x</span>
 </pre></div>
 </div>
-<p>Where <code class="docutils literal notranslate"><span class="pre">x</span></code> depends on the specific attribute. Attributes are written in upper camel case, e.g., <code class="docutils literal notranslate"><span class="pre">MinimumOfftakeDuration</span></code> and <code class="docutils literal notranslate"><span class="pre">CAPEX</span></code>. The syntax of the value assigned to the attribute depends on the specific attribute but the different options are listed below.</p>
+<p>Where <code class="docutils literal notranslate"><span class="pre">x</span></code> depends on the specific attribute. Attributes are written in upper camel case, e.g., <code class="docutils literal notranslate"><span class="pre">MinimumOfftakeDuration</span></code> and <code class="docutils literal notranslate"><span class="pre">Capex</span></code>. The syntax of the value assigned to the attribute depends on the specific attribute but the different options are listed below.</p>
 <p><strong>Float:</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Attribute</span> <span class="o">=</span> <span class="mf">3.2</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">INF</span></code> and <code class="docutils literal notranslate"><span class="pre">-INF</span></code> are accepted only where infinity has a meaning: by <code class="docutils literal notranslate"><span class="pre">set_bunkering_limit</span></code>, <code class="docutils literal notranslate"><span class="pre">set_feed_limit</span></code> and <code class="docutils literal notranslate"><span class="pre">MaximumSpeedChange</span></code>, where <code class="docutils literal notranslate"><span class="pre">INF</span></code> means no limit, by <code class="docutils literal notranslate"><span class="pre">UpperBound</span></code> (<code class="docutils literal notranslate"><span class="pre">INF</span></code>) and <code class="docutils literal notranslate"><span class="pre">LowerBound</span></code> (<code class="docutils literal notranslate"><span class="pre">-INF</span></code>), and by the values that define a calculator (<code class="docutils literal notranslate"><span class="pre">Value</span></code>, <code class="docutils literal notranslate"><span class="pre">Below</span></code>, <code class="docutils literal notranslate"><span class="pre">Above</span></code>, <code class="docutils literal notranslate"><span class="pre">Outside</span></code> and the values of a table), which are checked against each attribute using the calculator, as described under node references. Every other attribute rejects them when the deck is loaded. A linear interpolation between an infinite table value and its neighbours is that infinity, while the neighbours keep their own values (see <code class="docutils literal notranslate"><span class="pre">Table</span></code> on the node’s page). The coordinates of a table must be finite, and no table cell may be <code class="docutils literal notranslate"><span class="pre">nan</span></code>; the values of the tables of <code class="docutils literal notranslate"><span class="pre">set_existing_pipeline</span></code> and <code class="docutils literal notranslate"><span class="pre">InitialAgeDistribution</span></code>, which are read as tables rather than evaluated, must be finite too.</p>
 <p><strong>Node reference:</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Attribute</span> <span class="o">=</span> <span class="n">NodeType</span><span class="p">(</span><span class="s2">"node_name"</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>Where the attribute has a minimum or maximum value, it also holds for the value a referenced Curve, Forecast, Surface, Timetable, or Variable returns, and for the value of an expression, each time it is evaluated. An inclusive minimum or maximum clamps the value to it. A value that reaches an exclusive one, such as <code class="docutils literal notranslate"><span class="pre">0</span></code> where the minimum value is 0 (exclusive), stops the run with an error naming the node, just as the same number written as a float is rejected when the deck is loaded. An attribute that rejects <code class="docutils literal notranslate"><span class="pre">INF</span></code> and <code class="docutils literal notranslate"><span class="pre">-INF</span></code> treats a side without a minimum or maximum as an exclusive bound at infinity: a value reaching infinity there stops the run the same way, while on a side with an inclusive minimum or maximum it is clamped, so a Forecast at <code class="docutils literal notranslate"><span class="pre">INF</span></code> assigned to <code class="docutils literal notranslate"><span class="pre">Uptime</span></code> evaluates to 1. A value that is <code class="docutils literal notranslate"><span class="pre">nan</span></code>, as arithmetic on infinity such as <code class="docutils literal notranslate"><span class="pre">INF</span> <span class="pre">-</span> <span class="pre">INF</span></code> or <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">*</span> <span class="pre">INF</span></code> gives, stops the run with an error naming the node or expression, whatever the minimum and maximum. A calculator referenced by several attributes is held to the strictest bound among them, so a Variable used both in <code class="docutils literal notranslate"><span class="pre">set_bunkering_limit</span></code> and by an attribute that rejects <code class="docutils literal notranslate"><span class="pre">INF</span></code> cannot be <code class="docutils literal notranslate"><span class="pre">INF</span></code>.</p>
 <p><strong>ID:</strong></p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Attribute</span> <span class="o">=</span> <span class="n">SPECIFIC_ID</span>
 </pre></div>
@@ -576,6 +589,7 @@ SPDX-License-Identifier: CC-BY-4.0
 <li><p><code class="docutils literal notranslate"><span class="pre">Surface</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Timetable</span></code></p></li>
 </ul>
+<p>A table is written as rows of cells between <code class="docutils literal notranslate"><span class="pre">Table</span> <span class="pre">=</span> <span class="pre">[</span></code> and <code class="docutils literal notranslate"><span class="pre">]</span></code>. The cells of a row are separated by commas, and every row ends with a <code class="docutils literal notranslate"><span class="pre">;</span></code>. A cell is a number, <code class="docutils literal notranslate"><span class="pre">INF</span></code> or <code class="docutils literal notranslate"><span class="pre">-INF</span></code>, or a date, written <code class="docutils literal notranslate"><span class="pre">&quot;dd-mm-yyyy&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;dd/mm/yyyy&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">yyyy-mm-dd</span></code>. Comment lines are allowed inside the table. A row that misses its <code class="docutils literal notranslate"><span class="pre">;</span></code> runs into the next, which is a syntax error at the next row’s first cell.</p>
 <p>Dependent on the node, the table is defined in different ways:</p>
 <section id="curve">
 <h3>Curve<a class="headerlink" href="#curve" title="Link to this heading">#</a></h3>
@@ -583,9 +597,9 @@ SPDX-License-Identifier: CC-BY-4.0
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Curve</span> <span class="s2">"node_name"</span> <span class="p">{</span>
     <span class="n">Table</span> <span class="o">=</span> <span class="p">[</span>
         <span class="c1"># x y</span>
-        <span class="mf">0.0</span> <span class="mf">1.0</span>
-        <span class="mf">0.5</span> <span class="mf">2.0</span>
-        <span class="mf">1.0</span> <span class="mf">4.0</span>
+        <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">;</span>
+        <span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">;</span>
+        <span class="mf">1.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">;</span>
     <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
@@ -597,48 +611,48 @@ SPDX-License-Identifier: CC-BY-4.0
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Forecast</span> <span class="s2">"node_name"</span> <span class="p">{</span>
     <span class="n">Table</span> <span class="o">=</span> <span class="p">[</span>
         <span class="c1"># x y</span>
-        <span class="s2">"01-01-2024"</span> <span class="mf">1.0</span>
-        <span class="s2">"01-01-2030"</span> <span class="mf">2.0</span>
-        <span class="s2">"01-01-2050"</span> <span class="mf">4.0</span>
+        <span class="s2">"01-01-2024"</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">;</span>
+        <span class="s2">"01-01-2030"</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">;</span>
+        <span class="s2">"01-01-2050"</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">;</span>
     <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The x-axis of a forecast may also be defined by floats, which should be interpreted as “days since start of simulation.” For example, if the simulation start date is <code class="docutils literal notranslate"><span class="pre">01-01-2024</span></code>, then the date <code class="docutils literal notranslate"><span class="pre">01-01-2025</span></code> would be <code class="docutils literal notranslate"><span class="pre">366</span></code> (leap years are accounted for). In this case, it follows the syntax of a curve but with the node type being forecast.</p>
+<p>The x-axis of a forecast may also be defined by floats, which are years since the start of the simulation, counted in calendar years: every calendar year, leap year or not, is one year long, and a date within a year counts the fraction of that year’s days before it. For example, if the simulation start date is <code class="docutils literal notranslate"><span class="pre">01-01-2024</span></code>, then the date <code class="docutils literal notranslate"><span class="pre">01-01-2025</span></code> is <code class="docutils literal notranslate"><span class="pre">1.0</span></code> and <code class="docutils literal notranslate"><span class="pre">01-07-2025</span></code> is about <code class="docutils literal notranslate"><span class="pre">1.496</span></code> (181 of the year’s 365 days). In this case, it follows the syntax of a curve but with the node type being forecast.</p>
 </section>
 <section id="surface">
 <h3>Surface<a class="headerlink" href="#surface" title="Link to this heading">#</a></h3>
 <p>A surface is a two-dimensional curve and has the syntax:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Surface</span> <span class="s2">"node_name"</span> <span class="p">{</span>
     <span class="n">Table</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="c1"># x-axis (top line)</span>
-        <span class="c1"># y-axis (first in rows)</span>
-        <span class="mi">0</span> <span class="mi">1</span> <span class="mi">2</span>
-        <span class="mi">0</span> <span class="mi">0</span> <span class="mi">1</span> <span class="mi">2</span>
-        <span class="mi">10</span> <span class="mi">3</span> <span class="mi">4</span> <span class="mi">12</span>
-        <span class="mi">20</span> <span class="mi">20</span> <span class="mi">21</span> <span class="mi">22</span>
+        <span class="c1"># y-axis (header row)</span>
+        <span class="c1"># x-axis (first cell of every subsequent row)</span>
+        <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">;</span>
+        <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">;</span>
+        <span class="mi">10</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">12</span><span class="p">;</span>
+        <span class="mi">20</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">21</span><span class="p">,</span> <span class="mi">22</span><span class="p">;</span>
     <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Here, the first line is the x-axis and is defined by <code class="docutils literal notranslate"><span class="pre">nx</span></code> entries corresponding to the number of points along the x-axis. Every subsequent row is defined by <code class="docutils literal notranslate"><span class="pre">nx+1</span></code> entries, with the first value being the y-axis value and all subsequent values corresponding to the interior values for that y-value and all x-values. The number of points along the y-axis, <code class="docutils literal notranslate"><span class="pre">ny</span></code>, is given by the number of lines in the table (excluding the first).</p>
+<p>Here, the header row is the y-axis and is defined by <code class="docutils literal notranslate"><span class="pre">ny</span></code> entries corresponding to the number of points along the y-axis. Every subsequent row is defined by <code class="docutils literal notranslate"><span class="pre">ny+1</span></code> entries, with the first value being the x-axis value and all subsequent values the z-values for that x-value and all y-values. The number of points along the x-axis, <code class="docutils literal notranslate"><span class="pre">nx</span></code>, is given by the number of rows below the header.</p>
 </section>
 <section id="timetable">
 <h3>Timetable<a class="headerlink" href="#timetable" title="Link to this heading">#</a></h3>
 <p>A timetable is a two-dimensional mixture of a curve and a forecast and has the syntax:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Timetable</span> <span class="s2">"node_name"</span> <span class="p">{</span>
     <span class="n">Table</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="c1"># x-axis (top line)</span>
-        <span class="c1"># y-axis (first in rows)</span>
-        <span class="mi">0</span> <span class="mi">1</span> <span class="mi">2</span>
-        <span class="s2">"01-01-2024"</span> <span class="mi">0</span> <span class="mi">1</span> <span class="mi">2</span>
-        <span class="s2">"01-01-2030"</span> <span class="mi">3</span> <span class="mi">4</span> <span class="mi">12</span>
-        <span class="s2">"01-01-2050"</span> <span class="mi">20</span> <span class="mi">21</span> <span class="mi">22</span>
+        <span class="c1"># y-axis (header row)</span>
+        <span class="c1"># x-axis (first cell of every subsequent row)</span>
+        <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">;</span>
+        <span class="s2">"01-01-2024"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">;</span>
+        <span class="s2">"01-01-2030"</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">12</span><span class="p">;</span>
+        <span class="s2">"01-01-2050"</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">21</span><span class="p">,</span> <span class="mi">22</span><span class="p">;</span>
     <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Similar to the forecast, a timetable may be defined by floats in the y-axis, which are interpreted as “days since start of simulation.”</p>
+<p>Similar to the forecast, the x-axis of a timetable may be defined by floats rather than dates.</p>
 </section>
 </section>
 <section id="expressions">
@@ -658,22 +672,36 @@ SPDX-License-Identifier: CC-BY-4.0
 <span class="n">set_command</span><span class="p">(</span><span class="s2">"key"</span><span class="p">,</span> <span class="o">&lt;</span><span class="mf">0.5</span> <span class="o">*</span> <span class="n">Forecast</span><span class="p">(</span><span class="s2">"name_1"</span><span class="p">)</span> <span class="o">+</span> <span class="n">Forecast</span><span class="p">(</span><span class="s2">"name_2"</span><span class="p">)</span><span class="o">&gt;</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Expressions are restricted arithmetic, not general Python. The only accepted syntax is: numeric literals (including scientific notation such as <code class="docutils literal notranslate"><span class="pre">1e6</span></code>), the operators <code class="docutils literal notranslate"><span class="pre">+</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">/</span></code>, and <code class="docutils literal notranslate"><span class="pre">**</span></code>, unary minus, parentheses for grouping, and node references of the form <code class="docutils literal notranslate"><span class="pre">Type(&quot;name&quot;)</span></code> with a single string argument. Anything else — names, comparisons, other function calls, and so on — is rejected with an error when the deck is loaded. In particular, expressions cannot execute code or access the file system.</p>
+<p>An expression’s value is held to the attribute’s minimum and maximum value the way a referenced node’s is (see <a class="reference internal" href="#assigning-attributes">Assigning attributes</a>).</p>
+<p>An expression is accepted only where the value is used as a number: an attribute or command that accepts scalars, or one accepting a Curve, Forecast, Surface, Timetable, or Variable that it evaluates. Where a node is expected as such — a <code class="docutils literal notranslate"><span class="pre">Port</span></code> in <code class="docutils literal notranslate"><span class="pre">Jurisdiction</span></code>, a <code class="docutils literal notranslate"><span class="pre">Fuel</span></code> on a <code class="docutils literal notranslate"><span class="pre">Plant</span></code>, the Curves of <code class="docutils literal notranslate"><span class="pre">InitialAgeDistribution</span></code>, or the Forecast of <code class="docutils literal notranslate"><span class="pre">set_existing_pipeline</span></code>, which are read as tables — an expression is rejected when the deck is loaded, even one that only names the node:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Jurisdiction</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">Port</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span><span class="o">&gt;</span>    <span class="c1"># rejected; write Jurisdiction = Port("name")</span>
+</pre></div>
+</div>
+<p>Expressions are restricted arithmetic, not general Python. The only accepted syntax is: numeric literals (including scientific notation such as <code class="docutils literal notranslate"><span class="pre">1e6</span></code>) and <code class="docutils literal notranslate"><span class="pre">INF</span></code>, the operators <code class="docutils literal notranslate"><span class="pre">+</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">/</span></code>, and <code class="docutils literal notranslate"><span class="pre">**</span></code>, unary plus and minus, parentheses for grouping, and node references of the form <code class="docutils literal notranslate"><span class="pre">Type(&quot;name&quot;)</span></code> with a single string argument. Anything else — names, comparisons, other function calls, and so on — is a syntax error at its line when the deck is loaded. In particular, expressions cannot execute code or access the file system.</p>
+</section>
+<section id="unreachable-nodes">
+<h2>Unreachable nodes<a class="headerlink" href="#unreachable-nodes" title="Link to this heading">#</a></h2>
+<p>A defined node only participates in the simulation when a chain of node references connects it to a top-level node: <code class="docutils literal notranslate"><span class="pre">Fleet</span></code>, <code class="docutils literal notranslate"><span class="pre">Producer</span></code>, <code class="docutils literal notranslate"><span class="pre">Levy</span></code>, <code class="docutils literal notranslate"><span class="pre">Regulation</span></code>, <code class="docutils literal notranslate"><span class="pre">Emission</span></code>, or <code class="docutils literal notranslate"><span class="pre">Fuel</span></code>. For example, a <code class="docutils literal notranslate"><span class="pre">Converter</span></code> participates when it is assigned to a <code class="docutils literal notranslate"><span class="pre">Vessel</span></code> that is itself assigned to a <code class="docutils literal notranslate"><span class="pre">Fleet</span></code>.</p>
+<p>Once the deck is read, Navigate keeps the nodes with such a chain and no others, and logs one warning listing the nodes it declared but did not use. An unused node produces no results and its attribute values are not checked. A reference it makes is looked up in the default library like any other reference, but one found nowhere is not an error. <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> blocks targeting only unused nodes are dropped with a warning; a block naming a node the deck never declared is an error. A node referenced only from an <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> block is kept, provided the block’s target is itself part of the simulation. A node used only as the source of a <code class="docutils literal notranslate"><span class="pre">Copy</span></code> is not reported — its copies carry its role.</p>
+<p>Only node references count. Plain name strings in commands (e.g. <code class="docutils literal notranslate"><span class="pre">set_export_weight(&quot;port_name&quot;,</span> <span class="pre">...)</span></code>) do not, and a command naming an unused node raises an error.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">Port</span></code> is part of the simulation only through a <code class="docutils literal notranslate"><span class="pre">Route</span></code>’s <code class="docutils literal notranslate"><span class="pre">Ports</span></code> attribute, since only routed ports can be bunkered in. A <code class="docutils literal notranslate"><span class="pre">Levy</span></code>/<code class="docutils literal notranslate"><span class="pre">Regulation</span></code> <code class="docutils literal notranslate"><span class="pre">Jurisdiction</span></code> does not keep a port alive: a port on no route is left out even when a jurisdiction names it, and is dropped from the <code class="docutils literal notranslate"><span class="pre">Jurisdiction</span></code> list with a warning. A wildcard such as <code class="docutils literal notranslate"><span class="pre">Jurisdiction</span> <span class="pre">=</span> <span class="pre">Port(&quot;eu_*&quot;)</span></code> matches every port the deck declares or pulls from the default library, and the matched ports on no route are dropped with the same warning; the wildcard must match at least one declared port. A port named in a <code class="docutils literal notranslate"><span class="pre">Jurisdiction</span></code> must still exist in the deck or the default library. A <code class="docutils literal notranslate"><span class="pre">Jurisdiction</span></code> emptied this way fails with the unassigned-attribute error.</p>
 </section>
 <section id="default-nodes">
 <h2>Default nodes<a class="headerlink" href="#default-nodes" title="Link to this heading">#</a></h2>
 <p>Navigate comes with a substantial library of default nodes which may be included in the simulation model.</p>
-<p>If a node is assigned to another node’s attribute, then the assigned node must be defined somewhere else in the simulation files. If the assigned node is not assigned elsewhere, Navigate will search for the node in the default library. The default library is split into two branches, a “user” branch and an “installation” branch. The user branch allows others to define their own default nodes without mixing them with the default nodes provided by the Navigate installation which are found in the installation branch. Navigate will first search in the user branch for defaults before going to the installation branch and ultimately throw an error if no match is found.</p>
+<p>If a node is assigned to another node’s attribute, then the assigned node must be defined somewhere else in the simulation files. A node must not reference itself, directly, through a wildcard or inside an expression; Navigate rejects the deck at the line of such a reference. If the assigned node is not assigned elsewhere, Navigate will search for the node in the default library and throw an error if no match is found.</p>
 <p>The default node folder can be found in:</p>
-<p><code class="docutils literal notranslate"><span class="pre">&lt;your_installation_path&gt;/Navigate/navigate/defaults/</span></code></p>
-<p>Technically speaking default node files can contain more than one node, however, it is best practice to separate into individual files.</p>
+<p><code class="docutils literal notranslate"><span class="pre">&lt;data_dir&gt;/defaults/&lt;NodeType&gt;/</span></code></p>
+<p>where <code class="docutils literal notranslate"><span class="pre">&lt;data_dir&gt;</span></code> is the assumptions directory given with <code class="docutils literal notranslate"><span class="pre">-d</span></code>/<code class="docutils literal notranslate"><span class="pre">--data-dir</span></code> on the command line, or with the <code class="docutils literal notranslate"><span class="pre">ASSUMPTIONS_DATA_DIR</span></code> environment variable, and <code class="docutils literal notranslate"><span class="pre">&lt;NodeType&gt;</span></code> is the node’s type, e.g. <code class="docutils literal notranslate"><span class="pre">Fuel</span></code> or <code class="docutils literal notranslate"><span class="pre">Route</span></code>.</p>
+<p>Technically speaking default node files can contain more than one node, however, it is best practice to separate into individual files. Default files may import or copy other default nodes, but not in a cycle: a default file that pulls, directly or through other default files, the node it is read for is rejected.</p>
+<p>To change a default for one simulation, import it in the deck and reassign the attributes to change, as described in “Importing a node”. To change defaults for every simulation, keep your own copy of the assumptions directory and pass it with <code class="docutils literal notranslate"><span class="pre">-d</span></code>.</p>
 </section>
 <section id="default-modules">
 <h2>Default modules<a class="headerlink" href="#default-modules" title="Link to this heading">#</a></h2>
 <p>Similar to default nodes, it is possible to define default modules. A module is the same as a normal <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file included in the <code class="docutils literal notranslate"><span class="pre">.nav</span></code> file but is a convenient way of storing these if it is an <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file that is used often across multiple simulation decks.</p>
-<p>Like the default nodes, the default modules have a user and an installation branch.</p>
 <p>The default module folder can be found in:</p>
-<p><code class="docutils literal notranslate"><span class="pre">&lt;your_installation_path&gt;/Navigate/navigate/modules/</span></code></p>
+<p><code class="docutils literal notranslate"><span class="pre">&lt;data_dir&gt;/modules/</span></code></p>
+<p>where <code class="docutils literal notranslate"><span class="pre">&lt;data_dir&gt;</span></code> is the same assumptions directory as for default nodes.</p>
 </section>
 <section id="importing-a-node">
 <h2>Importing a node<a class="headerlink" href="#importing-a-node" title="Link to this heading">#</a></h2>
@@ -689,26 +717,47 @@ SPDX-License-Identifier: CC-BY-4.0
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Copy</span> <span class="n">NodeType</span> <span class="s2">"node_copy_from"</span> <span class="s2">"node_copy_to"</span>
 </pre></div>
 </div>
-<p>After copying any reassignment of attributes done to <code class="docutils literal notranslate"><span class="pre">&quot;node_copy_from&quot;</span></code> will not be reflected in <code class="docutils literal notranslate"><span class="pre">&quot;node_copy_to&quot;</span></code> as they are now two separate nodes.</p>
+<p>The copy takes the definition of <code class="docutils literal notranslate"><span class="pre">&quot;node_copy_from&quot;</span></code> as it stands at the <code class="docutils literal notranslate"><span class="pre">Copy</span></code>, so a later reassignment of <code class="docutils literal notranslate"><span class="pre">&quot;node_copy_from&quot;</span></code> is not reflected in <code class="docutils literal notranslate"><span class="pre">&quot;node_copy_to&quot;</span></code>: they are two separate nodes.
+Only the copied node itself is duplicated: the nodes it references are shared, so a reassignment to one of those is seen by both.</p>
 <p>If the node being copied from does not already exist in the simulation then it is removed after the import and only the node of the name “node_copy_to” remains.
 This can be used to import nodes with a different name than default name.</p>
+<p>This removal only undoes the pull the <code class="docutils literal notranslate"><span class="pre">Copy</span></code> itself made. If a separate <code class="docutils literal notranslate"><span class="pre">Type(&quot;node_copy_from&quot;)</span></code> reference appears anywhere else in the deck, that reference pulls the source from the default library again as its own, independent node, so both <code class="docutils literal notranslate"><span class="pre">&quot;node_copy_from&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;node_copy_to&quot;</span></code> end up registered as separate nodes.</p>
+<p>A general node, such as <code class="docutils literal notranslate"><span class="pre">ModelDefinition</span></code> or <code class="docutils literal notranslate"><span class="pre">BunkerOptions</span></code>, cannot be copied: a deck holds exactly one instance of each, so there is never a second name for a copy to take. A <code class="docutils literal notranslate"><span class="pre">Copy</span></code> naming one of these is rejected when the deck is read.</p>
 </section>
 <section id="wildcards">
 <h2>Wildcards<a class="headerlink" href="#wildcards" title="Link to this heading">#</a></h2>
-<p>Navigate accepts glob-style wildcards in node names and identifiers, letting a single pattern stand in for many concrete values. Two wildcard characters are supported:</p>
+<p>Navigate accepts glob-style wildcards in node names and in the string keys of commands, letting a single pattern stand in for many concrete values, matched as Python’s <code class="docutils literal notranslate"><span class="pre">fnmatch</span></code> does:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">*</span></code> matches zero or more characters.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">?</span></code> matches exactly one character.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[abc]</span></code> matches one character of the set, <code class="docutils literal notranslate"><span class="pre">[!abc]</span></code> one character outside it.</p></li>
 </ul>
-<p>A pattern may be the bare wildcard <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> (matches every value) or a partial pattern that combines wildcards with literal characters, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;bio_*&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;port_?&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;*_2030&quot;</span></code>. Wildcards are written inside the quoted node name; for enum identifiers in commands they are written inline without quotes (e.g. <code class="docutils literal notranslate"><span class="pre">M*</span></code>).</p>
-<p>Wildcards are resolved at the point of use against the set of registered nodes, the relevant enum members, the existing keys of a target dictionary, or the file names in the default-node folders — depending on the construct. The expanded pattern must match at least one value; otherwise an error is raised.</p>
+<p>A pattern may be the bare wildcard <code class="docutils literal notranslate"><span class="pre">&quot;*&quot;</span></code> (matches every value) or a partial pattern that combines wildcards with literal characters, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;bio_*&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;port_?&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;*_2030&quot;</span></code>. Wildcards are written inside the quotes.</p>
+<p>Wildcards are resolved at the point of use, against what the construct they are written in matches. A wildcard node reference is expanded against every node of that type the deck declares or pulls from the default library, once the whole deck is read and before the value reaches the attribute, so the attribute is given the matched nodes themselves and treats them exactly as it would the same nodes written out by name. In a <code class="docutils literal notranslate"><span class="pre">Jurisdiction</span></code>, the matched ports on no route are therefore dropped (see <a class="reference internal" href="#unreachable-nodes">Unreachable nodes</a>). A wildcard node name on a declaration, <code class="docutils literal notranslate"><span class="pre">Vessel</span> <span class="pre">&quot;bulk_*&quot;</span> <span class="pre">{</span> <span class="pre">...</span> <span class="pre">}</span></code>, matches the nodes declared before it in the deck. A wildcard in a command’s string key is resolved against the existing keys of the dictionary the command writes. The expanded pattern must match at least one value; otherwise an error is raised.</p>
 <p>The following constructs accept wildcards:</p>
 <ul class="simple">
-<li><p><strong>List attribute assignments.</strong> A wildcard node reference inside a list expands to every registered node of that type whose name matches the pattern. For example, <code class="docutils literal notranslate"><span class="pre">Ports</span> <span class="pre">=</span> <span class="pre">[Port(&quot;*&quot;)]</span></code> on a Route assigns every Port in the simulation, and <code class="docutils literal notranslate"><span class="pre">Fuels</span> <span class="pre">=</span> <span class="pre">[Fuel(&quot;bio_*&quot;)]</span></code> on a Regulation assigns every Fuel whose name begins with <code class="docutils literal notranslate"><span class="pre">bio_</span></code>.</p></li>
-<li><p><strong>Commands with string arguments.</strong> Wildcards in a command’s string key(s) expand against the existing entries of the dictionary the command writes to. For example, <code class="docutils literal notranslate"><span class="pre">set_initial_technology_share(&quot;*&quot;,</span> <span class="pre">&quot;hull_painting&quot;,</span> <span class="pre">Curve(&quot;...&quot;))</span></code> applies the assignment to every existing vessel key, and <code class="docutils literal notranslate"><span class="pre">set_fuel_conversion_cost(&quot;*ice_oil*&quot;,</span> <span class="pre">&quot;*ice_methanol*&quot;,</span> <span class="pre">13.4e6)</span></code> matches every from/to vessel pair whose names contain the substrings.</p></li>
-<li><p><strong>Commands with enum arguments.</strong> Wildcards in an enum-typed argument (written inline, without quotes) expand against the enum’s member names. For example, <code class="docutils literal notranslate"><span class="pre">set_slip_fraction(M*,</span> <span class="pre">0.03)</span></code> applies the assignment to both the <code class="docutils literal notranslate"><span class="pre">METHANE</span></code> and <code class="docutils literal notranslate"><span class="pre">METHANOL</span></code> members of <code class="docutils literal notranslate"><span class="pre">FuelTypeID</span></code>.</p></li>
-<li><p><strong>Import statements.</strong> Wildcards in an <code class="docutils literal notranslate"><span class="pre">Import</span></code> directive match the file names of <code class="docutils literal notranslate"><span class="pre">.inc</span></code> files in the user and installation default folders. For example, <code class="docutils literal notranslate"><span class="pre">Import</span> <span class="pre">Converter</span> <span class="pre">&quot;electrical_ice_methane_*&quot;</span></code> imports every default Converter whose file name begins with <code class="docutils literal notranslate"><span class="pre">electrical_ice_methane_</span></code>.</p></li>
+<li><p><strong>List attribute assignments.</strong> A wildcard node reference expands to every declared node of that type whose name matches the pattern. It may be written inside the list or as the whole value of the attribute: <code class="docutils literal notranslate"><span class="pre">Fuels</span> <span class="pre">=</span> <span class="pre">[Fuel(&quot;bio_*&quot;)]</span></code> and <code class="docutils literal notranslate"><span class="pre">Fuels</span> <span class="pre">=</span> <span class="pre">Fuel(&quot;bio_*&quot;)</span></code> are equivalent. For example, <code class="docutils literal notranslate"><span class="pre">Ports</span> <span class="pre">=</span> <span class="pre">[Port(&quot;*&quot;)]</span></code> on a Route assigns every Port in the simulation, and <code class="docutils literal notranslate"><span class="pre">Fuels</span> <span class="pre">=</span> <span class="pre">Fuel(&quot;bio_*&quot;)</span></code> on a Regulation assigns every Fuel whose name begins with <code class="docutils literal notranslate"><span class="pre">bio_</span></code>. A wildcard is only valid where a list of nodes is accepted: an attribute holding a single node, such as <code class="docutils literal notranslate"><span class="pre">Route</span></code> on a Vessel, rejects it, as does a command argument — the wildcards a command accepts are the string-key form below.</p></li>
+<li><p><strong>Commands with string arguments.</strong> Wildcards in a command’s string key(s) expand against the existing entries of the dictionary the command writes to. For example, <code class="docutils literal notranslate"><span class="pre">set_initial_technology_share(&quot;*&quot;,</span> <span class="pre">&quot;hull_painting&quot;,</span> <span class="pre">Curve(&quot;...&quot;))</span></code> applies the assignment to every existing vessel key, and <code class="docutils literal notranslate"><span class="pre">set_conversion_cost(&quot;*ice_oil*&quot;,</span> <span class="pre">&quot;*ice_methanol*&quot;,</span> <span class="pre">13.4e6)</span></code> matches every from/to vessel pair whose names contain the substrings.</p></li>
 </ul>
+</section>
+<section id="placeholders">
+<h2>Placeholders<a class="headerlink" href="#placeholders" title="Link to this heading">#</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">%NAME%</span></code> in a deck or in any file it reads, <code class="docutils literal notranslate"><span class="pre">NAME</span></code> being letters, digits and underscores not starting with a digit, is a placeholder for a value given on the command line with <code class="docutils literal notranslate"><span class="pre">--set</span> <span class="pre">NAME=VALUE</span></code>. Before a file is read, each placeholder is replaced by its value as text, so a placeholder may stand anywhere the value could be written: a number, part of an expression, a table cell, the items of a list, or part of an <code class="docutils literal notranslate"><span class="pre">Include</span></code> path in the deck.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">DEFINE</span> <span class="p">{</span>
+    <span class="n">Include</span> <span class="s2">"policy/policy_%policy%.inc"</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Forecast</span> <span class="s2">"ammonia_blue_plant_capacity"</span> <span class="p">{</span>
+    <span class="n">Multiplier</span> <span class="o">=</span> <span class="o">%</span><span class="n">plant_capacity_multiplier</span><span class="o">%</span>
+<span class="p">}</span>
+
+<span class="n">Plant</span> <span class="s2">"*blue*"</span> <span class="p">{</span>
+    <span class="n">CostOfCapital</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">Forecast</span><span class="p">(</span><span class="s2">"cost_of_capital_plant_blue"</span><span class="p">)</span> <span class="o">*</span> <span class="o">%</span><span class="n">wacc_multiplier</span><span class="o">%&gt;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Placeholders in comments are left as written. A placeholder outside a comment without a <code class="docutils literal notranslate"><span class="pre">--set</span></code> value is an error at its file and line, and a <code class="docutils literal notranslate"><span class="pre">--set</span></code> value no file uses is logged as a warning. The values are recorded in the <a class="reference internal" href="results_file.html#metadata"><span class="std std-ref">results file</span></a>. A run with <code class="docutils literal notranslate"><span class="pre">--set</span></code> is one of many of its deck, so it writes its log into the <code class="docutils literal notranslate"><span class="pre">logs</span></code> and its results file into the <code class="docutils literal notranslate"><span class="pre">parquets</span></code> subfolder of the output folder. A deck written with placeholders, as Horizon reads it, may end in <code class="docutils literal notranslate"><span class="pre">.unc</span></code> instead of <code class="docutils literal notranslate"><span class="pre">.nav</span></code>.</p>
 </section>
 <section id="reading-the-node-description">
 <h2>Reading the node description<a class="headerlink" href="#reading-the-node-description" title="Link to this heading">#</a></h2>
@@ -719,7 +768,7 @@ as an example of a defined node.</p>
 <p>For each attribute, a number of relevant characteristics are listed:</p>
 <ul class="simple">
 <li><p>Data type</p></li>
-<li><p>Unit</p></li>
+<li><p>Unit; a monetary unit names <code class="docutils literal notranslate"><span class="pre">currency</span></code>, the deck’s <a class="reference internal" href="model_definition.html#currency"><span class="std std-ref">Currency</span></a></p></li>
 <li><p>Legal values</p></li>
 <li><p>Example values</p></li>
 <li><p>Minimum value</p></li>
@@ -750,11 +799,11 @@ as an example of a defined node.</p>
       </div>
     </a>
     <a class="right-next"
-       href="model_definition.html"
+       href="results_file.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">ModelDefinition</p>
+        <p class="prev-next-title">Results file</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -765,7 +814,7 @@ as an example of a defined node.</p>
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -789,11 +838,13 @@ as an example of a defined node.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#expressions">Expressions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unreachable-nodes">Unreachable nodes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#default-nodes">Default nodes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#default-modules">Default modules</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#importing-a-node">Importing a node</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#copying-a-node">Copying a node</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wildcards">Wildcards</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#placeholders">Placeholders</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reading-the-node-description">Reading the node description</a></li>
 </ul>
   </nav></div>
@@ -820,8 +871,8 @@ as an example of a defined node.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -841,8 +892,7 @@ as an example of a defined node.</p>
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
   </p>
 </div>
       
@@ -855,7 +905,7 @@ as an example of a defined node.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.21.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
 </p></div>
       
     </div>

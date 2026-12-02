@@ -112,29 +112,15 @@ Simulations in Navigate are predicting certain outcomes over time based on a set
 
 When the user wants Navigate to run simulations until 2050 (or another time in the future), intermediate time steps until 2050 must be defined separately that the model runs through. Annual time steps are used in the production version of Navigate, but the user could also decide on defining monthly, quarterly, or 5-year time steps, for example.
 
-For convenience Navigate allows the use of the keyword
-`Start`
+A time step is written as a date:
 
-Which refers to the `StartDate` defined in the `ModelDefinition`. The end of the timeline is marked with an `End`.
+`Date "dd-mm-yyyy"`, `Date "dd/mm/yyyy"` or `Date "yyyy-mm-dd"`.
 
-`End` does not refer to a specific date but instead terminates the timeline thus allowing for entries of dates prior to the last encountered date. A time-step different from the start date follows this format:
+For convenience the keyword `Start` stands for the `StartDate` defined in the `ModelDefinition`. Every `Start` and `Date` read in the `EVENTS` section becomes a time step of the simulation; the start date is always one, whether or not a file names it.
 
-`Date "dd-mm-yyyy"` or `Date "dd/mm/yyyy"`.
+Changes to nodes apply at the last date read before them in the file, so a node block must follow a `Start` or a `Date`. There is no order to keep: the dates of all `EVENTS` files are collected and sorted, and a file may name its dates in any order. Where two files change the same attribute at the same date, the file included later wins, and a block under `Start` runs before a block dated on the start date. A date earlier than the start date is an error.
 
-Changes to nodes will occur at the last encountered date.
-
-Each `.inc` file must include (in this order):
-
-* Definition of a point in time when the assumptions in the `.inc` file **start** to apply
-* Node definitions that represent the assumptions being made
-* Definition of a point in time when the assumptions in the `.inc` file **end** to apply
-
-There are two ways of defining a start point. The user can
-
-1. Write `Start` at the beginning of the file. This is a reference to the start date defined in the model definition. An example of this is included below.
-2. Specify a date in the format `Date "dd-mm-yyyy"`. This is often used when the assumptions defined in the file are only valid from a certain point in time onwards, e.g., when a new policy is introduced from the 1st January 2030 only.
-
-The timeline must be defined in chronological order. While it is technically possible to use the same timeline across multiple `.inc` files by not ending the file with an `End` keyword it is good practice to always terminate the `.inc` files with an `End` and restart the timeline in the subsequent `.inc` file so that they are all self-contained and not dependent on being included in a specific order.
+A file typically opens with `Start`, or with the `Date` from which its assumptions apply, e.g. a policy introduced on the 1st January 2030, followed by the dates and node blocks. The `End` keyword of earlier versions is still accepted but has no effect.
 
 Below is an example of an `.inc` file included in the `EVENTS` section that complements the definition of the start date "01-01-2024" in the `ModelDefinition` introduced previously.
 
@@ -174,17 +160,13 @@ Date "01-01-2047"
 Date "01-01-2048"
 Date "01-01-2049"
 Date "01-01-2050"
-
-End
-
-# end the timeline to allow a new timeline in a different .inc file
 ```
 
 This example defines that the simulation should take yearly time-steps from "01-01-2024" (`Start`) and until "01-01-2050". At the date "01-01-2030" the plant capacity of a node that was already defined in the `DEFINE` section is reassigned.
 
 ## Reading the `.log` file
 
-A simulation with Navigate always produces a log file with the extension `.log`, written next to the `.nav` file with the same base name (e.g., running `basecase.nav` produces `basecase.log`). The verbosity of the log is controlled with the `-l`/`--log-level` command line option. The file includes information about how the simulation is progressing. It includes information about three main aspects:
+A simulation with Navigate always produces a log file with the extension `.log`, written next to the `.nav` file with the same base name (e.g., running `basecase.nav` produces `basecase.log`); `--name` changes the base name and `--output-dir` the folder; a run with `--set` writes it into the `logs` subfolder of that folder. The verbosity of the log is controlled with the `-l`/`--log-level` command line option. The file includes information about how the simulation is progressing. It includes information about three main aspects:
 
 1. Reading the simulation deck
 2. Initialization of the model
@@ -199,28 +181,28 @@ Information is provided in four levels, namely:
 
 `DEBUG` is the most verbose level and adds diagnostic detail that is mainly useful when investigating a problem. Running with `-l DEBUG` also prints the full Python traceback to the console if the run fails, instead of only the error message.
 
-`INFO` stands for information and refers to general information such as which solver backend is used or which files are exported:
+`INFO` stands for information and refers to general information such as which solver backend is used or that the simulation finished:
 
 ```
-14:29:15 [INFO] navigate.bunker.solver: Gurobi not available -- using HiGHS solver backend.
-14:29:16 [INFO] navigate.bunker.bunker_algorithm: Fair-share bunkering convergence status: Successful.
-14:29:47 [INFO] navigate.output.plot_data: Exported plot data to 'plot_data.pkl' (0.1 MB, 0.2s)
+14:29:15 [INFO] navigate.simulation.bunker.solver_backend: Gurobi not available -- using HiGHS solver backend.
+14:29:16 [INFO] navigate.simulation.bunker.bunker_algorithm: Fair-share bunkering convergence status: Successful.
+14:29:47 [INFO] navigate.driver.run: Simulation completed successfully, elapsed time: 0m and 32s.
 ```
 
 `WARNING` refers to information that has an impact on results. This could be if the code makes automated adjustments to the simulation deck or things that will impact the results in different ways:
 
 ```
-14:29:16 [WARNING] navigate.vessel.fleet.fleet_technology: No technology cost of capital supplied for Fleet("bulk_carrier_handysize"), using vessel cost of capital. This will likely lead to a higher uptake of technologies.
+14:29:16 [WARNING] navigate.simulation.fleet.speed: Vessel("bulk_carrier_handysize"): Does not have convex load functions which may lead to suboptimal speed management results.
 ```
 
 `ERROR` means a problem was encountered which was detrimental to the continuation of the simulation. This will occur if there is a spurious formulation in the simulation deck which is not recognized by Navigate. Deck errors state the deck file, the include file, and the line at which the problem occurred:
 
 ```
-14:29:16 [ERROR] navigate.__main__: Fatal error: Error in deck file, line 2, include file '/home/user/sim/includes/fuels.inc', line 14: Nodes of type 'Fuel' has no command 'set_TTW'.
+14:29:16 [ERROR] navigate.app.cli: Fatal error: Error in deck file, line 2, include file '/home/user/sim/includes/fuels.inc', line 14: Nodes of type 'Fuel' has no command 'set_wtw'.
 ```
 
-If an ERROR occurs the simulation stops: the console shows the error message on its own (run with `-l DEBUG` to also see the full Python traceback there), and the `.log` file records the error together with its full traceback regardless of the chosen log level.
+An ERROR in the deck or its input stops the simulation: the console shows the error message on its own (run with `-l DEBUG` to also see the full Python traceback there), and the `.log` file records the error together with its full traceback regardless of the chosen log level. An ERROR the run can continue after, such as a result that cannot be read for the results file, is logged and the run finishes without that result. Either way, `navigate` exits with code 1 instead of 0.
 
-At the end of a successful run the log closes with a summary table counting the messages of each level, followed by the list of unique warnings.
+At the end of a run that finishes, the log closes with a summary table counting the messages of each level, followed by the unique warnings and errors with how often each was logged. When errors or warnings were logged, the console also prints their counts with a pointer to the `.log` file.
 
-Besides the log file, a run may produce additional artifacts in the deck directory: plots and a `plot_data.pkl` file when the deck contains a [Plot](plot.md) node (the `.pkl` file allows regenerating plots with the `--replot` option without rerunning the simulation), and Excel or CSV reports when the deck contains [Report](report.md) nodes.
+Besides the log file, a run writes its [results file](results_file.md) into the deck directory, or the folder given with `--output-dir`. Open it with [Lantern](https://github.com/zerocarbonshipping/lantern-zcs) to browse the results as plots.

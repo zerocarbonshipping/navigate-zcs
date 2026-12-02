@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 
 
@@ -27,30 +26,31 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=cb8930eaaf36d9849b67" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=cb8930eaaf36d9849b67" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=cb8930eaaf36d9849b67"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../_static/documentation_options.js?v=fc837d61"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=fd10adb8"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'reference_manual/route';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.21.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://zerocarbonshipping.github.io/navigate-zcs/_static/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -58,10 +58,11 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Source" href="source.html" />
-    <link rel="prev" title="Report" href="report.html" />
+    <link rel="prev" title="Regulation" href="regulation.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.0" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -109,7 +110,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -150,6 +151,13 @@
 </li>
 
 
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../notebooks/index.html">
+    Notebooks
+  </a>
+</li>
+
+
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="index.html">
     Reference Manual
@@ -167,7 +175,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -198,15 +206,15 @@
         <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
       
@@ -232,7 +240,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -241,7 +249,7 @@
   
 
   
-    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -255,7 +263,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
@@ -274,6 +282,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../tutorials/index.html">
     Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../notebooks/index.html">
+    Notebooks
   </a>
 </li>
 
@@ -317,15 +332,15 @@
           <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
         
@@ -349,7 +364,7 @@
   </div>
   
     <div class="sidebar-primary-items__start sidebar-primary__section">
-        <div class="sidebar-primary-item pst-sidebar-collapse"><button id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
   <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
     <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
   </svg>
@@ -365,11 +380,11 @@
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="overview.html">Introduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dsl_reference.html">DSL reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="results_file.html">Results file</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">General nodes</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="model_definition.html">ModelDefinition</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bunker_logistics.html">BunkerLogistics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bunker_options.html">BunkerOptions</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Nodes</span></p>
@@ -383,15 +398,12 @@
 <li class="toctree-l1"><a class="reference internal" href="fuel.html">Fuel</a></li>
 <li class="toctree-l1"><a class="reference internal" href="levy.html">Levy</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plant.html">Plant</a></li>
-<li class="toctree-l1"><a class="reference internal" href="plot.html">Plot</a></li>
 <li class="toctree-l1"><a class="reference internal" href="port.html">Port</a></li>
-<li class="toctree-l1"><a class="reference internal" href="power_system.html">PowerSystem</a></li>
 <li class="toctree-l1"><a class="reference internal" href="process.html">Process</a></li>
 <li class="toctree-l1"><a class="reference internal" href="producer.html">Producer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="region.html">Region</a></li>
 <li class="toctree-l1"><a class="reference internal" href="regulation.html">Regulation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="report.html">Report</a></li>
-<li class="toctree-l1 current active"><a class="current reference internal" href="#">Route</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Route</a></li>
 <li class="toctree-l1"><a class="reference internal" href="source.html">Source</a></li>
 <li class="toctree-l1"><a class="reference internal" href="surface.html">Surface</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tank.html">Tank</a></li>
@@ -441,7 +453,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -470,237 +482,270 @@ SPDX-License-Identifier: CC-BY-4.0
 -->
 <section class="tex2jax_ignore mathjax_ignore" id="route">
 <h1>Route<a class="headerlink" href="#route" title="Link to this heading">#</a></h1>
-<p>A <code class="docutils literal notranslate"><span class="pre">Route</span></code> node defines the operational profile of a vessel. A route can either be specific with an ordered
-list of visited ports (typical of liner shipping) or a more regional definition with a unordered list
-(typical of tramp shipping). Examples of routes are Rotterdam-Singapore (if specific) and domestic in
-Europe (if regional).</p>
-<p>Example:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Route</span> <span class="s2">"regional_route"</span> <span class="p">{</span>
-    <span class="n">RouteType</span> <span class="o">=</span> <span class="n">REGIONAL_TRIP</span>
+<p>A <code class="docutils literal notranslate"><span class="pre">Route</span></code> node defines the operational profile of a vessel: the ports it calls at, the legs it sails between them, and the speed, cargo utilization and time in port on each leg. A port often stands for a whole region, such as Europe or Asia.</p>
+<p>A route is one of two types, set by <a class="reference internal" href="#routetype">RouteType</a>:</p>
+<ul class="simple">
+<li><p>A <code class="docutils literal notranslate"><span class="pre">LINER</span></code> route lists its ports in the order they are called and describes one voyage around them, with the distance of each leg and the time spent in port after it.</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> route lists a pool of ports and describes a year of operation: the share of the year spent at sea, how the sea miles split between the legs, and how often each port is called.</p></li>
+</ul>
+<p>The names describe the calculation, not the market segment. A segment that trades on liner schedules, such as container shipping, may well be modelled as a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> route, and the default routes shipped with Navigate are all <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> routes.</p>
+<p>LINER example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Route</span> <span class="s2">"asia_europe_loop"</span> <span class="p">{</span>
+    <span class="n">RouteType</span> <span class="o">=</span> <span class="n">LINER</span>
+    <span class="n">Ports</span> <span class="o">=</span> <span class="p">[</span><span class="n">Port</span><span class="p">(</span><span class="s2">"port_asia"</span><span class="p">),</span> <span class="n">Port</span><span class="p">(</span><span class="s2">"port_middle_east"</span><span class="p">),</span> <span class="n">Port</span><span class="p">(</span><span class="s2">"port_europe"</span><span class="p">)]</span>
 
-    <span class="n">Ports</span> <span class="o">=</span> <span class="p">[</span><span class="n">Port</span><span class="p">(</span><span class="s2">"europe"</span><span class="p">)]</span>
-    <span class="n">PortCalls</span> <span class="o">=</span> <span class="p">[</span><span class="mi">10</span><span class="p">]</span>
-    
-    <span class="n">TimeAtSea</span> <span class="o">=</span> <span class="mf">0.698</span>
-    <span class="n">ConditionDistribution</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]</span>
-    <span class="n">Speeds</span> <span class="o">=</span> <span class="p">[</span><span class="mf">11.2</span><span class="p">,</span> <span class="mf">13.6</span><span class="p">]</span>
-    <span class="n">CapacityUtilizations</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]</span>
+    <span class="c1"># legs: asia -&gt; middle_east -&gt; europe -&gt; asia</span>
+    <span class="n">set_distance</span><span class="p">(</span><span class="s2">"port_asia"</span><span class="p">,</span> <span class="s2">"port_middle_east"</span><span class="p">,</span> <span class="mi">5000</span><span class="p">)</span>
+    <span class="n">set_distance</span><span class="p">(</span><span class="s2">"port_middle_east"</span><span class="p">,</span> <span class="s2">"port_europe"</span><span class="p">,</span> <span class="mi">6300</span><span class="p">)</span>
+    <span class="n">set_distance</span><span class="p">(</span><span class="s2">"port_europe"</span><span class="p">,</span> <span class="s2">"port_asia"</span><span class="p">,</span> <span class="mi">10500</span><span class="p">)</span>
+
+    <span class="n">set_port_duration</span><span class="p">(</span><span class="s2">"*"</span><span class="p">,</span> <span class="s2">"*"</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">)</span>
+    <span class="n">set_port_duration</span><span class="p">(</span><span class="s2">"port_middle_east"</span><span class="p">,</span> <span class="s2">"port_europe"</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">)</span>  <span class="c1"># days in port_europe</span>
+
+    <span class="n">set_speed</span><span class="p">(</span><span class="s2">"*"</span><span class="p">,</span> <span class="s2">"*"</span><span class="p">,</span> <span class="mi">16</span><span class="p">)</span>
+    <span class="n">set_utilization</span><span class="p">(</span><span class="s2">"*"</span><span class="p">,</span> <span class="s2">"*"</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">)</span>
+    <span class="n">set_utilization</span><span class="p">(</span><span class="s2">"port_europe"</span><span class="p">,</span> <span class="s2">"port_asia"</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">)</span>
 <span class="p">}</span>
 </pre></div>
 </div>
+<p>TRAMP example, with a distribution of speeds and ballast and laden sailing:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Curve</span> <span class="s2">"bulk_speeds"</span> <span class="p">{</span>
+    <span class="n">Table</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="mf">10.5</span><span class="p">,</span>  <span class="mf">0.3</span><span class="p">;</span>
+        <span class="mf">11.5</span><span class="p">,</span>  <span class="mf">0.4</span><span class="p">;</span>
+        <span class="mf">12.5</span><span class="p">,</span>  <span class="mf">0.3</span><span class="p">;</span>
+    <span class="p">]</span>
+<span class="p">}</span>
+
+<span class="n">Curve</span> <span class="s2">"bulk_utilizations"</span> <span class="p">{</span>
+    <span class="n">Table</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="mf">10.5</span><span class="p">,</span>  <span class="mf">0.6</span><span class="p">;</span>
+        <span class="mf">11.5</span><span class="p">,</span>  <span class="mf">0.5</span><span class="p">;</span>
+        <span class="mf">12.5</span><span class="p">,</span>  <span class="mf">0.4</span><span class="p">;</span>
+    <span class="p">]</span>
+<span class="p">}</span>
+
+<span class="n">Route</span> <span class="s2">"bulk_global"</span> <span class="p">{</span>
+    <span class="n">RouteType</span> <span class="o">=</span> <span class="n">TRAMP</span>
+    <span class="n">Ports</span> <span class="o">=</span> <span class="p">[</span><span class="n">Port</span><span class="p">(</span><span class="s2">"port_global"</span><span class="p">),</span> <span class="n">Port</span><span class="p">(</span><span class="s2">"port_europe"</span><span class="p">)]</span>
+    <span class="n">TimeAtSea</span> <span class="o">=</span> <span class="mf">0.65</span>
+
+    <span class="n">set_port_calls</span><span class="p">(</span><span class="s2">"port_global"</span><span class="p">,</span> <span class="mi">17</span><span class="p">)</span>
+    <span class="n">set_port_calls</span><span class="p">(</span><span class="s2">"port_europe"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+
+    <span class="n">set_distance_share</span><span class="p">(</span><span class="s2">"*"</span><span class="p">,</span> <span class="s2">"*"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">set_distance_share</span><span class="p">(</span><span class="s2">"port_europe"</span><span class="p">,</span> <span class="s2">"port_europe"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+
+    <span class="n">set_speed</span><span class="p">(</span><span class="s2">"*"</span><span class="p">,</span> <span class="s2">"*"</span><span class="p">,</span> <span class="n">Curve</span><span class="p">(</span><span class="s2">"bulk_speeds"</span><span class="p">))</span>
+    <span class="n">set_utilization</span><span class="p">(</span><span class="s2">"*"</span><span class="p">,</span> <span class="s2">"*"</span><span class="p">,</span> <span class="n">Curve</span><span class="p">(</span><span class="s2">"bulk_utilizations"</span><span class="p">))</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<section id="legs">
+<h2>Legs<a class="headerlink" href="#legs" title="Link to this heading">#</a></h2>
+<p>A leg is the sailing from one port of the route to another. The route type decides which pairs of ports are legs:</p>
+<ul class="simple">
+<li><p>On a <code class="docutils literal notranslate"><span class="pre">LINER</span></code>, each port and the one after it in <code class="docutils literal notranslate"><span class="pre">Ports</span></code> form a leg, and the last port and the first form the closing leg. <code class="docutils literal notranslate"><span class="pre">Ports</span> <span class="pre">=</span> <span class="pre">[Port(&quot;a&quot;),</span> <span class="pre">Port(&quot;b&quot;),</span> <span class="pre">Port(&quot;c&quot;)]</span></code> gives the legs a → b, b → c and c → a.</p></li>
+<li><p>On a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code>, every ordered pair of ports is a leg, a port with itself included. <code class="docutils literal notranslate"><span class="pre">Ports</span> <span class="pre">=</span> <span class="pre">[Port(&quot;a&quot;),</span> <span class="pre">Port(&quot;b&quot;)]</span></code> gives the legs a → a, a → b, b → a and b → b. A leg from a port to itself stands for sailing within that port’s region.</p></li>
+</ul>
+<p>The per-leg commands take the name of the leg’s origin port, the name of its destination port, and the value. A port name may contain wildcards, but a wildcard only matches the route’s existing legs: <code class="docutils literal notranslate"><span class="pre">set_speed(&quot;a&quot;,</span> <span class="pre">&quot;*&quot;,</span> <span class="pre">12)</span></code> sets every leg starting at <code class="docutils literal notranslate"><span class="pre">a</span></code>, and never creates a leg. A key that matches no leg, such as <code class="docutils literal notranslate"><span class="pre">set_speed(&quot;a&quot;,</span> <span class="pre">&quot;c&quot;,</span> <span class="pre">12)</span></code> on a <code class="docutils literal notranslate"><span class="pre">LINER</span></code> that sails a → b → c, is an error. Each command applies to the legs it matches in the order the commands are written, so a later command overrides an earlier one on the legs they share.</p>
+</section>
+<section id="sailing-conditions">
+<h2>Sailing conditions<a class="headerlink" href="#sailing-conditions" title="Link to this heading">#</a></h2>
+<p>A leg is sailed at one speed, or at a distribution of speeds given by a <code class="docutils literal notranslate"><span class="pre">Curve</span></code> in <a class="reference internal" href="#set-speed">set_speed</a>. Each speed of the distribution is a sailing condition of the leg, with its own share of the leg’s time at sea and, on a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code>, its own cargo utilization from <a class="reference internal" href="#set-utilization">set_utilization</a>.</p>
+<p>The number of sailing conditions on each leg is fixed when the <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> section is read. An <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> assignment may change the speeds and their shares, but not their number: replacing a single speed by a <code class="docutils literal notranslate"><span class="pre">Curve</span></code>, or a <code class="docutils literal notranslate"><span class="pre">Curve</span></code> by one with a different number of rows, is an error.</p>
+</section>
 <section id="conditions">
 <h2>Conditions<a class="headerlink" href="#conditions" title="Link to this heading">#</a></h2>
-<p>There are several conditions that must be met depending on whether the RouteType is defined as REGIONAL_TRIP or ROUND_TRIP.</p>
-<p>If RouteType is defined as ROUND_TRIP:</p>
+<p>The following conditions apply to every route:</p>
 <ul class="simple">
-<li><p>Several attributes under the node ‘Route’ are irrelevant (TimeAtSea, PortCalls, Times, Jurisdiction).</p></li>
-<li><p>Values for following attributes must be provided by the user: PortDurations, Distances.</p></li>
-<li><p>The number of defined Distances and Speeds must correspond.</p></li>
-<li><p>A minimum of 2 ports must be assigned.</p></li>
-<li><p>The number of defined Distances and Ports must correspond.</p></li>
-<li><p>The number of defined Ports and PortDurations must correspond.</p></li>
-<li><p>It is not possible to place a port after itself in the sequential list, i.e., the same port cannot be visited a second time directly after itself.</p></li>
-<li><p>The same port cannot be placed both first and last, because the set of ports is assumed to wrap around.</p></li>
+<li><p>Each per-leg input is set for the route’s legs only; see <a class="reference internal" href="#legs">Legs</a>.</p></li>
+<li><p>A required per-leg input left unset on any leg is an error naming the legs.</p></li>
+<li><p>A command or attribute that does not apply to the route type is an error.</p></li>
+<li><p>At every date, <a class="reference internal" href="#set-utilization">set_utilization</a> must be above 0 on at least one leg the route sails, in a <a class="reference internal" href="#sailing-conditions">sailing condition</a> with a share of sea time above 0. On a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code>, a leg with a <a class="reference internal" href="#set-distance-share">set_distance_share</a> of 0 is not sailed, unless every leg’s is 0.</p></li>
 </ul>
-<p>If RouteType is defined as REGIONAL_TRIP:</p>
+<p>If RouteType is LINER:</p>
 <ul class="simple">
-<li><p>Several attributes under the node ‘Route’ are irrelevant (Distances, PortDurations)</p></li>
-<li><p>Values for TimeAtSea must be provided by the user.</p></li>
-<li><p>The number of defined Times and Speeds must correspond.</p></li>
+<li><p>A minimum of 2 ports must be assigned.</p></li>
+<li><p>A port cannot be placed directly after itself, and the same port cannot be placed both first and last, because the list of ports wraps around.</p></li>
+<li><p>A port may be called more than once, but each leg may only be sailed once: <code class="docutils literal notranslate"><span class="pre">[Port(&quot;a&quot;),</span> <span class="pre">Port(&quot;b&quot;),</span> <span class="pre">Port(&quot;a&quot;),</span> <span class="pre">Port(&quot;c&quot;)]</span></code> is accepted, <code class="docutils literal notranslate"><span class="pre">[Port(&quot;a&quot;),</span> <span class="pre">Port(&quot;b&quot;),</span> <span class="pre">Port(&quot;a&quot;),</span> <span class="pre">Port(&quot;b&quot;)]</span></code> is not.</p></li>
+<li><p><a class="reference internal" href="#set-speed">set_speed</a>, <a class="reference internal" href="#set-distance">set_distance</a> and <a class="reference internal" href="#set-port-duration">set_port_duration</a> must be given for every leg.</p></li>
+<li><p><a class="reference internal" href="#timeatsea">TimeAtSea</a>, <a class="reference internal" href="#set-distance-share">set_distance_share</a>, <a class="reference internal" href="#set-port-calls">set_port_calls</a> and a <code class="docutils literal notranslate"><span class="pre">Curve</span></code> in <a class="reference internal" href="#set-utilization">set_utilization</a> do not apply.</p></li>
+</ul>
+<p>If RouteType is TRAMP:</p>
+<ul class="simple">
 <li><p>All ports must be unique.</p></li>
-<li><p>The number of defined Ports and PortCalls must correspond.</p></li>
-<li><p>The number of defined Ports and Jurisdiction must correspond.</p></li>
+<li><p><a class="reference internal" href="#timeatsea">TimeAtSea</a> must be provided, and <a class="reference internal" href="#set-speed">set_speed</a> and <a class="reference internal" href="#set-distance-share">set_distance_share</a> must be given for every leg.</p></li>
+<li><p><a class="reference internal" href="#set-distance">set_distance</a> and <a class="reference internal" href="#set-port-duration">set_port_duration</a> do not apply.</p></li>
 </ul>
 </section>
 <section id="attributes">
 <h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">#</a></h2>
 <section id="routetype">
 <h3>RouteType<a class="headerlink" href="#routetype" title="Link to this heading">#</a></h3>
-<p>This attribute sets the route type to either ROUND_TRIP or REGIONAL_TRIP.</p>
-<p>In a ROUND_TRIP, the end port is the same as the start port. Additionally, <em>individual legs of the journey are specified</em>, allowing inputs for different distances, speeds, and capacity utilizations etc. on separate legs. These legs are <em>sequential</em>. This means that when the Ports are defined as the list [Port(“name1”), Port(“name2”), Port(“name3”)], then the route is specified as starting from Port(“name1”) to Port(“name2”) to Port(“name3”) to ending at Port(“name1”). Ports can be visited more than once.</p>
-<p>In a REGIONAL_TRIP, <em>individual legs of the journey are not specified</em>. Instead, a distribution of fraction of time spent at different speeds and cargo capacity can be defined. This also means that there is no definition of a start or end port. Ports in the pool can also be visited more than once.</p>
+<p>This attribute sets the route type, <code class="docutils literal notranslate"><span class="pre">LINER</span></code> or <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code>, which decides the legs of the route (see <a class="reference internal" href="#legs">Legs</a>) and which inputs it reads (see <a class="reference internal" href="#conditions">Conditions</a>).</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">LINER</span></code> describes one voyage around its ports in the listed order. Each leg is given its distance, its speed and its cargo utilization, and the time in port at the end of it. The time at sea follows from the distances and speeds.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> describes a year of operation between a pool of ports, with no start, end or order. <a class="reference internal" href="#timeatsea">TimeAtSea</a> sets the share of the year spent at sea, and the sea miles sailed in that time are split between the legs by <a class="reference internal" href="#set-distance-share">set_distance_share</a>. The time in port is split between the ports by <a class="reference internal" href="#set-port-calls">set_port_calls</a>.</p>
+<p>The type describes the calculation, not the market segment: choose <code class="docutils literal notranslate"><span class="pre">LINER</span></code> where the route’s distances and port times are known leg by leg, and <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> where the operation is known as shares of a year.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">ID</span></code></p></li>
 <li><p><strong>Legal values</strong>: <a class="reference internal" href="appendix_ids.html#routetypeid"><span class="std std-ref">RouteTypeID</span></a></p></li>
-<li><p><strong>Default</strong>: None. Must be provided by user</p></li>
+<li><p><strong>Default</strong>: None. Must be provided by the user.</p></li>
 </ul>
 </section>
 <section id="ports">
 <h3>Ports<a class="headerlink" href="#ports" title="Link to this heading">#</a></h3>
-<p>This attribute sets the list of ports available for bunkering on the route. The number of ports and bunker regions must correspond.</p>
+<p>This attribute sets the list of ports the vessel calls at, and at which it may bunker. On a <code class="docutils literal notranslate"><span class="pre">LINER</span></code> the order of the list is the order of the calls; on a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> the order does not matter. The rules on the number and order of ports depend on the RouteType; see <a class="reference internal" href="#conditions">Conditions</a>. This is the only attribute that keeps a <code class="docutils literal notranslate"><span class="pre">Port</span></code> in the simulation — a port on no route is removed (see <a class="reference internal" href="dsl_reference.html#unreachable-nodes"><span class="std std-ref">Unreachable nodes</span></a>).</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Port</span></code> nodes</p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
-<li><p>[Port(“name”)]</p></li>
-<li><p>[Port(“name1”), Port(“name2”), Port(“name3”)]</p></li>
-<li><p>[Port(“*”)]</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[Port(&quot;name&quot;)]</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[Port(&quot;name1&quot;),</span> <span class="pre">Port(&quot;name2&quot;),</span> <span class="pre">Port(&quot;name3&quot;)]</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[Port(&quot;*&quot;)]</span></code></p></li>
 </ul>
 </li>
-<li><p><strong>Default</strong>: None. Must be provided by user</p></li>
+<li><p><strong>Default</strong>: None. Must be provided by the user.</p></li>
 </ul>
 </section>
 <section id="timeatsea">
 <h3>TimeAtSea<a class="headerlink" href="#timeatsea" title="Link to this heading">#</a></h3>
-<p>This attribute sets the fraction of time spent at sea. This is only applicable if ‘RouteType’ is REGIONAL_TRIP. Refer to the section ‘Conditions’.</p>
+<p>This attribute sets the fraction of the year spent at sea; the rest of the year is spent in port. It only applies to a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> route, and is an error on a <code class="docutils literal notranslate"><span class="pre">LINER</span></code>, whose time at sea follows from its distances and speeds.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p>Example vaues: 0.75</p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">0.75</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
+</ul>
+</li>
 <li><p><strong>Unit</strong>: Fraction of time spent at sea per total time</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
+<li><p><strong>Minimum value</strong>: &gt;0</p></li>
 <li><p><strong>Maximum value</strong>: 1</p></li>
-<li><p><strong>Default</strong>: None. Must be provided by the user if RouteType is REGIONAL_TRIP.</p></li>
-</ul>
-</section>
-<section id="portdurations">
-<h3>PortDurations<a class="headerlink" href="#portdurations" title="Link to this heading">#</a></h3>
-<p>This attribute sets the duration spent at each port call of the trip in days. It is only applicable if ‘RouteType’ is ROUND_TRIP. Refer to the section ‘Conditions’.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p>[3.5, 5]</p></li>
-<li><p>[Forecast(“name”), Variable(“name”)]</p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Days</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: None. Must be provided by the user if RouteType is ROUND_TRIP.</p></li>
-</ul>
-</section>
-<section id="portcalls">
-<h3>PortCalls<a class="headerlink" href="#portcalls" title="Link to this heading">#</a></h3>
-<p>This attribute sets the number of port calls per port over the reference duration. This is only applicable if ‘RouteType’ is REGIONAL_TRIP. Refer to the section ‘Conditions’.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p>[20, 15.5]</p></li>
-<li><p>[Forecast(“name”), Variable(“name”)]</p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Number of port calls per port over the reference duration</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: List of 0s (Number of 0s corresponding to the number of Ports).</p></li>
-</ul>
-</section>
-<section id="distances">
-<h3>Distances<a class="headerlink" href="#distances" title="Link to this heading">#</a></h3>
-<p>This attribute sets the distance of the various legs of the trip in nautical miles. It is only applicable if RouteType is ROUND_TRIP. Refer to the section ‘Conditions’.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Floats</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p>[1470, 150.8]</p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Nautical Miles</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: None. Must be provided by the user if RouteType is ROUND_TRIP.</p></li>
-</ul>
-</section>
-<section id="conditiondistribution">
-<h3>ConditionDistribution<a class="headerlink" href="#conditiondistribution" title="Link to this heading">#</a></h3>
-<p>This attribute sets the fraction of time spent on the various legs of the trip. The sum of the coefficients in the list must equal 1. This is only applicable if ‘RouteType’ is REGIONAL_TRIP. Refer to the section ‘Conditions’.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Floats</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p>[1]</p></li>
-<li><p>[0.3, 0.7]</p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Fraction of time spent on the various legs of the trip</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Maximum value</strong>: 1</p></li>
-<li><p><strong>Default</strong>: None.</p></li>
-</ul>
-</section>
-<section id="speeds">
-<h3>Speeds<a class="headerlink" href="#speeds" title="Link to this heading">#</a></h3>
-<p>This attribute sets the speed of the various legs of the trip in knots. The number of defined Speeds must be equal to the number of defined fractions for CapacityUtilizations, WindUtilizations, and SolarUtilizations, respectively – this corresponds to the number of legs of the trip. Also refer to the section ‘Conditions’.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Floats</span></code> OR <code class="docutils literal notranslate"><span class="pre">Forecasts</span></code> OR <code class="docutils literal notranslate"><span class="pre">Variables</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p>[12, 14]</p></li>
-<li><p>[Forecast(“name”), Variable(“name”)]</p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Knots</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Default</strong>: None. Must be provided by the user.</p></li>
-</ul>
-</section>
-<section id="capacityutilizations">
-<h3>CapacityUtilizations<a class="headerlink" href="#capacityutilizations" title="Link to this heading">#</a></h3>
-<p>This attribute sets the cargo capacity utilization of the various legs of the trip. The number of defined CapacityUtilizations must be equal to the number of defined fractions for SolarUtilizations, WindUtilization, and defined Speeds, respectively – this corresponds to the number of legs of the trip. Also refer to the section ‘Conditions’.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Floats</span></code> OR <code class="docutils literal notranslate"><span class="pre">Forecasts</span></code> OR <code class="docutils literal notranslate"><span class="pre">Variables</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p>[1, 0]</p></li>
-<li><p>[Forecast(“name”), Variable(“name”)]</p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Fraction of cargo capacity</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Maximum value</strong>: 1</p></li>
-<li><p><strong>Default</strong>: List of 1s</p></li>
-</ul>
-</section>
-<section id="windutilizations">
-<h3>WindUtilizations<a class="headerlink" href="#windutilizations" title="Link to this heading">#</a></h3>
-<p>This attribute defines what fraction of the capacity of installed wind utilization technology is used on the various legs of the trip. The number of defined WindUtilizations must be equal to the number of defined fractions for CapacityUtilizations, SolarUtilization, and defined Speeds, respectively – this corresponds to the number of legs of the trip. Also refer to the section ‘Conditions’.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Floats</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p>[0.7]</p></li>
-<li><p>[0.1, 0.5]</p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Fraction of max. wind utilization capacity used</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Maximum value</strong>: 1</p></li>
-<li><p><strong>Default</strong>: List of 1s</p></li>
-</ul>
-</section>
-<section id="solarutilizations">
-<h3>SolarUtilizations<a class="headerlink" href="#solarutilizations" title="Link to this heading">#</a></h3>
-<p>This attribute defines what fraction of the capacity of installed solar utilization technology is used on the various legs of the trip. The number of defined SolarUtilizations must be equal to the number of defined fractions for CapacityUtilizations, WindUtilizations, and defined Speeds, respectively – this corresponds to the number of legs of the trip. Also refer to the section ‘Conditions’.</p>
-<ul class="simple">
-<li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Floats</span></code></p></li>
-<li><p><strong>Example values</strong>:</p>
-<ul>
-<li><p>[0.7]</p></li>
-<li><p>[0.1, 0.5]</p></li>
-</ul>
-</li>
-<li><p><strong>Unit</strong>: Fraction of max. solar utilization capacity used</p></li>
-<li><p><strong>Minimum value</strong>: 0</p></li>
-<li><p><strong>Maximum value</strong>: 1</p></li>
-<li><p><strong>Default</strong>: List of 1s</p></li>
+<li><p><strong>Default</strong>: None. Must be provided by the user when RouteType is TRAMP.</p></li>
 </ul>
 </section>
 </section>
 <section id="commands">
 <h2>Commands<a class="headerlink" href="#commands" title="Link to this heading">#</a></h2>
-<section id="set-voyage-distribution">
-<h3>set_voyage_distribution<a class="headerlink" href="#set-voyage-distribution" title="Link to this heading">#</a></h3>
-<p>This command sets the fraction of total sailing time spent traveling from ‘port_from’ to ‘port_to’.</p>
+<section id="set-speed">
+<span id="set_speed"></span><h3>set_speed<a class="headerlink" href="#set-speed" title="Link to this heading">#</a></h3>
+<p>This command sets the speed sailed on a leg, in knots. It applies to both route types and must be given for every leg.</p>
+<p>A number, <code class="docutils literal notranslate"><span class="pre">Variable</span></code> or expression gives the leg one speed. A <code class="docutils literal notranslate"><span class="pre">Curve</span></code> gives a distribution of speeds: its x-values are the speeds in knots, and its y-values the share of the leg’s time at sea sailed at each speed. Each speed is a sailing condition of the leg (see <a class="reference internal" href="#sailing-conditions">Sailing conditions</a>). The shares are read through the Curve, so its <code class="docutils literal notranslate"><span class="pre">Addition</span></code>, <code class="docutils literal notranslate"><span class="pre">Multiplier</span></code> and bounds apply, and they must sum to 1; they are not rescaled. An expression gives one speed and may not reference a <code class="docutils literal notranslate"><span class="pre">Curve</span></code>.</p>
+<p>The speed is the reference speed of the leg; <a class="reference internal" href="fleet.html#allowspeedmanagement"><span class="std std-ref">speed management</span></a> on the Fleet may change it over the simulation.</p>
 <ul class="simple">
-<li><p><strong>Primary key type</strong>: String (Port name)</p></li>
-<li><p><strong>Secondary key type</strong>: String (Port name)</p></li>
+<li><p><strong>Primary key type</strong>: String (Port name of the leg’s origin; supports wildcards)</p></li>
+<li><p><strong>Secondary key type</strong>: String (Port name of the leg’s destination; supports wildcards)</p></li>
+<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Curve</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;port_name_to&quot;,</span> <span class="pre">12</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;*&quot;,</span> <span class="pre">&quot;*&quot;,</span> <span class="pre">Curve(&quot;speed_distribution&quot;)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;*&quot;,</span> <span class="pre">Variable(&quot;name&quot;)</span></code></p></li>
+</ul>
+</li>
+<li><p><strong>Unit</strong>: Knots; for a <code class="docutils literal notranslate"><span class="pre">Curve</span></code>, x: Knots, y: Fraction of the leg’s time at sea</p></li>
+<li><p><strong>Minimum value</strong>: &gt;0; for a <code class="docutils literal notranslate"><span class="pre">Curve</span></code>, x: &gt;0, y: 0</p></li>
+<li><p><strong>Maximum value</strong>: For a <code class="docutils literal notranslate"><span class="pre">Curve</span></code>, y: 1</p></li>
+<li><p><strong>Default</strong>: None. Must be provided by the user for every leg.</p></li>
+</ul>
+</section>
+<section id="set-utilization">
+<span id="set_utilization"></span><h3>set_utilization<a class="headerlink" href="#set-utilization" title="Link to this heading">#</a></h3>
+<p>This command sets the cargo capacity utilization on a leg. It applies to both route types.</p>
+<p>A number, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code> or expression gives the leg one utilization, which applies to every sailing condition of the leg. An expression may not reference a <code class="docutils literal notranslate"><span class="pre">Curve</span></code>.</p>
+<p>A leg may have a utilization of 0, a ballast leg, but the route must carry cargo on a leg it sails at every date; see <a class="reference internal" href="#conditions">Conditions</a>.</p>
+<p>On a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code>, a <code class="docutils literal notranslate"><span class="pre">Curve</span></code> gives a utilization per speed: its x-values must equal those of the leg’s speed <code class="docutils literal notranslate"><span class="pre">Curve</span></code> in <a class="reference internal" href="#set-speed">set_speed</a>, and its y-values are the utilization at each speed. The utilization belongs to the sailing condition, so it does not change when speed management moves the condition’s speed. This is how ballast and laden sailing are expressed: the utilization at a speed is the mean over the time sailed at that speed, so a vessel laden half of that time and in ballast the other half has a utilization of 0.5. A <code class="docutils literal notranslate"><span class="pre">Curve</span></code> is an error on a <code class="docutils literal notranslate"><span class="pre">LINER</span></code>, where each leg has its own utilization, and on a leg sailed at one speed.</p>
+<ul class="simple">
+<li><p><strong>Primary key type</strong>: String (Port name of the leg’s origin; supports wildcards)</p></li>
+<li><p><strong>Secondary key type</strong>: String (Port name of the leg’s destination; supports wildcards)</p></li>
+<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Curve</span></code> (TRAMP only), <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;port_name_to&quot;,</span> <span class="pre">0.8</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;*&quot;,</span> <span class="pre">&quot;*&quot;,</span> <span class="pre">Curve(&quot;utilization_per_speed&quot;)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;*&quot;,</span> <span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
+</ul>
+</li>
+<li><p><strong>Unit</strong>: Fraction of cargo capacity; for a <code class="docutils literal notranslate"><span class="pre">Curve</span></code>, x: Knots, y: Fraction of cargo capacity</p></li>
+<li><p><strong>Minimum value</strong>: 0</p></li>
+<li><p><strong>Maximum value</strong>: 1</p></li>
+<li><p><strong>Default</strong>: 1 on every leg.</p></li>
+</ul>
+</section>
+<section id="set-distance">
+<span id="set_distance"></span><h3>set_distance<a class="headerlink" href="#set-distance" title="Link to this heading">#</a></h3>
+<p>This command sets the distance of a leg, in nautical miles. It only applies to a <code class="docutils literal notranslate"><span class="pre">LINER</span></code> route, where it must be given for every leg, and is an error on a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code>.</p>
+<p>This command is only allowed in the <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> section.</p>
+<ul class="simple">
+<li><p><strong>Primary key type</strong>: String (Port name of the leg’s origin; supports wildcards)</p></li>
+<li><p><strong>Secondary key type</strong>: String (Port name of the leg’s destination; supports wildcards)</p></li>
+<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code></p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;port_name_to&quot;,</span> <span class="pre">1470</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;port_name_to&quot;,</span> <span class="pre">&lt;2</span> <span class="pre">*</span> <span class="pre">735&gt;</span></code></p></li>
+</ul>
+</li>
+<li><p><strong>Unit</strong>: Nautical miles</p></li>
+<li><p><strong>Minimum value</strong>: &gt;0</p></li>
+<li><p><strong>Default</strong>: None. Must be provided by the user for every leg of a LINER.</p></li>
+</ul>
+</section>
+<section id="set-port-duration">
+<span id="set_port_duration"></span><h3>set_port_duration<a class="headerlink" href="#set-port-duration" title="Link to this heading">#</a></h3>
+<p>This command sets the time spent in port at the end of a leg, in days: the time at the leg’s destination port before the next leg starts. A port called more than once on a <code class="docutils literal notranslate"><span class="pre">LINER</span></code> has a duration for each call, set on the leg that arrives at it. The command only applies to a <code class="docutils literal notranslate"><span class="pre">LINER</span></code> route, where it must be given for every leg, and is an error on a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code>.</p>
+<ul class="simple">
+<li><p><strong>Primary key type</strong>: String (Port name of the leg’s origin; supports wildcards)</p></li>
+<li><p><strong>Secondary key type</strong>: String (Port name of the leg’s destination; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
 <ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;port_name_to&quot;,</span> <span class="pre">3.5</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;*&quot;,</span> <span class="pre">&quot;*&quot;,</span> <span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
+</ul>
+</li>
+<li><p><strong>Unit</strong>: Days</p></li>
+<li><p><strong>Minimum value</strong>: 0</p></li>
+<li><p><strong>Default</strong>: None. Must be provided by the user for every leg of a LINER.</p></li>
+</ul>
+</section>
+<section id="set-distance-share">
+<span id="set_distance_share"></span><h3>set_distance_share<a class="headerlink" href="#set-distance-share" title="Link to this heading">#</a></h3>
+<p>This command sets the share of the sea miles sailed on a leg. It only applies to a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> route, where it must be given for every leg, and is an error on a <code class="docutils literal notranslate"><span class="pre">LINER</span></code>. A share of 0 is allowed and means the leg is not sailed.</p>
+<p>The shares are rescaled to sum to 1 over the legs; if they are all 0, every leg gets an equal share. <code class="docutils literal notranslate"><span class="pre">set_distance_share(&quot;*&quot;,</span> <span class="pre">&quot;*&quot;,</span> <span class="pre">1)</span></code> therefore gives every leg the same share.</p>
+<ul class="simple">
+<li><p><strong>Primary key type</strong>: String (Port name of the leg’s origin; supports wildcards)</p></li>
+<li><p><strong>Secondary key type</strong>: String (Port name of the leg’s destination; supports wildcards)</p></li>
+<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;port_name_to&quot;,</span> <span class="pre">0.5</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;port_name_to&quot;,</span> <span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;*&quot;,</span> <span class="pre">&quot;*&quot;,</span> <span class="pre">1</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name_from&quot;,</span> <span class="pre">&quot;port_name_to&quot;,</span> <span class="pre">Variable(&quot;name&quot;)</span></code></p></li>
 </ul>
 </li>
 <li><p><strong>Unit</strong>: Fraction</p></li>
-<li><p><strong>Default</strong>: Determined through internal calculations.</p></li>
+<li><p><strong>Minimum value</strong>: 0</p></li>
+<li><p><strong>Maximum value</strong>: 1</p></li>
+<li><p><strong>Default</strong>: None. Must be provided by the user for every leg of a TRAMP.</p></li>
+</ul>
+</section>
+<section id="set-port-calls">
+<span id="set_port_calls"></span><h3>set_port_calls<a class="headerlink" href="#set-port-calls" title="Link to this heading">#</a></h3>
+<p>This command sets the number of calls at a port over the year a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> route describes. The time in port is split between the ports in proportion to their calls. It only applies to a <code class="docutils literal notranslate"><span class="pre">TRAMP</span></code> route, and is an error on a <code class="docutils literal notranslate"><span class="pre">LINER</span></code>. A port name that matches none of the route’s <code class="docutils literal notranslate"><span class="pre">Ports</span></code> is an error.</p>
+<ul class="simple">
+<li><p><strong>Primary key type</strong>: String (Port name; supports wildcards)</p></li>
+<li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
+<li><p><strong>Example values</strong>:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;port_name&quot;,</span> <span class="pre">20</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;*&quot;,</span> <span class="pre">Forecast(&quot;name&quot;)</span></code></p></li>
+</ul>
+</li>
+<li><p><strong>Unit</strong>: Number of port calls per year</p></li>
+<li><p><strong>Minimum value</strong>: &gt;0</p></li>
+<li><p><strong>Default</strong>: 1 for every port.</p></li>
 </ul>
 </section>
 </section>
@@ -717,12 +762,12 @@ Europe (if regional).</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="report.html"
+       href="regulation.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Report</p>
+        <p class="prev-next-title">Regulation</p>
       </div>
     </a>
     <a class="right-next"
@@ -741,7 +786,7 @@ Europe (if regional).</p>
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -753,23 +798,22 @@ Europe (if regional).</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#legs">Legs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sailing-conditions">Sailing conditions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#conditions">Conditions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#routetype">RouteType</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ports">Ports</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#timeatsea">TimeAtSea</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#portdurations">PortDurations</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#portcalls">PortCalls</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#distances">Distances</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#conditiondistribution">ConditionDistribution</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#speeds">Speeds</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#capacityutilizations">CapacityUtilizations</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#windutilizations">WindUtilizations</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#solarutilizations">SolarUtilizations</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-voyage-distribution">set_voyage_distribution</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-speed">set_speed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-utilization">set_utilization</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-distance">set_distance</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-port-duration">set_port_duration</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-distance-share">set_distance_share</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#set-port-calls">set_port_calls</a></li>
 </ul>
 </li>
 </ul>
@@ -797,8 +841,8 @@ Europe (if regional).</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -818,8 +862,7 @@ Europe (if regional).</p>
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
   </p>
 </div>
       
@@ -832,7 +875,7 @@ Europe (if regional).</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.21.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
 </p></div>
       
     </div>

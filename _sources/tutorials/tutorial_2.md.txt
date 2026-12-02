@@ -5,6 +5,14 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Tutorial 2
 
+```{button-link} tutorial_2.zip
+:color: primary
+
+Download the tutorial 2 files
+```
+
+The download holds the folder `tutorial_2` with `tutorial_2.nav` and an `includes` folder with `define.inc` and `events.inc`, prepared with prompts for you to follow. Unzip it where you want to work. An [example solution](#example-solution) is at the bottom of this page.
+
 **Why are you doing this tutorial?**
 
 In Tutorial 1, you learned about the foundations of how to run a model with the most necessary parameters in Navigate. However, the basic scenario of only one vessel and only one fuel is not very useful for predicting the future of shipping and simplifies what Navigate can do. In this tutorial, you will simulate a slightly more complex scenario, with two different vessel segments, four different fuels, manipulations of trade growth, etc. At the end of this tutorial, you will have learned how to set up a more complex environment with more variables. You will also be able to interpret more complex projections and put them in context. 
@@ -12,12 +20,12 @@ In Tutorial 1, you learned about the foundations of how to run a model with the 
 **Setting the scene:**
 
 In this scenario, we look at a case where we have 2 fleets. One fleet consists of 2 container ships, and the other fleet consists of 2 bulk carriers. One of the container ships is a mono-fuel fuel oil vessel, the other one is a dual-fuel methane. One of the bulk carriers is a dual-fuel methanol, the other one a dual-fuel ammonia.
-Note: The specifications of alternative fuel vessels, for example, the power capacity, are not edited/changed from tutorial 1 to tutorial 2, to keep this tutorial simple. But note that these specifications do not reflect Navigate’s default specifications in any way. Therefore, the results you get are not very realistic and will differ significantly from a simulation done in Navigate with Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping’s assumptions. You can find the defaults used for different attributes in Navigate under `Navigate/navigate/defaults/installation/*`. 
+Note: The specifications of alternative fuel vessels, for example, the power capacity, are not edited/changed from tutorial 1 to tutorial 2, to keep this tutorial simple. But note that these specifications do not reflect Navigate’s default specifications in any way. Therefore, the results you get are not very realistic and will differ significantly from a simulation done in Navigate with Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping’s assumptions. You can find the defaults used for different attributes in Navigate under `Navigate/assumptions/defaults/*`. 
 
 **How does it work?**
 
-In the folder `tutorial_2`, we have prepared a `define.inc`, an `events.inc` and a `tutorial_2.nav` file for you. The files will include prompts that tell you what to do, just like in Tutorial 1. All of the files for Tutorial 2 build on what you have already created in Tutorial 1. This means, that all nodes from the files from Tutorial 1 are already included in the files you will be working with for Tutorial 2. Edits made to accommodate the new vessel and fuel assumptions in this tutorial are specified in this guide.
-In the last section, you will produce plots and manipulate some variables. You will explore the projections on the global emissions, global fuel cost etc., for the two different fleets, taking into account emissions that are associated with the sourcing and production of the fuels, as well as the emissions from burning the fuel. We will also explore the effect of trade growth over time.
+In the folder `tutorial_2` from the download at the top of this page, we have prepared a `define.inc`, an `events.inc` and a `tutorial_2.nav` file for you. The files will include prompts that tell you what to do, just like in Tutorial 1. All of the files for Tutorial 2 build on what you have already created in Tutorial 1. This means, that all nodes from the files from Tutorial 1 are already included in the files you will be working with for Tutorial 2. Edits made to accommodate the new vessel and fuel assumptions in this tutorial are specified in this guide.
+In the last section, you will look at the results in Lantern and manipulate some variables. You will explore the projections on the global emissions, global fuel cost etc., for the two different fleets, taking into account emissions that are associated with the sourcing and production of the fuels, as well as the emissions from burning the fuel. We will also explore the effect of trade growth over time.
 
 
 ## Modifying the `define.inc` file
@@ -38,8 +46,8 @@ Add the `Vessel("container_ice_methane")` to the list assigned to the attribute 
 ```python
 Fleet "container_fleet" {	
    Vessels = [Vessel("container_ice_oil"), Vessel("container_ice_methane")] 
-   InterFuelSensitivity = 0.5
-   IntraFuelSensitivity = 0.5
+   FuelSensitivity = 0.5
+   VariantSensitivity = 0.5
    InitialVessels = 100 
    TradeGrowth = 0.05
 }
@@ -58,14 +66,14 @@ You will adopt the definition of the one fleet that we created in tutorial 1 and
 ```python
 Fleet "bulk_fleet" {	
    Vessels = [Vessel("bulk_ice_methanol"), Vessel("bulk_ice_ammonia")] 
-   InterFuelSensitivity = 0.5
-   IntraFuelSensitivity = 0.5
+   FuelSensitivity = 0.5
+   VariantSensitivity = 0.5
    InitialVessels = 100
    TradeGrowth = 0.05
 }
 ```
 
-4. As in tutorial 1, the decision sensitivities are set directly on each fleet through the `InterFuelSensitivity` and `IntraFuelSensitivity` attributes above (a value of `0.5` means a 10% higher LCOT halves the odds) — there is no separate node to define.
+4. As in tutorial 1, the decision sensitivities are set directly on each fleet through the `FuelSensitivity` and `VariantSensitivity` attributes above (a value of `0.5` means a 10% higher LCOT halves the odds) — there is no separate node to define.
 
 ### Definition of all four Vessels
 
@@ -78,7 +86,9 @@ This tutorial has two different types of vessels, so they are named accordingly,
 
 ```python
 Vessel "container_ice_oil" {
-   PowerSystem = PowerSystem("ice_oil")
+   PropulsionConverter = Converter("propulsion_ice_oil")
+   ElectricalConverter = Converter("electrical_ice_oil")
+   HeatConverter = Converter("heat_boiler_oil")
    Route = Route("route")		
    NominalCapacity = 8000
    Tanks = [Tank("main_oil")]						
@@ -86,9 +96,9 @@ Vessel "container_ice_oil" {
 }
 ```
 
-2. Copy the section above — but only the four nodes Vessel `"container_ice_oil"`, PowerSystem `"ice_oil"`, Converter `"propulsion_ice_oil"`, and Converter `"electrical_ice_oil"` — and paste it three times into Bii), Biii) and Biv).
+2. Copy the section above — but only the three nodes Vessel `"container_ice_oil"`, Converter `"propulsion_ice_oil"`, and Converter `"electrical_ice_oil"` — and paste it three times into Bii), Biii) and Biv).
 
-   Do **not** copy `Converter "heat_boiler_oil"`. There is a single shared heat boiler that every vessel reuses through `Heat = Converter("heat_boiler_oil")`, so it is defined once in Bi) only. Copying it as well would create duplicate node definitions and the model would fail to parse.
+   Do **not** copy `Converter "heat_boiler_oil"`. There is a single shared heat boiler that every vessel reuses through `HeatConverter = Converter("heat_boiler_oil")`, so it is defined once in Bi) only. Copying it as well would create duplicate node definitions and the model would fail to parse.
 
 
 #### Methane Vessel
@@ -98,13 +108,15 @@ You just copied all the nodes from the fuel oil vessel’s definition into this 
 1. Define Vessel `"container_ice_methane"`: 
    1. Change the name of the copied node from
     `"container_ice_oil"` to `"container_ice_methane"`.
-   2. Change the assigned value for `PowerSystem` to `PowerSystem("ice_methane")`.
+   2. Change the assigned value for `PropulsionConverter` to `Converter("propulsion_ice_methane")` and for `ElectricalConverter` to `Converter("electrical_ice_methane")`.
    3. Change the assigned value for `Tanks` to `[Tank("main_methane"), Tank("pilot_oil")]`. 
    Next to the main tank for methane, you also need to include the pilot tank for fuel oil here, as a methane vessel requires fuel oil too. You will define both tanks later on).
 
 ```python
 Vessel "container_ice_methane" {
-   PowerSystem = PowerSystem("ice_methane")
+   PropulsionConverter = Converter("propulsion_ice_methane")
+   ElectricalConverter = Converter("electrical_ice_methane")
+   HeatConverter = Converter("heat_boiler_oil")
    Route = Route("route")		
    NominalCapacity = 8000
    Tanks = [Tank("main_methane"), Tank("pilot_oil")]	
@@ -112,20 +124,7 @@ Vessel "container_ice_methane" {
 }
 ```
 
-2. Define PowerSystem `"ice_methane"`: 
-   1. Change the name of the node to `"ice_methane"`.
-   2. Change the assigned value for Propulsion to `Converter("propulsion_ice_methane")`.
-   3. Change the assigned value for Electrical to `Converter("electrical_ice_methane")`.
-
-```python
-PowerSystem "ice_methane" {
-   Propulsion = Converter("propulsion_ice_methane")
-   Electrical = Converter("electrical_ice_methane")
-   Heat = Converter("heat_boiler_oil")
-}
-```
-
-3. Define Converter `"propulsion_ice_methane"`:
+2. Define Converter `"propulsion_ice_methane"`:
    1. Change the name of the node to Converter `"propulsion_ice_methane"`. The propulsion engine is the main engine for an internal combustion engine (ice).
    2. Change the assigned value for `MainFuelTypes` to `METHANE`. `MainFuelTypes` describe the main fuel types that a specific engine can run on.
    3. Set the `PilotFuelTypes` to be `OIL`, and the `MinimumPilotFuel` to 5%. 
@@ -138,11 +137,11 @@ Converter "propulsion_ice_methane" {
    PilotFuelTypes = OIL
    MinimumPilotFuel = 0.05
    Efficiency = 0.51
-   set_slip_fraction(METHANE, 0.01)
+   set_slip(METHANE, 0.01)
 }
 ```
 
-4. Define Converter `"electrical_ice_methane"`:
+3. Define Converter `"electrical_ice_methane"`:
    1. Change the name of the node to `"electrical_ice_methane"`. The electrical engine is the auxiliary engine for an internal combustion engine (ice).
    2. Change the assigned value for `MainFuelTypes` to `METHANE`.
    3. Add the `PilotFuelTypes` to be `OIL`, and set the `MinimumPilotFuel` to 5%.
@@ -155,7 +154,7 @@ Converter "electrical_ice_methane" {
    PilotFuelTypes = OIL
    MinimumPilotFuel = 0.05
    Efficiency = 0.5
-   set_slip_fraction(METHANE, 0.01)
+   set_slip(METHANE, 0.01)
 }
 ```
 
@@ -166,14 +165,16 @@ You now edit it by essentially repeating the same steps from the section above, 
 
 1. Define `Vessel` `"bulk_ice_methanol"`:
    1. Change the name from `"container_ice_oil"` to `"bulk_ice_methanol"`.
-   2. Change the assigned value for `PowerSystem` to `PowerSystem("ice_methanol")`.
+   2. Change the assigned value for `PropulsionConverter` to `Converter("propulsion_ice_methanol")` and for `ElectricalConverter` to `Converter("electrical_ice_methanol")`.
    3. Change the assigned value for Tanks to `[Tank("main_methanol"), Tank("pilot_oil")]`.
 Next to the main tank for methanol, you also need to include the pilot tank for fuel oil here, as a methanol vessel requires fuel oil to operate. 
 
 
 ```python
 Vessel "bulk_ice_methanol" {
-   PowerSystem = PowerSystem("ice_methanol")
+   PropulsionConverter = Converter("propulsion_ice_methanol")
+   ElectricalConverter = Converter("electrical_ice_methanol")
+   HeatConverter = Converter("heat_boiler_oil")
    Route = Route("route")		
    NominalCapacity = 8000
    Tanks = [Tank("main_methanol"), Tank("pilot_oil")]	
@@ -181,20 +182,7 @@ Vessel "bulk_ice_methanol" {
 }
 ```
 
-2. Define `PowerSystem` `"ice_methanol_bulk"`:
-   1. Change the name of the node to `PowerSystem` `"ice_methanol"`.
-   2. Change the assigned value for Propulsion to `Converter("propulsion_ice_methanol")`.
-   3. Change the assigned value for Electrical to `Converter("electrical_ice_methanol")`.
-
-```python
-PowerSystem "ice_methanol" {
-   Propulsion = Converter("propulsion_ice_methanol")
-   Electrical = Converter("electrical_ice_methanol")
-   Heat = Converter("heat_boiler_oil")
-}
-```
-
-3. Define the `Converter` `"propulsion_ice_methanol"`:
+2. Define the `Converter` `"propulsion_ice_methanol"`:
    1. Change the name of the node to `"propulsion_ice_methanol"`.
    2. Change the assigned value for `MainFuelTypes` to `METHANOL`.
    3. Set the `PilotFuelTypes` to be `OIL`, and the `MinimumPilotFuel` to 5%. This describes what fuel type is acting as a pilot fuel, and how much is needed.
@@ -209,7 +197,7 @@ Converter "propulsion_ice_methanol" {
 }
 ```
 
-4. Define `Converter` `"electrical_ice_methanol"`:
+3. Define `Converter` `"electrical_ice_methanol"`:
    1. Change the name of the node to `Converter` `"electrical_ice_methanol"`.
    2. Change the assigned value for `MainFuelTypes` to `METHANOL`.
    3. Set the `PilotFuelTypes` to be `OIL`, and the `MinimumPilotFuel` of 5%. 
@@ -232,14 +220,16 @@ You now edit it by essentially repeating the same steps from the previous sectio
 
 1. Define `Vessel` `"bulk_ice_ammonia"`:
    1. Change the name from `"container_ice_oil"` to `"bulk_ice_ammonia"`.
-   2. Change the assigned value for `PowerSystem` to `PowerSystem("ice_ammonia")`.
+   2. Change the assigned value for `PropulsionConverter` to `Converter("propulsion_ice_ammonia")` and for `ElectricalConverter` to `Converter("electrical_ice_ammonia")`.
    3. Change the assigned value for Tanks to `[Tank("main_ammonia"), Tank("pilot_oil")]`.
 Next to the main tank for ammonia, you also need to include the pilot tank for fuel oil here, as an ammonia vessel requires fuel oil to operate. 
 You will define both tanks later.
 
 ```python
 Vessel "bulk_ice_ammonia" {
-   PowerSystem = PowerSystem("ice_ammonia")
+   PropulsionConverter = Converter("propulsion_ice_ammonia")
+   ElectricalConverter = Converter("electrical_ice_ammonia")
+   HeatConverter = Converter("heat_boiler_oil")
    Route = Route("route")		
    NominalCapacity = 8000
    Tanks = [Tank("main_ammonia"), Tank("pilot_oil")]	
@@ -247,20 +237,7 @@ Vessel "bulk_ice_ammonia" {
 }
 ```
 
-2. Define `PowerSystem` `"ice_ammonia_bulk"`:
-   1. Change the name of the node to PowerSystem `"ice_ammonia"`.
-   2. Change the assigned value for Propulsion to `Converter("propulsion_ice_ammonia")`.
-   3. Change the assigned value for Electrical to `Converter("electrical_ice_ammonia")`.
-
-```python
-PowerSystem "ice_ammonia" {
-   Propulsion = Converter("propulsion_ice_ammonia")
-   Electrical = Converter("electrical_ice_ammonia")
-   Heat = Converter("heat_boiler_oil")
-}
-```
-
-3. Define Converter `"propulsion_ice_ammonia"`:
+2. Define Converter `"propulsion_ice_ammonia"`:
    1. Change the name of the node to Converter `"propulsion_ice_ammonia"`.
    2. Change the assigned value for `MainFuelTypes` to `AMMONIA`.
    3. Set the `PilotFuelTypes` to be `OIL`, and the `MinimumPilotFuel` to 5%. 
@@ -275,7 +252,7 @@ Converter "propulsion_ice_ammonia" {
 }
 ```
 
-4. Define Converter `"electrical_ice_ammonia"`:
+3. Define Converter `"electrical_ice_ammonia"`:
    1. Change the name of the node to Converter `"electrical_ice_ammonia"`.
    2. Change the assigned value for `MainFuelTypes` to `AMMONIA`.
    3. Set the `PilotFuelTypes` to `OIL`, and the `MinimumPilotFuel` to 5%.
@@ -303,12 +280,12 @@ You will set:
 #### Pilot Tank
 
 2. For the first pasted node `"main_oil"` in section Ci), change the name of the node from `"main_oil"` to `"pilot_oil"`.
-3. Change the Size to 2000.
+3. Change the Volume to 2000.
 
 ```python
 Tank "pilot_oil" {
    FuelTypes = OIL
-   Size = 2000
+   Volume = 2000
 }
 ```
 
@@ -321,7 +298,7 @@ The methane vessel will have a pilot fuel tank for fuel oil, and a main tank for
 ```python
 Tank "main_methane" {
    FuelTypes = METHANE
-   Size = 9000
+   Volume = 9000
 }
 ```
 
@@ -335,7 +312,7 @@ Note that it has a different fuel type.
 ```python
 Tank "main_methanol" {
    FuelTypes = METHANOL
-   Size = 9000
+   Volume = 9000
 }
 ```
 
@@ -349,7 +326,7 @@ Note that it has a different fuel type.
 ```python
 Tank "main_ammonia" {
 	FuelTypes = AMMONIA
-	Size = 9000
+	Volume = 9000
 }
 ```
 
@@ -364,16 +341,12 @@ In this tutorial you will continue to define heavy fuel oil on the port level bu
 
 #### Port
 
-The `Port` `"port"` and `BunkerLogistics` nodes are carried over from tutorial 1. Update the heavy fuel oil bunker price from 250 to 120; the WTT emission factor and `BunkerLogistics` stay the same.
+The `Port` `"port"` node is carried over from tutorial 1. Update the heavy fuel oil bunker price from 250 to 120; the WTT emission factor stays the same.
 
 ```python
 Port "port" {
-   set_bunker_price_overwrite("heavy_fuel_oil", 120)
-   set_bunker_wtt_overwrite("heavy_fuel_oil", "carbon_dioxide", 0.62)			
-}
-
-BunkerLogistics {
-   LiquidMarketFuels = [Fuel("heavy_fuel_oil")]
+   set_fuel_price("heavy_fuel_oil", 120)
+   set_fuel_wtt("heavy_fuel_oil", "carbon_dioxide", 0.62)			
 }
 ```
 
@@ -581,7 +554,7 @@ Fuel "methanol_bio" {
 
 4. Define `"methanol_synthesis_bio_gasification"`:
    1. Change the name of the process node to `"methanol_synthesis_bio_gasification"`. 
-   2. Change the value assigned to Feedstocks to `[Feedstock("organic_wet_waste"), Feedstock("dry_wood_biomass")]`. You need to include two feedstocks in the list, as bio-methanol requires both for the production. 
+   2. Change the value assigned to `Feeds` to `[Feedstock("organic_wet_waste"), Feedstock("dry_wood_biomass")]`. You need to include two feedstocks in the list, as bio-methanol requires both for the production. 
    3. Change the value assigned to Conversions to `[1.21, 1.21]`.
 
 ```python
@@ -641,7 +614,7 @@ Fuel "ammonia_blue" {
 3. Define `"haber_bosch_ccs_integrated_blue"`:
    1. Change the name of the process node to `"haber_bosch_ccs_integrated_blue"`.
 The harber-bosch process produces ammonia, and here it is integrated with CCS, resulting in abated fossil emissions from the natural gas used as feedstock. 
-   2. Change the value assigned to Feedstocks to `[Process("nitrogen_air_seperation"), Feedstock("natural_gas")]`.
+   2. Change the value assigned to `Feeds` to `[Process("nitrogen_air_seperation"), Feedstock("natural_gas")]`.
 You need to include two feedstocks in the list, as blue ammonia requires both for the production. 
 These are nitrogen from air separation, which is the output of a process, and the feedstock of Natural gas. 
    3. Change the value assigned to Conversions to `[0.64, 0.822]`. 
@@ -692,39 +665,19 @@ Producer "engineering_procurement_construction_global" {
              Plant("plant_methanol_bio_gasification"),
              Plant("plant_ammonia_blue")]
    MaximumDevelopment = 10
-   FuelDemandSensitivity = 1.5
-   FuelCostSensitivity = 0.5
+   FuelSensitivity = 1.5
+   VariantSensitivity = 0.5
 }
 ```
 
-4. `FuelDemandSensitivity` controls how strongly the choice *between fuel pathways* responds to expected demand: a value of `1.5` means a pathway whose expected demand is 10% higher receives 1.5x the odds (higher demand is better, so use a value above `1`). This lets the EPC scale up the fuel with the largest gap between demand and production capacity.
-5. `FuelCostSensitivity` controls the choice *between plants producing the same fuel* by their levelized cost of fuel (LCoF): a value of `0.5` means a plant whose LCoF is 10% higher receives half the odds (lower cost is better, so use a value below `1`).
-
-### Definition of a `Plot` Node
-
-The `Plot` node defines which output plots Navigate produces and where they are saved. Navigate only generates plots when at least one `Plot` node is defined.
-
-1. Define a node `"plots"` with the node type `Plot`.
-2. Set the `Directory` attribute to `"./plots/"`. This is the subfolder, relative to the `.nav` file, where the plots are saved. Navigate creates the folder if it does not already exist.
-3. Use the `add_plot(...)` command once per plot you want produced. In this tutorial we now also have fuel production, so in addition to the absolute emissions, the global fuel mix, and the bunker price at the port, we also produce the plant production cost.
-
-```python
-Plot "plots" {
-    Directory = "./plots/"
-
-    add_plot("global_emission_absolute")
-    add_plot("global_fuel_consumed")
-    add_plot("plant_production_cost")
-    add_plot("port_bunker_price")
-}
-```
+4. `FuelSensitivity` controls how strongly the choice *between fuel pathways* responds to expected demand: a value of `1.5` means a pathway whose expected demand is 10% higher receives 1.5x the odds (higher demand is better, so use a value above `1`). This lets the EPC scale up the fuel with the largest gap between demand and production capacity.
+5. `VariantSensitivity` controls the choice *between plants producing the same fuel* by their levelized cost of fuel (LCoF): a value of `0.5` means a plant whose LCoF is 10% higher receives half the odds (lower cost is better, so use a value below `1`).
 
 ## The `EVENTS` input file
 
 1. Open the ‘includes’ folder in the `tutorial_2`-folder and open the ‘events.inc’ file.
-2. Define `Start`. You will define the `End` later.
+2. Define `Start`.
 3. Because we want Navigate to run simulations until 2050, you need to define intermediate time steps until 2050. In Navigate we have decided on annual time steps, but one could also decide on 5-year time steps, for example. **Define annual time steps with a reference Date.**
-4. Mark the end of the timeline with `End`.
 
 ```python
 Start
@@ -754,11 +707,507 @@ Date "01-01-2047"
 Date "01-01-2048"
 Date "01-01-2049"
 Date "01-01-2050"
-End
 ```
 
 ## Running analyses and interpreting results
 
 1. Use the terminal to navigate to the `tutorial_2` folder. Recall `cd path/to/folder` and `cd ..`
 2. Run the command `navigate tutorial_2.nav`
-3. Look through the plots folder and interpret the results.
+3. Open the results file it wrote with [Lantern](https://github.com/zerocarbonshipping/lantern-zcs), in the same terminal:
+
+   ```
+   lantern tutorial_2.parquet
+   ```
+
+   As in Tutorial 1, the viewer opens in your browser, and Ctrl+C in the terminal stops it. Look through the plots, for example the absolute emissions, the global fuel mix, the plant production cost and the bunker price at the port, and interpret the results.
+
+## Example solution
+
+One way to complete this tutorial. Each box holds one file, at its path inside the `tutorial_2` folder.
+
+:::{dropdown} tutorial_2.nav
+```python
+# This is the .nav file for Tutorial 2. It is the same as Tutorial 1.
+# You should just make sure that your define and events files are correctly named
+# and are located in the tutorial_2/includes folder.
+
+# Define the model.
+DEFINE {
+	Include "./includes/define.inc"
+}
+
+# Define the timeline and events.
+EVENTS {
+	Include "./includes/events.inc"
+}
+```
+:::
+
+:::{dropdown} includes/define.inc
+```python
+# This Tutorial 2 define.inc file is an edited copy of the define file from Tutorial 1. 
+# Lengthy comments from tutorial 1 were removed to give you a better overview.
+
+# The model definition and the Start of the timeline are the same as in tutorial 1.
+ModelDefinition {
+	StartDate = "01/01/2025"
+}
+
+
+# A) Definition of the fleets and nodes related to all vessels
+# Ai) Container fleet
+# Below is the definition of the fleet from tutorial 1. 
+Fleet "container_fleet" {
+	Vessels = [Vessel("container_ice_oil"), Vessel("container_ice_methane")]
+	FuelSensitivity = 0.5
+	VariantSensitivity = 0.5
+	InitialVessels = 100
+	TradeGrowth = 0.05
+}
+
+# Aii) Bulk carrier fleet
+# Paste the copy of the Fleet node "container_fleet" below, and make edits as
+# described in the tutorial:
+Fleet "bulk_fleet" {
+	Vessels = [Vessel("bulk_ice_methanol"), Vessel("bulk_ice_ammonia")]
+	FuelSensitivity = 0.5
+	VariantSensitivity = 0.5
+	InitialVessels = 100
+	TradeGrowth = 0.05
+}
+
+
+# B) DEFINITION OF ALL FOUR VESSELS
+# Bi) Definition of fuel oil vessel
+# Change the the value assigned to the attribute Tanks below.
+
+Vessel "container_ice_oil" {
+	PropulsionConverter = Converter("propulsion_ice_oil")
+	ElectricalConverter = Converter("electrical_ice_oil")
+	HeatConverter = Converter("heat_boiler_oil")
+	Route = Route("route")
+	NominalCapacity = 8000
+	Tanks = [Tank("main_oil")]
+	PropulsionLoad = 10
+}
+
+Converter "propulsion_ice_oil" {
+	PowerCapacity = 50
+	MainFuelTypes = OIL
+	Efficiency = 0.51
+}
+
+Converter "electrical_ice_oil" {
+	PowerCapacity = 10
+	MainFuelTypes = OIL
+	Efficiency = 0.5
+}
+ 
+Converter "heat_boiler_oil" {
+	PowerCapacity = 5
+	MainFuelTypes = OIL
+	Efficiency = 0.5
+}
+
+
+# Bii) DEFINITION OF METHANE VESSEL
+# This definition has the same structure as the definition of the fuel oil vessel, but has
+# different assigned values.
+#
+# Define Vessel "container_ice_methane", Converter "propulsion_ice_methane" and
+# Converter "electrical_ice_methane". The vessel reuses Converter "heat_boiler_oil".
+#
+# Paste the Vessel and the two Converter nodes from section Bi) below.
+
+Vessel "container_ice_methane" {
+	PropulsionConverter = Converter("propulsion_ice_methane")
+	ElectricalConverter = Converter("electrical_ice_methane")
+	HeatConverter = Converter("heat_boiler_oil")
+	Route = Route("route")
+	NominalCapacity = 8000
+	Tanks = [Tank("main_methane"), Tank("pilot_oil")]
+	PropulsionLoad = 10
+}
+
+Converter "propulsion_ice_methane" {
+	PowerCapacity = 50
+	MainFuelTypes = METHANE
+	PilotFuelTypes = OIL
+	MinimumPilotFuel = 0.05
+	Efficiency = 0.51
+	set_slip(METHANE, 0.01)
+}
+
+Converter "electrical_ice_methane" {
+	PowerCapacity = 10
+	MainFuelTypes = METHANE
+	PilotFuelTypes = OIL
+	MinimumPilotFuel = 0.05
+	Efficiency = 0.5
+	set_slip(METHANE, 0.01)
+}
+
+# Biii) DEFINITION OF METHANOL VESSEL
+#
+# Define Vessel "bulk_ice_methanol", Converter "propulsion_ice_methanol" and
+# Converter "electrical_ice_methanol". The vessel reuses Converter "heat_boiler_oil".
+#
+# Paste the Vessel and the two Converter nodes from section Bi) below.
+Vessel "bulk_ice_methanol" {
+	PropulsionConverter = Converter("propulsion_ice_methanol")
+	ElectricalConverter = Converter("electrical_ice_methanol")
+	HeatConverter = Converter("heat_boiler_oil")
+	Route = Route("route")
+	NominalCapacity = 8000
+	Tanks = [Tank("main_methanol"), Tank("pilot_oil")]
+	PropulsionLoad = 10
+}
+
+Converter "propulsion_ice_methanol" {
+	PowerCapacity = 50
+	MainFuelTypes = METHANOL
+	PilotFuelTypes = OIL
+	MinimumPilotFuel = 0.05
+	Efficiency = 0.51
+}
+
+Converter "electrical_ice_methanol" {
+	PowerCapacity = 10
+	MainFuelTypes = METHANOL
+	PilotFuelTypes = OIL
+	MinimumPilotFuel = 0.05
+	Efficiency = 0.5
+}
+
+# Biv) DEFINITION OF AMMONIA VESSEL
+#
+# Define Vessel "bulk_ice_ammonia", Converter "propulsion_ice_ammonia" and
+# Converter "electrical_ice_ammonia". The vessel reuses Converter "heat_boiler_oil".
+#
+# Paste the Vessel and the two Converter nodes from section Bi) below.
+Vessel "bulk_ice_ammonia" {
+	PropulsionConverter = Converter("propulsion_ice_ammonia")
+	ElectricalConverter = Converter("electrical_ice_ammonia")
+	HeatConverter = Converter("heat_boiler_oil")
+	Route = Route("route")
+	NominalCapacity = 8000
+	Tanks = [Tank("main_ammonia"), Tank("pilot_oil")]
+	PropulsionLoad = 10
+}
+
+Converter "propulsion_ice_ammonia" {
+	PowerCapacity = 50
+	MainFuelTypes = AMMONIA
+	PilotFuelTypes = OIL
+	MinimumPilotFuel = 0.05
+	Efficiency = 0.51
+}
+
+Converter "electrical_ice_ammonia" {
+	PowerCapacity = 10
+	MainFuelTypes = AMMONIA
+	PilotFuelTypes = OIL
+	MinimumPilotFuel = 0.05
+	Efficiency = 0.5
+}
+
+# C) GENERAL SPECIFICATIONS FOR VESSELS
+
+# Define the vessel route below (same as in tutorial 1). 
+Route "route" {
+	RouteType = TRAMP
+	Ports = [Port("port")]
+	TimeAtSea = 0.75
+	set_distance_share("*", "*", 1)
+	set_speed("*", "*", 10)
+}
+
+# Define the vessel tank below.
+Tank "main_oil" {
+	FuelTypes = OIL
+	Volume = 9000
+}
+
+# Ci) DEFINITION OF PILOT TANK
+# Define Tank "pilot_oil".
+# Paste the node Tank "main_oil" from section C) below.
+Tank "pilot_oil" {
+	FuelTypes = OIL
+	Volume = 2000
+}
+
+# Cii) DEFINITION OF METHANE TANK
+# Define Tank "main_methane".
+# Paste the node Tank "main_oil" from section C) below.
+Tank "main_methane" {
+	FuelTypes = METHANE
+	Volume = 9000
+}
+
+
+# Ciii) DEFINITION OF METHANOL TANK
+# Define Tank "main_methanol".
+# Paste the node Tank "main_oil" from section C) below.
+Tank "main_methanol" {
+	FuelTypes = METHANOL
+	Volume = 9000
+}
+
+
+# Civ) DEFINITION OF AMMONIA TANK
+# Define Tank "main_ammonia".
+# Paste the node Tank "main_oil" from section C) below.
+Tank "main_ammonia" {
+	FuelTypes = AMMONIA
+	Volume = 9000
+}
+
+
+# D) DEFINITION OF THE PORT
+# Definition of the node "port" from tutorial 1 below:
+
+Port "port" {
+	set_fuel_price("heavy_fuel_oil", 120)
+	set_fuel_wtt("heavy_fuel_oil", "carbon_dioxide", 0.62)
+}
+
+Region "region" {
+	# e-methane
+	set_process_capex("methane_synthesis_electro", 100)
+	set_process_energy("methane_synthesis_electro", 0.4)
+	set_feedstock_wtt("carbon_dioxide_biogenic", "carbon_dioxide", -1)
+
+	set_process_capex("methane_liquefaction_electro", 200)
+	set_process_opex("methane_liquefaction_electro", 88)
+	set_process_energy("methane_liquefaction_electro", 0.6)
+	set_process_wtt("methane_liquefaction_electro", "carbon_dioxide", 0.5)
+
+
+	# Bio-methanol
+	set_process_capex("methanol_synthesis_bio_gasification", 180)
+	set_process_opex("methanol_synthesis_bio_gasification", 100)
+	set_process_energy("methanol_synthesis_bio_gasification", 0.52)
+
+	set_process_wtt("methanol_synthesis_bio_gasification", "carbon_dioxide", -1.35)
+	set_process_wtt("methanol_synthesis_bio_gasification", "methane", 0.00005)
+	set_process_wtt("methanol_synthesis_bio_gasification", "nitrous_oxide", 0.00018)
+
+	# Blue ammonia
+	set_process_capex("haber_bosch_ccs_integrated_blue", 200)
+	set_process_opex("haber_bosch_ccs_integrated_blue", 50	) 
+	set_process_energy("haber_bosch_ccs_integrated_blue", 0.25)
+	
+	set_feedstock_wtt("natural_gas", "carbon_dioxide", 0.11)
+	set_feedstock_wtt("natural_gas", "methane", 0.0073)
+
+	set_process_wtt("haber_bosch_ccs_integrated_blue", "carbon_dioxide", 0.180) 
+}
+
+
+
+# E) DEFINITION OF ALL FOUR FUELS
+# Ei) Definition of heavy_fuel_oil
+
+# Definition of "heavy_fuel_oil" (same as Tutorial 1).
+Fuel "heavy_fuel_oil" {
+	FuelType = OIL
+	LiquidMarket = TRUE
+	LowerHeatingValue = 41.2
+	MassDensity = 0.9
+
+	set_ttw("carbon_dioxide", 3.114)
+	set_ttw("methane", 0.00005)
+	set_ttw("nitrous_oxide", 0.00018)
+}
+
+Emission "carbon_dioxide" {
+	Gwp = 1
+}
+
+Emission "methane" {
+	Gwp = 25
+}
+
+Emission "nitrous_oxide" {
+	Gwp = 273
+}
+
+
+# Eii) Definition of electro-methane
+# Define the methane production plant Plant "plant_methane_electro"
+Plant "plant_methane_electro" {
+	Fuel = Fuel("methane_electro")
+	Process = Process("methane_liquefaction_electro")
+	Region = Region("region")
+	Source = Source("renewable")
+	Capacity = 1000
+	LeadTime = 4
+}
+
+# define fuel and processes
+# Define Fuel "methane_electro"
+Fuel "methane_electro" {
+	FuelType = METHANE
+	LowerHeatingValue = 50
+	MassDensity = 0.43
+
+	set_ttw("carbon_dioxide", 2.75)
+}
+
+# Define Process "methane_liquefaction_electro"
+Process "methane_liquefaction_electro" {
+	Feeds = [Process("methane_synthesis_electro")]
+	Conversions = [1]
+}
+
+
+# Define Process "methane_synthesis_electro"
+Process "methane_synthesis_electro" {
+	Feeds = [Feedstock("demineralized_water"), Feedstock("carbon_dioxide_biogenic")]
+	Conversions = [4.5, 2.75]
+}
+
+
+# Define Feedstocks
+Feedstock "demineralized_water" {
+}
+
+Feedstock "carbon_dioxide_biogenic" {
+}
+
+
+# Eiii) Definition of bio-methanol
+# Paste the nodes "plant_methane_electro", Fuel "methane_electro", "methane_synthesis_electro", Feedstock "demineralized_water" and Feedstock "carbon_dioxide_biogenic"  from section Bi) below:
+Plant "plant_methanol_bio_gasification" {
+	Fuel = Fuel("methanol_bio")
+	Process = Process("methanol_synthesis_bio_gasification")
+	Region = Region("region")
+	Source = Source("grid")
+	Capacity = 1000
+	LeadTime = 4
+}
+
+Fuel "methanol_bio" {
+	FuelType = METHANOL
+	LowerHeatingValue = 19.9
+	MassDensity = 0.791
+
+	set_ttw("carbon_dioxide", 1.38)
+}
+
+Process "methanol_synthesis_bio_gasification" {
+	Feeds = [Feedstock("organic_wet_waste"), Feedstock("dry_wood_biomass")]
+	Conversions = [1.21, 1.21]
+}
+
+Feedstock "organic_wet_waste" {	
+}
+
+Feedstock "dry_wood_biomass" {	
+}
+
+
+# Eiv) Definition of blue ammonia
+# Paste the nodes "plant_methane_electro", Fuel "methane_electro", "methane_synthesis_electro", Feedstock "demineralized_water" and Feedstock "carbon_dioxide_biogenic"  from section Bii) below:
+Plant "plant_ammonia_blue" {
+	Fuel = Fuel("ammonia_blue")
+	Process = Process("haber_bosch_ccs_integrated_blue")
+	Region = Region("region")
+	Source = Source("grid")
+	Capacity = 1000
+	LeadTime = 4
+}
+
+Fuel "ammonia_blue" {
+	FuelType = AMMONIA
+	LowerHeatingValue = 18.8
+	MassDensity = 0.623
+}
+
+
+Process "haber_bosch_ccs_integrated_blue" {
+	Feeds = [Process("nitrogen_air_seperation"), Feedstock("natural_gas")]
+	Conversions = [0.64, 0.822]
+}
+
+Feedstock "natural_gas" {
+}
+
+Process "nitrogen_air_seperation" {
+}
+
+# Define energy sources "renewable" and "grid"
+Source "renewable" {
+	Dependency = CONNECTED
+}
+
+
+Source "grid" {
+	Dependency = CONNECTED
+}
+
+
+# F) Definition of nodes related to fuel production
+# Define the producer "engineering_procurement_construction_global"
+Producer "engineering_procurement_construction_global" {
+	Plants = [
+		Plant("plant_methane_electro"),
+		Plant("plant_methanol_bio_gasification"),
+		Plant("plant_ammonia_blue")
+	]
+	
+	FuelSensitivity = 1.5
+	VariantSensitivity = 0.5
+
+	MaximumDevelopment = 10
+}
+
+
+# END OF NAV FILE
+```
+:::
+
+:::{dropdown} includes/events.inc
+```python
+# Tutorial 2 
+# This events file defines the timeline for the fleet transition module.
+# In tutorial 1, there was only one fleet. Now, there are two fleets, one
+# container fleet and one bulk carrier fleet.
+
+
+# Define the Start below.
+
+Start
+
+# A) TIME STEPS AND END OF TIMELINE
+# Define annual time steps below.
+Date "01-01-2025"
+Date "01-01-2026"
+Date "01-01-2027"
+Date "01-01-2028"
+Date "01-01-2029"
+Date "01-01-2030"
+Date "01-01-2031"
+Date "01-01-2032"
+Date "01-01-2033"
+Date "01-01-2034"
+Date "01-01-2035"
+Date "01-01-2036"
+Date "01-01-2037"
+Date "01-01-2038"
+Date "01-01-2039"
+Date "01-01-2040"
+Date "01-01-2041"
+Date "01-01-2042"
+Date "01-01-2043"
+Date "01-01-2044"
+Date "01-01-2045"
+Date "01-01-2046"
+Date "01-01-2047"
+Date "01-01-2048"
+Date "01-01-2049"
+Date "01-01-2050"
+
+# END OF events.inc FILE
+```
+:::

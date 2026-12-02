@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 
 
@@ -27,30 +26,31 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=cb8930eaaf36d9849b67" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=cb8930eaaf36d9849b67" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=cb8930eaaf36d9849b67"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../_static/documentation_options.js?v=fc837d61"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=fd10adb8"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'reference_manual/overview';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.21.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://zerocarbonshipping.github.io/navigate-zcs/_static/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.1.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,8 +60,9 @@
     <link rel="next" title="DSL reference" href="dsl_reference.html" />
     <link rel="prev" title="Reference Manual" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.0.0" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -109,7 +110,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -150,6 +151,13 @@
 </li>
 
 
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../notebooks/index.html">
+    Notebooks
+  </a>
+</li>
+
+
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="index.html">
     Reference Manual
@@ -167,7 +175,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -198,15 +206,15 @@
         <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
       
@@ -232,7 +240,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -241,7 +249,7 @@
   
 
   
-    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -255,7 +263,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
@@ -274,6 +282,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../tutorials/index.html">
     Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../notebooks/index.html">
+    Notebooks
   </a>
 </li>
 
@@ -317,15 +332,15 @@
           <div class="navbar-item">
 
 <div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
   </button>
   <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
   </ul>
 </div></div>
         
@@ -349,7 +364,7 @@
   </div>
   
     <div class="sidebar-primary-items__start sidebar-primary__section">
-        <div class="sidebar-primary-item pst-sidebar-collapse"><button id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
   <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
     <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
   </svg>
@@ -363,13 +378,13 @@
   <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
   <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">General</span></p>
 <ul class="current nav bd-sidenav">
-<li class="toctree-l1 current active"><a class="current reference internal" href="#">Introduction</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Introduction</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dsl_reference.html">DSL reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="results_file.html">Results file</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">General nodes</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="model_definition.html">ModelDefinition</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bunker_logistics.html">BunkerLogistics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bunker_options.html">BunkerOptions</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Nodes</span></p>
@@ -383,14 +398,11 @@
 <li class="toctree-l1"><a class="reference internal" href="fuel.html">Fuel</a></li>
 <li class="toctree-l1"><a class="reference internal" href="levy.html">Levy</a></li>
 <li class="toctree-l1"><a class="reference internal" href="plant.html">Plant</a></li>
-<li class="toctree-l1"><a class="reference internal" href="plot.html">Plot</a></li>
 <li class="toctree-l1"><a class="reference internal" href="port.html">Port</a></li>
-<li class="toctree-l1"><a class="reference internal" href="power_system.html">PowerSystem</a></li>
 <li class="toctree-l1"><a class="reference internal" href="process.html">Process</a></li>
 <li class="toctree-l1"><a class="reference internal" href="producer.html">Producer</a></li>
 <li class="toctree-l1"><a class="reference internal" href="region.html">Region</a></li>
 <li class="toctree-l1"><a class="reference internal" href="regulation.html">Regulation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="report.html">Report</a></li>
 <li class="toctree-l1"><a class="reference internal" href="route.html">Route</a></li>
 <li class="toctree-l1"><a class="reference internal" href="source.html">Source</a></li>
 <li class="toctree-l1"><a class="reference internal" href="surface.html">Surface</a></li>
@@ -441,7 +453,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -553,24 +565,11 @@ SPDX-License-Identifier: CC-BY-4.0
 <h3>EVENTS section:<a class="headerlink" href="#events-section" title="Link to this heading">#</a></h3>
 <p>Simulations in Navigate are predicting certain outcomes over time based on a set of assumptions. For every Navigate simulation, a start date is defined in the <a class="reference internal" href="model_definition.html"><span class="std std-doc">ModelDefinition</span></a> general node.</p>
 <p>When the user wants Navigate to run simulations until 2050 (or another time in the future), intermediate time steps until 2050 must be defined separately that the model runs through. Annual time steps are used in the production version of Navigate, but the user could also decide on defining monthly, quarterly, or 5-year time steps, for example.</p>
-<p>For convenience Navigate allows the use of the keyword
-<code class="docutils literal notranslate"><span class="pre">Start</span></code></p>
-<p>Which refers to the <code class="docutils literal notranslate"><span class="pre">StartDate</span></code> defined in the <code class="docutils literal notranslate"><span class="pre">ModelDefinition</span></code>. The end of the timeline is marked with an <code class="docutils literal notranslate"><span class="pre">End</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">End</span></code> does not refer to a specific date but instead terminates the timeline thus allowing for entries of dates prior to the last encountered date. A time-step different from the start date follows this format:</p>
-<p><code class="docutils literal notranslate"><span class="pre">Date</span> <span class="pre">&quot;dd-mm-yyyy&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">Date</span> <span class="pre">&quot;dd/mm/yyyy&quot;</span></code>.</p>
-<p>Changes to nodes will occur at the last encountered date.</p>
-<p>Each <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file must include (in this order):</p>
-<ul class="simple">
-<li><p>Definition of a point in time when the assumptions in the <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file <strong>start</strong> to apply</p></li>
-<li><p>Node definitions that represent the assumptions being made</p></li>
-<li><p>Definition of a point in time when the assumptions in the <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file <strong>end</strong> to apply</p></li>
-</ul>
-<p>There are two ways of defining a start point. The user can</p>
-<ol class="arabic simple">
-<li><p>Write <code class="docutils literal notranslate"><span class="pre">Start</span></code> at the beginning of the file. This is a reference to the start date defined in the model definition. An example of this is included below.</p></li>
-<li><p>Specify a date in the format <code class="docutils literal notranslate"><span class="pre">Date</span> <span class="pre">&quot;dd-mm-yyyy&quot;</span></code>. This is often used when the assumptions defined in the file are only valid from a certain point in time onwards, e.g., when a new policy is introduced from the 1st January 2030 only.</p></li>
-</ol>
-<p>The timeline must be defined in chronological order. While it is technically possible to use the same timeline across multiple <code class="docutils literal notranslate"><span class="pre">.inc</span></code> files by not ending the file with an <code class="docutils literal notranslate"><span class="pre">End</span></code> keyword it is good practice to always terminate the <code class="docutils literal notranslate"><span class="pre">.inc</span></code> files with an <code class="docutils literal notranslate"><span class="pre">End</span></code> and restart the timeline in the subsequent <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file so that they are all self-contained and not dependent on being included in a specific order.</p>
+<p>A time step is written as a date:</p>
+<p><code class="docutils literal notranslate"><span class="pre">Date</span> <span class="pre">&quot;dd-mm-yyyy&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">Date</span> <span class="pre">&quot;dd/mm/yyyy&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">Date</span> <span class="pre">&quot;yyyy-mm-dd&quot;</span></code>.</p>
+<p>For convenience the keyword <code class="docutils literal notranslate"><span class="pre">Start</span></code> stands for the <code class="docutils literal notranslate"><span class="pre">StartDate</span></code> defined in the <code class="docutils literal notranslate"><span class="pre">ModelDefinition</span></code>. Every <code class="docutils literal notranslate"><span class="pre">Start</span></code> and <code class="docutils literal notranslate"><span class="pre">Date</span></code> read in the <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> section becomes a time step of the simulation; the start date is always one, whether or not a file names it.</p>
+<p>Changes to nodes apply at the last date read before them in the file, so a node block must follow a <code class="docutils literal notranslate"><span class="pre">Start</span></code> or a <code class="docutils literal notranslate"><span class="pre">Date</span></code>. There is no order to keep: the dates of all <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> files are collected and sorted, and a file may name its dates in any order. Where two files change the same attribute at the same date, the file included later wins, and a block under <code class="docutils literal notranslate"><span class="pre">Start</span></code> runs before a block dated on the start date. A date earlier than the start date is an error.</p>
+<p>A file typically opens with <code class="docutils literal notranslate"><span class="pre">Start</span></code>, or with the <code class="docutils literal notranslate"><span class="pre">Date</span></code> from which its assumptions apply, e.g. a policy introduced on the 1st January 2030, followed by the dates and node blocks. The <code class="docutils literal notranslate"><span class="pre">End</span></code> keyword of earlier versions is still accepted but has no effect.</p>
 <p>Below is an example of an <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file included in the <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code> section that complements the definition of the start date “01-01-2024” in the <code class="docutils literal notranslate"><span class="pre">ModelDefinition</span></code> introduced previously.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># start the timeline at "01-01-2024" as defined in ModelDefinition</span>
 <span class="n">Start</span>
@@ -607,10 +606,6 @@ SPDX-License-Identifier: CC-BY-4.0
 <span class="n">Date</span> <span class="s2">"01-01-2048"</span>
 <span class="n">Date</span> <span class="s2">"01-01-2049"</span>
 <span class="n">Date</span> <span class="s2">"01-01-2050"</span>
-
-<span class="n">End</span>
-
-<span class="c1"># end the timeline to allow a new timeline in a different .inc file</span>
 </pre></div>
 </div>
 <p>This example defines that the simulation should take yearly time-steps from “01-01-2024” (<code class="docutils literal notranslate"><span class="pre">Start</span></code>) and until “01-01-2050”. At the date “01-01-2030” the plant capacity of a node that was already defined in the <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> section is reassigned.</p>
@@ -618,7 +613,7 @@ SPDX-License-Identifier: CC-BY-4.0
 </section>
 <section id="reading-the-log-file">
 <h2>Reading the <code class="docutils literal notranslate"><span class="pre">.log</span></code> file<a class="headerlink" href="#reading-the-log-file" title="Link to this heading">#</a></h2>
-<p>A simulation with Navigate always produces a log file with the extension <code class="docutils literal notranslate"><span class="pre">.log</span></code>, written next to the <code class="docutils literal notranslate"><span class="pre">.nav</span></code> file with the same base name (e.g., running <code class="docutils literal notranslate"><span class="pre">basecase.nav</span></code> produces <code class="docutils literal notranslate"><span class="pre">basecase.log</span></code>). The verbosity of the log is controlled with the <code class="docutils literal notranslate"><span class="pre">-l</span></code>/<code class="docutils literal notranslate"><span class="pre">--log-level</span></code> command line option. The file includes information about how the simulation is progressing. It includes information about three main aspects:</p>
+<p>A simulation with Navigate always produces a log file with the extension <code class="docutils literal notranslate"><span class="pre">.log</span></code>, written next to the <code class="docutils literal notranslate"><span class="pre">.nav</span></code> file with the same base name (e.g., running <code class="docutils literal notranslate"><span class="pre">basecase.nav</span></code> produces <code class="docutils literal notranslate"><span class="pre">basecase.log</span></code>); <code class="docutils literal notranslate"><span class="pre">--name</span></code> changes the base name and <code class="docutils literal notranslate"><span class="pre">--output-dir</span></code> the folder; a run with <code class="docutils literal notranslate"><span class="pre">--set</span></code> writes it into the <code class="docutils literal notranslate"><span class="pre">logs</span></code> subfolder of that folder. The verbosity of the log is controlled with the <code class="docutils literal notranslate"><span class="pre">-l</span></code>/<code class="docutils literal notranslate"><span class="pre">--log-level</span></code> command line option. The file includes information about how the simulation is progressing. It includes information about three main aspects:</p>
 <ol class="arabic simple">
 <li><p>Reading the simulation deck</p></li>
 <li><p>Initialization of the model</p></li>
@@ -632,23 +627,23 @@ SPDX-License-Identifier: CC-BY-4.0
 <li><p><code class="docutils literal notranslate"><span class="pre">ERROR</span></code></p></li>
 </ol>
 <p><code class="docutils literal notranslate"><span class="pre">DEBUG</span></code> is the most verbose level and adds diagnostic detail that is mainly useful when investigating a problem. Running with <code class="docutils literal notranslate"><span class="pre">-l</span> <span class="pre">DEBUG</span></code> also prints the full Python traceback to the console if the run fails, instead of only the error message.</p>
-<p><code class="docutils literal notranslate"><span class="pre">INFO</span></code> stands for information and refers to general information such as which solver backend is used or which files are exported:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">15</span> <span class="p">[</span><span class="n">INFO</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">bunker</span><span class="o">.</span><span class="n">solver</span><span class="p">:</span> <span class="n">Gurobi</span> <span class="ow">not</span> <span class="n">available</span> <span class="o">--</span> <span class="n">using</span> <span class="n">HiGHS</span> <span class="n">solver</span> <span class="n">backend</span><span class="o">.</span>
-<span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">16</span> <span class="p">[</span><span class="n">INFO</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">bunker</span><span class="o">.</span><span class="n">bunker_algorithm</span><span class="p">:</span> <span class="n">Fair</span><span class="o">-</span><span class="n">share</span> <span class="n">bunkering</span> <span class="n">convergence</span> <span class="n">status</span><span class="p">:</span> <span class="n">Successful</span><span class="o">.</span>
-<span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">47</span> <span class="p">[</span><span class="n">INFO</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">output</span><span class="o">.</span><span class="n">plot_data</span><span class="p">:</span> <span class="n">Exported</span> <span class="n">plot</span> <span class="n">data</span> <span class="n">to</span> <span class="s1">'plot_data.pkl'</span> <span class="p">(</span><span class="mf">0.1</span> <span class="n">MB</span><span class="p">,</span> <span class="mf">0.2</span><span class="n">s</span><span class="p">)</span>
+<p><code class="docutils literal notranslate"><span class="pre">INFO</span></code> stands for information and refers to general information such as which solver backend is used or that the simulation finished:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">15</span> <span class="p">[</span><span class="n">INFO</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">simulation</span><span class="o">.</span><span class="n">bunker</span><span class="o">.</span><span class="n">solver_backend</span><span class="p">:</span> <span class="n">Gurobi</span> <span class="ow">not</span> <span class="n">available</span> <span class="o">--</span> <span class="n">using</span> <span class="n">HiGHS</span> <span class="n">solver</span> <span class="n">backend</span><span class="o">.</span>
+<span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">16</span> <span class="p">[</span><span class="n">INFO</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">simulation</span><span class="o">.</span><span class="n">bunker</span><span class="o">.</span><span class="n">bunker_algorithm</span><span class="p">:</span> <span class="n">Fair</span><span class="o">-</span><span class="n">share</span> <span class="n">bunkering</span> <span class="n">convergence</span> <span class="n">status</span><span class="p">:</span> <span class="n">Successful</span><span class="o">.</span>
+<span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">47</span> <span class="p">[</span><span class="n">INFO</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">driver</span><span class="o">.</span><span class="n">run</span><span class="p">:</span> <span class="n">Simulation</span> <span class="n">completed</span> <span class="n">successfully</span><span class="p">,</span> <span class="n">elapsed</span> <span class="n">time</span><span class="p">:</span> <span class="mi">0</span><span class="n">m</span> <span class="ow">and</span> <span class="mi">32</span><span class="n">s</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">WARNING</span></code> refers to information that has an impact on results. This could be if the code makes automated adjustments to the simulation deck or things that will impact the results in different ways:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">16</span> <span class="p">[</span><span class="n">WARNING</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">vessel</span><span class="o">.</span><span class="n">fleet</span><span class="o">.</span><span class="n">fleet_technology</span><span class="p">:</span> <span class="n">No</span> <span class="n">technology</span> <span class="n">cost</span> <span class="n">of</span> <span class="n">capital</span> <span class="n">supplied</span> <span class="k">for</span> <span class="n">Fleet</span><span class="p">(</span><span class="s2">"bulk_carrier_handysize"</span><span class="p">),</span> <span class="n">using</span> <span class="n">vessel</span> <span class="n">cost</span> <span class="n">of</span> <span class="n">capital</span><span class="o">.</span> <span class="n">This</span> <span class="n">will</span> <span class="n">likely</span> <span class="n">lead</span> <span class="n">to</span> <span class="n">a</span> <span class="n">higher</span> <span class="n">uptake</span> <span class="n">of</span> <span class="n">technologies</span><span class="o">.</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">16</span> <span class="p">[</span><span class="n">WARNING</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">simulation</span><span class="o">.</span><span class="n">fleet</span><span class="o">.</span><span class="n">speed</span><span class="p">:</span> <span class="n">Vessel</span><span class="p">(</span><span class="s2">"bulk_carrier_handysize"</span><span class="p">):</span> <span class="n">Does</span> <span class="ow">not</span> <span class="n">have</span> <span class="n">convex</span> <span class="n">load</span> <span class="n">functions</span> <span class="n">which</span> <span class="n">may</span> <span class="n">lead</span> <span class="n">to</span> <span class="n">suboptimal</span> <span class="n">speed</span> <span class="n">management</span> <span class="n">results</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">ERROR</span></code> means a problem was encountered which was detrimental to the continuation of the simulation. This will occur if there is a spurious formulation in the simulation deck which is not recognized by Navigate. Deck errors state the deck file, the include file, and the line at which the problem occurred:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">16</span> <span class="p">[</span><span class="n">ERROR</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">__main__</span><span class="p">:</span> <span class="n">Fatal</span> <span class="n">error</span><span class="p">:</span> <span class="n">Error</span> <span class="ow">in</span> <span class="n">deck</span> <span class="n">file</span><span class="p">,</span> <span class="n">line</span> <span class="mi">2</span><span class="p">,</span> <span class="n">include</span> <span class="n">file</span> <span class="s1">'/home/user/sim/includes/fuels.inc'</span><span class="p">,</span> <span class="n">line</span> <span class="mi">14</span><span class="p">:</span> <span class="n">Nodes</span> <span class="n">of</span> <span class="nb">type</span> <span class="s1">'Fuel'</span> <span class="n">has</span> <span class="n">no</span> <span class="n">command</span> <span class="s1">'set_TTW'</span><span class="o">.</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">14</span><span class="p">:</span><span class="mi">29</span><span class="p">:</span><span class="mi">16</span> <span class="p">[</span><span class="n">ERROR</span><span class="p">]</span> <span class="n">navigate</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">cli</span><span class="p">:</span> <span class="n">Fatal</span> <span class="n">error</span><span class="p">:</span> <span class="n">Error</span> <span class="ow">in</span> <span class="n">deck</span> <span class="n">file</span><span class="p">,</span> <span class="n">line</span> <span class="mi">2</span><span class="p">,</span> <span class="n">include</span> <span class="n">file</span> <span class="s1">'/home/user/sim/includes/fuels.inc'</span><span class="p">,</span> <span class="n">line</span> <span class="mi">14</span><span class="p">:</span> <span class="n">Nodes</span> <span class="n">of</span> <span class="nb">type</span> <span class="s1">'Fuel'</span> <span class="n">has</span> <span class="n">no</span> <span class="n">command</span> <span class="s1">'set_wtw'</span><span class="o">.</span>
 </pre></div>
 </div>
-<p>If an ERROR occurs the simulation stops: the console shows the error message on its own (run with <code class="docutils literal notranslate"><span class="pre">-l</span> <span class="pre">DEBUG</span></code> to also see the full Python traceback there), and the <code class="docutils literal notranslate"><span class="pre">.log</span></code> file records the error together with its full traceback regardless of the chosen log level.</p>
-<p>At the end of a successful run the log closes with a summary table counting the messages of each level, followed by the list of unique warnings.</p>
-<p>Besides the log file, a run may produce additional artifacts in the deck directory: plots and a <code class="docutils literal notranslate"><span class="pre">plot_data.pkl</span></code> file when the deck contains a <a class="reference internal" href="plot.html"><span class="std std-doc">Plot</span></a> node (the <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> file allows regenerating plots with the <code class="docutils literal notranslate"><span class="pre">--replot</span></code> option without rerunning the simulation), and Excel or CSV reports when the deck contains <a class="reference internal" href="report.html"><span class="std std-doc">Report</span></a> nodes.</p>
+<p>An ERROR in the deck or its input stops the simulation: the console shows the error message on its own (run with <code class="docutils literal notranslate"><span class="pre">-l</span> <span class="pre">DEBUG</span></code> to also see the full Python traceback there), and the <code class="docutils literal notranslate"><span class="pre">.log</span></code> file records the error together with its full traceback regardless of the chosen log level. An ERROR the run can continue after, such as a result that cannot be read for the results file, is logged and the run finishes without that result. Either way, <code class="docutils literal notranslate"><span class="pre">navigate</span></code> exits with code 1 instead of 0.</p>
+<p>At the end of a run that finishes, the log closes with a summary table counting the messages of each level, followed by the unique warnings and errors with how often each was logged. When errors or warnings were logged, the console also prints their counts with a pointer to the <code class="docutils literal notranslate"><span class="pre">.log</span></code> file.</p>
+<p>Besides the log file, a run writes its <a class="reference internal" href="results_file.html"><span class="std std-doc">results file</span></a> into the deck directory, or the folder given with <code class="docutils literal notranslate"><span class="pre">--output-dir</span></code>. Open it with <a class="reference external" href="https://github.com/zerocarbonshipping/lantern-zcs">Lantern</a> to browse the results as plots.</p>
 </section>
 </section>
 
@@ -687,7 +682,7 @@ SPDX-License-Identifier: CC-BY-4.0
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -731,8 +726,8 @@ SPDX-License-Identifier: CC-BY-4.0
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -752,8 +747,7 @@ SPDX-License-Identifier: CC-BY-4.0
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
   </p>
 </div>
       
@@ -766,7 +760,7 @@ SPDX-License-Identifier: CC-BY-4.0
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.21.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
 </p></div>
       
     </div>
