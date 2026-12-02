@@ -11,8 +11,9 @@
 #   - RU price USD 380/tCO2e in 2029 and 2030. After 2030 it rises 5% a year, to USD 1,008 in 2050:
 #     an assumption, not in the proposal.
 #   - ZNZ multiplier (ISWG-GHG 23/2/5 option 2, draft regulation 36.13): ZNZ fuels earn bonus SUs,
-#     m x (93.3 - I) x E, where I is the fuel's well-to-wake intensity as imo_nzf counts it and E
-#     its energy. The multiplier m falls from 1.25 in 2029 to 0.3 by 2033 and ends after 2036.
+#     m x (93.3 - I) x E, where I is the fuel's well-to-wake intensity in a main engine as imo_nzf
+#     counts it and E its energy. The multiplier m falls from 1.25 in 2029 to 0.3 by 2033 and ends
+#     after 2036.
 #
 # How it is modelled, as in every IMO scenario:
 #   - Regulation "imo_nzf", the same name in every IMO scenario, so results compare across decks.
@@ -35,7 +36,9 @@
 #     explicitly); imo_nzf alone sets its GWP to 1.
 #   - Each eligible fuel carries a negative well-to-tank factor of znz_credit, the bonus per MJ
 #     converted to tonnes per tonne of fuel with the fuel's LHV, so it lowers that fuel's intensity
-#     in imo_nzf alone. Credit in gCO2e/MJ by fuel and year (0 from 2037):
+#     in imo_nzf alone. A regulation sets emission factors per fuel, not per engine, so every engine
+#     gets the main engine's credit, also one with more methane slip, such as an auxiliary engine.
+#     Credit in gCO2e/MJ by fuel and year (0 from 2037):
 #       fuel                  2029     2030     2031     2032     2033     2034     2035     2036
 #       ammonia_blue          0.00     0.00   -52.70   -38.00   -23.02   -23.23     0.00     0.00
 #       ammonia_electro    -116.62  -102.63   -65.31   -46.65   -27.99   -27.99   -27.99   -27.99
