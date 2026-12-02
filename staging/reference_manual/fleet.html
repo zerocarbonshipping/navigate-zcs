@@ -619,8 +619,9 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </section>
 <section id="technologysensitivity">
 <h3>TechnologySensitivity<a class="headerlink" href="#technologysensitivity" title="Link to this heading">#</a></h3>
-<p>Set how strongly the energy-saving technology-package choice responds to its net present value (NPV).</p>
-<p>The value is an odds ratio against an advantage equal to 5% of the summed ship CAPEX: a package whose NPV advantage equals 5% of the ship CAPEX receives this many times the odds of an otherwise identical package. For example <code class="docutils literal notranslate"><span class="pre">2</span></code> means such an advantage doubles the odds, and <code class="docutils literal notranslate"><span class="pre">1</span></code> means no preference. NPV is higher-is-better, so use a value above <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
+<p>Set how strongly the choice to install an energy-saving technology responds to what the technology saves relative to what it costs.</p>
+<p>Each of the fleet’s <a class="reference internal" href="#technologies">Technologies</a> is a choice of its own, to install it or not. Its saving is the cost of the fuel it is expected to save over the years it would serve, with the fuel’s levy and regulation costs and what its <a class="reference internal" href="technology.html#shorepowercapacity"><span class="std std-ref">ShorePowerCapacity</span></a> saves in port. Its cost is its CAPEX, OPEX and replacements over the same years. Both are present values at the <a class="reference internal" href="#technologycostofcapital">TechnologyCostOfCapital</a>. Where the saving equals the cost, half the vessels install the technology. A technology that saves nothing is not installed.</p>
+<p>The value is an odds ratio against a 10% increase: a technology whose saving is 10% higher relative to its cost receives this many times the odds of being installed. For example <code class="docutils literal notranslate"><span class="pre">2</span></code> means a 10%-higher saving doubles the odds, and <code class="docutils literal notranslate"><span class="pre">1</span></code> means half the vessels install every technology that saves anything, whatever it costs. A higher saving is better, so use a value above <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -635,7 +636,8 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 </section>
 <section id="technologycostofcapital">
 <h3>TechnologyCostOfCapital<a class="headerlink" href="#technologycostofcapital" title="Link to this heading">#</a></h3>
-<p>This attribute sets the cost of capital used for evaluating technology investments. It represents the discount rate used to evaluate the net present value of technology investments and retrofits, and reflects the opportunity cost of capital and the risk associated with technology adoption.</p>
+<p>This attribute sets the cost of capital used for evaluating technology investments. It is the discount rate at which what a technology saves and what it costs are valued, on newbuilds and in retrofits, and reflects the opportunity cost of capital and the risk associated with technology adoption.</p>
+<p>A technology’s cost falls mostly at installation and its saving over the years it serves, so a higher value lowers the saving against the cost and with it the uptake. Half the vessels install a technology whose saving equals its cost at this rate (<a class="reference internal" href="#technologysensitivity">TechnologySensitivity</a>); set a rate above the vessels’ cost of capital to ask more of a technology than breaking even.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -705,6 +707,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <section id="retrofitinterval">
 <h3>RetrofitInterval<a class="headerlink" href="#retrofitinterval" title="Link to this heading">#</a></h3>
 <p>This attribute sets the interval, in years of vessel age, between a vessel’s retrofit windows: a vessel can retrofit technology or perform a fuel conversion only in the time-step its age reaches a multiple of the interval. For example <code class="docutils literal notranslate"><span class="pre">5</span></code> opens a window at ages 5, 10, 15 and so on.</p>
+<p>A window does not by itself lead to a technology retrofit: the vessels at a window retrofit a technology only as far as it pays back for more of them than carry it (<a class="reference internal" href="#technologies">Technologies</a>).</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
 <li><p><strong>Example values</strong>:</p>
@@ -809,6 +812,12 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <h3>Technologies<a class="headerlink" href="#technologies" title="Link to this heading">#</a></h3>
 <p>This attribute sets the list of technologies which can be installed on vessels in the fleet either directly on newbuilds or via retrofit to existing vessels.</p>
 <p>Every Technology node assigned must be unique.</p>
+<p>Each technology is installed on its own, whatever the others and the order of the list. The share of the vessels it pays back for follows from what it saves and what it costs over the years it would serve (<a class="reference internal" href="#technologysensitivity">TechnologySensitivity</a>):</p>
+<ul class="simple">
+<li><p>Newbuilds carry the share the technology pays back for over the vessel’s lifetime.</p></li>
+<li><p>Vessels at a retrofit window (<a class="reference internal" href="#retrofitinterval">RetrofitInterval</a>) retrofit the gap between the share it pays back for over their remaining lifetime and the share of them already carrying it. Where as many carry it already, none retrofit, as with vessels built at prices that have not changed since.</p></li>
+</ul>
+<p>A technology’s saving is counted on top of what the vessels of its type already carry on average: it saves less where other technologies acting on the same energy demand are widely installed.</p>
 <ul class="simple">
 <li><p><strong>Data type</strong>: List of <code class="docutils literal notranslate"><span class="pre">Technology</span></code> nodes</p></li>
 <li><p><strong>Example value</strong>: <code class="docutils literal notranslate"><span class="pre">[Technology(&quot;name1&quot;),</span> <span class="pre">Technology(&quot;name2&quot;)]</span></code></p></li>
@@ -829,6 +838,7 @@ Examples of fleets are handymax bulk carriers and LR1 tankers.</p>
 <section id="set-initial-technology-share">
 <span id="set_initial_technology_share"></span><h3>set_initial_technology_share<a class="headerlink" href="#set-initial-technology-share" title="Link to this heading">#</a></h3>
 <p>This command sets the initial technology uptake as a function of vessel age. The Curve’s x-axis is vessel age and its y-axis is the uptake fraction in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1]</span></code>. Wildcards are supported in both keys.</p>
+<p>The initial vessels of each age carry the technology at the Curve’s share, whatever the shares of the fleet’s other technologies: the share of the vessels carrying two technologies is the product of the two shares.</p>
 <p>This command is only allowed in the <code class="docutils literal notranslate"><span class="pre">DEFINE</span></code> section.</p>
 <ul class="simple">
 <li><p><strong>Primary key type</strong>: String (Vessel name; supports wildcards)</p></li>
@@ -954,7 +964,7 @@ A fleet with no vessel type available as a newbuild builds none, so trade beyond
 </section>
 <section id="set-newbuild-technology-limit">
 <span id="set_newbuild_technology_limit"></span><h3>set_newbuild_technology_limit<a class="headerlink" href="#set-newbuild-technology-limit" title="Link to this heading">#</a></h3>
-<p>This command sets the maximum fraction of the existing fleet that can install a given technology on newbuilds in one year. The cap is applied per technology and is independent of the retrofit cap set with <code class="docutils literal notranslate"><span class="pre">set_retrofit_technology_limit</span></code>.</p>
+<p>This command sets the maximum fraction of the existing fleet that can install a given technology on newbuilds in one year. The cap is applied per technology and is independent of the retrofit cap set with <code class="docutils literal notranslate"><span class="pre">set_retrofit_technology_limit</span></code>. A cap that binds scales down the installs of its own technology alone, on the newbuilds of every vessel type alike, and leaves the other technologies as they were.</p>
 <ul class="simple">
 <li><p><strong>Primary key type</strong>: String (Technology name; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
@@ -972,7 +982,7 @@ A fleet with no vessel type available as a newbuild builds none, so trade beyond
 </section>
 <section id="set-retrofit-technology-limit">
 <span id="set_retrofit_technology_limit"></span><h3>set_retrofit_technology_limit<a class="headerlink" href="#set-retrofit-technology-limit" title="Link to this heading">#</a></h3>
-<p>This command sets the maximum fraction of the existing fleet that can retrofit a given technology in one year. The cap is applied per technology and is independent of the newbuild cap set with <code class="docutils literal notranslate"><span class="pre">set_newbuild_technology_limit</span></code>.</p>
+<p>This command sets the maximum fraction of the existing fleet that can retrofit a given technology in one year. The cap is applied per technology and is independent of the newbuild cap set with <code class="docutils literal notranslate"><span class="pre">set_newbuild_technology_limit</span></code>. A cap that binds scales down the retrofits of its own technology alone and leaves the other technologies as they were; the vessels it holds back can retrofit at their next retrofit window (<a class="reference internal" href="#retrofitinterval">RetrofitInterval</a>).</p>
 <ul class="simple">
 <li><p><strong>Primary key type</strong>: String (Technology name; supports wildcards)</p></li>
 <li><p><strong>Data type</strong>: <code class="docutils literal notranslate"><span class="pre">Float</span></code>, <code class="docutils literal notranslate"><span class="pre">Forecast</span></code>, <code class="docutils literal notranslate"><span class="pre">Variable</span></code></p></li>
