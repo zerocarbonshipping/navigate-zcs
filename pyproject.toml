@@ -13,7 +13,8 @@ authors = [
 ]
 maintainers = [
     { name = "Mathias Hintze", email = "mathias.hintze@zerocarbonshipping.com"},
-    { name = "Julius Thomas", email = "julius.thomas@zerocarbonshipping.com" }
+    { name = "Julius Thomas", email = "julius.thomas@zerocarbonshipping.com" },
+    { name = "Nicolas Campion", email = "nicolas.campion@zerocarbonshipping.com" },
 ]
 description = "A sectoral integrated assessment model for simulating transitions of the maritime industry"
 readme = "README.md"
