@@ -57,6 +57,21 @@ change.
   requested; they used to produce no column.
 
 ### Changed
+- A fleet decides on each of its `Technologies` by itself, on its saving
+  against its cost, no longer on packages of them in CAPEX order. Uptake moves
+  in every deck with technologies (#1065):
+  - `TechnologySensitivity` is the odds ratio for a saving 10% higher relative
+    to the cost, not for an NPV advantage of 5% of the ship's CAPEX; keep it
+    above `1`. Half the vessels install a technology that saves what it costs.
+  - A technology that saves nothing is not installed.
+  - Vessels at a retrofit cycle retrofit only the gap between the share a
+    technology pays back for over their remaining lifetime and the share
+    already carrying it; they used to choose again among every larger package.
+  - `set_newbuild_technology_limit` and `set_retrofit_technology_limit` scale
+    down their own technology alone, whatever the others; vessels a retrofit
+    limit holds back can retrofit at their next cycle.
+  - `set_initial_technology_share` sets each technology's share as given; shares
+    the packages could not hold were truncated, with a warning that is gone.
 - The default fleets with speed management set `RouteSpeedOptimal = TRUE`:
   their routes' set speeds are taken as today's market optimum, so speeds
   start from them. Decks that load the default fleets move.
@@ -1011,8 +1026,8 @@ change.
   negative age or fraction is a deck error; it ran with assets entering in the
   future or negative asset counts (#214, #469).
 - Vessels converted out of a vessel type that other conversions convert into
-  in the same time-step keep the technology package and charter rate of the
-  cohort they leave; they could carry those of an older cohort (#581).
+  in the same time-step keep the technology and charter rate of the cohort
+  they leave; they could carry those of an older cohort (#581).
 - A vessel type with no existing vessels left sets no fuel inertia floor at a
   port's `set_bunkering_inertia`; it kept the fuel mass it last bunkered, which
   forced fuel purchases in its expected bunkering or made the expected
@@ -1050,12 +1065,12 @@ change.
 - A finite `set_bunkering_limit` on a liquid-market fuel no longer stops all
   bunkering of that fuel at the port: the limit is shared among the vessels
   calling there, by their demand for the fuel's type (#463).
-- Shore power in port is capped per technology package, at the lesser of the
-  package's combined `ShorePowerCapacity` and the electrical load in port with
-  it, averaged over the vessels by the packages they carry. Averaging the
-  capacity and the load first overstated the cap where a vessel's fleet mixes
-  packages, such as half its vessels with shore power and half without; shore
-  power use and bunkering change there (#374).
+- Shore power in port is capped per vessel, at the lesser of the combined
+  `ShorePowerCapacity` of the technologies it carries and its electrical load
+  in port with them, averaged over the vessels by the technologies they carry.
+  Averaging the capacity and the load first overstated the cap where only part
+  of a vessel type carries shore power, such as half its vessels with it and
+  half without; shore power use and bunkering change there (#374).
 - The starting vessels of a fleet with `Technologies` and no
   `set_initial_technology_share` start without technology and retrofit at their
   cycle. Their type's energy demand and shore-power potential averaged the

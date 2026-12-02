@@ -12,9 +12,9 @@ import numpy as np
 
 from navigate.core.enum_ import FuelTypeID
 from navigate.simulation.fleet._composition import get_count
-from navigate.simulation.fleet._package import get_technologies_by_capex
+from navigate.simulation.fleet._technology_mix import calculate_average_mix
 from navigate.simulation.fleet.power import get_total_power_capacity
-from navigate.util import average_yearly_flow, divide_nonzero
+from navigate.util import average_yearly_flow
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -171,29 +171,16 @@ def _transfer_technology_uptake(fleet: Fleet, idx: int) -> None:
         Current time-step index.
     """
     results = fleet.results
-    technologies = get_technologies_by_capex(fleet.technology_packages)
 
     for v, vessel in enumerate(fleet.vessels):
-        increments = fleet.increments[v]
-        newbuild_package_uptake = fleet.newbuild_package_uptake[v]
-        total_count = get_count(fleet, v)
+        newbuild_mix = fleet.newbuild_technology_mix[v]
+        average_mix = calculate_average_mix(fleet, v)
 
-        for i, technology in enumerate(technologies):
-            # package i + 1 is the first to hold technology i, as the packages are
-            # cumulative, so the technology's uptake is that of every package from it
+        for i, technology in enumerate(fleet.technologies):
             key = (vessel.name, technology.name)
-            adopting = np.s_[i + 1 :]
-            newbuild_uptake = np.sum(newbuild_package_uptake[adopting])
 
-            total = 0.0
-            for increment in increments:
-                adopting_share = np.sum(increment.package_uptake[adopting])
-                total += increment.count * adopting_share
-
-            average = float(divide_nonzero(total, total_count))
-
-            results.newbuild_technology_uptake[key][idx] = newbuild_uptake
-            results.technology_uptake[key][idx] = average
+            results.newbuild_technology_uptake[key][idx] = newbuild_mix[i]
+            results.technology_uptake[key][idx] = average_mix[i]
 
 
 def record_vessel_results(vessel: Vessel, idx: int) -> None:

@@ -206,7 +206,7 @@ def split_at_cycle(
     A decision on the vessels at a cycle, a retrofit or a conversion, acts on them
     alone. The vessels of an increment in a window therefore become an increment of
     their own, spanning the window's part of the age span, and each part outside the
-    windows another. A split keeps each vessel's age, technology package and charter
+    windows another. A split keeps each vessel's age, technology mix and charter
     rate. The fleet keeps the increments until ``rejoin_unchanged`` replaces them
     with the parts, joined again where the decision left them unchanged.
 
@@ -256,8 +256,8 @@ def rejoin_unchanged(fleet: Fleet, splits: Iterable[CycleSplit]) -> None:
     Replace each split vessel type's increments with their parts, joined if unchanged.
 
     Neighbouring parts of an increment join where they still carry one technology
-    package, one charter rate and as many vessels per year of age: a retrofit changes
-    the package and charter rate of a part at a cycle, a conversion its vessels.
+    mix, one charter rate and as many vessels per year of age: a retrofit changes
+    the mix and charter rate of a part at a cycle, a conversion its vessels.
 
     Parameters
     ----------
@@ -473,14 +473,14 @@ def _is_unchanged(younger: VesselIncrement, older: VesselIncrement) -> bool:
     Returns
     -------
     bool
-        Whether the parts carry one package, charter rate and density of vessels.
+        Whether the parts carry one mix, charter rate and density of vessels.
     """
     # the older part's count is a difference of the increment's, which keeps its scale
     expected_count = younger.count / younger.age_span * older.age_span
     scale = younger.count + older.count
 
     return (
-        np.array_equal(younger.package_uptake, older.package_uptake)
+        np.array_equal(younger.technology_mix, older.technology_mix)
         and younger.technology_charter_rate == older.technology_charter_rate
         and bool(is_negligible(older.count - expected_count, scale))
     )
@@ -495,7 +495,7 @@ def _join(younger: VesselIncrement, older: VesselIncrement) -> VesselIncrement:
     younger
         Younger part.
     older
-        Older part, carrying the younger part's package and charter rate.
+        Older part, carrying the younger part's mix and charter rate.
 
     Returns
     -------
@@ -609,6 +609,15 @@ def _merge(vintage: list[VesselIncrement]) -> VesselIncrement:
     """
     Fold the increments of one vintage into the first, weighting by count.
 
+    The merged increment carries the average of the technology mixes, which keeps
+    the vessels carrying each technology and no longer tells the increments that
+    carried little of it from those that carried much. Where the mixes differ in two
+    technologies, the energy of the average differs from the average of their
+    energies by the product of the two savings and of the two differences in share,
+    and a later retrofit can fall somewhat short of what the increments would have
+    retrofitted apart. Kept apart, the mixes of a vintage would multiply at every
+    retrofit cycle of a fleet whose vessels convert between types.
+
     Parameters
     ----------
     vintage
@@ -618,7 +627,7 @@ def _merge(vintage: list[VesselIncrement]) -> VesselIncrement:
     -------
     VesselIncrement
         The first increment, holding the vintage's total count and its count-weighted
-        package uptake and technology charter rate.
+        technology mix and technology charter rate.
     """
     survivor = vintage[0]
 
@@ -626,11 +635,11 @@ def _merge(vintage: list[VesselIncrement]) -> VesselIncrement:
         return survivor
 
     counts = [increment.count for increment in vintage]
-    uptakes = [increment.package_uptake for increment in vintage]
+    mixes = [increment.technology_mix for increment in vintage]
     charter_rates = [increment.technology_charter_rate for increment in vintage]
 
     survivor.count = sum(counts)
-    survivor.package_uptake = np.average(uptakes, axis=0, weights=counts)
+    survivor.technology_mix = np.average(mixes, axis=0, weights=counts)
     survivor.technology_charter_rate = float(np.average(charter_rates, weights=counts))
 
     return survivor

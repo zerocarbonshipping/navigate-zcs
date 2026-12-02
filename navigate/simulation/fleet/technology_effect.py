@@ -17,12 +17,12 @@ import numpy as np
 from navigate.core.enum_ import PORT_ENERGY_DEMANDS, EnergyDemandID
 from navigate.simulation.fleet._composition import get_count
 from navigate.simulation.fleet._residual_energy import (
-    calculate_residual_energy,
+    calculate_mix_energy,
     scale_per_key,
 )
+from navigate.simulation.fleet._technology_mix import build_technology_effects
 from navigate.simulation.fleet._trip import bind_conditions_to_legs, sum_energy_per_leg
 from navigate.simulation.fleet.operation import transfer_operational_savings
-from navigate.simulation.fleet.shore_power import calculate_shore_power_potential
 from navigate.util import divide_nonzero, sum_per_key
 
 if TYPE_CHECKING:
@@ -31,7 +31,6 @@ if TYPE_CHECKING:
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
-    from navigate.core.technology_package import TechnologyPackage
     from navigate.util.types_ import FloatArray, FloatLike
 
 
@@ -47,7 +46,7 @@ def update_residual_energy_demand(fleet: Fleet, idx: int) -> None:
         Current time-step index.
     """
     transfer_operational_savings(fleet)
-    packages = fleet.technology_packages
+    effects = build_technology_effects(fleet.technologies)
 
     for vessel, increments in zip(fleet.vessels, fleet.increments, strict=True):
         sea, port = _calculate_operational_energy(vessel, idx)
@@ -55,10 +54,11 @@ def update_residual_energy_demand(fleet: Fleet, idx: int) -> None:
 
         # a vessel type without vessels keeps its operational energy and has no
         # shore-power potential
-        weights = _calculate_package_weights(increments, packages)
+        mixes, counts = _count_vessels_per_mix(increments)
         potential = np.zeros(len(vessel.route.ports))
-        if weights:
-            sea, port, potential = _calculate_technology_effect(vessel, weights, idx)
+        if mixes:
+            energy = calculate_mix_energy(vessel, effects, mixes, counts, idx)
+            sea, port, potential = energy
 
         _transfer_residual_energy(vessel, sea, port, idx)
         vessel.expectation.shore_power_potential_port.at[idx:] = potential
@@ -147,114 +147,43 @@ def _transfer_operational_energy(
         results.operational_energy_port[key][idx] = value
 
 
-def _calculate_package_weights(
-    increments: Sequence[VesselIncrement], packages: Sequence[TechnologyPackage]
-) -> dict[TechnologyPackage, float]:
+def _count_vessels_per_mix(
+    increments: Sequence[VesselIncrement],
+) -> tuple[list[FloatArray], list[float]]:
     """
-    Calculate the number of vessels of a type carrying each technology package.
+    Count the vessels of a type carrying each distinct technology mix.
+
+    A type's energy is the average over the mixes its cohorts carry, not the energy
+    of its average mix, as the cohorts differ by age. Cohorts carrying an identical
+    mix, as those split off one cohort do, are counted together so that the mix is
+    evaluated once; mixes a rounding residual apart are evaluated apart, to the same
+    energy.
 
     Parameters
     ----------
     increments
         Age cohorts of the vessel type.
-    packages
-        Technology packages of the fleet.
 
     Returns
     -------
-    dict[TechnologyPackage, float]
-        Vessels carrying each package, summed over the cohorts, for the packages
-        carried at all, in vessels.
+    list[FloatArray]
+        The distinct mixes the cohorts carry, without those of empty cohorts.
+    list[float]
+        Vessels carrying each mix, summed over the cohorts, in vessels.
     """
-    weights = dict.fromkeys(packages, 0.0)
+    mixes: dict[bytes, FloatArray] = {}
+    counts: dict[bytes, float] = {}
 
     for increment in increments:
-        uptake = zip(packages, increment.package_uptake, strict=True)
+        mix = increment.technology_mix
+        key = mix.tobytes()
 
-        for package, share in uptake:
-            weights[package] += increment.count * share
+        mixes[key] = mix
+        counts[key] = counts.get(key, 0.0) + increment.count
 
-    return {package: weight for package, weight in weights.items() if weight > 0.0}
+    populated = [key for key, count in counts.items() if count > 0.0]
 
-
-def _calculate_technology_effect(
-    vessel: Vessel, weights: Mapping[TechnologyPackage, float], idx: int
-) -> tuple[
-    dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray], FloatArray
-]:
-    """
-    Average the residual energy and shore-power potential over the vessel's packages.
-
-    The vessel's shore-power potential in a port is the average of its packages'
-    potentials there (calculate_shore_power_potential).
-
-    Parameters
-    ----------
-    vessel
-        Vessel providing the operational energy demand.
-    weights
-        Vessels carrying each package, summed over the cohorts, for the packages
-        carried at all, in vessels.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    dict[EnergyDemandID, FloatArray]
-        Residual energy at sea per energy demand type, one value per condition, in
-        GJ/year.
-    dict[EnergyDemandID, FloatArray]
-        Residual energy in port per energy demand type, one value per port call, in
-        GJ/year.
-    FloatArray
-        Shore-power potential, one value per port call, in GJ/year.
-    """
-    residuals_sea = []
-    residuals_port = []
-    potentials = []
-
-    for package in weights:
-        residual_sea, residual_port = calculate_residual_energy(vessel, package, idx)
-        potential = calculate_shore_power_potential(vessel, package, residual_port, idx)
-
-        residuals_sea.append(residual_sea)
-        residuals_port.append(residual_port)
-        potentials.append(potential)
-
-    package_weights = list(weights.values())
-
-    sea = _average_per_key(residuals_sea, package_weights)
-    port = _average_per_key(residuals_port, package_weights)
-    potential = np.average(potentials, axis=0, weights=package_weights)
-
-    return sea, port, potential
-
-
-def _average_per_key(
-    energies: Sequence[Mapping[EnergyDemandID, FloatArray]], weights: Sequence[float]
-) -> dict[EnergyDemandID, FloatArray]:
-    """
-    Average the energy of each demand type over the packages, weighted by uptake.
-
-    Parameters
-    ----------
-    energies
-        Energy per energy demand type of each package, in GJ/year.
-    weights
-        Vessels carrying each package, summed over the cohorts, in vessels.
-
-    Returns
-    -------
-    dict[EnergyDemandID, FloatArray]
-        Weighted average energy per energy demand type, in GJ/year.
-    """
-    averages: dict[EnergyDemandID, FloatArray] = {}
-
-    for energy_id in energies[0]:
-        stacked = [energy[energy_id] for energy in energies]
-        averages[energy_id] = np.average(stacked, axis=0, weights=weights)
-
-    return averages
+    return [mixes[key] for key in populated], [counts[key] for key in populated]
 
 
 def _transfer_residual_energy(

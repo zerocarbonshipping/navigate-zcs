@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Marginal cost saving of a technology package or a speed change."""
+"""Marginal cost saving of a technology or a speed change."""
 
 from __future__ import annotations
 
@@ -9,19 +9,16 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.simulation.fleet._residual_energy import calculate_residual_energy
+from navigate.simulation.fleet._residual_energy import calculate_mix_energy
 from navigate.simulation.fleet._trip import sum_energy_per_leg
-from navigate.simulation.fleet.shore_power import (
-    calculate_shore_power_limit,
-    calculate_shore_power_potential,
-)
+from navigate.simulation.fleet.shore_power import calculate_shore_power_limit
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from navigate.core.enum_ import EnergyDemandID
     from navigate.core.nodes.vessel import Vessel
-    from navigate.core.technology_package import TechnologyPackage
+    from navigate.simulation.fleet._technology_mix import TechnologyEffects
     from navigate.simulation.fleet._trip import ConditionLegs
     from navigate.util.types_ import FloatArray, FloatLike
 
@@ -29,38 +26,42 @@ if TYPE_CHECKING:
 def calculate_marginal_technology_saving(
     vessel: Vessel,
     condition_legs: ConditionLegs,
-    package: TechnologyPackage,
+    effects: TechnologyEffects,
+    mix: FloatArray,
+    technology_idx: int,
     idx: slice,
 ) -> FloatArray:
     """
-    Calculate the marginal cost saving of installing a technology package.
+    Calculate the marginal cost saving of a technology on vessels carrying a mix.
 
-    The package is valued by each input of the bunkering LP it changes, at that
-    input's shadow price in the expected bunkering solve. The change from the
-    baseline energy to the residual energy after the package is valued at the energy
-    prices, summed at sea and in port. The package's shore-power limit in each port,
-    the port's availability times the package's shore-power potential, is valued at
-    the price of the vessel's limit there.
+    The saving is what the mix costs less with the technology on every vessel than
+    with it on none, so the technology saves on what the others of the mix leave.
+    The change is valued by each input of the bunkering LP it moves, at that input's
+    shadow price in the expected bunkering solve. The change of the residual energy
+    is valued at the energy prices, summed at sea and in port. The change of the
+    shore-power limit in each port (``calculate_shore_power_limit``) is valued at the
+    price of the vessel's limit there.
 
-    The baseline is the operational energy before any technology, with a shore-power
-    limit of zero, so that installing nothing is an NPV=0 business case and a package
-    saving less than the current average uptake still saves. For a package with a low
-    saving potential the evaluation may then fall outside the optimal polytope, and
-    the shadow price may underestimate the impact. Shore-power capacity is
-    undervalued the same way where the vessel's limit already covers its whole
-    electrical demand in a port, which takes an availability of 1 and enough capacity
-    on every vessel of the type: a GJ more of limit then saves nothing, and its price
-    is zero.
+    The shadow prices hold at the energy and limits the expected bunkering was solved
+    with, those of the vessel type's own mix: the further a mix lies from it, the less
+    the prices say about the saving. Shore-power capacity is undervalued where the
+    vessel's limit already covers its whole electrical demand in a port, which takes
+    an availability of 1 and enough capacity on every vessel of the type: a GJ more
+    of limit then saves nothing, and its price is zero.
 
     Parameters
     ----------
     vessel
-        Vessel on which the package is evaluated.
+        Vessel on which the technology is evaluated.
     condition_legs
         Leg of each sailing condition of the vessel's route.
-    package
-        Technology package holding the precomputed savings, powers, transfer curves
-        and shore-power capacity.
+    effects
+        Effects of the fleet's technologies.
+    mix
+        Share of the vessels carrying each technology, fraction; the share of the
+        technology evaluated plays no part.
+    technology_idx
+        Index of the technology in the fleet's technology order.
     idx
         Time-steps of the evaluation.
 
@@ -71,25 +72,73 @@ def calculate_marginal_technology_saving(
     """
     expectation = vessel.expectation
 
-    residual_sea, residual_port = calculate_residual_energy(vessel, package, idx)
-    residual_sea_leg = sum_energy_per_leg(condition_legs, residual_sea)
+    mix_off = mix.copy()
+    mix_on = mix.copy()
 
-    potential = calculate_shore_power_potential(vessel, package, residual_port, idx)
-    limit = calculate_shore_power_limit(vessel, potential, idx)
+    mix_off[technology_idx] = 0.0
+    mix_on[technology_idx] = 1.0
 
-    baseline_sea = expectation.operational_energy_sea_leg.at[idx]
-    baseline_port = expectation.operational_energy_port.at[idx]
+    inputs_off = _calculate_lp_inputs(vessel, condition_legs, effects, mix_off, idx)
+    inputs_on = _calculate_lp_inputs(vessel, condition_legs, effects, mix_on, idx)
+
+    sea_off, port_off, limit_off = inputs_off
+    sea_on, port_on, limit_on = inputs_on
 
     price_sea = expectation.energy_conservation_pi_sea.at[idx]
     price_port = expectation.energy_conservation_pi_port.at[idx]
     price_limit = expectation.shore_power_limit_pi_port.at[idx]
 
-    saving_sea = _sum_energy_savings(residual_sea_leg, baseline_sea, price_sea)
-    saving_port = _sum_energy_savings(residual_port, baseline_port, price_port)
-    saving_limit = _sum_limit_savings(limit, price_limit)
+    saving_sea = _sum_energy_savings(sea_on, sea_off, price_sea)
+    saving_port = _sum_energy_savings(port_on, port_off, price_port)
+    saving_limit = _sum_limit_savings(limit_on, limit_off, price_limit)
 
     # a slice of time-steps always yields an array
     return np.asarray(saving_sea + saving_port + saving_limit)
+
+
+def _calculate_lp_inputs(
+    vessel: Vessel,
+    condition_legs: ConditionLegs,
+    effects: TechnologyEffects,
+    mix: FloatArray,
+    idx: slice,
+) -> tuple[
+    dict[EnergyDemandID, list[FloatLike]],
+    dict[EnergyDemandID, FloatArray],
+    list[FloatArray],
+]:
+    """
+    Calculate the inputs of the bunkering LP that a technology mix sets.
+
+    Parameters
+    ----------
+    vessel
+        Vessel on which the mix is evaluated.
+    condition_legs
+        Leg of each sailing condition of the vessel's route.
+    effects
+        Effects of the fleet's technologies.
+    mix
+        Share of the vessels carrying each technology, fraction.
+    idx
+        Time-steps of the evaluation.
+
+    Returns
+    -------
+    dict[EnergyDemandID, list[FloatLike]]
+        Residual energy at sea per energy demand type and leg, in GJ/year.
+    dict[EnergyDemandID, FloatArray]
+        Residual energy in port per energy demand type, the port axis first, in
+        GJ/year.
+    list[FloatArray]
+        Shore-power limit per port, in GJ/year.
+    """
+    sea, port, potential = calculate_mix_energy(vessel, effects, [mix], [1.0], idx)
+
+    sea_leg = sum_energy_per_leg(condition_legs, sea)
+    limit = calculate_shore_power_limit(vessel, potential, idx)
+
+    return sea_leg, port, limit
 
 
 def calculate_marginal_speed_saving(
@@ -143,7 +192,7 @@ def calculate_marginal_speed_saving(
 
 def _sum_energy_savings(
     residual_energy: Mapping[EnergyDemandID, FloatArray | Sequence[FloatLike]],
-    baseline_energy: Mapping[EnergyDemandID, Sequence[FloatLike]],
+    baseline_energy: Mapping[EnergyDemandID, FloatArray | Sequence[FloatLike]],
     shadow_prices: Mapping[EnergyDemandID, Sequence[FloatLike]],
 ) -> FloatLike:
     """
@@ -178,10 +227,12 @@ def _sum_energy_savings(
 
 
 def _sum_limit_savings(
-    limits: Sequence[FloatArray], prices: Sequence[FloatArray]
+    limits: Sequence[FloatArray],
+    baselines: Sequence[FloatArray],
+    prices: Sequence[FloatArray],
 ) -> FloatLike:
     """
-    Sum the cost saved by raising each port's shore-power limit from zero.
+    Sum the cost saved by moving each port's shore-power limit from its baseline.
 
     The price of a limit is its shadow price in the expected bunkering solve, a
     change of the cost per GJ the limit rises by, zero or negative, so a limit saves
@@ -191,6 +242,8 @@ def _sum_limit_savings(
     ----------
     limits
         Shore-power limit per port, in GJ/year.
+    baselines
+        Baseline shore-power limit per port, in GJ/year.
     prices
         Price of the shore-power limit per port, in currency/GJ.
 
@@ -201,7 +254,7 @@ def _sum_limit_savings(
     """
     saving: FloatLike = 0.0
 
-    for limit, price in zip(limits, prices, strict=True):
-        saving -= price * limit
+    for limit, baseline, price in zip(limits, baselines, prices, strict=True):
+        saving -= price * (limit - baseline)
 
     return saving
