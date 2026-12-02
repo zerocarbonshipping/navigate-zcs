@@ -9,8 +9,11 @@ on the node classes, and to the ID values a deck can write: an attribute, comman
 value added to the model without a use in the deck would otherwise ship without
 ever being parsed or executed by a test. The deck exercises both DEFINE and
 EVENTS, so every SECTION_BOTH attribute and command is set at startup and updated
-at runtime, and one run takes it through the full simulation pipeline. Nothing
-asserts its results; it answers "does every input still run".
+at runtime, and one run takes it through the full simulation pipeline. Its run
+writes every result the results file page documents, so a result no run produces
+shows here, and readers of the file, Lantern among them, test on one run that has
+them all. Nothing asserts the values; it answers "does every input still run, and
+every output still come out".
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from __future__ import annotations
 from enum import Enum
 from pathlib import Path
 
+import pyarrow.parquet as pq
 import pytest
 
 from helpers.deck_surface import (
@@ -25,6 +29,7 @@ from helpers.deck_surface import (
     NODE_ATTRIBUTE_SECTIONS,
     NODE_COMMAND_SECTIONS,
 )
+from helpers.reference_manual import results_tables
 from helpers.simulation import check_invariants, run_simulation
 from navigate.core import enum_
 from navigate.core.dsl import SECTION_BOTH
@@ -35,6 +40,7 @@ from navigate.core.enum_ import (
     NodeTypeID,
 )
 from navigate.core.node_registry import GENERAL_NODE_CLASS, NODE_CLASS
+from navigate.output import write_results
 from navigate.parser._syntax import (
     Assignment,
     Command,
@@ -81,6 +87,29 @@ EXCLUDED_EVENTS_ATTRIBUTES = {
     (NodeTypeID.SURFACE, "Multiplier"),
     (NodeTypeID.SURFACE, "LowerBound"),
     (NodeTypeID.SURFACE, "UpperBound"),
+}
+
+# results the deck does not write yet, (kind, attribute): gaps in the deck to
+# close, listed so that every other result is held to being written
+UNWRITTEN_RESULTS = {
+    # both ports offer shore power, but the bunkering LP draws none
+    *(
+        (kind, attribute)
+        for kind in ("global", "fleet", "vessel")
+        for attribute in (
+            "shore_power_energy",
+            "shore_power_emission",
+            "shore_power_expenses",
+            "shore_power_levy_expenses",
+        )
+    ),
+    # no propulsion load caps a vessel's speed, and an infinite maximum is no
+    # result the file holds
+    ("fleet", "maximum_speed"),
+    ("vessel", "maximum_speed"),
+    # no plant ties up capital
+    ("global", "plant_tied_capital"),
+    ("producer", "plant_tied_capital"),
 }
 
 # a value no enum member is named, so a setter that rejects it as an unknown ID
@@ -210,6 +239,11 @@ def _id_values_used() -> dict[frozenset[str], set[str]]:
 ID_ATTRIBUTES = _id_attributes()
 ID_COMMAND_ARGUMENTS = _id_command_arguments()
 ID_VALUES_USED = _id_values_used()
+DOCUMENTED_RESULTS = {
+    (kind, attribute)
+    for kind, attributes in results_tables().items()
+    for attribute in attributes
+}
 
 
 def test_deck_uses_every_registered_attribute_and_command():
@@ -302,3 +336,36 @@ def test_exclusions_are_live():
 
 def test_invariants():
     check_invariants(run_simulation(DECK_DIR))
+
+
+@pytest.fixture(scope="module")
+def written_results(tmp_path_factory):
+    """Run the deck and return the results its results file holds, (kind, attribute)."""
+    path = tmp_path_factory.mktemp("results") / f"{DECK_DIR.name}.parquet"
+    write_results(run_simulation(DECK_DIR), path, DECK_DIR.name, {})
+    table = pq.read_table(path, columns=["kind", "attribute"])
+    kinds, attributes = (table[column].to_pylist() for column in table.column_names)
+
+    return set(zip(kinds, attributes, strict=True))
+
+
+def test_deck_writes_every_documented_result(written_results):
+    unwritten = DOCUMENTED_RESULTS - written_results - UNWRITTEN_RESULTS
+
+    assert not unwritten, (
+        "results the results file page documents that the coverage deck never "
+        f"writes: {sorted(unwritten)}"
+    )
+
+
+def test_unwritten_results_are_live(written_results):
+    # a stale entry would hide the result again once the deck stopped writing it
+    undocumented = UNWRITTEN_RESULTS - DOCUMENTED_RESULTS
+
+    assert not undocumented, (
+        f"listed results the page does not document: {sorted(undocumented)}"
+    )
+    assert not UNWRITTEN_RESULTS & written_results, (
+        "listed results the coverage deck now writes, to remove from "
+        f"UNWRITTEN_RESULTS: {sorted(UNWRITTEN_RESULTS & written_results)}"
+    )
