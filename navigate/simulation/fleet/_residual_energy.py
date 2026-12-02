@@ -222,8 +222,9 @@ def _iterate_combinations(
 
     Each saturating technology is carried or not, independently of the others, so a
     combination holds a group's vessels times the product of its technologies' shares
-    and of what the shares of the technologies it lacks leave. A combination no
-    vessel carries is left out.
+    and of what the shares of the technologies it lacks leave. Only the technologies
+    that part of a group's vessels carry are combined, as one that all or none of
+    them carry has a single state; the combinations double with each of them.
 
     Parameters
     ----------
@@ -245,20 +246,18 @@ def _iterate_combinations(
     saturating = effects.saturating
 
     for mix, count in zip(mixes, counts, strict=True):
-        shares = mix[saturating]
+        is_partial = (mix[saturating] > 0.0) & (mix[saturating] < 1.0)
+        partial = saturating[is_partial]
+        shares = mix[partial]
 
-        for states in itertools.product((0.0, 1.0), repeat=saturating.size):
+        for states in itertools.product((0.0, 1.0), repeat=partial.size):
             on = np.array(states)
             share = float(np.prod(on * shares + (1.0 - on) * (1.0 - shares)))
-            weight = count * share
-
-            if weight == 0.0:
-                continue
 
             carried = mix.copy()
-            carried[saturating] = on
+            carried[partial] = on
 
-            yield weight, carried
+            yield count * share, carried
 
 
 def _calculate_residuals(
