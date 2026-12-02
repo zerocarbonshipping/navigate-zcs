@@ -94,7 +94,7 @@ If you use Navigate in your work, please cite us:
     author = {Lehn, Frederik Winkel and Thomas, Julius and Hintze, Mathias},
     organization = {Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping},
     license = {Apache-2.0},
-    month = nov,
+    month = dec,
     title = {{Navigate}},
     url = {https://github.com/zerocarbonshipping/navigate-zcs},
     version = {1.1.0},

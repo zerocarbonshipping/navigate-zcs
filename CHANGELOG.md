@@ -13,7 +13,7 @@ change.
 
 <!-- What gets an entry: CONTRIBUTING.md, Changelog. -->
 
-## [1.1.0] - 2026-11-30
+## [1.1.0] - 2026-12-02
 
 Writes results schema 1.
 
