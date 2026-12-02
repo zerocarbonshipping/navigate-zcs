@@ -11,14 +11,29 @@ labels:
   eu_ets: EU ETS
   fuel_eu: FuelEU Maritime
   gfs: Global fuel standard
+  # the fuels and routes of the production cost plot
+  ammonia: Ammonia
+  methanol: Methanol
+  methane: Methane
+  diesel: Diesel
+  ethanol: Ethanol
+  electro_alkaline: {name: "Electrolysis, alkaline", color: blue_7}
+  electro_pem: {name: "Electrolysis, PEM", color: blue_5}
+  electro_soec: {name: "Electrolysis, SOEC", color: blue_3}
+  blue: {name: "Natural gas with carbon capture", color: black_5}
+  bio: {name: Biomass, color: orange_5}
+  bio_gasification: {name: "Biomass, gasification", color: orange_7}
+  bio_smr: {name: "Biomass, reforming", color: orange_3}
 
 inputs:
-  # a Plant's levelized cost of fuel, for a plant invested in at the date
+  # a Plant's levelized cost of fuel, for a plant invested in at the date; the
+  # notebook passes the plants of one region, the fuel in key1, the route in key2
   production_cost:
-    title: What a plant's fuel costs to make
+    title: What a plant's fuel costs to make, in Europe
     unit: "{currency}/GJ"
     y_axis: fit
-    split_by: node
+    panels: key1
+    split_by: key2
     per_gj: true
     series: plant.investment_cost
 
