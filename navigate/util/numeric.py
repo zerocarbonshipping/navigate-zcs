@@ -5,8 +5,8 @@
 Numeric helpers.
 
 Negligible values, snapping to whole numbers and grid points, safe division, step
-lengths, monotonicity tests, interpolation, index lookup, smoothing, yearly
-fractions over a span and growth.
+lengths, monotonicity tests, interpolation, index lookup, yearly fractions over a
+span and growth.
 """
 
 from __future__ import annotations
@@ -358,81 +358,6 @@ def find_nearest_index(grid: FloatArray, query: float) -> int:
         Index of the nearest grid point.
     """
     return int(find_nearest_indices(grid, np.array([query]))[0])
-
-
-def calculate_smoothing_alpha(horizon: float, timeline: FloatArray, idx: int) -> float:
-    """
-    Calculate the exponential smoothing weight of a time step from a decision horizon.
-
-    The belief keeps ``horizon / (1 + horizon)`` of itself per year, compounded over
-    the step, so a shorter horizon gives a larger alpha, a more responsive belief: with
-    1-year steps, a 5-year horizon gives alpha ~ 0.17 and a 3-year horizon alpha ~ 0.25.
-
-    Parameters
-    ----------
-    horizon
-        Characteristic decision horizon, in years.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    float
-        Smoothing weight; 1.0, adopting the projection in full, at ``idx = 0``, which
-        has no preceding step.
-    """
-    if idx == 0:
-        return 1.0
-
-    time_step: float = timeline[idx] - timeline[idx - 1]
-    kept = calculate_kept_fraction(horizon / (1.0 + horizon), time_step)
-
-    return 1.0 - kept
-
-
-def smooth_belief_path(
-    raw_path: FloatArray, belief: FloatArray, alpha: float, idx: int
-) -> FloatArray:
-    """
-    Smooth a belief path towards the latest raw path, entry by calendar date.
-
-    Match is by calendar index, not look-ahead position, so a given future year's belief
-    evolves coherently as successive projections refine it. A belief that has never
-    been updated bootstraps to the raw path; every later call blends the new projection
-    with the prior, including a prior that is exactly zero, so a price that appears
-    after a stretch of zeros ramps up from ``alpha * raw`` rather than being adopted in
-    full.
-
-    A NaN entry of ``belief[idx:]`` adopts the raw value and any other entry is
-    smoothed, so a caller allocates ``belief`` NaN-filled and passes a ``raw_path``
-    without NaN.
-
-    Parameters
-    ----------
-    raw_path
-        Raw forward path from the latest LP solve; entries before ``idx`` are ignored.
-    belief
-        Previous belief path, NaN where never updated, the length of ``raw_path``;
-        entries before ``idx`` are ignored.
-    alpha
-        Smoothing weight: 1 adopts the raw path in full, 0 keeps the belief.
-    idx
-        Current time-step index; only entries from it onward are smoothed.
-
-    Returns
-    -------
-    FloatArray
-        The smoothed belief from ``idx`` onward, for the caller to store.
-    """
-    forward = np.s_[idx:]
-    raw = raw_path[forward]
-    prior = belief[forward]
-
-    # exponential smoothing, where an entry with no prior (NaN) adopts the raw value
-    smoothed = alpha * raw + (1.0 - alpha) * prior
-    return np.where(np.isnan(prior), raw, smoothed)
 
 
 @overload

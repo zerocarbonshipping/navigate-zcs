@@ -184,7 +184,7 @@ class _ConversionProposal:
         Name of the source vessel type.
     increment
         The cohort's increment, which the conversions reduce and carry the
-        ages, technology package and charter rate from.
+        ages, technology mix and charter rate from.
     candidates
         Evaluated candidates, keyed by destination vessel-type name.
     """
@@ -785,7 +785,7 @@ def _apply_to_side(
         increments_to = increments[name_to]
         idx_to = find_insertion_index(increments_to, proposal.increment.entered)
 
-        # the converted vessels keep their ages, technology package and charter rate;
+        # the converted vessels keep their ages, technology mix and charter rate;
         # the charter rate's amortization window and discount rate stay those of the
         # source vessel type, a simplification of the same order as disregarding the
         # maintenance cost difference (see perform_fuel_conversions)

@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: CC-BY-4.0
 
-# A copy of simulations/scenarios/0_includes/strong_regulation.inc.
-
 Regulation "gfs" {
 	Measure = INTENSITY
 	Scheme = FLEXIBLE

@@ -97,20 +97,14 @@ class VesselExpectation(_Expectation):
         self.energy_sea_leg = per_leg()  # GJ/year
         self.energy_port = per_port_call()  # GJ/year
 
-        # energy conservation, at sea per leg, in port per port call
+        # energy conservation, at sea per leg, in port per port call, and the price of
+        # the shore-power limit per port call; zero where no solve held the vessel
+        # type at the date
         self.energy_conservation_pi_sea = per_leg()  # currency/GJ
         self.energy_conservation_pi_port = per_port_call()  # currency/GJ
         self.energy_conservation_rhs_sea = per_leg()  # GJ/year
         self.energy_conservation_rhs_port = per_port_call()  # GJ/year
-
-        # NaN until the first update: zero is a real shadow price, not a missing one
-        self.belief_pi_sea_technology = per_leg(default=np.nan)  # currency/GJ
-        self.belief_pi_port_technology = per_port_call(default=np.nan)  # currency/GJ
-        self.belief_pi_sea_speed = per_leg(default=np.nan)  # currency/GJ
-        self.belief_pi_port_speed = per_port_call(default=np.nan)  # currency/GJ
-        self.belief_pi_shore_power_limit_technology = self._path_list(
-            port_calls, default=np.nan
-        )  # currency/GJ
+        self.shore_power_limit_pi_port = self._path_list(port_calls)  # currency/GJ
 
         self.effective_lhv = unset(converter_fuels)  # GJ/t
         self.ttw_consumption = unset(converter_fuel_emissions)  # t/t
@@ -139,7 +133,6 @@ class VesselExpectation(_Expectation):
 
         self.shore_power_potential_port = self._path_list(port_calls)  # GJ/year
         self.shore_power_limit_port = self._path_list(port_calls)  # GJ/year
-        self.shore_power_limit_pi_port = self._path_list(port_calls)  # currency/GJ
 
         self.asset_charter_npv = self._path()  # currency
         self.capex_npv = self._path()  # currency
@@ -151,11 +144,28 @@ class VesselExpectation(_Expectation):
         self.tied_capital = [self._path() for _ in range(length)]  # currency
 
     def reset_expected_bunkering(self) -> None:
-        """Clear the bunker masses, energy and expenses of the expected bunkering."""
+        """
+        Clear everything the expected bunkering writes, before each of its projections.
+
+        The prices and the energy demands return to zero, so that a vessel type outside
+        the LP of a date keeps nothing an earlier projection wrote there.
+        """
+        legs = len(self.cargo_miles_leg)
+        port_calls = len(self.time_port)
+
+        per_leg = partial(self._path_lists, EnergyDemandID, legs)
+        per_port_call = partial(self._path_lists, PORT_ENERGY_DEMANDS, port_calls)
+
         self.bunker_mass_expected = self._paths(self.bunker_mass_expected)
 
         self.total_energy = self._path()
         self.expenses = self._paths(ExpenseID)
+
+        self.energy_conservation_pi_sea = per_leg()
+        self.energy_conservation_pi_port = per_port_call()
+        self.energy_conservation_rhs_sea = per_leg()
+        self.energy_conservation_rhs_port = per_port_call()
+        self.shore_power_limit_pi_port = self._path_list(port_calls)
 
     def reset_bunker_mass_existing(self) -> None:
         """Zero the bunker masses of the existing bunkering."""

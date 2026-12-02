@@ -40,7 +40,7 @@ Fleet "tug" {
 
 This attribute sets the list of vessel types that exist for the fleet. Vessel types can be viewed as a discretization of the fuel types and technologies of the fleet.
 
-Every Vessel node assigned must be unique.
+Every Vessel node assigned must be unique. A Vessel node belongs to one fleet: a deck in which two fleets list the same Vessel node is rejected when it is read.
 
 * **Data type**: List of `Vessel` nodes
 * **Example values**:
@@ -79,6 +79,8 @@ This attribute sets the exponential decay of the memory of the fleet used in the
 This attribute sets the fixed scrap rate of the fleet in fraction/year. If the fixed scrap rate is set it overwrites the age-based scrapping functionality resulting in vessels potentially being scrapped prior to their technical lifetime.
 
 The rate compounds over a time step of any length: each year scraps its fraction of what the years before left, so a rate of 0.1 scraps 41% of the fleet over a 5-year step.
+
+A rate too low to keep the vessels within their [`Lifetime`](vessel.md#lifetime) stops the run with an error naming the fleet and the vessel type.
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:
@@ -124,9 +126,11 @@ The value is an odds ratio against a 10% increase: a variant whose LCOT is 10% h
 
 ### TechnologySensitivity
 
-Set how strongly the energy-saving technology-package choice responds to its net present value (NPV).
+Set how strongly the choice to install an energy-saving technology responds to what the technology saves relative to what it costs.
 
-The value is an odds ratio against an advantage equal to 5% of the summed ship CAPEX: a package whose NPV advantage equals 5% of the ship CAPEX receives this many times the odds of an otherwise identical package. For example `2` means such an advantage doubles the odds, and `1` means no preference. NPV is higher-is-better, so use a value above `1`.
+Each of the fleet's [Technologies](#technologies) is a choice of its own, to install it or not. Its saving is the cost of the fuel it is expected to save over the years it would serve, with the fuel's levy and regulation costs and what its [ShorePowerCapacity](technology.md#shorepowercapacity) saves in port. Its cost is its CAPEX, OPEX and replacements over the same years. Both are present values at the [TechnologyCostOfCapital](#technologycostofcapital). Where the saving equals the cost, half the vessels install the technology. A technology that saves nothing is not installed.
+
+The value is an odds ratio against a 10% increase: a technology whose saving is 10% higher relative to its cost receives this many times the odds of being installed. For example `2` means a 10%-higher saving doubles the odds, and `1` means half the vessels install every technology that saves anything, whatever it costs. A higher saving is better, so use a value above `1`.
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:
@@ -137,7 +141,9 @@ The value is an odds ratio against an advantage equal to 5% of the summed ship C
 
 ### TechnologyCostOfCapital
 
-This attribute sets the cost of capital used for evaluating technology investments. It represents the discount rate used to evaluate the net present value of technology investments and retrofits, and reflects the opportunity cost of capital and the risk associated with technology adoption.
+This attribute sets the cost of capital used for evaluating technology investments. It is the discount rate at which what a technology saves and what it costs are valued, on newbuilds and in retrofits, and reflects the opportunity cost of capital and the risk associated with technology adoption.
+
+A technology's cost falls mostly at installation and its saving over the years it serves, so a higher value lowers the saving against the cost and with it the uptake. Half the vessels install a technology whose saving equals its cost at this rate ([TechnologySensitivity](#technologysensitivity)); set a rate above the vessels' cost of capital to ask more of a technology than breaking even.
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:
@@ -146,34 +152,6 @@ This attribute sets the cost of capital used for evaluating technology investmen
 * **Unit**: Fraction
 * **Minimum value**: 0
 * **Default**: Not set. Each vessel's own [CostOfCapital](vessel.md#costofcapital) is used for its technology adoption decisions, which typically leads to a higher uptake of technologies.
-
-### TechnologyHorizon
-
-Smoothing horizon (in years) for the energy-scarcity belief that scales technology marginal-saving evaluations. A longer horizon dampens transient LP shadow-price spikes, so technology choices on newbuilds and retrofits respond to persistent scarcity rather than year-to-year noise. The value of a technology's [ShorePowerCapacity](technology.md#shorepowercapacity) is smoothed over the same horizon.
-
-With a horizon H, the belief keeps H/(1 + H) of its previous value per year, whatever the length of the time step: 0.75 at the default of 3.
-
-* **Data type**: `Float`, `Forecast`, `Variable`
-* **Example values**:
-  + `3`
-  + `Forecast("name")`
-* **Unit**: Years
-* **Minimum value**: 0
-* **Default**: 3
-
-### SpeedHorizon
-
-Smoothing horizon (in years) for the energy-scarcity belief that scales speed marginal-saving evaluations. Speed is an operational decision and typically uses a shorter horizon than `TechnologyHorizon` so it can respond faster to real tightness.
-
-With a horizon H, the belief keeps H/(1 + H) of its previous value per year, whatever the length of the time step: 0.5 at the default of 1.
-
-* **Data type**: `Float`, `Forecast`, `Variable`
-* **Example values**:
-  + `1`
-  + `Forecast("name")`
-* **Unit**: Years
-* **Minimum value**: 0
-* **Default**: 1
 
 ### TradeGrowth
 
@@ -229,6 +207,8 @@ A number in place of a Curve gives a uniform age spread over the vessel type's l
 ### RetrofitInterval
 
 This attribute sets the interval, in years of vessel age, between a vessel's retrofit windows: a vessel can retrofit technology or perform a fuel conversion only in the time-step its age reaches a multiple of the interval. For example `5` opens a window at ages 5, 10, 15 and so on.
+
+A window does not by itself lead to a technology retrofit: the vessels at a window retrofit a technology only as far as it pays back for more of them than carry it ([Technologies](#technologies)).
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:
@@ -319,6 +299,13 @@ This attribute sets the list of technologies which can be installed on vessels i
 
 Every Technology node assigned must be unique.
 
+Each technology is installed on its own, whatever the others and the order of the list. The share of the vessels it pays back for follows from what it saves and what it costs over the years it would serve ([TechnologySensitivity](#technologysensitivity)):
+
+* Newbuilds carry the share the technology pays back for over the vessel's lifetime.
+* Vessels at a retrofit window ([RetrofitInterval](#retrofitinterval)) retrofit the gap between the share it pays back for over their remaining lifetime and the share of them already carrying it. Where as many carry it already, none retrofit, as with vessels built at prices that have not changed since.
+
+A technology's saving is counted on top of what the vessels of its type already carry on average: it saves less where other technologies acting on the same energy demand are widely installed.
+
 * **Data type**: List of `Technology` nodes
 * **Example value**: `[Technology("name1"), Technology("name2")]`
 * **Default**: Not set. No technologies can be installed on the fleet's vessels.
@@ -335,6 +322,8 @@ This attribute sets the flag for whether the fleet should approximate technology
 ### set\_initial\_technology\_share
 
 This command sets the initial technology uptake as a function of vessel age. The Curve's x-axis is vessel age and its y-axis is the uptake fraction in `[0, 1]`. Wildcards are supported in both keys.
+
+The initial vessels of each age carry the technology at the Curve's share, whatever the shares of the fleet's other technologies: the share of the vessels carrying two technologies is the product of the two shares.
 
 This command is only allowed in the `DEFINE` section.
 
@@ -384,7 +373,7 @@ This flag supersedes both `set_allow_newbuild` and `set_allow_conversion`.
 
 This command sets a boolean flag indicating whether a specific vessel from the list is allowed as a newbuild in the fleet.
 
-If this command is set to FALSE the vessel cannot enter the fleet as a newbuild.
+If this command is set to FALSE the vessel cannot enter the fleet as a newbuild, and the fleet no longer expects it to.
 A fleet with no vessel type available as a newbuild builds none, so trade beyond the capacity of its vessels goes uncarried.
 
 * **Primary key type**: String (Vessel name; supports wildcards)
@@ -438,7 +427,7 @@ This command sets the cap on fuel conversions from one vessel type to another, a
 
 ### set\_newbuild\_technology\_limit
 
-This command sets the maximum fraction of the existing fleet that can install a given technology on newbuilds in one year. The cap is applied per technology and is independent of the retrofit cap set with `set_retrofit_technology_limit`.
+This command sets the maximum fraction of the existing fleet that can install a given technology on newbuilds in one year. The cap is applied per technology and is independent of the retrofit cap set with `set_retrofit_technology_limit`. A cap that binds scales down the installs of its own technology alone, on the newbuilds of every vessel type alike, and leaves the other technologies as they were.
 
 * **Primary key type**: String (Technology name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`
@@ -452,7 +441,7 @@ This command sets the maximum fraction of the existing fleet that can install a 
 
 ### set\_retrofit\_technology\_limit
 
-This command sets the maximum fraction of the existing fleet that can retrofit a given technology in one year. The cap is applied per technology and is independent of the newbuild cap set with `set_newbuild_technology_limit`.
+This command sets the maximum fraction of the existing fleet that can retrofit a given technology in one year. The cap is applied per technology and is independent of the newbuild cap set with `set_newbuild_technology_limit`. A cap that binds scales down the retrofits of its own technology alone and leaves the other technologies as they were; the vessels it holds back can retrofit at their next retrofit window ([RetrofitInterval](#retrofitinterval)).
 
 * **Primary key type**: String (Technology name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`

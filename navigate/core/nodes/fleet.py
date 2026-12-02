@@ -42,7 +42,6 @@ from navigate.core.expectations import FleetExpectation
 from navigate.core.node import Node
 from navigate.core.nodes.forecast import Forecast
 from navigate.core.results import FleetResults
-from navigate.core.technology_package import PackageCostFlows, TechnologyPackage
 from navigate.exceptions import UnassignedAttributeError
 
 if TYPE_CHECKING:
@@ -91,8 +90,6 @@ class Fleet(Node):
         self.fuel_sensitivity: ForecastInput
         self.technology_sensitivity: ForecastInput | None = None
         self.technology_cost_of_capital: ForecastInput | None = None
-        self.technology_horizon: ForecastInput = Scalar(3.0)
-        self.speed_horizon: ForecastInput = Scalar(1.0)
         self.retrofit_interval: ForecastInput = Scalar(5.0)
         self.orderbooks: list[ForecastInput] = []
         self.allow_speed_management: bool = False
@@ -129,11 +126,9 @@ class Fleet(Node):
         self.current_uptake: FloatArray
         self.fuel_conversion_expenses: FloatArray
         self.trade: FloatArray
-        self.newbuild_package_uptake: list[FloatArray]
+        self.newbuild_technology_mix: FloatArray
         self.orders_delivered: FloatArray
         self.orders_postponed: FloatArray
-        self.technology_packages: list[TechnologyPackage]
-        self.package_cost_flows: PackageCostFlows = PackageCostFlows()
 
     # external methods (DSL attributes) ------------------------------------------------
     @deck_attribute(SECTION_DEFINE, required=True)
@@ -247,7 +242,7 @@ class Fleet(Node):
 
     @deck_attribute()
     def set_technology_sensitivity(self, value: ForecastArgument) -> None:
-        """Set the technology package choice's sensitivity to its NPV."""
+        """Set the technology choice's sensitivity to the saving-to-cost ratio."""
         self.technology_sensitivity = assign_value(
             as_scalar(value),
             type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
@@ -259,24 +254,6 @@ class Fleet(Node):
     def set_technology_cost_of_capital(self, value: ForecastArgument) -> None:
         """Set the cost of capital used for evaluating technology investments."""
         self.technology_cost_of_capital = assign_value(
-            as_scalar(value),
-            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
-            lower=0.0,
-        )
-
-    @deck_attribute()
-    def set_technology_horizon(self, value: ForecastArgument) -> None:
-        """Set the smoothing horizon of the technology shadow-price beliefs."""
-        self.technology_horizon = assign_value(
-            as_scalar(value),
-            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
-            lower=0.0,
-        )
-
-    @deck_attribute()
-    def set_speed_horizon(self, value: ForecastArgument) -> None:
-        """Set the smoothing horizon of the speed energy-scarcity belief."""
-        self.speed_horizon = assign_value(
             as_scalar(value),
             type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
             lower=0.0,
@@ -571,8 +548,3 @@ class Fleet(Node):
 
     def can_fuel_convert(self) -> bool:
         return any(value is not None for value in self.conversion_costs.values())
-
-    def get_number_of_packages(self) -> int:
-        # the packages are cumulative and start from the empty one, so their count
-        # is known from the technologies before the packages themselves are built
-        return len(self.technologies) + 1

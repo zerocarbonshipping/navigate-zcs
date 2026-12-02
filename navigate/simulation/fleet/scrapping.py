@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
+from navigate.exceptions import DeckError
 from navigate.simulation.cohort import calculate_share_below, retire_past_age
 from navigate.simulation.fleet._composition import (
     count_by_type,
@@ -360,6 +361,10 @@ def _scrap_at_fixed_rate(
     """
     Scrap a fixed yearly share of the fleet's trade, the oldest vessels first.
 
+    The rate replaces scrapping by age, so it must itself keep the vessels within
+    their lifetime: one that leaves a vessel type's oldest cohort wholly past it is
+    a fault of the deck.
+
     Parameters
     ----------
     fleet
@@ -388,10 +393,10 @@ def _scrap_at_fixed_rate(
         lifetime = vessel.lifetime.get()
 
         if subtract(youngest_age, lifetime) > 0.0:
-            raise ValueError(
-                f"{fleet}: The youngest vessel of the oldest increment from {vessel} is"
-                f" older ({youngest_age} years) than the allowed lifetime ({lifetime}"
-                " years)."
+            raise DeckError(
+                f"{fleet}: 'FixedScrapRate' of {rate:g} leaves vessels of {vessel} in"
+                f" service at {youngest_age:g} years, beyond its 'Lifetime' of"
+                f" {lifetime:g} years."
             )
 
 

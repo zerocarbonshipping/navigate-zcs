@@ -38,10 +38,6 @@ from navigate.simulation.fleet.results import (
     record_fleet_results,
     record_vessel_results,
 )
-from navigate.simulation.fleet.scarcity_beliefs import (
-    record_investment_signals,
-    update_vessel_scarcity_beliefs,
-)
 from navigate.simulation.fleet.scrapping import perform_primary_scrapping
 from navigate.simulation.fleet.shore_power import calculate_vessel_shore_power_limits
 from navigate.simulation.fleet.speed import perform_speed_management

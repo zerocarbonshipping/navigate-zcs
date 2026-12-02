@@ -68,7 +68,6 @@ Fleet "fleet_a" {
 	ConversionSensitivity = 3
 	MinimumConversionAge = 4
 	AllowTechnologyApproximation = FALSE
-	TechnologyHorizon = 4
 	set_conversion_cost("vessel_oil", "vessel_methane", 12e6)
 	set_allow_newbuild("vessel_methane", TRUE)
 	set_allow_conversion("vessel_methane", TRUE)
@@ -84,7 +83,7 @@ Fleet "fleet_b" {
 	set_allow_conversion("vessel_ammonia", FALSE)
 }
 
-# --- 2029: Technology & Energy -----------------------------------------------
+# --- 2029: Technology ----------------------------------------------------------
 
 Date "01-01-2029"
 
@@ -93,15 +92,6 @@ Technology "tech_ees" {
 	Opex = 5500
 	Lifetime = 16
 	Replacement = 0.35
-	ShorePowerCapacity = 0.5
-	set_energy_saving(PROPULSION, 0.06)
-	set_energy_saving(ELECTRICAL, 0.04)
-	set_energy_saving(HEAT, 0.03)
-}
-
-Technology "tech_shore" {
-	set_external_power(ELECTRICAL, 6.0)
-	set_power_transfer(PROPULSION, ELECTRICAL, Variable("var_shore_transfer"))
 }
 
 # --- 2030: Speed management --------------------------------------------------
@@ -111,7 +101,6 @@ Date "01-01-2030"
 Fleet "fleet_a" {
 	AllowSpeedManagement = TRUE
 	MaximumSpeedChange = INF
-	SpeedHorizon = 2
 	SpeedAlignment = AVERAGE
 	RouteSpeedOptimal = TRUE
 	set_operational_saving_sea(PROPULSION, 0.06)
@@ -164,7 +153,6 @@ Regulation "reg_absolute" {
 
 Regulation "reg_intensity" {
 	RemedialCost = 80
-	FlexibilityHorizon = 2
 	set_vessel_threshold("*", 45)
 }
 

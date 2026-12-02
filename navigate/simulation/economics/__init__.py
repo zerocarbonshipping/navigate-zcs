@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from navigate.simulation.economics.decision import (
+    calculate_adoption_shares,
     calculate_asset_shares,
     calculate_two_axis_uptake,
 )
@@ -21,7 +22,6 @@ from navigate.simulation.economics.flows import (
     build_production_flow,
     expand_to_flow,
     get_cost_stop,
-    get_flow_size,
     trim_flow_to_window,
 )
 from navigate.simulation.economics.metric import (

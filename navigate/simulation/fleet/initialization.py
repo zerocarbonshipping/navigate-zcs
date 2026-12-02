@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import itertools
-import logging
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -14,11 +13,9 @@ import numpy as np
 from navigate.core.increment import VesselIncrement
 from navigate.simulation.cohort import split_by_age
 from navigate.simulation.fleet._composition import extract_cargo_miles, get_counts
-from navigate.simulation.fleet._package import (
-    build_empty_package_uptake,
-    build_technology_packages,
-    calculate_package_charter_rates,
-    update_packages,
+from navigate.simulation.fleet._technology_cost import (
+    build_technology_cost_flows,
+    calculate_technology_charter_rates,
 )
 from navigate.simulation.fleet.expectation import calculate_fleet_evolution_expectation
 from navigate.simulation.fleet.technology_adoption import (
@@ -30,12 +27,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from navigate.core.nodes.fleet import Fleet
-    from navigate.core.nodes.technology import Technology
     from navigate.core.nodes.vessel import Vessel
-    from navigate.core.technology_package import TechnologyPackage
     from navigate.util.types_ import FloatArray
-
-logger = logging.getLogger(__name__)
 
 
 def assign_vessels_to_fleets(fleets: Iterable[Fleet]) -> None:
@@ -46,23 +39,9 @@ def assign_vessels_to_fleets(fleets: Iterable[Fleet]) -> None:
     ----------
     fleets
         All fleets in the simulation.
-
-    Raises
-    ------
-    ValueError
-        If a vessel is listed in more than one fleet.
     """
-    first_fleet_names: dict[Vessel, str] = {}
-
     for fleet in fleets:
         for vessel in fleet.vessels:
-            if vessel in first_fleet_names:
-                raise ValueError(
-                    f'Fleet("{fleet.name}"): {vessel} is already assigned to a'
-                    f' different fleet, Fleet("{first_fleet_names[vessel]}").'
-                )
-
-            first_fleet_names[vessel] = fleet.name
             vessel.fleet_assignment = fleet.name
 
 
@@ -80,16 +59,8 @@ def initialize_existing_fleet(fleet: Fleet, timeline: FloatArray) -> None:
     idx = 0
     start = timeline[idx]
 
-    # build the technology packages and anchor their cost flows at the start;
-    # this must precede seeding the initial technology uptake, which levelizes
-    # the cost flows into the carried technology charter rate
-    fleet.technology_packages = build_technology_packages(fleet.technologies)
-    update_packages(fleet.technology_packages, fleet.package_cost_flows, start)
-
-    n_packages = fleet.get_number_of_packages()
-    fleet.newbuild_package_uptake = [
-        build_empty_package_uptake(n_packages) for _ in fleet.vessels
-    ]
+    n_technologies = len(fleet.technologies)
+    fleet.newbuild_technology_mix = np.zeros((len(fleet.vessels), n_technologies))
     fleet.orders_delivered = np.zeros(len(fleet.vessels))
     fleet.orders_postponed = np.zeros(len(fleet.vessels))
     fleet.fuel_conversion_expenses = np.zeros_like(timeline)
@@ -100,7 +71,10 @@ def initialize_existing_fleet(fleet: Fleet, timeline: FloatArray) -> None:
     fleet.current_uptake = np.array(fleet.initial_split)
 
     fleet.increments = _build_initial_increments(fleet, start)
-    _seed_initial_uptake(fleet, start)
+
+    for v in range(len(fleet.vessels)):
+        _seed_vessel_technology(fleet, v, start)
+
     _define_initial_trade(fleet, timeline)
 
     fleet.expectation.uptakes[:, idx] = fleet.current_uptake
@@ -194,7 +168,7 @@ def _build_vessel_increments(
     total_count = fleet.initial_split[vessel_idx] * fleet.initial_vessels.get()
     distribution = fleet.initial_age_distribution[vessel_idx]
     age_range = _calculate_initial_age_range(fleet, vessel)
-    n_packages = fleet.get_number_of_packages()
+    n_technologies = len(fleet.technologies)
 
     # a NaN count, such as from an expression dividing by zero, builds no cohorts
     if not total_count > 0.0:
@@ -207,7 +181,7 @@ def _build_vessel_increments(
             entered=start - float(age),
             age_span=float(span),
             origin=0,
-            package_uptake=build_empty_package_uptake(n_packages),
+            technology_mix=np.zeros(n_technologies),
         )
         increments.append(increment)
 
@@ -245,34 +219,13 @@ def _calculate_initial_age_range(fleet: Fleet, vessel: Vessel) -> float:
     return lifetime
 
 
-def _seed_initial_uptake(fleet: Fleet, start: float) -> None:
+def _seed_vessel_technology(fleet: Fleet, vessel_idx: int, start: float) -> None:
     """
-    Seed the initial package uptake of every vessel type from its technology shares.
-
-    Without any share the increments keep the empty package they were built with.
-
-    Parameters
-    ----------
-    fleet
-        Fleet whose increments are seeded.
-    start
-        Start time of the simulation, in years.
-    """
-    if all(share is None for share in fleet.initial_technology_shares.values()):
-        return
-
-    for v in range(len(fleet.vessels)):
-        _seed_vessel_uptake(fleet, v, start)
-
-
-def _seed_vessel_uptake(fleet: Fleet, vessel_idx: int, start: float) -> None:
-    """
-    Seed one vessel's age-dependent initial package mix and carried technology charge.
+    Seed one vessel's age-dependent initial technology mix and carried charge.
 
     Each (vessel, technology) pair may have an uptake Curve with age on the x-axis.
-    Each vessel of an increment takes the package mix its shares give at its own age,
-    and the increment the mix averaged over its age span. Shares exceeding what the
-    cumulative packages can represent are truncated, with one warning per vessel.
+    Each vessel of an increment takes the shares at its own age, and the increment
+    their average over its age span.
 
     Parameters
     ----------
@@ -284,45 +237,25 @@ def _seed_vessel_uptake(fleet: Fleet, vessel_idx: int, start: float) -> None:
         Start time of the simulation, in years.
     """
     vessel = fleet.vessels[vessel_idx]
-    technologies = fleet.technologies
-    packages = fleet.technology_packages
-    truncation_count = 0
-    truncated_names: set[str] = set()
+    lifetime = vessel.lifetime.get()
 
-    # seeded uptake is charged as if installed at build (consistent with the
+    # the seeded technology is charged as if installed at build (consistent with the
     # hull, which the instantaneous freight rate charges at full newbuild cost)
-    package_rates = calculate_package_charter_rates(
-        packages, fleet.package_cost_flows, vessel
-    )
+    cost_flows = build_technology_cost_flows(fleet, lifetime, start)
+    rates = calculate_technology_charter_rates(cost_flows, vessel, lifetime)
 
     for increment in fleet.increments[vessel_idx]:
         # an empty increment, such as an age distribution's oldest bin at a share of
-        # zero, has no vessel to read a share at, and keeps the empty package
+        # zero, has no vessel to read a share at, and keeps the mix without technology
         if increment.count <= 0.0:
             continue
 
         ages = _sample_vessel_ages(increment, start)
         shares = _get_initial_shares(fleet, vessel, ages)
-        package_mix, truncated = _calculate_package_mix(technologies, packages, shares)
-        package_uptake = package_mix.mean(axis=0)
+        mix = shares.mean(axis=0)
 
-        increment.package_uptake = package_uptake
-        increment.technology_charter_rate = float(np.dot(package_uptake, package_rates))
-
-        if truncated:
-            truncation_count += 1
-            truncated_names |= truncated
-
-    if truncation_count > 0:
-        techs = ", ".join(sorted(truncated_names))
-
-        logger.warning(
-            "Truncated initial technology shares for vessel '%s' across %d age "
-            "increment(s): %s",
-            vessel.name,
-            truncation_count,
-            techs,
-        )
+        increment.technology_mix = mix
+        increment.technology_charter_rate = float(np.dot(mix, rates))
 
 
 def _sample_vessel_ages(increment: VesselIncrement, start: float) -> FloatArray:
@@ -380,51 +313,6 @@ def _get_initial_shares(fleet: Fleet, vessel: Vessel, ages: FloatArray) -> Float
             shares[:, t] = share.get(ages)
 
     return shares
-
-
-def _calculate_package_mix(
-    technologies: list[Technology],
-    packages: list[TechnologyPackage],
-    shares: FloatArray,
-) -> tuple[FloatArray, set[str]]:
-    """
-    Convert per-technology shares into per-package shares, one row per age.
-
-    Allocates greedily to larger packages first, then puts the remainder
-    into the empty package.
-
-    Parameters
-    ----------
-    technologies
-        Technologies the shares refer to.
-    packages
-        Packages sorted by size, the empty package at index 0.
-    shares
-        Uptake share of each technology, fraction, one row per age and one column
-        per technology.
-
-    Returns
-    -------
-    FloatArray
-        Share of each package, fraction, one row per age and one column per package.
-    set[str]
-        Names of the technologies whose shares were truncated at any age.
-    """
-    index = {technology: i for i, technology in enumerate(technologies)}
-    remaining = shares.copy()
-    package_shares = np.zeros((len(shares), len(packages)))
-
-    for p in reversed(range(1, len(packages))):
-        indices = [index[technology] for technology in packages[p].technologies]
-        share = remaining[:, indices].min(axis=1)
-        package_shares[:, p] = share
-        remaining[:, indices] -= share[:, np.newaxis]
-
-    package_shares[:, 0] = 1.0 - package_shares[:, 1:].sum(axis=1)
-    truncated_indices = np.flatnonzero((remaining > 0).any(axis=0))
-    truncated = {technologies[i].name for i in truncated_indices}
-
-    return package_shares, truncated
 
 
 def _define_initial_trade(fleet: Fleet, timeline: FloatArray) -> None:

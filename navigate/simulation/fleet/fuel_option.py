@@ -9,6 +9,8 @@ import logging
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
+from navigate.exceptions import DeckError
+
 if TYPE_CHECKING:
     from navigate.core.enum_ import FuelTypeID
     from navigate.core.nodes.vessel import Vessel
@@ -88,20 +90,20 @@ def check_fuel_options(vessel: Vessel) -> None:
 
             if needs_pilot and tank_fuel_types.isdisjoint(converter.pilot_fuel_types):
                 names = _fuel_type_names(converter.pilot_fuel_types)
-                raise ValueError(
+                raise DeckError(
                     f"{vessel}: Missing a tank which can store fuel of type(s) "
                     f"{names} required as pilot fuel for {converter}."
                 )
 
         elif tank_fuel_types.isdisjoint(converter.main_fuel_types):
             names = _fuel_type_names(converter.main_fuel_types)
-            raise ValueError(
+            raise DeckError(
                 f"{vessel}: Missing a tank which can store fuel of type(s) "
                 f"{names} for {converter}."
             )
 
     if not vessel.usable_fuels:
-        raise ValueError(
+        raise DeckError(
             f"{vessel}: No overlap between the fuel types of the converters,"
             " Tanks and Fuels."
         )
@@ -123,7 +125,7 @@ def _most_stored_fuel_type(vessel: Vessel, fuel_types: list[FuelTypeID]) -> Fuel
     stored = [fuel_type for fuel_type in fuel_types if fuel_type in volumes]
 
     if not stored:
-        raise ValueError(
+        raise DeckError(
             f"{vessel}: Its main fuel types {_fuel_type_names(fuel_types)} tie on"
             " power and no tank stores any of them; set 'FuelType'."
         )

@@ -23,7 +23,6 @@ from navigate.simulation.fleet.scrapping import (
 )
 from navigate.util import (
     calculate_kept_fraction,
-    divide_nonzero,
     step_lengths,
     subtract,
 )
@@ -196,7 +195,8 @@ def calculate_fleet_evolution_expectation(
     The existing vessels decline as primary scrapping removes them, by the rule it
     applies at each time-step: at the vessel lifetime then, or at the fleet's fixed
     scrap rate, oldest first, where it sets one. The trade gap this leaves is filled
-    with newbuilds split by the memory-weighted recent uptake.
+    with newbuilds of the vessel types allowed as newbuilds, split by their
+    memory-weighted recent uptake.
 
     Parameters
     ----------
@@ -427,10 +427,11 @@ def _newbuild_split(fleet: Fleet, timeline: FloatArray, idx: int) -> FloatArray:
     """
     Return the share of the newbuilds each vessel type is expected to take.
 
-    The recent uptake is expected to continue, averaged over the time-steps that
-    recorded any: each year of a time-step weighs by the memory raised to the years
-    since it. Where no such time-step carries any weight, the current uptake is
-    renormalized, in case inertia has reduced it.
+    Only the vessel types allowed as newbuilds take any. Their recent uptake is
+    expected to continue, averaged over the past time-steps: each year of a time-step
+    weighs by the memory raised to the years since it. Where they took none of it,
+    their current uptake is renormalized, in case inertia has reduced it; where they
+    hold none of that either, they split the newbuilds evenly.
 
     Parameters
     ----------
@@ -444,11 +445,11 @@ def _newbuild_split(fleet: Fleet, timeline: FloatArray, idx: int) -> FloatArray:
     Returns
     -------
     FloatArray
-        Share of the newbuilds of each vessel type.
+        Share of the newbuilds of each vessel type; zero for every type where none is
+        allowed.
     """
     past = np.s_[: idx + 1]
     uptakes = fleet.expectation.uptakes[:, past]
-    recorded = np.any(uptakes != 0.0, axis=0)
 
     memory = fleet.memory.get()
     forgotten = 1.0 - memory
@@ -462,14 +463,20 @@ def _newbuild_split(fleet: Fleet, timeline: FloatArray, idx: int) -> FloatArray:
         remembered_years = (1.0 - calculate_kept_fraction(memory, spans)) / forgotten
     else:
         remembered_years = spans
-    weights: FloatArray = np.where(recorded, decay * remembered_years, 0.0)
+    weights = decay * remembered_years
 
-    if np.any(weights):
-        return np.sum(uptakes * weights, axis=1) / np.sum(weights)
+    allowed = is_newbuild_allowed(fleet)
+    remembered: FloatArray = np.where(allowed, uptakes @ weights, 0.0)
+    current: FloatArray = np.where(allowed, fleet.current_uptake, 0.0)
+    even = allowed.astype(float)
 
-    current = fleet.current_uptake
-    default = 1.0 / len(fleet.vessels)
-    return divide_nonzero(current, np.sum(current), default=default)
+    for shares in (remembered, current, even):
+        total = np.sum(shares)
+        if total > 0.0:
+            return shares / total
+
+    # no vessel type is allowed as a newbuild, so the trade gap stays open
+    return np.zeros(len(fleet.vessels))
 
 
 def calculate_fleet_bunker_demand(fleet: Fleet, idx: int) -> None:

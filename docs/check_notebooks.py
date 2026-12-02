@@ -29,6 +29,9 @@ ERROR_TEXT = re.compile(r"^(Traceback|Error:)|- ERROR -", re.MULTILINE)
 SHELL_COMMAND = re.compile(r"^\s*[!%]", re.MULTILINE)
 SHOW_CALL = re.compile(r"^show\(", re.MULTILINE)
 
+# a Colab form title, which hides a cell's code on Colab and must be its first line
+COLAB_TITLE = re.compile(r"\A#\s*@title.*\n")
+
 HOW_TO_REFRESH = """
 To refresh a notebook's outputs:
   1. Set ROOT in its setup cell to a folder of your own.
@@ -77,7 +80,7 @@ def find_problems(path: Path) -> list[str]:
             problems.append(f"{name} shows an error")
         if SHOW_CALL.search(source) and not has_plot:
             problems.append(f"{name} shows no plot")
-        if is_setup(cell) and not source.startswith('ROOT = "/content"'):
+        if is_setup(cell) and not untitled(source).startswith('ROOT = "/content"'):
             problems.append(f"{name}: ROOT is not /content")
 
     return [f"{path}: {problem}" for problem in problems]
@@ -85,7 +88,12 @@ def find_problems(path: Path) -> list[str]:
 
 def is_setup(cell: dict) -> bool:
     """Tell whether a code cell is the setup cell, which sets ROOT."""
-    return "".join(cell["source"]).startswith("ROOT = ")
+    return untitled("".join(cell["source"])).startswith("ROOT = ")
+
+
+def untitled(source: str) -> str:
+    """Return a cell's source without its Colab form title, if it has one."""
+    return COLAB_TITLE.sub("", source, count=1)
 
 
 if __name__ == "__main__":

@@ -2,15 +2,41 @@
 # SPDX-License-Identifier: CC-BY-4.0
 
 # The plots Session 3 draws with Lantern, which reads this catalogue when it is
-# started in this folder. Each draws input numbers that Navigate writes into the
-# results file as it read them. The entries follow Lantern's own plots.yaml.
+# started in this folder. Each draws input numbers as Navigate prepares them for
+# a run, before it decides: as it read them, or worked out from them, such as what
+# a plant's fuel costs to make. Navigate keeps them in the run's results file. The
+# entries follow Lantern's own plots.yaml.
 
 labels:
   eu_ets: EU ETS
   fuel_eu: FuelEU Maritime
   gfs: Global fuel standard
+  # the fuels and routes of the production cost plot
+  ammonia: Ammonia
+  methanol: Methanol
+  methane: Methane
+  diesel: Diesel
+  ethanol: Ethanol
+  electro_alkaline: {name: "Electrolysis, alkaline", color: blue_7}
+  electro_pem: {name: "Electrolysis, PEM", color: blue_5}
+  electro_soec: {name: "Electrolysis, SOEC", color: blue_3}
+  blue: {name: "Natural gas with carbon capture", color: black_5}
+  bio: {name: Biomass, color: orange_5}
+  bio_gasification: {name: "Biomass, gasification", color: orange_7}
+  bio_smr: {name: "Biomass, reforming", color: orange_3}
 
 inputs:
+  # a Plant's levelized cost of fuel, for a plant invested in at the date; the
+  # notebook passes the plants of one region, the fuel in key1, the route in key2
+  production_cost:
+    title: What a plant's fuel costs to make, in Europe
+    unit: "{currency}/GJ"
+    y_axis: fit
+    panels: key1
+    split_by: key2
+    per_gj: true
+    series: plant.investment_cost
+
   # a Regulation's RemedialCost: the allowance price under the EU ETS, whose
   # threshold is zero, and the penalty per ton above the limit under the others
   remedial_cost:

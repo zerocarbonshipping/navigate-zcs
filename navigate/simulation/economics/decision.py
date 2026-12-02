@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Discrete choice: multinomial-logit asset shares and two-axis uptake."""
+"""Discrete choice: multinomial-logit asset shares, adoption and two-axis uptake."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 from scipy.optimize import brentq
+from scipy.special import expit
 
 from navigate.core.enum_ import UtilityID
 from navigate.util import drop_negligible, index_map, subtract
@@ -79,6 +80,49 @@ def calculate_asset_shares(
             message = f"{message}; {limit_message}" if message else limit_message
 
     return shares, message
+
+
+def calculate_adoption_shares(
+    savings: FloatArray, costs: FloatArray, odds: float
+) -> FloatArray:
+    """
+    Calculate the share of deciders that each investment pays back for.
+
+    Every investment is a choice of its own between two options, to invest or not,
+    on the utility V = beta * log(saving / cost), which gives the share
+    1 / (1 + (cost / saving)^beta). Half the deciders invest at break-even, where
+    the investment saves what it costs. An investment that saves nothing is never
+    made, and one that saves at no cost always is.
+
+    Parameters
+    ----------
+    savings
+        Present value of what each investment saves, in currency.
+    costs
+        Present value of what each investment costs, in currency.
+    odds
+        Odds ratio calibrating the sensitivity: a saving 10% higher relative to the
+        cost multiplies the odds of investing by it.
+
+    Returns
+    -------
+    FloatArray
+        Share of the deciders making each investment, fraction.
+    """
+    beta = _calculate_beta(odds, UtilityID.HIGHER_LOG_RATIO)
+    shares = np.zeros(savings.shape)
+
+    saves = savings > 0.0
+    is_free = costs <= 0.0
+    weighed = saves & ~is_free
+
+    # the logistic of the utility stays finite where (cost / saving)^beta overflows
+    utilities = beta * np.log(savings[weighed] / costs[weighed])
+
+    shares[saves & is_free] = 1.0
+    shares[weighed] = expit(utilities)
+
+    return shares
 
 
 def _calculate_beta(odds: float, utility: UtilityID) -> float:

@@ -28,9 +28,7 @@ class VesselResults(_FuelConsumerResults, _TransportResults):
     lifetime: FloatArray = result(Unit.YEARS)
     lead_time: FloatArray = result(Unit.YEARS)
 
-    # investment signals: energy-weighted mean of the smoothed energy-conservation duals
-    investment_signal_technology: FloatArray = result(Unit.CURRENCY_PER_GJ)
-    investment_signal_speed: FloatArray = result(Unit.CURRENCY_PER_GJ)
+    energy_shadow_price: FloatArray = result(Unit.CURRENCY_PER_GJ)
 
     technology_cost: FloatArray = result(Unit.CURRENCY_PER_YEAR)
 
@@ -75,8 +73,7 @@ class VesselResults(_FuelConsumerResults, _TransportResults):
         self.lifetime = self._default_array()
         self.lead_time = self._default_array()
 
-        self.investment_signal_technology = self._default_array(default=np.nan)
-        self.investment_signal_speed = self._default_array(default=np.nan)
+        self.energy_shadow_price = self._default_array(default=np.nan)
 
         self.technology_cost = self._default_array()
 

@@ -16,7 +16,10 @@ from navigate.core.increment import VesselIncrement
 from navigate.core.wrap import to_array
 from navigate.simulation.economics import calculate_two_axis_uptake
 from navigate.simulation.fleet._composition import extract_cargo_miles
-from navigate.simulation.fleet._package import calculate_package_charter_rates
+from navigate.simulation.fleet._technology_cost import (
+    build_technology_cost_flows,
+    calculate_technology_charter_rates,
+)
 from navigate.util import (
     divide_nonzero,
     drop_negligible,
@@ -178,9 +181,6 @@ def add_newbuilds(
     idx
         Current time-step index.
     """
-    packages = fleet.technology_packages
-    cost_flows = fleet.package_cost_flows
-
     for v, count in enumerate(newbuilds):
         vessel = fleet.vessels[v]
         fleet.results.newbuilds[vessel.name][idx] += count
@@ -189,19 +189,22 @@ def add_newbuilds(
             continue
 
         increments = fleet.increments[v]
-        package_uptake = fleet.newbuild_package_uptake[v]
+        lifetime = vessel.lifetime.get()
 
-        # the technology bundle chosen at build is charged as a constant yearly rate
-        # levelized over the full vessel lifetime
-        package_rates = calculate_package_charter_rates(packages, cost_flows, vessel)
-        charter_rate = float(np.dot(package_uptake, package_rates))
+        # a copy, as technology installation and the newbuild caps write the newbuild
+        # mixes in place
+        mix = fleet.newbuild_technology_mix[v].copy()
+
+        cost_flows = build_technology_cost_flows(fleet, lifetime, time)
+        rates = calculate_technology_charter_rates(cost_flows, vessel, lifetime)
+        charter_rate = float(np.dot(mix, rates))
 
         increment = VesselIncrement(
             count=count,
             entered=time,
             age_span=time_step,
             origin=idx,
-            package_uptake=package_uptake.copy(),
+            technology_mix=mix,
             technology_charter_rate=charter_rate,
         )
         increments.append(increment)

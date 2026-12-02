@@ -64,7 +64,7 @@ class VesselIncrement(Increment):
     One cohort of vessels, with the technology it carries.
 
     Its origin is the time step it was built at, the first for the initial fleet.
-    Cohorts copied from one share its package uptake, so a change to the uptake
+    Cohorts copied from one share its technology mix, so a change to the mix
     replaces the array rather than writing into it.
 
     Parameters
@@ -77,14 +77,16 @@ class VesselIncrement(Increment):
         Width in years of the ages the cohort's vessels hold.
     origin
         Time-step index whose vessel attributes the cohort carries.
-    package_uptake
-        Share of the cohort on each technology package, one entry per package,
-        summing to one: vessels without technology are on the empty package.
+    technology_mix
+        Share of the cohort's vessels carrying each technology, one entry per
+        technology in the fleet's technology order. The technologies are carried
+        independently of each other: the vessels carrying two of them are the
+        product of the two shares.
     technology_charter_rate
         Levelized technology cost carried by the cohort, currency/year/vessel.
     """
 
-    package_uptake: FloatArray
+    technology_mix: FloatArray
     technology_charter_rate: float = 0.0
 
 

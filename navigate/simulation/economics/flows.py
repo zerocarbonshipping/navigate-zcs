@@ -4,7 +4,7 @@
 """
 Yearly cost, WTT and operating flows of assets, and the Component that holds them.
 
-Component is used by the fleet's charter and package costs and by fuel production.
+Component is used by the fleet's charter and technology costs and by fuel production.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ class Component:
     ) -> None:
         self.lead_time: float = lead_time
         self.lifetime: float = lifetime
-        self.size: int = get_flow_size(lead_time, lifetime)
+        self.size: int = _get_flow_size(lead_time, lifetime)
 
         # flows
         self.capex_flow: FloatArray = np.zeros(self.size)
@@ -362,7 +362,7 @@ def build_operating_flows(
         Start time of each year, in years, and the fraction of each year the asset
         operates.
     """
-    size = get_flow_size(lead_time, lifetime)
+    size = _get_flow_size(lead_time, lifetime)
     year_starts = time_initial + np.arange(size, dtype=float)
 
     time_commence, time_end = _operating_window(lead_time, lifetime, time_initial)
@@ -371,7 +371,7 @@ def build_operating_flows(
     return year_starts, operating_flow
 
 
-def get_flow_size(lead_time: float, lifetime: float) -> int:
+def _get_flow_size(lead_time: float, lifetime: float) -> int:
     """
     Get the number of yearly bins needed to hold an asset's construction and operation.
 
@@ -421,7 +421,7 @@ def get_cost_stop(
         most the number of time-steps.
     """
     time_initial = timeline[idx]
-    last_year = get_flow_size(lead_time, lifetime) - 1
+    last_year = _get_flow_size(lead_time, lifetime) - 1
 
     _, time_end = _operating_window(lead_time, lifetime, time_initial)
     last_year_start = time_initial + last_year

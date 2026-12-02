@@ -59,9 +59,30 @@ Writes results schema 1.
   requested; they used to produce no column.
 
 ### Changed
+- A fleet decides on each of its `Technologies` by itself, on its saving
+  against its cost, no longer on packages of them in CAPEX order. Uptake moves
+  in every deck with technologies (#1065):
+  - `TechnologySensitivity` is the odds ratio for a saving 10% higher relative
+    to the cost, not for an NPV advantage of 5% of the ship's CAPEX; keep it
+    above `1`. Half the vessels install a technology that saves what it costs.
+  - A technology that saves nothing is not installed.
+  - Vessels at a retrofit cycle retrofit only the gap between the share a
+    technology pays back for over their remaining lifetime and the share
+    already carrying it; they used to choose again among every larger package.
+  - `set_newbuild_technology_limit` and `set_retrofit_technology_limit` scale
+    down their own technology alone, whatever the others; vessels a retrofit
+    limit holds back can retrofit at their next cycle.
+  - `set_initial_technology_share` sets each technology's share as given; shares
+    the packages could not hold were truncated, with a warning that is gone.
+- The default fleets with speed management set `RouteSpeedOptimal = TRUE`:
+  their routes' set speeds are taken as today's market optimum, so speeds
+  start from them. Decks that load the default fleets move.
 - The uptake of a `Technology` with `ShorePowerCapacity` responds to what the
   capacity saves in the ports a vessel calls at; it used to be valued at
   nothing. Decks where a port offers shore power move (#668).
+- Technology, speed and newbuild decisions value energy, shore-power capacity
+  and flexibility units at the prices of the step's expected bunkering, not
+  smoothed over past steps; decks with regulation move (#1054, #957, #1038).
 - `retrofit_technology_uptake`, which the `RetrofitTechnologyUptake` report
   property gave as the share retrofitted over the step, is a share per year,
   unit `1/year`.
@@ -249,9 +270,6 @@ Writes results schema 1.
   - an input the route type does not read, such as `TimeAtSea` on a `LINER`;
   - a speed `Curve` whose shares do not sum to 1, a `LINER` sailing a leg
     twice, or an `EVENTS` change to the number of speeds on a leg.
-- A smoothed price belief (flexibility cost, energy scarcity) ramps up when a
-  price first appears after a stretch of exactly zero instead of taking it in
-  full; `basecase_mid_regulation` moves by up to about 0.5% from 2030 (#25).
 - Nodes that no chain of references connects to a top-level node are removed
   after `DEFINE`, with one aggregated warning. As a result:
   - a `Port` counts only through a `Route`'s `Ports`, not a `Jurisdiction`;
@@ -401,6 +419,10 @@ Writes results schema 1.
 - Vessels that scrapping leaves less than a day past a retrofit cycle can
   retrofit or convert at that cycle, and vessel cohorts of the same ages merge
   whatever their history. No example deck's results move.
+- A `Technology`'s `ShorePowerCapacity`, `set_energy_saving`,
+  `set_external_power` and `set_power_transfer` are allowed in `DEFINE` only; a
+  deck that changes them in `EVENTS` is rejected when it is read. Such a change
+  took effect in the expected bunkering one step late (#1043).
 
 ### Removed
 - The `Plot` and `Report` nodes, the built-in plots and the
@@ -482,8 +504,19 @@ Writes results schema 1.
   time step's fuel demand, so it built none in the first planning step; its
   default and `Load DefaultCalibration` set it to 0. A deck that sets it is
   refused; delete the line (#1013).
+- `TechnologyHorizon`, `SpeedHorizon` (Fleet) and `FlexibilityHorizon`
+  (Regulation), as no price is smoothed any more. A deck that sets one is
+  refused; delete the line (#1054).
 
 ### Fixed
+- A fleet approximating its technology from the fleets that can retrofit no
+  longer takes their `set_operational_saving_sea` and
+  `set_operational_saving_port` on top of its own: it takes their technology
+  effect alone. Decks with such a fleet and an operational saving in a fleet
+  that can retrofit move (#1046).
+- A fleet no longer expects newbuilds of a vessel type from the step it stops
+  allowing it as a newbuild; it did until its `Memory` forgot the type's past
+  uptake, which moves results in decks that disallow a type during a run (#1045).
 - A route's port duration, distance, speed or utilization, a vessel's load or a
   fleet's operational saving that changes over time reaches the expected
   bunkering and the fleet's decisions at its own step, not one step late; a
@@ -531,6 +564,12 @@ Writes results schema 1.
 - A vessel whose tanks store no fuel type a converter needs, or whose fuel
   types match no `Fuel`, stops the run with an `Error:` line naming it instead
   of a Python traceback (#459).
+- Two fleets listing the same `Vessel`, or two producers the same `Plant`, are
+  rejected when the deck is read, with an `Error:` line naming both; the run
+  used to stop at the first time step with a Python traceback (#459).
+- A `FixedScrapRate` too low to keep a fleet's vessels within their `Lifetime`
+  stops the run with an `Error:` line naming the fleet, the rate and the
+  vessel type, instead of a Python traceback (#459).
 - A plant whose `LeadTime` plus `Lifetime` does not exceed its `LeadTime`
   rounded up to whole years stops the run with an `Error:` line naming the
   plant and the date, instead of a Python traceback in planning (#890).
@@ -543,9 +582,6 @@ Writes results schema 1.
 - Rates and carry-overs hold per calendar year whatever the length of the time
   step, so decks with steps other than one year move; yearly decks dated
   1 January do not:
-  - `TechnologyHorizon`, `SpeedHorizon` (Fleet) and `FlexibilityHorizon`
-    (Regulation) keep H/(1 + H) of the belief per year; two half-year steps
-    kept less of it than one year step;
   - `Memory` (Fleet) weighs each year of a past step by the memory raised to
     the years since it; it decayed per step;
   - `FixedScrapRate` (Fleet) compounds over a step: a rate of 0.25 scraps 76%
@@ -777,8 +813,7 @@ Writes results schema 1.
     combine, and which attributes take an expression or `INF`;
   - commands that accept wildcards and commands allowed only in `DEFINE`
     say so;
-  - `TechnologyHorizon` (Fleet) shapes retrofits as well as newbuilds,
-    `JumpStartFraction` (Producer) blends into the expected uptake in every
+  - `JumpStartFraction` (Producer) blends into the expected uptake in every
     time-step, and `SolutionTolerance` is also the LP solver's tolerance;
   - a Plant's `Fuel` must not be a liquid-market fuel, a Fleet's `Vessels`
     must be unique, and an inactive Levy or Regulation is ignored.
@@ -879,8 +914,6 @@ Writes results schema 1.
   report keeps those columns.
 - A `Variable` in `set_power_transfer` combined with another technology's
   `Curve` for the same energy-type pair no longer fails the run.
-- `FlexibilityHorizon` on a `Regulation` whose scheme is not `FLEXIBLE` logs
-  a warning that it is ignored.
 - A wildcard node declaration whose `InitialSplit` is rescaled logs the
   rescale for every matched node, not just the first.
 - The fuel-conversion proposal walk skips an increment with no eligible
@@ -995,11 +1028,8 @@ Writes results schema 1.
   negative age or fraction is a deck error; it ran with assets entering in the
   future or negative asset counts (#214, #469).
 - Vessels converted out of a vessel type that other conversions convert into
-  in the same time-step keep the technology package and charter rate of the
-  cohort they leave; they could carry those of an older cohort (#581).
-- An inactive FLEXIBLE regulation keeps its expected flexibility cost; it
-  decayed toward 0, so after reactivation the policed vessels' expected
-  flexibility expenses depended on how long the regulation was off (#562).
+  in the same time-step keep the technology and charter rate of the cohort
+  they leave; they could carry those of an older cohort (#581).
 - A vessel type with no existing vessels left sets no fuel inertia floor at a
   port's `set_bunkering_inertia`; it kept the fuel mass it last bunkered, which
   forced fuel purchases in its expected bunkering or made the expected
@@ -1037,17 +1067,20 @@ Writes results schema 1.
 - A finite `set_bunkering_limit` on a liquid-market fuel no longer stops all
   bunkering of that fuel at the port: the limit is shared among the vessels
   calling there, by their demand for the fuel's type (#463).
-- Shore power in port is capped per technology package, at the lesser of the
-  package's combined `ShorePowerCapacity` and the electrical load in port with
-  it, averaged over the vessels by the packages they carry. Averaging the
-  capacity and the load first overstated the cap where a vessel's fleet mixes
-  packages, such as half its vessels with shore power and half without; shore
-  power use and bunkering change there (#374).
+- Shore power in port is capped per vessel, at the lesser of the combined
+  `ShorePowerCapacity` of the technologies it carries and its electrical load
+  in port with them, averaged over the vessels by the technologies they carry.
+  Averaging the capacity and the load first overstated the cap where only part
+  of a vessel type carries shore power, such as half its vessels with it and
+  half without; shore power use and bunkering change there (#374).
 - The starting vessels of a fleet with `Technologies` and no
   `set_initial_technology_share` start without technology and retrofit at their
   cycle. Their type's energy demand and shore-power potential averaged the
   newbuilds' technology alone, and they never retrofitted; results move in such
   fleets and in those approximating their technology from them (#1034).
+- Speed management counts a fleet's `set_operational_saving_sea` and
+  `set_operational_saving_port` once, not twice; managed speeds, and the fuel
+  demand that follows them, move in fleets that set them (#1042).
 
 ## [1.0.0] - 2026-07-16
 

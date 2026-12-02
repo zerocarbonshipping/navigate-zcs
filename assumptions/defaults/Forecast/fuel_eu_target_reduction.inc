@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: CC-BY-4.0
 
-# Description: The GFI targets of the FuelEU Maritime regulation.
+# Description: The GHG intensity targets of the FuelEU Maritime regulation.
 # Unit: gCO2eq/MJ
 
 Forecast "fuel_eu_target_reduction" {
