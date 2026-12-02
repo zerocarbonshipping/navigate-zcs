@@ -148,15 +148,15 @@ basis stays optimal under it, so the next solve still starts from it.
 The band is where the tolerance tells rounding from real values. The rounding in a
 reduced cost, or in a dual's part of one, follows the largest cost of the LP, not
 the costs of the variable's own constraints, so one scale serves every variable.
-Measured in the bunkering LP of the reference scenario basecase_strong_regulation,
-the rounding reaches about 4e-13 of the largest cost, and the smallest real reduced
-cost is about 9e-10 of it, of a small fleet choosing between two fuels a tenth of a
-percent apart in price. In the band, the default tolerance of 1e-6 lies about 100
-times above that rounding and at least 14 times below that real value, 123 and 25
-times at the scales of the scenario's solves; moving the band by a power of two
-doubles one of the two margins and halves the other. At the default tolerance, a
-real reduced cost below 3e-11 to 6e-11 of the largest cost, by where in the band
-the scale puts it, counts as zero.
+Measured in the bunkering LP of a global deck of the default library with a strict
+fuel-intensity regulation on every vessel, the rounding reaches about 4e-13 of the
+largest cost, and the smallest real reduced cost is about 9e-10 of it, of a small
+fleet choosing between two fuels a tenth of a percent apart in price. In the band,
+the default tolerance of 1e-6 lies about 100 times above that rounding and at least
+14 times below that real value, 123 and 25 times at the scales of the deck's
+solves; moving the band by a power of two doubles one of the two margins and halves
+the other. At the default tolerance, a real reduced cost below 3e-11 to 6e-11 of
+the largest cost, by where in the band the scale puts it, counts as zero.
 
 The share of a variable keeps a margin of ten over the rounding for a variable in
 up to about 8 constraints at the top of the band and 15 at its bottom; a column of
