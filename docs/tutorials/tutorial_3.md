@@ -91,7 +91,7 @@ You can complete this by opening your finalized DEFINE file from tutorial 2, and
 
 Almost all assumptions are going to stay the same as in tutorial 2, and are constant across the three scenarios (baseline, 100, 170) in this tutorial 3. Those assumptions are going to be saved in the `0_includes_global` folder, because we consider them our ‘default’ assumptions.
 
-However, the assumptions (files) about LSFO costs are going to be defined (saved) separately outside of the `0_includes_local` folder, because the different assumptions are unique to their respective scenarios and are therefore considered to be ‘local’ assumptions.
+However, the assumptions (files) about LSFO costs are going to be defined (saved) separately in the `0_includes_local` folder, because the different assumptions are unique to their respective scenarios and are therefore considered to be ‘local’ assumptions.
 
 ### Recap Tutorial 2
 
@@ -140,7 +140,7 @@ There are multiple different ways/logics of how you could split the content of t
 
 Each section in the list represents a separate `.inc` file in the new file structure.
 
-We have taken the liberty of creating empty working files for you in the folder `tutorial_3` from the download at the top of this page that you can copy into your newly constructed simulation environment. The `.inc` files should be copied into `0_includes_global` subfolders and the `.nav` files should be placed in the respective scenario folders.
+We have taken the liberty of creating empty working files for you in the folder `tutorial_3` from the download at the top of this page that you can copy into your newly constructed simulation environment. The `.inc` files should be copied into the `0_includes_global` folder and the `.nav` files should be placed in the respective scenario folders.
 
 ### DEFINE File: General Nodes
 
@@ -220,7 +220,7 @@ Fleet "*" {
    - From the folder `tutorial_2`: 
       - `define.inc` (T2DEF)
 3. Copy the relevant section from T2DEF into the corresponding empty file. 
-   - For the `route.inc` file, copy and paste the node `Route "route"`. For port copy node `"port"` and pace in file `"port"` in `0_include_global`.
+   - For the `route.inc` file, copy and paste the node `Route "route"`. For the port, copy the node `"port"` and paste it into the file `port.inc` in `0_includes_global`. Then change its price of heavy fuel oil from 120 to 250 USD/ton, the baseline of this tutorial: `set_fuel_price("heavy_fuel_oil", 250)`.
    - For the file `tanks.inc` include all tank nodes: `Tank("main_oil")`, `Tank("pilot_oil")`, `Tank("main_methane")`, `Tank("main_methanol")`, and `Tank("main_ammonia")`.
 
 ### DEFINE File: Definition of all Fuels
@@ -247,6 +247,7 @@ Fleet "*" {
 ```python
 Fuel "heavy_fuel_oil" {
 	FuelType = OIL
+	LiquidMarket = TRUE
 	
 	LowerHeatingValue = 41.2
 	MassDensity = 0.9
@@ -513,7 +514,7 @@ You are going to create two additional scenarios with different HFO costs – a 
 ### Create an `.inc` file for Scenario 100: Lowest Cost
 
 You will create an `.inc`-file to define the HFO price for Scenario 100, and you will create a `.nav` file for the scenario. 
-The structure will be the exact same as in the input file you already created for the baseline scenario, `cost_emissions_lsfo.inc`.
+The structure will be the exact same as in the input file you already created for the baseline scenario, `port.inc`.
 
 1. Open the folder `\tutorial_3\scenario_files`.
 2. Copy the file `scenario_100.inc` and paste it into your personal folder: `\tutorial_3\tutorial_3_scenarios\0_includes_local`.
@@ -578,7 +579,7 @@ DEFINE {
     Include "../../0_includes_global/emissions.inc"
 
     # testing sensitivity to lower HFO cost
-    Include "../0_includes_local/scenario_100.inc"
+    Include "../../0_includes_local/scenario_100.inc"
 }
 ```
 
@@ -589,15 +590,15 @@ DEFINE {
 Open the terminal and change directory to where the tutorial simulation files are. Once positioned in the directory, use the following command to run Navigate:
 
 ```bash
-navigate .\scenario_100.nav
+navigate scenario_100.nav
 ```
 
-This will run the Navigate simulation using the instructions in the `tutorial_file_name.nav` file.
+This will run the Navigate simulation using the instructions in the `scenario_100.nav` file.
 
 Did you get an error message?
 
 ```
-FileNotFoundError: Error in DEFINE file, line XX: Include file '../0_includes_local/scenario_100.inc' not found.
+Error: Error in deck file, line XX: Include file '.../tutorial_3_scenarios/scenario_100/../../0_includes_local/scenario_100.inc' not found.
 ```
 
 #### Moving on
@@ -613,8 +614,8 @@ However, from the location of `scenario_100.nav`, it is 1 level 'up' to the fold
 #### Referencing local assumptions in `Scenario_100.nav`
 
 1. Correct the file so it can find the input files by removing one dash "../" in front of the file location of `scenario_100.inc`.
-   - I.e., change `Include "../../0_includes_global/*.inc"`
-   - to `Include "../0_includes_local/*.inc"`
+   - I.e., change `Include "../../0_includes_local/scenario_100.inc"`
+   - to `Include "../0_includes_local/scenario_100.inc"`
 2. Save your edits and run the scenario again.
 
 ### Create a `.nav` file for Scenario 170: Medium Cost
@@ -631,7 +632,8 @@ Port "port" {
 
 4. Open the folder `tutorial_3\nav_files`
 5. Copy the empty file `scenario_170.nav` and paste it into your personal folder `\tutorial_3_scenarios\scenario_170`, so you can edit it.
-6. Right before the end of the definition of DEFINE, edit the last line and change it from saying `"scenario_100.inc"` to `"scenario_170.inc"`.
+6. Copy the entire content of the `scenario_100.nav` file, and paste it into the file `scenario_170.nav`.
+7. Right before the end of the definition of DEFINE, edit the last line and change it from saying `"scenario_100.inc"` to `"scenario_170.inc"`.
 
 ```python
 DEFINE {
@@ -677,9 +679,9 @@ DEFINE {
 }
 ```
 
-7. Save your edits, cd into the folder `scenario_170` and run:
+8. Save your edits, cd into the folder `scenario_170` and run:
 ```bash
-navigate .\scenario_170.nav
+navigate scenario_170.nav
 ```
 
 ## Run the scenarios and compare them with baseline
@@ -1223,7 +1225,7 @@ Process "methane_liquefaction_electro" {
 # Definition of "methane_synthesis_electro" 
 Process "methane_synthesis_electro" {  
 	Feeds = [Feedstock("demineralized_water"), Feedstock("carbon_dioxide_biogenic")]
-	Conversions = [0.5, 2.75]  
+	Conversions = [4.5, 2.75]  
 }
 
 
