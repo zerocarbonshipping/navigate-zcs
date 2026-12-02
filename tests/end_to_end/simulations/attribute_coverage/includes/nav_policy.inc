@@ -65,8 +65,9 @@ Regulation "reg_intensity" {
 	set_include_vessel("*", TRUE)
 	set_vessel_threshold("*", Forecast("fc_regulation_threshold"))
 	# specific assignment after the wildcard overrides it (declaration order),
-	# exercising non-uniform thresholds under a FLEXIBLE scheme
-	set_vessel_threshold("vessel_methanol", 60)
+	# exercising non-uniform thresholds under a FLEXIBLE scheme; above the
+	# methanol vessel's intensity, so it sells surplus units to the others
+	set_vessel_threshold("vessel_methanol", 80)
 }
 
 # INTENSITY + FLEXIBLE with every fraction 0 — a policed vessel with no

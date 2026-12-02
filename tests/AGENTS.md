@@ -56,7 +56,8 @@ change could silently break the decision it pins.
 **`end_to_end/`**
 
 - Attribute coverage — one deck sets every attribute and command the node
-  classes declare, and every ID value, once.
+  classes declare, and every ID value, once, and its run writes every result
+  the results file page documents.
 - Behaviour — runs that differ by one input, asserting only the direction
   the output moves; for example, raising a fleet or producer calibration
   parameter moves its response up. Kept to about ten, low-hanging fruit first.
