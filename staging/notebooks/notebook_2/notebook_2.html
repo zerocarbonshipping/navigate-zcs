@@ -468,14 +468,14 @@ the ETS and FuelEU reach.</em></p>
 </section>
 <section id="what-you-ll-do">
 <span id="what-youll-do"></span><h2>What you’ll do<a class="headerlink" href="#what-you-ll-do" title="Link to this heading">#</a></h2>
-<p><strong>Look at the scenarios.</strong> See how each scenario is written as a Navigate simulation (a deck), and the regulatory assumptions behind them.</p>
+<p><strong>Look at the scenarios.</strong> See how each scenario is written as a Navigate simulation (a deck), and the regulatory assumptions behind it.</p>
 <p><strong>Run the reference scenarios.</strong> Solve them and compare their results.</p>
-<p><strong>Sensitivity analysis.</strong> Pick one of the reference scenarios, change some of the input parameters and see what happens.</p>
+<p><strong>Local sensitivity analysis.</strong> Pick one of the reference scenarios, change some of the input parameters and see what happens.</p>
 <p><strong>Global sensitivity analysis.</strong> Let Horizon vary several input parameters at once, and see the range of results.</p>
 </section>
 <section id="step-1-setup">
 <h2>STEP 1: Setup<a class="headerlink" href="#step-1-setup" title="Link to this heading">#</a></h2>
-<p>Run the cell below on Colab or <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/staging/notebooks/index.html#running-a-notebook-on-your-own-machine">locally</a>. It sets up the Navigate model, copies the reference scenarios this session runs, and defines two helpers for the notebook: one shows Lantern’s plots in it, the other opens Lantern’s viewer. Its code is hidden: on your own machine, show it and set <code class="docutils literal notranslate"><span class="pre">ROOT</span></code> to a folder of your own first.</p>
+<p>Run the cell below on Colab or <a class="reference external" href="https://zerocarbonshipping.github.io/navigate-zcs/staging/notebooks/index.html#running-a-notebook-on-your-own-machine">locally</a> to set up the Navigate model, Horizon and Lantern.</p>
 <div class="cell tag_remove-output tag_hide-input docutils container">
 <details class="admonition hide above-input">
 <summary aria-label="Toggle hidden content">
@@ -499,12 +499,20 @@ the ETS and FuelEU reach.</em></p>
 <span class="n">shutil</span><span class="o">.</span><span class="n">copytree</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ROOT</span><span class="si">}</span><span class="s2">/navigate-zcs/docs/notebooks/notebook_2/global_case"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ROOT</span><span class="si">}</span><span class="s2">/global_case"</span><span class="p">,</span> <span class="n">dirs_exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="o">%</span><span class="k">cd</span> {ROOT}/global_case
 
-<span class="c1"># notebook helpers: show the pages Lantern writes in the notebook, and open Lantern's viewer</span>
+<span class="c1"># notebook helpers: show the pages Lantern writes in the notebook, open Lantern's viewer, and show a deck's files</span>
+<span class="c1"># in tabs, coloured as VS Code colours them</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">html</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">uuid</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTML</span><span class="p">,</span> <span class="n">display</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pygments</span><span class="w"> </span><span class="kn">import</span> <span class="n">highlight</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pygments.formatters</span><span class="w"> </span><span class="kn">import</span> <span class="n">HtmlFormatter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pygments.lexer</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegexLexer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pygments.token</span><span class="w"> </span><span class="kn">import</span> <span class="n">Comment</span><span class="p">,</span> <span class="n">Keyword</span><span class="p">,</span> <span class="n">Name</span><span class="p">,</span> <span class="n">Number</span><span class="p">,</span> <span class="n">Operator</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="n">Text</span>
 
 <span class="c1"># STEP 4's scenarios: their names in the order they were run, which its plots compare</span>
 <span class="n">scenarios</span> <span class="o">=</span> <span class="p">[]</span>
@@ -527,6 +535,48 @@ the ETS and FuelEU reach.</em></p>
         <span class="n">output</span><span class="o">.</span><span class="n">serve_kernel_port_as_window</span><span class="p">(</span><span class="mi">8050</span><span class="p">,</span> <span class="n">anchor_text</span><span class="o">=</span><span class="s2">"Click here to see more plots"</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>  <span class="c1"># on your own machine Lantern opens the viewer in your browser</span>
         <span class="k">pass</span>
+
+<span class="c1"># Navigate's grammar for VS Code, in navigate-zcs/syntax/vscode, as a lexer, and the colours of VS Code's default theme</span>
+<span class="n">grammar</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ROOT</span><span class="si">}</span><span class="s2">/navigate-zcs/syntax/vscode/syntaxes/navigate.tmLanguage.json"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
+<span class="n">scopes</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"comment"</span><span class="p">:</span> <span class="n">Comment</span><span class="p">,</span> <span class="s2">"string"</span><span class="p">:</span> <span class="n">String</span><span class="p">,</span> <span class="s2">"variable"</span><span class="p">:</span> <span class="n">Name</span><span class="o">.</span><span class="n">Variable</span><span class="p">,</span> <span class="s2">"constant.numeric"</span><span class="p">:</span> <span class="n">Number</span><span class="p">,</span>
+          <span class="s2">"keyword.control"</span><span class="p">:</span> <span class="n">Keyword</span><span class="p">,</span> <span class="s2">"storage.type"</span><span class="p">:</span> <span class="n">Keyword</span><span class="o">.</span><span class="n">Type</span><span class="p">,</span> <span class="s2">"keyword.operator"</span><span class="p">:</span> <span class="n">Operator</span><span class="p">}</span>
+<span class="n">rules</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">include</span> <span class="ow">in</span> <span class="n">grammar</span><span class="p">[</span><span class="s2">"patterns"</span><span class="p">]:</span>
+    <span class="k">for</span> <span class="n">rule</span> <span class="ow">in</span> <span class="n">grammar</span><span class="p">[</span><span class="s2">"repository"</span><span class="p">][</span><span class="n">include</span><span class="p">[</span><span class="s2">"include"</span><span class="p">]</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)][</span><span class="s2">"patterns"</span><span class="p">]:</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">token</span> <span class="k">for</span> <span class="n">scope</span><span class="p">,</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">scopes</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">rule</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">scope</span><span class="p">))</span>
+        <span class="n">rules</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"match"</span><span class="p">,</span> <span class="sa">r</span><span class="s1">'"(?:</span><span class="se">\\</span><span class="s1">.|[^"</span><span class="se">\\</span><span class="s1">])*"'</span><span class="p">),</span> <span class="n">token</span><span class="p">))</span>  <span class="c1"># the rule without a match: a quoted string</span>
+<span class="n">LEXER</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="s2">"NavigateLexer"</span><span class="p">,</span> <span class="p">(</span><span class="n">RegexLexer</span><span class="p">,),</span> <span class="p">{</span><span class="s2">"tokens"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"root"</span><span class="p">:</span> <span class="n">rules</span> <span class="o">+</span> <span class="p">[(</span><span class="sa">r</span><span class="s2">"\w+|\s+|."</span><span class="p">,</span> <span class="n">Text</span><span class="p">)]}})(</span><span class="n">stripnl</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">COLOURS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"c"</span><span class="p">:</span> <span class="s2">"#6a9955"</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">:</span> <span class="s2">"#ce9178"</span><span class="p">,</span> <span class="s2">"nv"</span><span class="p">:</span> <span class="s2">"#9cdcfe"</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">:</span> <span class="s2">"#b5cea8"</span><span class="p">,</span> <span class="s2">"k"</span><span class="p">:</span> <span class="s2">"#c586c0"</span><span class="p">,</span> <span class="s2">"kt"</span><span class="p">:</span> <span class="s2">"#569cd6"</span><span class="p">,</span> <span class="s2">"o"</span><span class="p">:</span> <span class="s2">"#d4d4d4"</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">show_files</span><span class="p">(</span><span class="n">tabs</span><span class="p">,</span> <span class="n">against</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="c1"># a tab per entry, each file under its path from ROOT, with line numbers; the lines that are not in the file</span>
+    <span class="c1"># against, if given, are marked. The tabs are radio buttons styled by CSS, without a script, so they work on</span>
+    <span class="c1"># Colab, in Jupyter and in the documentation alike</span>
+    <span class="n">uid</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"files-</span><span class="si">{</span><span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">against</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">())</span> <span class="k">if</span> <span class="n">against</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">css</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2"> &gt; input, .</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2"> &gt; div </span><span class="se">{{</span><span class="s2">display: none</span><span class="se">}}</span><span class="s2">"</span><span class="p">,</span>
+           <span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2"> &gt; label </span><span class="se">{{</span><span class="s2">display: inline-block; padding: 6px 14px; cursor: pointer; opacity: .6; border-bottom: 2px solid transparent</span><span class="se">}}</span><span class="s2">"</span><span class="p">,</span>
+           <span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2"> &gt; input:checked + label </span><span class="se">{{</span><span class="s2">opacity: 1; border-bottom-color: #0078d4</span><span class="se">}}</span><span class="s2">"</span><span class="p">,</span>
+           <span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2"> .path </span><span class="se">{{</span><span class="s2">margin-top: 8px; padding: 4px 12px; background: #181818; color: #cccccc; font: 12px monospace</span><span class="se">}}</span><span class="s2">"</span><span class="p">,</span>
+           <span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2"> pre </span><span class="se">{{</span><span class="s2">margin: 0; padding: 8px 12px; max-height: 400px; overflow: auto; background: #1f1f1f; color: #cccccc; font: 12px/1.4 Menlo, Consolas, monospace; tab-size: 4; white-space: pre</span><span class="se">}}</span><span class="s2">"</span><span class="p">,</span>
+           <span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2"> .ln </span><span class="se">{{</span><span class="s2">color: #6e7681; user-select: none</span><span class="se">}}</span><span class="s2">"</span><span class="p">,</span>
+           <span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2"> .new </span><span class="se">{{</span><span class="s2">background: #2ea04340</span><span class="se">}}</span><span class="s2">"</span><span class="p">]</span>
+    <span class="n">css</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2"> .</span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2"> </span><span class="se">{{</span><span class="s2">color: </span><span class="si">{</span><span class="n">colour</span><span class="si">}</span><span class="se">}}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">token</span><span class="p">,</span> <span class="n">colour</span> <span class="ow">in</span> <span class="n">COLOURS</span><span class="o">.</span><span class="n">items</span><span class="p">()]</span>
+    <span class="n">bar</span><span class="p">,</span> <span class="n">panels</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">files</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">tabs</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+        <span class="n">checked</span> <span class="o">=</span> <span class="s2">" checked"</span> <span class="k">if</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="n">bar</span> <span class="o">+=</span> <span class="sa">f</span><span class="s1">'&lt;input type="radio" name="</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s1">" id="</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s1">-</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s1">"</span><span class="si">{</span><span class="n">checked</span><span class="si">}</span><span class="s1">&gt;&lt;label for="</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s1">-</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">label</span><span class="p">)</span><span class="si">}</span><span class="s1">&lt;/label&gt;'</span>
+        <span class="n">css</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"#</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">:checked ~ .tab-</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> </span><span class="se">{{</span><span class="s2">display: block</span><span class="se">}}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">panel</span> <span class="o">=</span> <span class="s2">""</span>
+        <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
+            <span class="n">source</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+            <span class="n">code</span> <span class="o">=</span> <span class="n">highlight</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">source</span><span class="p">),</span> <span class="n">LEXER</span><span class="p">,</span> <span class="n">HtmlFormatter</span><span class="p">(</span><span class="n">nowrap</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+            <span class="n">lines</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;div</span><span class="si">{</span><span class="s2">" class=new"</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="kc">None</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s2">""</span><span class="si">}</span><span class="s1">&gt;'</span>
+                            <span class="sa">f</span><span class="s1">'&lt;span class="ln"&gt;</span><span class="si">{</span><span class="n">n</span><span class="si">:</span><span class="s1">&gt;3</span><span class="si">}</span><span class="s1">  &lt;/span&gt;</span><span class="si">{</span><span class="n">coloured</span><span class="si">}</span><span class="s1">&lt;/div&gt;'</span>
+                            <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">coloured</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">code</span><span class="p">),</span> <span class="mi">1</span><span class="p">))</span>
+            <span class="n">panel</span> <span class="o">+=</span> <span class="sa">f</span><span class="s1">'&lt;div class="path"&gt;</span><span class="si">{</span><span class="n">html</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">relpath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">file</span><span class="p">),</span><span class="w"> </span><span class="n">ROOT</span><span class="p">))</span><span class="si">}</span><span class="s1">&lt;/div&gt;&lt;pre&gt;</span><span class="si">{</span><span class="n">lines</span><span class="si">}</span><span class="s1">&lt;/pre&gt;'</span>
+        <span class="n">panels</span> <span class="o">+=</span> <span class="sa">f</span><span class="s1">'&lt;div class="tab-</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">panel</span><span class="si">}</span><span class="s1">&lt;/div&gt;'</span>
+    <span class="n">display</span><span class="p">(</span><span class="n">HTML</span><span class="p">(</span><span class="sa">f</span><span class="s1">'&lt;style&gt;</span><span class="si">{</span><span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">css</span><span class="p">)</span><span class="si">}</span><span class="s1">&lt;/style&gt;&lt;div class="</span><span class="si">{</span><span class="n">uid</span><span class="si">}</span><span class="s1">"&gt;</span><span class="si">{</span><span class="n">bar</span><span class="si">}{</span><span class="n">panels</span><span class="si">}</span><span class="s1">&lt;/div&gt;'</span><span class="p">))</span>
 </pre></div>
 </div>
 </div>
@@ -546,7 +596,7 @@ the ETS and FuelEU reach.</em></p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">basecase_no_regulation</span></code></p></td>
-<td><p>nothing at all - fuel chosen on cost</p></td>
+<td><p>nothing at all: fuel chosen on cost</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">basecase_mid_regulation</span></code></p></td>
 <td><p>EU ETS + FuelEU + a moderate global fuel standard</p></td>
@@ -561,210 +611,37 @@ the ETS and FuelEU reach.</em></p>
 </table>
 </div>
 <p>In <code class="docutils literal notranslate"><span class="pre">business_as_usual</span></code>, each ship class is split into an international and a domestic fleet: about half the ships by number are domestic, mostly tugs, ferries, offshore and other small vessels. The two fleets have the same ships and differ only in where they sail. A quarter of the domestic voyages stay inside Europe, where the EU ETS and FuelEU cover them in full, against under 5 % of the international ones.</p>
-<p>Run the next cell to see how the scenarios are written in Navigate’s input format, as decks: <code class="docutils literal notranslate"><span class="pre">basecase_mid_regulation.nav</span></code> in full, then how each of the other three differs from it, line by line. Each scenario also has a <code class="docutils literal notranslate"><span class="pre">.unc</span></code> deck, the same deck with the levers of STEPs 4 and 5 as <code class="docutils literal notranslate"><span class="pre">%NAME%</span></code> placeholders; the last difference shows the one of <code class="docutils literal notranslate"><span class="pre">basecase_mid_regulation</span></code>. On Colab, the files can be found in the Files panel on the left (the 📁 folder icon), under <code class="docutils literal notranslate"><span class="pre">global_case/</span></code> (the decks) and <code class="docutils literal notranslate"><span class="pre">global_case/includes/</span></code>.</p>
+<p>Run the next cell to see how the scenarios are written in Navigate’s input format, as decks, a tab each: the lines that <code class="docutils literal notranslate"><span class="pre">basecase_no_regulation.nav</span></code> does not have (what each scenario adds to it) are marked in green.</p>
+<p>On Colab, the files can be found in the Files panel on the left (the 📁 folder icon), under <code class="docutils literal notranslate"><span class="pre">global_case/</span></code> (the decks) and <code class="docutils literal notranslate"><span class="pre">global_case/includes/</span></code>.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># the mid regulation scenario, as a Navigate deck</span>
-<span class="o">!</span>cat<span class="w"> </span>basecase_mid_regulation.nav
-
-<span class="c1"># how each of the other three differs from it: &lt; marks its lines, &gt; the other deck's</span>
-<span class="o">!</span>diff<span class="w"> </span>basecase_mid_regulation.nav<span class="w"> </span>basecase_no_regulation.nav
-<span class="o">!</span>diff<span class="w"> </span>basecase_mid_regulation.nav<span class="w"> </span>basecase_strong_regulation.nav
-<span class="o">!</span>diff<span class="w"> </span>basecase_mid_regulation.nav<span class="w"> </span>business_as_usual.nav
-
-<span class="c1"># and the deck STEPs 4 and 5 run: the same scenario, with the levers as %NAME% placeholders</span>
-<span class="o">!</span>diff<span class="w"> </span>basecase_mid_regulation.nav<span class="w"> </span>basecase_mid_regulation.unc
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># the four scenarios as Navigate decks, a tab each; the lines that are not in basecase_no_regulation.nav are marked</span>
+<span class="n">decks</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"basecase_no_regulation.nav"</span><span class="p">,</span> <span class="s2">"basecase_mid_regulation.nav"</span><span class="p">,</span> <span class="s2">"basecase_strong_regulation.nav"</span><span class="p">,</span>
+         <span class="s2">"business_as_usual.nav"</span><span class="p">]</span>
+<span class="n">show_files</span><span class="p">({</span><span class="n">deck</span><span class="p">:</span> <span class="p">[</span><span class="n">deck</span><span class="p">]</span> <span class="k">for</span> <span class="n">deck</span> <span class="ow">in</span> <span class="n">decks</span><span class="p">},</span> <span class="n">against</span><span class="o">=</span><span class="s2">"basecase_no_regulation.nav"</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
-# SPDX-License-Identifier: CC-BY-4.0
-
-# BASECASE_MID_REGULATION - simulations/scenarios/basecase_mid_regulation,
-# on the coarse grid (--set GRID=coarse) or year by year (--set GRID=yearly).
-
-DEFINE {
-    Load DefaultModelDefinition
-
-    # fleets
-    Load DefaultFleet
-
-    # voyages
-    Load DefaultPort
-
-    # fuels
-    Load DefaultEmission
-    Load DefaultFeedstock
-    Load DefaultFuel
-    Load DefaultProducer
-    Load DefaultPlant
-    Load DefaultRegion
-    Load DefaultSource
-    Load DefaultTransport
-
-    # regulations
-    Load DefaultRegulation
-    Include "includes/mid_regulation.inc"
-
-    # calibration
-    Load DefaultCalibration
-}
-
-EVENTS {
-    Load DefaultConverterAvailable
-    Include "includes/time_steps_%GRID%.inc"
-}
-4c4
-&lt; # BASECASE_MID_REGULATION - simulations/scenarios/basecase_mid_regulation,
----
-&gt; # BASECASE_NO_REGULATION - simulations/scenarios/basecase_no_regulation,
-25,28d24
-&lt; 
-&lt;     # regulations
-&lt;     Load DefaultRegulation
-&lt;     Include "includes/mid_regulation.inc"
-4c4
-&lt; # BASECASE_MID_REGULATION - simulations/scenarios/basecase_mid_regulation,
----
-&gt; # BASECASE_STRONG_REGULATION - simulations/scenarios/basecase_strong_regulation,
-28c28
-&lt;     Include "includes/mid_regulation.inc"
----
-&gt;     Include "includes/strong_regulation.inc"
-4c4
-&lt; # BASECASE_MID_REGULATION - simulations/scenarios/basecase_mid_regulation,
----
-&gt; # BUSINESS_AS_USUAL - simulations/scenarios/business_as_usual,
-11c11,12
-&lt;     Load DefaultFleet
----
-&gt;     Load DefaultFleetInternational
-&gt;     Load DefaultFleetDomestic
-14a16,17
-&gt;     Load DefaultVoyageInternational
-&gt;     Load DefaultVoyageDomestic
-28d30
-&lt;     Include "includes/mid_regulation.inc"
-4,5c4,7
-&lt; # BASECASE_MID_REGULATION - simulations/scenarios/basecase_mid_regulation,
-&lt; # on the coarse grid (--set GRID=coarse) or year by year (--set GRID=yearly).
----
-&gt; # BASECASE_MID_REGULATION - basecase_mid_regulation.nav with Session 2's
-&gt; # levers as %NAME% placeholders: run it with navigate --set NAME=VALUE, or
-&gt; # through Horizon, as the study in STEP 5 of notebook 2 does. Every multiplier
-&gt; # at 1 and every switch at 0 gives the scenario.
-31a34,46
-&gt; 
-&gt;     # levers
-&gt;     Include "includes/levers.inc"
-&gt;     Include "includes/eu_levers.inc"
-&gt;     Include "includes/global_standard_levers.inc"
-&gt; 
-&gt;     # the switches, 0 or 1, each pick a file: Jurisdiction and
-&gt;     # set_include_vessel take only ports and TRUE/FALSE
-&gt;     Include "includes/no_eu_ets_%NO_EU_ETS%.inc"
-&gt;     Include "includes/no_fueleu_%NO_FUELEU%.inc"
-&gt;     Include "includes/no_global_standard_%NO_GLOBAL_STANDARD%.inc"
-&gt;     Include "includes/eu_rules_worldwide_%EU_RULES_WORLDWIDE%.inc"
-&gt;     Include "includes/freeze_efficiency_%FREEZE_EFFICIENCY%.inc"
-</pre></div>
-</div>
-</div>
+<div class="output text_html"><style>.files-decks > input, .files-decks > div {display: none} .files-decks > label {display: inline-block; padding: 6px 14px; cursor: pointer; opacity: .6; border-bottom: 2px solid transparent} .files-decks > input:checked + label {opacity: 1; border-bottom-color: #0078d4} .files-decks .path {margin-top: 8px; padding: 4px 12px; background: #181818; color: #cccccc; font: 12px monospace} .files-decks pre {margin: 0; padding: 8px 12px; max-height: 400px; overflow: auto; background: #1f1f1f; color: #cccccc; font: 12px/1.4 Menlo, Consolas, monospace; tab-size: 4; white-space: pre} .files-decks .ln {color: #6e7681; user-select: none} .files-decks .new {background: #2ea04340} .files-decks .c {color: #6a9955} .files-decks .s {color: #ce9178} .files-decks .nv {color: #9cdcfe} .files-decks .m {color: #b5cea8} .files-decks .k {color: #c586c0} .files-decks .kt {color: #569cd6} .files-decks .o {color: #d4d4d4} #files-decks-0:checked ~ .tab-0 {display: block} #files-decks-1:checked ~ .tab-1 {display: block} #files-decks-2:checked ~ .tab-2 {display: block} #files-decks-3:checked ~ .tab-3 {display: block}</style><div class="files-decks"><input type="radio" name="files-decks" id="files-decks-0" checked><label for="files-decks-0">basecase_no_regulation.nav</label><input type="radio" name="files-decks" id="files-decks-1"><label for="files-decks-1">basecase_mid_regulation.nav</label><input type="radio" name="files-decks" id="files-decks-2"><label for="files-decks-2">basecase_strong_regulation.nav</label><input type="radio" name="files-decks" id="files-decks-3"><label for="files-decks-3">business_as_usual.nav</label><div class="tab-0"><div class="path">global_case/basecase_no_regulation.nav</div><pre><div><span class="ln">  1  </span><span class="c"># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping</span></div><div><span class="ln">  2  </span><span class="c"># SPDX-License-Identifier: CC-BY-4.0</span></div><div><span class="ln">  3  </span></div><div><span class="ln">  4  </span><span class="c"># BASECASE_NO_REGULATION - simulations/scenarios/basecase_no_regulation,</span></div><div><span class="ln">  5  </span><span class="c"># on the coarse grid (--set GRID=coarse) or year by year (--set GRID=yearly).</span></div><div><span class="ln">  6  </span></div><div><span class="ln">  7  </span><span class="k">DEFINE</span> {</div><div><span class="ln">  8  </span>    <span class="k">Load</span> DefaultModelDefinition</div><div><span class="ln">  9  </span></div><div><span class="ln"> 10  </span>    <span class="c"># fleets</span></div><div><span class="ln"> 11  </span>    <span class="k">Load</span> DefaultFleet</div><div><span class="ln"> 12  </span></div><div><span class="ln"> 13  </span>    <span class="c"># voyages</span></div><div><span class="ln"> 14  </span>    <span class="k">Load</span> DefaultPort</div><div><span class="ln"> 15  </span></div><div><span class="ln"> 16  </span>    <span class="c"># fuels</span></div><div><span class="ln"> 17  </span>    <span class="k">Load</span> DefaultEmission</div><div><span class="ln"> 18  </span>    <span class="k">Load</span> DefaultFeedstock</div><div><span class="ln"> 19  </span>    <span class="k">Load</span> DefaultFuel</div><div><span class="ln"> 20  </span>    <span class="k">Load</span> DefaultProducer</div><div><span class="ln"> 21  </span>    <span class="k">Load</span> DefaultPlant</div><div><span class="ln"> 22  </span>    <span class="k">Load</span> DefaultRegion</div><div><span class="ln"> 23  </span>    <span class="k">Load</span> DefaultSource</div><div><span class="ln"> 24  </span>    <span class="k">Load</span> DefaultTransport</div><div><span class="ln"> 25  </span></div><div><span class="ln"> 26  </span>    <span class="c"># calibration</span></div><div><span class="ln"> 27  </span>    <span class="k">Load</span> DefaultCalibration</div><div><span class="ln"> 28  </span>}</div><div><span class="ln"> 29  </span></div><div><span class="ln"> 30  </span><span class="k">EVENTS</span> {</div><div><span class="ln"> 31  </span>    <span class="k">Load</span> DefaultConverterAvailable</div><div><span class="ln"> 32  </span>    <span class="k">Include</span> <span class="s">&quot;includes/time_steps_%GRID%.inc&quot;</span></div><div><span class="ln"> 33  </span>}</div></pre></div><div class="tab-1"><div class="path">global_case/basecase_mid_regulation.nav</div><pre><div><span class="ln">  1  </span><span class="c"># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping</span></div><div><span class="ln">  2  </span><span class="c"># SPDX-License-Identifier: CC-BY-4.0</span></div><div><span class="ln">  3  </span></div><div class=new><span class="ln">  4  </span><span class="c"># BASECASE_MID_REGULATION - simulations/scenarios/basecase_mid_regulation,</span></div><div><span class="ln">  5  </span><span class="c"># on the coarse grid (--set GRID=coarse) or year by year (--set GRID=yearly).</span></div><div><span class="ln">  6  </span></div><div><span class="ln">  7  </span><span class="k">DEFINE</span> {</div><div><span class="ln">  8  </span>    <span class="k">Load</span> DefaultModelDefinition</div><div><span class="ln">  9  </span></div><div><span class="ln"> 10  </span>    <span class="c"># fleets</span></div><div><span class="ln"> 11  </span>    <span class="k">Load</span> DefaultFleet</div><div><span class="ln"> 12  </span></div><div><span class="ln"> 13  </span>    <span class="c"># voyages</span></div><div><span class="ln"> 14  </span>    <span class="k">Load</span> DefaultPort</div><div><span class="ln"> 15  </span></div><div><span class="ln"> 16  </span>    <span class="c"># fuels</span></div><div><span class="ln"> 17  </span>    <span class="k">Load</span> DefaultEmission</div><div><span class="ln"> 18  </span>    <span class="k">Load</span> DefaultFeedstock</div><div><span class="ln"> 19  </span>    <span class="k">Load</span> DefaultFuel</div><div><span class="ln"> 20  </span>    <span class="k">Load</span> DefaultProducer</div><div><span class="ln"> 21  </span>    <span class="k">Load</span> DefaultPlant</div><div><span class="ln"> 22  </span>    <span class="k">Load</span> DefaultRegion</div><div><span class="ln"> 23  </span>    <span class="k">Load</span> DefaultSource</div><div><span class="ln"> 24  </span>    <span class="k">Load</span> DefaultTransport</div><div><span class="ln"> 25  </span></div><div class=new><span class="ln"> 26  </span>    <span class="c"># regulations</span></div><div class=new><span class="ln"> 27  </span>    <span class="k">Load</span> DefaultRegulation</div><div class=new><span class="ln"> 28  </span>    <span class="k">Include</span> <span class="s">&quot;includes/mid_regulation.inc&quot;</span></div><div><span class="ln"> 29  </span></div><div><span class="ln"> 30  </span>    <span class="c"># calibration</span></div><div><span class="ln"> 31  </span>    <span class="k">Load</span> DefaultCalibration</div><div><span class="ln"> 32  </span>}</div><div><span class="ln"> 33  </span></div><div><span class="ln"> 34  </span><span class="k">EVENTS</span> {</div><div><span class="ln"> 35  </span>    <span class="k">Load</span> DefaultConverterAvailable</div><div><span class="ln"> 36  </span>    <span class="k">Include</span> <span class="s">&quot;includes/time_steps_%GRID%.inc&quot;</span></div><div><span class="ln"> 37  </span>}</div></pre></div><div class="tab-2"><div class="path">global_case/basecase_strong_regulation.nav</div><pre><div><span class="ln">  1  </span><span class="c"># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping</span></div><div><span class="ln">  2  </span><span class="c"># SPDX-License-Identifier: CC-BY-4.0</span></div><div><span class="ln">  3  </span></div><div class=new><span class="ln">  4  </span><span class="c"># BASECASE_STRONG_REGULATION - simulations/scenarios/basecase_strong_regulation,</span></div><div><span class="ln">  5  </span><span class="c"># on the coarse grid (--set GRID=coarse) or year by year (--set GRID=yearly).</span></div><div><span class="ln">  6  </span></div><div><span class="ln">  7  </span><span class="k">DEFINE</span> {</div><div><span class="ln">  8  </span>    <span class="k">Load</span> DefaultModelDefinition</div><div><span class="ln">  9  </span></div><div><span class="ln"> 10  </span>    <span class="c"># fleets</span></div><div><span class="ln"> 11  </span>    <span class="k">Load</span> DefaultFleet</div><div><span class="ln"> 12  </span></div><div><span class="ln"> 13  </span>    <span class="c"># voyages</span></div><div><span class="ln"> 14  </span>    <span class="k">Load</span> DefaultPort</div><div><span class="ln"> 15  </span></div><div><span class="ln"> 16  </span>    <span class="c"># fuels</span></div><div><span class="ln"> 17  </span>    <span class="k">Load</span> DefaultEmission</div><div><span class="ln"> 18  </span>    <span class="k">Load</span> DefaultFeedstock</div><div><span class="ln"> 19  </span>    <span class="k">Load</span> DefaultFuel</div><div><span class="ln"> 20  </span>    <span class="k">Load</span> DefaultProducer</div><div><span class="ln"> 21  </span>    <span class="k">Load</span> DefaultPlant</div><div><span class="ln"> 22  </span>    <span class="k">Load</span> DefaultRegion</div><div><span class="ln"> 23  </span>    <span class="k">Load</span> DefaultSource</div><div><span class="ln"> 24  </span>    <span class="k">Load</span> DefaultTransport</div><div><span class="ln"> 25  </span></div><div class=new><span class="ln"> 26  </span>    <span class="c"># regulations</span></div><div class=new><span class="ln"> 27  </span>    <span class="k">Load</span> DefaultRegulation</div><div class=new><span class="ln"> 28  </span>    <span class="k">Include</span> <span class="s">&quot;includes/strong_regulation.inc&quot;</span></div><div><span class="ln"> 29  </span></div><div><span class="ln"> 30  </span>    <span class="c"># calibration</span></div><div><span class="ln"> 31  </span>    <span class="k">Load</span> DefaultCalibration</div><div><span class="ln"> 32  </span>}</div><div><span class="ln"> 33  </span></div><div><span class="ln"> 34  </span><span class="k">EVENTS</span> {</div><div><span class="ln"> 35  </span>    <span class="k">Load</span> DefaultConverterAvailable</div><div><span class="ln"> 36  </span>    <span class="k">Include</span> <span class="s">&quot;includes/time_steps_%GRID%.inc&quot;</span></div><div><span class="ln"> 37  </span>}</div></pre></div><div class="tab-3"><div class="path">global_case/business_as_usual.nav</div><pre><div><span class="ln">  1  </span><span class="c"># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping</span></div><div><span class="ln">  2  </span><span class="c"># SPDX-License-Identifier: CC-BY-4.0</span></div><div><span class="ln">  3  </span></div><div class=new><span class="ln">  4  </span><span class="c"># BUSINESS_AS_USUAL - simulations/scenarios/business_as_usual,</span></div><div><span class="ln">  5  </span><span class="c"># on the coarse grid (--set GRID=coarse) or year by year (--set GRID=yearly).</span></div><div><span class="ln">  6  </span></div><div><span class="ln">  7  </span><span class="k">DEFINE</span> {</div><div><span class="ln">  8  </span>    <span class="k">Load</span> DefaultModelDefinition</div><div><span class="ln">  9  </span></div><div><span class="ln"> 10  </span>    <span class="c"># fleets</span></div><div class=new><span class="ln"> 11  </span>    <span class="k">Load</span> DefaultFleetInternational</div><div class=new><span class="ln"> 12  </span>    <span class="k">Load</span> DefaultFleetDomestic</div><div><span class="ln"> 13  </span></div><div><span class="ln"> 14  </span>    <span class="c"># voyages</span></div><div><span class="ln"> 15  </span>    <span class="k">Load</span> DefaultPort</div><div class=new><span class="ln"> 16  </span>    <span class="k">Load</span> DefaultVoyageInternational</div><div class=new><span class="ln"> 17  </span>    <span class="k">Load</span> DefaultVoyageDomestic</div><div><span class="ln"> 18  </span></div><div><span class="ln"> 19  </span>    <span class="c"># fuels</span></div><div><span class="ln"> 20  </span>    <span class="k">Load</span> DefaultEmission</div><div><span class="ln"> 21  </span>    <span class="k">Load</span> DefaultFeedstock</div><div><span class="ln"> 22  </span>    <span class="k">Load</span> DefaultFuel</div><div><span class="ln"> 23  </span>    <span class="k">Load</span> DefaultProducer</div><div><span class="ln"> 24  </span>    <span class="k">Load</span> DefaultPlant</div><div><span class="ln"> 25  </span>    <span class="k">Load</span> DefaultRegion</div><div><span class="ln"> 26  </span>    <span class="k">Load</span> DefaultSource</div><div><span class="ln"> 27  </span>    <span class="k">Load</span> DefaultTransport</div><div><span class="ln"> 28  </span></div><div class=new><span class="ln"> 29  </span>    <span class="c"># regulations</span></div><div class=new><span class="ln"> 30  </span>    <span class="k">Load</span> DefaultRegulation</div><div><span class="ln"> 31  </span></div><div><span class="ln"> 32  </span>    <span class="c"># calibration</span></div><div><span class="ln"> 33  </span>    <span class="k">Load</span> DefaultCalibration</div><div><span class="ln"> 34  </span>}</div><div><span class="ln"> 35  </span></div><div><span class="ln"> 36  </span><span class="k">EVENTS</span> {</div><div><span class="ln"> 37  </span>    <span class="k">Load</span> DefaultConverterAvailable</div><div><span class="ln"> 38  </span>    <span class="k">Include</span> <span class="s">&quot;includes/time_steps_%GRID%.inc&quot;</span></div><div><span class="ln"> 39  </span>}</div></pre></div></div></div></div>
 </div>
 <p>“Global fuel standard” is a limit on the well-to-wake carbon intensity of the energy a ship
 uses, applied worldwide: a ship above the limit pays, a ship
 below it earns surplus units it can sell. The decks call it <code class="docutils literal notranslate"><span class="pre">gfs</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">gfs_target_reduction</span></code> is the well-to-wake GHG intensity limit every vessel is measured against, as a share of 93.3 gCO2eq/MJ, and
-<code class="docutils literal notranslate"><span class="pre">gfs_remedial_unit</span></code> is the penalty for missing it, in USD per tonne of excess emission. Both are defined per scenario in <code class="docutils literal notranslate"><span class="pre">includes/mid_regulation.inc</span></code> and <code class="docutils literal notranslate"><span class="pre">includes/strong_regulation.inc</span></code> (copies of <code class="docutils literal notranslate"><span class="pre">simulations/scenarios/0_includes/</span></code>).</p>
-<p>Run the next cell to see the mid regulation’s, then how the strong regulation’s differs from it. STEP 3 draws both limits.</p>
+<code class="docutils literal notranslate"><span class="pre">gfs_remedial_unit</span></code> is the penalty for missing it, in USD per tonne of excess emission. Both are defined per scenario in <code class="docutils literal notranslate"><span class="pre">includes/mid_regulation.inc</span></code> and <code class="docutils literal notranslate"><span class="pre">includes/strong_regulation.inc</span></code>.</p>
+<p>Run the next cell to see both, a tab each; the lines of the strong regulation that the mid one does not have are marked in green. STEP 3 draws both limits.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># the global fuel standard of the mid regulation scenario</span>
-<span class="o">!</span>cat<span class="w"> </span>includes/mid_regulation.inc
-
-<span class="c1"># and how the strong regulation's differs from it</span>
-<span class="o">!</span>diff<span class="w"> </span>includes/mid_regulation.inc<span class="w"> </span>includes/strong_regulation.inc
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># the global fuel standard of the mid and strong regulation scenarios; the lines of the strong one that are not</span>
+<span class="c1"># in the mid one are marked</span>
+<span class="n">standards</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"includes/mid_regulation.inc"</span><span class="p">,</span> <span class="s2">"includes/strong_regulation.inc"</span><span class="p">]</span>
+<span class="n">show_files</span><span class="p">({</span><span class="n">Path</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="p">[</span><span class="n">file</span><span class="p">]</span> <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">standards</span><span class="p">},</span> <span class="n">against</span><span class="o">=</span><span class="s2">"includes/mid_regulation.inc"</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
-# SPDX-License-Identifier: CC-BY-4.0
-
-# A copy of simulations/scenarios/0_includes/mid_regulation.inc.
-
-Regulation "gfs" {
-	Measure = INTENSITY
-	Scheme = FLEXIBLE
-
-	Scope = WTW
-	IncludeSlip = TRUE
-
-	Emissions = Emission("*")
-	Fuels = Fuel("*")
-		
-	Jurisdiction = [Port("port_global"), Port("port_europe")]
-	
-	RemedialCost = Forecast("gfs_remedial_unit")
-	
-	set_vessel_threshold("*", Forecast("gfs_target_reduction"))
-	
-	set_include_vessel("*", TRUE)
-}
-
-
-Forecast "gfs_target_reduction" {
-	Table = [
-		"01-01-2025",	1.00;
-		"31-12-2027",	1.00;
-		"01-01-2028",	0.96;
-		"01-01-2029",	0.94;
-		"01-01-2030",	0.95;
-		"01-01-2035",	0.75;
-		"01-01-2050",	0.30;
-	]
-	
-	Multiplier = 93.3
-	Extrapolate = FLAT
-}
-
-Forecast "gfs_remedial_unit" {
-	Table = [
-		"01-01-2025",	0;
-		"31-12-2027",	0;
-		"01-01-2028",	300;
-		"01-01-2050",	300;
-	]
-	
-	Extrapolate = FLAT
-}
-4c4
-&lt; # A copy of simulations/scenarios/0_includes/mid_regulation.inc.
----
-&gt; # A copy of simulations/scenarios/0_includes/strong_regulation.inc.
-32,34c32,39
-&lt; 		"01-01-2030",	0.95;
-&lt; 		"01-01-2035",	0.75;
-&lt; 		"01-01-2050",	0.30;
----
-&gt; 		"01-01-2030",	0.92;
-&gt; 		"01-01-2031",	0.876;
-&gt; 		"01-01-2032",	0.832;
-&gt; 		"01-01-2033",	0.788;
-&gt; 		"01-01-2034",	0.744;
-&gt; 		"01-01-2035",	0.70;
-&gt; 		"01-01-2040",	0.50;
-&gt; 		"01-01-2050",	0.00;
-45,46c50,51
-&lt; 		"01-01-2028",	300;
-&lt; 		"01-01-2050",	300;
----
-&gt; 		"01-01-2028",	800;
-&gt; 		"01-01-2050",	800;
-</pre></div>
-</div>
-</div>
+<div class="output text_html"><style>.files-globalstandard > input, .files-globalstandard > div {display: none} .files-globalstandard > label {display: inline-block; padding: 6px 14px; cursor: pointer; opacity: .6; border-bottom: 2px solid transparent} .files-globalstandard > input:checked + label {opacity: 1; border-bottom-color: #0078d4} .files-globalstandard .path {margin-top: 8px; padding: 4px 12px; background: #181818; color: #cccccc; font: 12px monospace} .files-globalstandard pre {margin: 0; padding: 8px 12px; max-height: 400px; overflow: auto; background: #1f1f1f; color: #cccccc; font: 12px/1.4 Menlo, Consolas, monospace; tab-size: 4; white-space: pre} .files-globalstandard .ln {color: #6e7681; user-select: none} .files-globalstandard .new {background: #2ea04340} .files-globalstandard .c {color: #6a9955} .files-globalstandard .s {color: #ce9178} .files-globalstandard .nv {color: #9cdcfe} .files-globalstandard .m {color: #b5cea8} .files-globalstandard .k {color: #c586c0} .files-globalstandard .kt {color: #569cd6} .files-globalstandard .o {color: #d4d4d4} #files-globalstandard-0:checked ~ .tab-0 {display: block} #files-globalstandard-1:checked ~ .tab-1 {display: block}</style><div class="files-globalstandard"><input type="radio" name="files-globalstandard" id="files-globalstandard-0" checked><label for="files-globalstandard-0">mid_regulation.inc</label><input type="radio" name="files-globalstandard" id="files-globalstandard-1"><label for="files-globalstandard-1">strong_regulation.inc</label><div class="tab-0"><div class="path">global_case/includes/mid_regulation.inc</div><pre><div><span class="ln">  1  </span><span class="c"># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping</span></div><div><span class="ln">  2  </span><span class="c"># SPDX-License-Identifier: CC-BY-4.0</span></div><div><span class="ln">  3  </span></div><div><span class="ln">  4  </span><span class="c"># A copy of simulations/scenarios/0_includes/mid_regulation.inc.</span></div><div><span class="ln">  5  </span></div><div><span class="ln">  6  </span><span class="kt">Regulation</span> <span class="s">&quot;gfs&quot;</span> {</div><div><span class="ln">  7  </span>	Measure <span class="o">=</span> INTENSITY</div><div><span class="ln">  8  </span>	Scheme <span class="o">=</span> FLEXIBLE</div><div><span class="ln">  9  </span></div><div><span class="ln"> 10  </span>	Scope <span class="o">=</span> WTW</div><div><span class="ln"> 11  </span>	IncludeSlip <span class="o">=</span> TRUE</div><div><span class="ln"> 12  </span></div><div><span class="ln"> 13  </span>	Emissions <span class="o">=</span> <span class="kt">Emission</span><span class="o">(</span><span class="s">&quot;*&quot;</span><span class="o">)</span></div><div><span class="ln"> 14  </span>	Fuels <span class="o">=</span> <span class="kt">Fuel</span><span class="o">(</span><span class="s">&quot;*&quot;</span><span class="o">)</span></div><div><span class="ln"> 15  </span>		</div><div><span class="ln"> 16  </span>	Jurisdiction <span class="o">=</span> <span class="o">[</span><span class="kt">Port</span><span class="o">(</span><span class="s">&quot;port_global&quot;</span><span class="o">)</span>, <span class="kt">Port</span><span class="o">(</span><span class="s">&quot;port_europe&quot;</span><span class="o">)]</span></div><div><span class="ln"> 17  </span>	</div><div><span class="ln"> 18  </span>	RemedialCost <span class="o">=</span> <span class="kt">Forecast</span><span class="o">(</span><span class="s">&quot;gfs_remedial_unit&quot;</span><span class="o">)</span></div><div><span class="ln"> 19  </span>	</div><div><span class="ln"> 20  </span>	set_vessel_threshold<span class="o">(</span><span class="s">&quot;*&quot;</span>, <span class="kt">Forecast</span><span class="o">(</span><span class="s">&quot;gfs_target_reduction&quot;</span><span class="o">))</span></div><div><span class="ln"> 21  </span>	</div><div><span class="ln"> 22  </span>	set_include_vessel<span class="o">(</span><span class="s">&quot;*&quot;</span>, TRUE<span class="o">)</span></div><div><span class="ln"> 23  </span>}</div><div><span class="ln"> 24  </span></div><div><span class="ln"> 25  </span></div><div><span class="ln"> 26  </span><span class="kt">Forecast</span> <span class="s">&quot;gfs_target_reduction&quot;</span> {</div><div><span class="ln"> 27  </span>	<span class="kt">Table</span> <span class="o">=</span> <span class="o">[</span></div><div><span class="ln"> 28  </span>		<span class="s">&quot;01-01-2025&quot;</span>,	<span class="m">1.00</span>;</div><div><span class="ln"> 29  </span>		<span class="s">&quot;31-12-2027&quot;</span>,	<span class="m">1.00</span>;</div><div><span class="ln"> 30  </span>		<span class="s">&quot;01-01-2028&quot;</span>,	<span class="m">0.96</span>;</div><div><span class="ln"> 31  </span>		<span class="s">&quot;01-01-2029&quot;</span>,	<span class="m">0.94</span>;</div><div><span class="ln"> 32  </span>		<span class="s">&quot;01-01-2030&quot;</span>,	<span class="m">0.95</span>;</div><div><span class="ln"> 33  </span>		<span class="s">&quot;01-01-2035&quot;</span>,	<span class="m">0.75</span>;</div><div><span class="ln"> 34  </span>		<span class="s">&quot;01-01-2050&quot;</span>,	<span class="m">0.30</span>;</div><div><span class="ln"> 35  </span>	<span class="o">]</span></div><div><span class="ln"> 36  </span>	</div><div><span class="ln"> 37  </span>	Multiplier <span class="o">=</span> <span class="m">93.3</span></div><div><span class="ln"> 38  </span>	Extrapolate <span class="o">=</span> FLAT</div><div><span class="ln"> 39  </span>}</div><div><span class="ln"> 40  </span></div><div><span class="ln"> 41  </span><span class="kt">Forecast</span> <span class="s">&quot;gfs_remedial_unit&quot;</span> {</div><div><span class="ln"> 42  </span>	<span class="kt">Table</span> <span class="o">=</span> <span class="o">[</span></div><div><span class="ln"> 43  </span>		<span class="s">&quot;01-01-2025&quot;</span>,	<span class="m">0</span>;</div><div><span class="ln"> 44  </span>		<span class="s">&quot;31-12-2027&quot;</span>,	<span class="m">0</span>;</div><div><span class="ln"> 45  </span>		<span class="s">&quot;01-01-2028&quot;</span>,	<span class="m">300</span>;</div><div><span class="ln"> 46  </span>		<span class="s">&quot;01-01-2050&quot;</span>,	<span class="m">300</span>;</div><div><span class="ln"> 47  </span>	<span class="o">]</span></div><div><span class="ln"> 48  </span>	</div><div><span class="ln"> 49  </span>	Extrapolate <span class="o">=</span> FLAT</div><div><span class="ln"> 50  </span>}</div></pre></div><div class="tab-1"><div class="path">global_case/includes/strong_regulation.inc</div><pre><div><span class="ln">  1  </span><span class="c"># SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping</span></div><div><span class="ln">  2  </span><span class="c"># SPDX-License-Identifier: CC-BY-4.0</span></div><div><span class="ln">  3  </span></div><div><span class="ln">  4  </span><span class="kt">Regulation</span> <span class="s">&quot;gfs&quot;</span> {</div><div><span class="ln">  5  </span>	Measure <span class="o">=</span> INTENSITY</div><div><span class="ln">  6  </span>	Scheme <span class="o">=</span> FLEXIBLE</div><div><span class="ln">  7  </span></div><div><span class="ln">  8  </span>	Scope <span class="o">=</span> WTW</div><div><span class="ln">  9  </span>	IncludeSlip <span class="o">=</span> TRUE</div><div><span class="ln"> 10  </span></div><div><span class="ln"> 11  </span>	Emissions <span class="o">=</span> <span class="kt">Emission</span><span class="o">(</span><span class="s">&quot;*&quot;</span><span class="o">)</span></div><div><span class="ln"> 12  </span>	Fuels <span class="o">=</span> <span class="kt">Fuel</span><span class="o">(</span><span class="s">&quot;*&quot;</span><span class="o">)</span></div><div><span class="ln"> 13  </span>		</div><div><span class="ln"> 14  </span>	Jurisdiction <span class="o">=</span> <span class="o">[</span><span class="kt">Port</span><span class="o">(</span><span class="s">&quot;port_global&quot;</span><span class="o">)</span>, <span class="kt">Port</span><span class="o">(</span><span class="s">&quot;port_europe&quot;</span><span class="o">)]</span></div><div><span class="ln"> 15  </span>	</div><div><span class="ln"> 16  </span>	RemedialCost <span class="o">=</span> <span class="kt">Forecast</span><span class="o">(</span><span class="s">&quot;gfs_remedial_unit&quot;</span><span class="o">)</span></div><div><span class="ln"> 17  </span>	</div><div><span class="ln"> 18  </span>	set_vessel_threshold<span class="o">(</span><span class="s">&quot;*&quot;</span>, <span class="kt">Forecast</span><span class="o">(</span><span class="s">&quot;gfs_target_reduction&quot;</span><span class="o">))</span></div><div><span class="ln"> 19  </span>	</div><div><span class="ln"> 20  </span>	set_include_vessel<span class="o">(</span><span class="s">&quot;*&quot;</span>, TRUE<span class="o">)</span></div><div><span class="ln"> 21  </span>}</div><div><span class="ln"> 22  </span></div><div><span class="ln"> 23  </span></div><div><span class="ln"> 24  </span><span class="kt">Forecast</span> <span class="s">&quot;gfs_target_reduction&quot;</span> {</div><div><span class="ln"> 25  </span>	<span class="kt">Table</span> <span class="o">=</span> <span class="o">[</span></div><div><span class="ln"> 26  </span>		<span class="s">&quot;01-01-2025&quot;</span>,	<span class="m">1.00</span>;</div><div><span class="ln"> 27  </span>		<span class="s">&quot;31-12-2027&quot;</span>,	<span class="m">1.00</span>;</div><div><span class="ln"> 28  </span>		<span class="s">&quot;01-01-2028&quot;</span>,	<span class="m">0.96</span>;</div><div><span class="ln"> 29  </span>		<span class="s">&quot;01-01-2029&quot;</span>,	<span class="m">0.94</span>;</div><div class=new><span class="ln"> 30  </span>		<span class="s">&quot;01-01-2030&quot;</span>,	<span class="m">0.92</span>;</div><div class=new><span class="ln"> 31  </span>		<span class="s">&quot;01-01-2031&quot;</span>,	<span class="m">0.876</span>;</div><div class=new><span class="ln"> 32  </span>		<span class="s">&quot;01-01-2032&quot;</span>,	<span class="m">0.832</span>;</div><div class=new><span class="ln"> 33  </span>		<span class="s">&quot;01-01-2033&quot;</span>,	<span class="m">0.788</span>;</div><div class=new><span class="ln"> 34  </span>		<span class="s">&quot;01-01-2034&quot;</span>,	<span class="m">0.744</span>;</div><div class=new><span class="ln"> 35  </span>		<span class="s">&quot;01-01-2035&quot;</span>,	<span class="m">0.70</span>;</div><div class=new><span class="ln"> 36  </span>		<span class="s">&quot;01-01-2040&quot;</span>,	<span class="m">0.50</span>;</div><div class=new><span class="ln"> 37  </span>		<span class="s">&quot;01-01-2050&quot;</span>,	<span class="m">0.00</span>;</div><div><span class="ln"> 38  </span>	<span class="o">]</span></div><div><span class="ln"> 39  </span>	</div><div><span class="ln"> 40  </span>	Multiplier <span class="o">=</span> <span class="m">93.3</span></div><div><span class="ln"> 41  </span>	Extrapolate <span class="o">=</span> FLAT</div><div><span class="ln"> 42  </span>}</div><div><span class="ln"> 43  </span></div><div><span class="ln"> 44  </span><span class="kt">Forecast</span> <span class="s">&quot;gfs_remedial_unit&quot;</span> {</div><div><span class="ln"> 45  </span>	<span class="kt">Table</span> <span class="o">=</span> <span class="o">[</span></div><div><span class="ln"> 46  </span>		<span class="s">&quot;01-01-2025&quot;</span>,	<span class="m">0</span>;</div><div><span class="ln"> 47  </span>		<span class="s">&quot;31-12-2027&quot;</span>,	<span class="m">0</span>;</div><div class=new><span class="ln"> 48  </span>		<span class="s">&quot;01-01-2028&quot;</span>,	<span class="m">800</span>;</div><div class=new><span class="ln"> 49  </span>		<span class="s">&quot;01-01-2050&quot;</span>,	<span class="m">800</span>;</div><div><span class="ln"> 50  </span>	<span class="o">]</span></div><div><span class="ln"> 51  </span>	</div><div><span class="ln"> 52  </span>	Extrapolate <span class="o">=</span> FLAT</div><div><span class="ln"> 53  </span>}</div></pre></div></div></div></div>
 </div>
 </section>
 <hr class="docutils" />
@@ -967,9 +844,10 @@ plots/session_fuel_consumed/basecase_no_regulation+basecase_mid_regulation+basec
 </div>
 </section>
 <hr class="docutils" />
-<section id="step-4-sensitivity-analysis">
-<h2>STEP 4: Sensitivity analysis<a class="headerlink" href="#step-4-sensitivity-analysis" title="Link to this heading">#</a></h2>
-<p>Pick one of the reference scenarios of STEP 3 with <code class="docutils literal notranslate"><span class="pre">REFERENCE</span></code> and a name for your scenario with <code class="docutils literal notranslate"><span class="pre">SCENARIO</span></code>, then change some of the input values to see what changes in the results. Your scenario is solved on the time grid of STEP 3: with <code class="docutils literal notranslate"><span class="pre">GRID</span> <span class="pre">=</span> <span class="pre">&quot;yearly&quot;</span></code>, each one takes a few minutes.</p>
+<section id="step-4-local-sensitivity-analysis">
+<h2>STEP 4: Local sensitivity analysis<a class="headerlink" href="#step-4-local-sensitivity-analysis" title="Link to this heading">#</a></h2>
+<p>Pick one of the reference scenarios of STEP 3 with <code class="docutils literal notranslate"><span class="pre">REFERENCE</span></code> and a name for your scenario with <code class="docutils literal notranslate"><span class="pre">SCENARIO</span></code>, then change some of the input values to see how the results respond. Your scenario is solved on the time grid of STEP 3: with <code class="docutils literal notranslate"><span class="pre">GRID</span> <span class="pre">=</span> <span class="pre">&quot;yearly&quot;</span></code>, each one takes a few minutes.</p>
+<p>Each scenario of STEP 2 also has a <code class="docutils literal notranslate"><span class="pre">.unc</span></code> deck, the same deck with the levers as <code class="docutils literal notranslate"><span class="pre">%NAME%</span></code> placeholders: this step and STEP 5 run it, and <code class="docutils literal notranslate"><span class="pre">--set</span></code> or Horizon fills the placeholders.</p>
 <p>All the levers we prepared are multipliers, so <code class="docutils literal notranslate"><span class="pre">1.0</span></code> keeps the original assumption, except five that are switches, 0 or 1:</p>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">NO_EU_ETS</span></code></strong>, <strong><code class="docutils literal notranslate"><span class="pre">NO_FUELEU</span></code></strong> and <strong><code class="docutils literal notranslate"><span class="pre">NO_GLOBAL_STANDARD</span></code></strong> each take one
@@ -987,7 +865,7 @@ well as on retrofits.</p></li>
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># YOUR SCENARIO: pick a reference scenario of STEP 3, set the levers in the --set lines below,</span>
 <span class="c1"># then run this cell</span>
 <span class="n">REFERENCE</span> <span class="o">=</span> <span class="s2">"basecase_mid_regulation"</span>  <span class="c1"># the scenario to change, one solved in STEP 3:</span>
-                                       <span class="c1"># "basecase_mid_regulation", "basecase_no_regulation",</span>
+                                       <span class="c1"># "basecase_no_regulation", "basecase_mid_regulation",</span>
                                        <span class="c1"># "basecase_strong_regulation", or "business_as_usual" if STEP 3 included it</span>
 <span class="n">SCENARIO</span> <span class="o">=</span> <span class="s2">"your_scenario"</span>  <span class="c1"># a new name, without spaces, adds a scenario to the plots</span>
 <span class="n">RESET</span> <span class="o">=</span> <span class="kc">False</span>               <span class="c1"># True: compare this scenario alone with the reference</span>
@@ -1132,13 +1010,11 @@ plots/session_fuel_consumed/basecase_mid_regulation+your_scenario.html
 <hr class="docutils" />
 <section id="step-5-global-sensitivity-analysis-with-horizon">
 <h2>STEP 5: Global sensitivity analysis with Horizon<a class="headerlink" href="#step-5-global-sensitivity-analysis-with-horizon" title="Link to this heading">#</a></h2>
-<p>STEP 4 solves one scenario at a time. <a class="reference external" href="https://github.com/zerocarbonshipping/horizon-zcs/tree/dev">Horizon</a>, the tool we use for global sensitivity analysis in our own work, moves several levers at once: it draws a value for each lever from its range and solves the case once per draw.</p>
-<p>The next cell is the study: running it writes it to the file <code class="docutils literal notranslate"><span class="pre">levers.hor</span></code> in the case folder, which the cell after it runs. Each parameter of the study fills the placeholder of the same name in the deck, as <code class="docutils literal notranslate"><span class="pre">--set</span></code> does in STEP 4.</p>
+<p>Similarly to <a class="reference external" href="https://colab.research.google.com/github/zerocarbonshipping/navigate-zcs/blob/dev/docs/notebooks/notebook_1/notebook_1.ipynb">Session 1</a>, in its STEP 4, <a class="reference external" href="https://github.com/zerocarbonshipping/horizon-zcs/tree/dev">Horizon</a> moves several levers at once: it draws a value for each lever from its range and solves the case once per draw. The study is written the same way, and Session 1 explains the details: the triangular ranges, <code class="docutils literal notranslate"><span class="pre">active</span></code>, the samples and <code class="docutils literal notranslate"><span class="pre">emissions_low</span></code>. What is new here:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">UncFilePath</span></code> picks the scenario the study changes, by its <code class="docutils literal notranslate"><span class="pre">.unc</span></code> deck.</p></li>
-<li><p>A lever with <code class="docutils literal notranslate"><span class="pre">active</span> <span class="pre">=</span> <span class="pre">TRUE</span></code> is drawn from its range: lowest, most likely and highest, as multipliers like in STEP 4. With <code class="docutils literal notranslate"><span class="pre">active</span> <span class="pre">=</span> <span class="pre">FALSE</span></code> it stays at its most likely value, 1.0, the reference. Only <code class="docutils literal notranslate"><span class="pre">OIL_PRICE</span></code> is on to start with.</p></li>
-<li><p>The five switches of STEP 4 hold for every run of the study, at their <code class="docutils literal notranslate"><span class="pre">default</span></code>, as does <code class="docutils literal notranslate"><span class="pre">GRID</span></code>, the time grid of STEP 3; <code class="docutils literal notranslate"><span class="pre">active</span> <span class="pre">=</span> <span class="pre">TRUE</span></code> runs the whole study once for each value.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">NumberOfSamples</span></code> is the number of simulations, fifteen to start with. Sample 1 takes every lever at its most likely value, sample 2 at the end that lowers emissions (the highest where <code class="docutils literal notranslate"><span class="pre">emissions_low</span> <span class="pre">=</span> <span class="pre">MAXIMUM</span></code>, else the lowest) and sample 3 at the other end; the rest are a Latin hypercube.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">UncFilePath</span></code> picks the scenario the study changes, by its <code class="docutils literal notranslate"><span class="pre">.unc</span></code> deck (see STEP 4).</p></li>
+<li><p>The levers and the five switches are those of STEP 4. Only <code class="docutils literal notranslate"><span class="pre">OIL_PRICE</span></code> is on to start with.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GRID</span></code>, the time grid of STEP 3, is a switch too: every run uses its <code class="docutils literal notranslate"><span class="pre">default</span></code>, <code class="docutils literal notranslate"><span class="pre">coarse</span></code>.</p></li>
 </ul>
 <p>Change the study in the cell, then run it and the cell after it again: each run of the study replaces the one before.</p>
 <div class="cell docutils container">
@@ -1187,12 +1063,7 @@ plots/session_fuel_consumed/basecase_mid_regulation+your_scenario.html
 </div>
 </div>
 <p>Run the next cell: it checks the study, solves it, one simulation per sample, and gathers the runs into one results file. Horizon solves as many simulations at once as the machine has processors: on Colab, a study of fifteen on the coarse grid takes about 15 minutes. On the yearly grid, it takes about 45 minutes.</p>
-<p>Each plot shows the reference scenarios of STEP 3 in their colours and the study in dark blue:</p>
-<ul class="simple">
-<li><p>the shaded band: in each year, the middle 90 % of the runs, from the 5th to the 95th percentile;</p></li>
-<li><p>the dashed line: the median of the runs, year by year;</p></li>
-<li><p>the solid line: the one run that stays closest to that median over the years.</p></li>
-</ul>
+<p>Each plot shows the reference scenarios of STEP 3 in their colours and the study in dark blue, with its band, median and closest run as in Session 1.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="c1"># check the study, run it, one solve per sample, and gather the runs into study/levers.parquet</span>
@@ -1333,7 +1204,7 @@ from the top.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-setup">STEP 1: Setup</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-check-the-different-scenarios">STEP 2: Check the different scenarios</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-run-the-reference-scenarios-and-compare-them">STEP 3: Run the reference scenarios and compare them</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-sensitivity-analysis">STEP 4: Sensitivity analysis</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-4-local-sensitivity-analysis">STEP 4: Local sensitivity analysis</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-global-sensitivity-analysis-with-horizon">STEP 5: Global sensitivity analysis with Horizon</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#advanced-sensitivities">Advanced sensitivities</a></li>
 </ul>
