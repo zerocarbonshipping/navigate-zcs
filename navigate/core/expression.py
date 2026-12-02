@@ -2,277 +2,315 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Restricted arithmetic expressions assigned to attributes and commands through
-the deck's ``<...>`` syntax. Expression bodies are parsed with the standard
-library ``ast`` module into a small internal tree that only supports numeric
-literals, the operators ``+ - * / **``, and node-reference calls such as
-``Forecast("name")`` — they are never passed to ``eval()`` and cannot execute
-arbitrary code.
+Restricted arithmetic expressions for deck attributes and commands.
+
+They are written using the deck's ``<...>`` syntax, which the parser's grammar
+reads straight into a tree of the evaluator nodes defined here: numeric
+literals, the operators ``+ - * / **``, unary signs and node references. The
+parser hands an ``Expression`` that tree with the nodes its references name,
+so nothing here parses text and nothing is ever passed to ``eval()``.
 """
 
-import ast
+from __future__ import annotations
+
 import operator
-import re
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol, overload
 
 import numpy as np
 
-from navigate.core.wrap import as_list
+from navigate.core._bounds import Bounds
+from navigate.core.node_type import accepts_type, is_calculator
+from navigate.exceptions import DeckError
+from navigate.util import name_contains_wildcards
 
-_REFERENCE_NAME = re.compile(r'([A-Z][a-z]+)+')
-_CAPITALIZED_NAME = re.compile(r'[A-Z][A-Za-z]*')
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Mapping
 
-_BINARY_OPERATORS = {
-    ast.Add: operator.add,
-    ast.Sub: operator.sub,
-    ast.Mult: operator.mul,
-    ast.Div: operator.truediv,
-    ast.Pow: operator.pow,
+    from navigate.core.enum_ import NodeTypeID
+    from navigate.core.general_nodes.general_node import GeneralNode
+    from navigate.core.node import Node
+    from navigate.core.node_type import AcceptedNodeTypes
+    from navigate.core.types_ import Calculator
+    from navigate.util.types_ import FloatArray, FloatLike
+
+type _UnaryOperator = Callable[[FloatLike], FloatLike]
+type _BinaryOperator = Callable[[FloatLike, FloatLike], FloatLike]
+
+
+# mypy cannot match the generic stubs of operator.pos and operator.neg to _UnaryOperator
+def _positive(value: FloatLike) -> FloatLike:
+    return +value
+
+
+def _negative(value: FloatLike) -> FloatLike:
+    return -value
+
+
+# the operators an expression may use, by the symbol the deck writes them with
+_BINARY_OPERATORS: dict[str, _BinaryOperator] = {
+    "+": operator.add,
+    "-": operator.sub,
+    "*": operator.mul,
+    "/": operator.truediv,
+    "**": operator.pow,
+}
+_UNARY_OPERATORS: dict[str, _UnaryOperator] = {
+    "+": _positive,
+    "-": _negative,
 }
 
-_UNARY_OPERATORS = {
-    ast.UAdd: operator.pos,
-    ast.USub: operator.neg,
-}
+
+# a node named in a deck: its type and name
+type _NodeKey = tuple[NodeTypeID, str]
+
+# the calculators an expression's references evaluate through, by node key
+type _Calculators = Mapping[_NodeKey, Calculator]
 
 
-class _Constant:
-    def __init__(self, value):
-        self.value = value
+class Evaluable(Protocol):
+    """Node of the evaluator tree an expression is built from."""
 
-    def evaluate(self, node_references, x, y):
+    def evaluate(
+        self, calculators: _Calculators, x: FloatLike | None, y: FloatLike | None
+    ) -> FloatLike:
+        """Evaluate the node, reading each reference through its calculator."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class Constant:
+    """Numeric literal."""
+
+    value: float
+
+    def evaluate(
+        self, calculators: _Calculators, x: FloatLike | None, y: FloatLike | None
+    ) -> FloatLike:
+        """Return the literal."""
         return self.value
 
 
-class _Reference:
-    def __init__(self, index):
-        self.index = index
+@dataclass(frozen=True, slots=True)
+class NodeReference:
+    """
+    A node named in a deck, ``Type("name")``; the name may be a glob.
 
-    def evaluate(self, node_references, x, y):
-        return node_references[self.index].get(x, y)
+    As a value it names the node an attribute or argument takes; as a leaf of
+    an expression tree it evaluates through the named node's getter.
+    """
+
+    type: NodeTypeID
+    name: str
+
+    @property
+    def key(self) -> _NodeKey:
+        """The (type, name) pair the node is filed under."""
+        return (self.type, self.name)
+
+    @property
+    def is_wildcard(self) -> bool:
+        """Whether the name is a glob over the names of the type."""
+        return name_contains_wildcards(self.name)
+
+    def __repr__(self) -> str:
+        return f'{self.type}("{self.name}")'
+
+    def evaluate(
+        self, calculators: _Calculators, x: FloatLike | None, y: FloatLike | None
+    ) -> FloatLike:
+        """Evaluate the referenced node at the inputs."""
+        return calculators[self.key].get(x, y)
 
 
-class _UnaryOperation:
-    def __init__(self, operator_, operand):
-        self.operator = operator_
-        self.operand = operand
+@dataclass(frozen=True, slots=True)
+class UnaryOperation:
+    """Sign applied to a single operand."""
 
-    def evaluate(self, node_references, x, y):
-        return self.operator(self.operand.evaluate(node_references, x, y))
+    symbol: str
+    operand: Evaluable
+
+    def evaluate(
+        self, calculators: _Calculators, x: FloatLike | None, y: FloatLike | None
+    ) -> FloatLike:
+        """Apply the sign to the evaluated operand."""
+        return _UNARY_OPERATORS[self.symbol](self.operand.evaluate(calculators, x, y))
 
 
-class _BinaryOperation:
-    def __init__(self, operator_, left, right):
-        self.operator = operator_
-        self.left = left
-        self.right = right
+@dataclass(frozen=True, slots=True)
+class BinaryOperation:
+    """Operator applied to two operands."""
 
-    def evaluate(self, node_references, x, y):
-        return self.operator(self.left.evaluate(node_references, x, y),
-                             self.right.evaluate(node_references, x, y))
+    symbol: str
+    left: Evaluable
+    right: Evaluable
+
+    def evaluate(
+        self, calculators: _Calculators, x: FloatLike | None, y: FloatLike | None
+    ) -> FloatLike:
+        """Apply the operator to the evaluated operands."""
+        left = self.left.evaluate(calculators, x, y)
+        right = self.right.evaluate(calculators, x, y)
+        return _BINARY_OPERATORS[self.symbol](left, right)
+
+
+def node_references(tree: Evaluable) -> Iterator[NodeReference]:
+    """
+    Yield every node reference in an expression tree, left to right.
+
+    Parameters
+    ----------
+    tree
+        The root of the tree.
+
+    Yields
+    ------
+    NodeReference
+        Each reference, in the order written.
+    """
+    if isinstance(tree, NodeReference):
+        yield tree
+    elif isinstance(tree, UnaryOperation):
+        yield from node_references(tree.operand)
+    elif isinstance(tree, BinaryOperation):
+        yield from node_references(tree.left)
+        yield from node_references(tree.right)
 
 
 class Expression:
-    def __init__(self, expression):
+    """
+    Restricted arithmetic expression assigned to a deck attribute or command.
 
-        self._expression = expression       # str, as written in deck
-        self._allowed_types = None
+    Parameters
+    ----------
+    text
+        Expression body, as written in the deck between its ``<`` and ``>``.
+    tree
+        The evaluator tree the parser built from the text.
+    nodes
+        The node each ``NodeReference`` leaf of the tree names, by its key.
+    holder
+        The node or general node the expression is assigned to, named in errors.
+    """
 
-        self._internal_expression = None    # evaluator tree built from the parsed expression
-        self._node = None                   # Node on which expression is assigned
-        self._node_references = []          # list[Node] referenced in the expression
-        self._attribute_references = []     # list[str] names of attributes referenced
-        self.reference_location = ''       # the file and line in the deck where the node is reference
-        self.internal_bounds = (-np.inf, np.inf)
+    def __init__(
+        self,
+        text: str,
+        tree: Evaluable,
+        nodes: Mapping[_NodeKey, Node],
+        holder: Node | GeneralNode,
+    ) -> None:
+        self.calculators: dict[_NodeKey, Calculator] = {}
 
-        self._node_initialize_finished = False
-        self._attribute_initialization_finished = False
+        self._text: str = text
+        self._tree: Evaluable = tree
+        self._nodes: Mapping[_NodeKey, Node] = nodes
+        self._holder: Node | GeneralNode = holder
+        self._allowed_types: AcceptedNodeTypes | None = None
+        self._internal_bounds: Bounds = Bounds()
 
-    def __repr__(self):
-        return self._expression
+    def __repr__(self) -> str:
+        return self._text
 
-    def initialize(self, node):
+    @property
+    def _owner(self) -> str:
+        """The expression as its errors name it, after the node holding it."""
+        return f"{self._holder}: Expression <{self._text}>"
+
+    @overload
+    def get(self, x: float | None = None, y: float | None = None) -> float: ...
+
+    @overload
+    def get(self, x: FloatArray, y: FloatLike | None = None) -> FloatArray: ...
+
+    @overload
+    def get(
+        self, x: FloatLike | None = None, y: FloatLike | None = None
+    ) -> FloatLike: ...
+
+    def get(self, x: FloatLike | None = None, y: FloatLike | None = None) -> FloatLike:
         """
+        Evaluate the expression.
 
         Parameters
         ----------
-        node : Node
-            Class Node on which the expression is assigned to an attribute.
-        """
+        x
+            First input variable passed on to the getters of referenced nodes.
+        y
+            Second input variable passed on to the getters of referenced nodes.
 
-        self._node = node
+        Returns
+        -------
+        FloatLike
+            Expression value, clamped to the internal bounds and broadcast to
+            the shape of the input.
+
+        Raises
+        ------
+        DeckError
+            If the value, or any entry of it, is NaN, or at or beyond an
+            exclusive internal bound.
+        """
+        evaluated = self._tree.evaluate(self.calculators, x, y)
 
         try:
-            tree = ast.parse(self._expression, mode='eval')
-        except SyntaxError as e:
-            raise ValueError("{}: Error in expression <{}>: {}."
-                             .format(self._node, self._expression, e.msg))
+            value = self._internal_bounds.clamp(evaluated)
+        except ValueError as error:
+            raise DeckError(f"{self._owner}: {error}") from None
 
-        self._internal_expression = self._build(tree.body)
-
-    def _build(self, node_ast):
-        if isinstance(node_ast, ast.Constant):
-            return self._build_constant(node_ast)
-
-        if isinstance(node_ast, ast.BinOp):
-            return self._build_binary_operation(node_ast)
-
-        if isinstance(node_ast, ast.UnaryOp):
-            return self._build_unary_operation(node_ast)
-
-        if isinstance(node_ast, ast.Call):
-            return self._build_reference(node_ast)
-
-        if isinstance(node_ast, ast.Name) and _CAPITALIZED_NAME.fullmatch(node_ast.id):
-            raise NotImplementedError("{}: Expression '{}' is currently unable to support references to attributes."
-                                      .format(self._node, self._expression))
-
-        raise ValueError("{}: Error in expression <{}>: unsupported syntax '{}'."
-                         .format(self._node, self._expression, ast.unparse(node_ast)))
-
-    def _build_constant(self, node_ast):
-        value = node_ast.value
-
-        if type(value) not in (int, float):
-            raise ValueError("{}: Error in expression <{}>: only numeric literals are allowed, got {!r}."
-                             .format(self._node, self._expression, value))
-
-        # literals are evaluated as floats so that '**' overflows
-        # instead of building arbitrarily large integers
-        return _Constant(float(value))
-
-    def _build_binary_operation(self, node_ast):
-        operator_ = _BINARY_OPERATORS.get(type(node_ast.op))
-
-        if operator_ is None:
-            raise ValueError("{}: Error in expression <{}>: unsupported operator '{}'."
-                             .format(self._node, self._expression, type(node_ast.op).__name__))
-
-        return _BinaryOperation(operator_, self._build(node_ast.left), self._build(node_ast.right))
-
-    def _build_unary_operation(self, node_ast):
-        operator_ = _UNARY_OPERATORS.get(type(node_ast.op))
-
-        if operator_ is None:
-            raise ValueError("{}: Error in expression <{}>: unsupported unary operator '{}'."
-                             .format(self._node, self._expression, type(node_ast.op).__name__))
-
-        return _UnaryOperation(operator_, self._build(node_ast.operand))
-
-    def _build_reference(self, node_ast):
-        if not isinstance(node_ast.func, ast.Name) or not _REFERENCE_NAME.fullmatch(node_ast.func.id):
-            raise ValueError("{}: Error in expression <{}>: '{}' is not a valid node reference."
-                             .format(self._node, self._expression, ast.unparse(node_ast)))
-
-        if node_ast.keywords or len(node_ast.args) != 1:
-            raise ValueError("{}: Error in expression <{}>: '{}' must take exactly one positional argument."
-                             .format(self._node, self._expression, ast.unparse(node_ast)))
-
-        argument = node_ast.args[0]
-
-        if not isinstance(argument, ast.Constant) or type(argument.value) is not str:
-            raise ValueError("{}: Error in expression <{}>: '{}' argument must be a string literal."
-                             .format(self._node, self._expression, ast.unparse(node_ast)))
-
-        if '"' in argument.value:
-            raise ValueError("{}: Error in expression <{}>: node reference name must not contain a quote."
-                             .format(self._node, self._expression))
-
-        # node references are stored as canonical strings and changed
-        # to actual NodeReference classes in the Parser later
-        self._node_references.append('{}("{}")'.format(node_ast.func.id, argument.value))
-
-        return _Reference(len(self._node_references) - 1)
-
-    def get(self, x=None, y=None):
-        value = self._internal_expression.evaluate(self._node_references, x, y)
-        value = np.clip(value, *self.internal_bounds)
-
-        # resize to same shape as the input
+        # a float result is broadcast so an expression over scalars answers
+        # an array input the way one over arrays does
         if isinstance(value, float):
             if isinstance(x, np.ndarray):
-                value = np.full_like(x, value)
-            elif isinstance(y, np.ndarray):
-                value = np.full_like(y, value)
+                return np.full_like(x, value)
+
+            if isinstance(y, np.ndarray):
+                return np.full_like(y, value)
 
         return value
 
-    def set_allowed_types(self, allowed_types):
-        self._allowed_types = as_list(allowed_types) if allowed_types is not None else None
-
-    def set_internal_bounds(self, lower, upper):
-        self.internal_bounds = (lower, upper)
-
-    def get_node_references(self):
-        return self._node_references
-
-    def get_attribute_references(self):
-        return self._attribute_references
-
-    def set_node_references(self, node_references):
-        self._node_references = node_references
-
-    def is_initialized(self):
-        return self._internal_expression is not None
-
-    def check_consistency(self):
-        # check that the attribute to which the expression
-        # is assigned allows the kind of node reference
-        # that is being used in the expression
-        for node_reference in self._node_references:
-            self._check_node_reference(_extract_node_type(node_reference))
-
-        # if the references attribute is another expression
-        # a recursive check must be made to ensure it does
-        # not reference node references which are disallowed
-        for attribute_reference in self._attribute_references:
-            self._check_attribute_reference(attribute_reference)
-
-    def _check_node_reference(self, type_):
-        if self._allowed_types is None:
-            raise ValueError("{}: Expression <{}> does not allow node references.".format(self._node, self._expression))
-
-        elif type_ not in self._allowed_types:
-            raise ValueError("{}: Expression <{}> references unacceptable type {}."
-                             .format(self._node, self._expression, type_))
-
-    def _check_attribute_reference(self, attribute_name):
+    def set_allowed_types(self, allowed_types: AcceptedNodeTypes | None) -> None:
         """
-        Recursively traverse down the expression chain to ensure none of them contains
-        references to nodes of disallowed types.
+        Set the node types the attribute holding the expression accepts.
 
         Parameters
         ----------
-        attribute_name : str
-            Internal name of the attribute being referenced.
+        allowed_types
+            Accepted node types; None where the attribute accepts no reference.
         """
+        self._allowed_types = allowed_types
 
-        attribute = getattr(self._node, attribute_name)
+    def set_internal_bounds(self, bounds: Bounds) -> None:
+        """
+        Set the bounds every evaluated value is clamped to.
 
-        if isinstance(attribute, Expression):
+        A value reaching an exclusive bound raises instead of being clamped, and so
+        does a NaN.
 
-            # if the expression referenced in the higher
-            # level expression is not yet initialized
-            # the consistency check cannot be finished.
-            # an expression can only link to attributes
-            # on the same node, so the expression can be
-            # initialized prior to checking.
-            if not attribute.is_initialized():
-                attribute.initialize(self._node)
+        Parameters
+        ----------
+        bounds
+            The bounds of the attribute holding the expression.
+        """
+        self._internal_bounds = bounds
 
-            for node_reference in attribute.get_node_references():
-                self._check_node_reference(_extract_node_type(node_reference))
+    def check_consistency(self) -> None:
+        """
+        Check the referenced nodes against the types the attribute accepts.
 
-            # if the expression references another expression
-            # it is necessary to recursively check that the
-            # type through the chain of expressions
-            for attribute_reference in attribute.get_attribute_references():
-                self._check_attribute_reference(attribute_reference)
+        Runs once the setter holding the expression has declared the types it
+        accepts; it binds the calculators the evaluator reads.
+        """
+        for reference in node_references(self._tree):
+            if self._allowed_types is None:
+                raise ValueError(f"{self._owner} does not allow node references.")
 
+            node = self._nodes[reference.key]
+            accepted = accepts_type(self._allowed_types, reference.type)
 
-def _extract_node_type(node_reference):
-    if isinstance(node_reference, str):
-        type_ = node_reference.split('(')[0]
-    else:
-        type_ = node_reference.get_type()
+            if not (accepted and is_calculator(node)):
+                raise ValueError(
+                    f"{self._owner} references unacceptable type {reference.type}."
+                )
 
-    return type_
+            self.calculators[reference.key] = node

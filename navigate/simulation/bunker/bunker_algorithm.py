@@ -1,0 +1,456 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+
+"""
+Bunkering LP of one scope, built, solved and transferred at every time-step.
+
+``Simulation`` runs one instance for existing and one for expected bunkering;
+the other modules of the package build, solve and transfer through it.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from navigate.core.enum_ import BunkerScopeID, TimingID
+from navigate.simulation.bunker._cleanup import (
+    remove_redundant_fuels_from_ports,
+    remove_redundant_regulations,
+    remove_redundant_shore_power,
+    remove_redundant_vessel,
+)
+from navigate.simulation.bunker._constraints.bunker_below_peak import (
+    update_bunker_below_peak_constraints,
+)
+from navigate.simulation.bunker._constraints.bunkered_equals_spent import (
+    update_bunkered_equals_spent_constraints,
+)
+from navigate.simulation.bunker._constraints.energy_conservation import (
+    update_energy_conservation_constraints,
+)
+from navigate.simulation.bunker._constraints.mass_conservation import (
+    update_mass_conservation_constraints,
+)
+from navigate.simulation.bunker._constraints.mass_sufficient import (
+    update_mass_sufficient_constraints,
+)
+from navigate.simulation.bunker._constraints.pilot_fuel import (
+    update_pilot_fuel_constraints,
+)
+from navigate.simulation.bunker._constraints.regulation_threshold_flexibility import (
+    update_regulation_rhs_flexibility,
+    update_regulation_threshold_flexibility_constraints,
+)
+from navigate.simulation.bunker._constraints.regulation_threshold_individual import (
+    update_regulation_rhs_individual,
+    update_regulation_threshold_individual_constraints,
+)
+from navigate.simulation.bunker._constraints.shore_power_limit import (
+    update_shore_power_limit_constraints,
+)
+from navigate.simulation.bunker._constraints.tank_capacity import (
+    update_tank_capacity_constraints,
+)
+from navigate.simulation.bunker._fair_share import run_fair_share_solve
+from navigate.simulation.bunker._indices import get_scope_steps
+from navigate.simulation.bunker._objectives import (
+    update_regulation_objectives,
+    update_vessel_objectives,
+)
+from navigate.simulation.bunker._rules import update_selection_rules
+from navigate.simulation.bunker._transfer.allocation_fuel import (
+    transfer_allocation_fuel,
+)
+from navigate.simulation.bunker._transfer.bunker import transfer_bunker
+from navigate.simulation.bunker._transfer.dual_solution import transfer_dual_solution
+from navigate.simulation.bunker._transfer.regulation_solution import (
+    transfer_regulation_solution,
+)
+from navigate.simulation.bunker._transfer.shore_power import transfer_shore_power
+from navigate.simulation.bunker._transfer.spend import transfer_spend
+from navigate.simulation.bunker._variables import (
+    update_regulation_variables,
+    update_vessel_variables,
+)
+from navigate.simulation.bunker.solver_backend import create_model
+from navigate.util import timed
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+    from navigate.core.enum_ import EnergyDemandID, SolverBackendID
+    from navigate.core.general_nodes.bunker_options import BunkerOptions
+    from navigate.core.nodes.emission import Emission
+    from navigate.core.nodes.fleet import Fleet
+    from navigate.core.nodes.fuel import Fuel
+    from navigate.core.nodes.port import Port
+    from navigate.core.nodes.regulation import Regulation
+    from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._indices import ScopeSteps
+    from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
+    from navigate.util import Timings
+    from navigate.util.types_ import FloatLike
+
+logger = logging.getLogger(__name__)
+
+
+def _is_admitted(count: FloatLike) -> bool:
+    """
+    Check whether the count of a vessel type admits it into a bunkering LP.
+
+    A vessel type enters the LP of its step only with a positive count. The test is
+    exact, as the fleet writes an exact zero for a vessel type not in service, one
+    whose count is negligible against its fleet's total. Expected bunkering needs a
+    solution for every vessel type allowed as a newbuild, as its results feed the
+    uptake metrics of the vessel; such a type not in service therefore carries a low
+    count in the expected scope, so it enters the expected LPs, while existing
+    bunkering drops it.
+
+    Parameters
+    ----------
+    count
+        Number of vessels of the type at one time-step or over several.
+
+    Returns
+    -------
+    bool
+        True if the count is positive at any of the steps.
+    """
+    return bool(np.max(count) > 0.0)
+
+
+class BunkerAlgorithm:
+    """
+    Build, solve and transfer the bunkering LP of one scope at every time-step.
+
+    Parameters
+    ----------
+    emissions
+        All emissions in the simulation.
+    fleets
+        All fleets in the simulation.
+    fuels
+        All fuels in the simulation.
+    ports
+        All ports in the simulation.
+    regulations
+        All regulations in the simulation.
+    options
+        Settings of the bunker algorithm.
+    backend
+        Solver backend the LP model is created on, as ``select_backend()`` resolves it.
+    scope
+        Whether the algorithm bunkers the existing or the expected fleet.
+    infeasible_lp_file
+        File an infeasible model is written to, in LP format; its IIS is written
+        beside it with the '.ilp' extension.
+    timings
+        Timings the build, solve and transfer are booked to.
+    """
+
+    def __init__(
+        self,
+        emissions: dict[str, Emission],
+        fleets: dict[str, Fleet],
+        fuels: dict[str, Fuel],
+        ports: dict[str, Port],
+        regulations: dict[str, Regulation],
+        options: BunkerOptions,
+        backend: SolverBackendID,
+        scope: BunkerScopeID,
+        infeasible_lp_file: Path,
+        timings: Timings[TimingID],
+    ) -> None:
+
+        # global attributes not linked to a specific vessel ----------------------------
+
+        # miscellaneous
+        self.scope: BunkerScopeID = scope
+        self.options: BunkerOptions = options
+        self.infeasible_lp_file: Path = infeasible_lp_file
+        self.timings: Timings[TimingID] = timings
+
+        # time
+        self.current_idx: int
+        self.idx: int
+        self.time: float
+        self.time_step: float
+
+        # global node references
+        self.emissions: dict[str, Emission] = emissions
+        self.fleets: dict[str, Fleet] = fleets
+        self.fuels: dict[str, Fuel] = fuels
+        self.ports: dict[str, Port] = ports
+        self.regulations: dict[str, Regulation] = regulations
+
+        # auxiliary
+        self.vessels: dict[str, Vessel] = {}
+        self.counts: dict[str, float] = {}
+
+        # dynamic properties updated at every time-step --------------------------------
+
+        # policies
+        self.active_regulations: dict[str, Regulation]
+        self.regulation_rhs_individual: dict[tuple[str, str], float]
+        self.regulation_rhs_flexibility: dict[str, float]
+
+        # regulation emission and energy terms per (regulation, vessel)
+        self.regulation_emission_terms: dict[tuple[str, str], Terms]
+        self.regulation_energy_terms: dict[tuple[str, str], Terms]
+
+        # fair-share fuel properties ---------------------------------------------------
+
+        self.allocation_fuel: dict[tuple[str, str, str], float]
+        self.fair_share_convergence_statistics: dict[str, list[float]]
+        self.fair_share_converged: bool
+
+        # primary model attributes -----------------------------------------------------
+
+        self.model: Model = create_model(scope.name.lower(), backend, options)
+
+        # vessel variables
+        self.bunker: dict[tuple[str, int, str], Variable] = {}
+        self.bunker_peak: dict[tuple[str, str], Variable] = {}
+        self.spend_sea: dict[tuple[str, str, str, int, int], Variable] = {}
+        self.spend_port: dict[tuple[str, str, str, int], Variable] = {}
+        self.mass_tank: dict[tuple[str, int, str], Variable] = {}
+        self.shore_power: dict[tuple[str, int], Variable] = {}
+
+        # regulation variables
+        self.remedial_factor_individual: dict[tuple[str, str], Variable] = {}
+        self.remedial_factor_flexibility: dict[str, Variable] = {}
+        self.pooled_term: dict[tuple[str, str], Variable] = {}
+
+        # vessel constraints
+        self.energy_conservation_sea: dict[
+            tuple[str, int, int, EnergyDemandID], Constraint
+        ] = {}
+        self.energy_conservation_port: dict[
+            tuple[str, int, EnergyDemandID], Constraint
+        ] = {}
+        self.pilot_fuel_sea: dict[tuple[str, str, int, int], Constraint] = {}
+        self.pilot_fuel_port: dict[tuple[str, str, int], Constraint] = {}
+        self.shore_power_limit: dict[tuple[str, int], Constraint] = {}
+        self.mass_conservation: dict[tuple[str, int, str], Constraint] = {}
+        self.mass_sufficient: dict[tuple[str, int, str], Constraint] = {}
+        self.tank_capacity: dict[tuple[str, int, str], Constraint] = {}
+        self.bunkered_equals_spent: dict[tuple[str, str], Constraint] = {}
+        self.bunker_below_peak: dict[tuple[str, int, str], Constraint] = {}
+        self.fuel_inertia: dict[tuple[str, str, str], Constraint] = {}
+
+        # regulation constraints
+        self.regulation_threshold_individual: dict[tuple[str, str], Constraint] = {}
+        self.regulation_threshold_flexibility: dict[str, Constraint] = {}
+        self.pooled_term_definition: dict[tuple[str, str], Constraint] = {}
+
+        # fair-share constraints
+        self.fair_share_fuel: dict[tuple[str, str, str], Constraint] = {}
+
+    @timed(TimingID.LP_BUILD)
+    def build(self, current_idx: int, idx: int, time: float, time_step: float) -> None:
+        """
+        Build the LP model for a time-step.
+
+        The first call adds every variable and constraint; later calls update them and
+        add or remove those whose vessels, fuels, shore power or regulations came or
+        went.
+
+        Parameters
+        ----------
+        current_idx
+            Time-step index at which current or forward bunkering is initiated.
+        idx
+            Time-step index being evaluated forward in time.
+        time
+            Time since the start of the simulation, in years.
+        time_step
+            Size of the current time-step, in years.
+        """
+        self.current_idx = current_idx
+        self.idx = idx
+        self.time = time
+        self.time_step = time_step
+
+        self._reset_dynamic_properties()
+        remove_redundant_fuels_from_ports(self)
+        remove_redundant_shore_power(self)
+
+        for vessel, count in self._vessel_counts(self.idx):
+            self._update_vessel(vessel, count)
+
+        update_regulation_rhs_individual(self)
+        update_regulation_rhs_flexibility(self)
+        remove_redundant_regulations(self)
+
+        update_regulation_variables(self)
+        update_regulation_objectives(self)
+        update_regulation_threshold_individual_constraints(self)
+        update_regulation_threshold_flexibility_constraints(self)
+
+    @timed(TimingID.LP_BUILD)
+    def update_regulation_constraints(self) -> None:
+        """Update the regulation constraints to the regulation inputs of the step."""
+        update_regulation_rhs_individual(self)
+        update_regulation_rhs_flexibility(self)
+        update_regulation_threshold_individual_constraints(self)
+        update_regulation_threshold_flexibility_constraints(self)
+
+    @timed(TimingID.LP_BUILD)
+    def solve(self) -> None:
+        """
+        Solve the LP with fair-share iterations.
+
+        The selection rules are set first, on the model as it is built, for every
+        solve of the iterations. Setting them and the constraint rebuilds between
+        the iterations count as build time; optimize books the solves themselves.
+        """
+        update_selection_rules(self)
+        self.fair_share_converged = run_fair_share_solve(self)
+
+    @timed(TimingID.LP_TRANSFER)
+    def transfer_regulation_solution(self) -> None:
+        """Transfer the regulation results of the LP solution to the regulations."""
+        transfer_regulation_solution(self)
+
+    @timed(TimingID.LP_TRANSFER)
+    def transfer(self) -> None:
+        """Transfer the LP solution to the expectations and results of the nodes."""
+        # logged once per LP, for the solve its solution comes from
+        if self.scope == BunkerScopeID.EXISTING:
+            self._log_fair_share_convergence()
+
+        transfer_bunker(self)
+        transfer_spend(self)
+        transfer_shore_power(self)
+        transfer_allocation_fuel(self)
+        transfer_dual_solution(self)
+        transfer_regulation_solution(self)
+
+    def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
+        """
+        Return the vessels that enter at least one LP built from a time-step.
+
+        Existing bunkering builds one LP, at the time-step itself; expected bunkering
+        builds one for every step of the remaining horizon.
+
+        Parameters
+        ----------
+        current_idx
+            Time-step index at which current or forward bunkering is initiated.
+
+        Returns
+        -------
+        list[Vessel]
+            Vessels of every fleet with a positive count in a built LP.
+        """
+        steps = get_scope_steps(current_idx, self.scope)
+        admitted: list[Vessel] = []
+
+        for vessel, count in self._vessel_counts(steps):
+            if _is_admitted(count):
+                admitted.append(vessel)
+
+        return admitted
+
+    def _vessel_counts(self, steps: ScopeSteps) -> Iterator[tuple[Vessel, FloatLike]]:
+        """
+        Walk every vessel of the fleets with its count in this scope.
+
+        Parameters
+        ----------
+        steps
+            Time-step index, or slice of indices, the counts are read at.
+
+        Yields
+        ------
+        tuple[Vessel, FloatLike]
+            Vessel and the number of vessels of its type at the steps.
+        """
+        for fleet in self.fleets.values():
+            expectation = fleet.expectation
+
+            for vessel in fleet.vessels:
+                count = expectation.count[vessel.name, self.scope][steps]
+                yield vessel, count
+
+    def _reset_dynamic_properties(self) -> None:
+        """Reset the containers recalculated at every time-step, so none goes stale."""
+        self.regulation_rhs_individual = {}
+        self.regulation_rhs_flexibility = {}
+        self.regulation_emission_terms = {}
+        self.regulation_energy_terms = {}
+
+        self.active_regulations = {}
+
+        for key, value in self.regulations.items():
+            if value.active:
+                self.active_regulations[key] = value
+
+    def _update_vessel(self, vessel: Vessel, count: FloatLike) -> None:
+        """
+        Update a vessel in the LP if its count admits it, or else drop it.
+
+        A zero count, which only existing bunkering gives, drops a vessel that was in
+        the model at an earlier time-step.
+
+        Parameters
+        ----------
+        vessel
+            Vessel whose variables, objectives and constraints are updated.
+        count
+            Number of vessels of the type at the time-step being built.
+        """
+        v = vessel.name
+
+        if _is_admitted(count):
+            self.vessels[v] = vessel
+            self.counts[v] = float(count)
+
+            update_vessel_variables(self, vessel)
+            update_vessel_objectives(self, vessel)
+            self._update_vessel_constraints(vessel)
+
+        elif v in self.vessels:
+            remove_redundant_vessel(self, v)
+
+    def _update_vessel_constraints(self, vessel: Vessel) -> None:
+        """
+        Update all constraints of a vessel.
+
+        Parameters
+        ----------
+        vessel
+            Vessel whose constraints are updated.
+        """
+        update_energy_conservation_constraints(self, vessel)
+        update_pilot_fuel_constraints(self, vessel)
+        update_shore_power_limit_constraints(self, vessel)
+
+        update_mass_conservation_constraints(self, vessel)
+        update_mass_sufficient_constraints(self, vessel)
+        update_tank_capacity_constraints(self, vessel)
+
+        update_bunkered_equals_spent_constraints(self, vessel)
+        update_bunker_below_peak_constraints(self, vessel)
+
+    def _log_fair_share_convergence(self) -> None:
+        """Log the outcome of the last fair-share iterations, with their statistics."""
+        statistics = self.fair_share_convergence_statistics
+        iterations = len(statistics["Norm"])
+        table = {"Iter.": range(1, iterations + 1), **statistics}
+
+        if self.fair_share_converged:
+            logger.info("Fair-share bunkering convergence status: Successful.")
+            logger.debug(
+                "Fair-share bunkering convergence statistics:", extra={"table": table}
+            )
+        else:
+            logger.info(
+                "Fair-share bunkering convergence status: Failure.\n"
+                "Fair-share bunkering convergence statistics:",
+                extra={"table": table},
+            )

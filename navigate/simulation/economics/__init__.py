@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+
+"""Asset-agnostic valuation and choice: cash flows, NPV, levelized cost, uptake."""
+
+from __future__ import annotations
+
+from navigate.simulation.economics.decision import (
+    calculate_adoption_shares,
+    calculate_asset_shares,
+    calculate_two_axis_uptake,
+)
+from navigate.simulation.economics.flows import (
+    Component,
+    add_capex,
+    add_fixed_opex,
+    add_fixed_wtt,
+    add_variable_opex,
+    add_variable_wtt,
+    build_cargo_flow,
+    build_operating_flows,
+    build_production_flow,
+    expand_to_flow,
+    get_cost_stop,
+    trim_flow_to_window,
+)
+from navigate.simulation.economics.metric import (
+    calculate_levelized_cost,
+    calculate_net_present_value,
+)

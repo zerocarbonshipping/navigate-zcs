@@ -12,20 +12,28 @@ Example:
 
 ```python
 Emission "methane" {
-    GlobalWarmingPotential = Curve("GWP_methane")
+    Gwp = Curve("GWP_methane")
 }
 ```
 
 ## Attributes
 
-### GlobalWarmingPotential
+### Gwp
 
 This attribute specifies the Global Warming Potential (GWP) of the emission. The global warming potential indicates the level of radiative forcing (i.e., warming) that is expected of a certain emission over time. It thereby allows for comparison across different types of emissions, e.g., carbon dioxide and methane.
 
 * **Data type**: `Float`, `Curve`, `Variable`
-* **Example Values**:
-  + 36.6
-  + Curve("name")
+* **Example values**:
+  + `36.6`
+  + `Curve("name")`
 * **Unit**: ton CO<sub>2</sub> equivalent / ton emission
 * **Minimum value**: 0
 * **Default**: 0
+
+### SlipFuelType
+
+This attribute sets the fuel type whose slip is this emission. When it is set, the unburned fuel that slips from a converter burning a fuel of this fuel type is counted as this emission.
+
+* **Data type**: `ID`
+* **Legal values**: [FuelTypeID](appendix_ids.md#fueltypeid)
+* **Default**: Not set. The emission receives no slip contributions.

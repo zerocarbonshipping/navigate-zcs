@@ -1,0 +1,92 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+#
+# This repository's ruff configuration: lint rule selection, docstring and
+# import conventions, and per-file waivers.
+
+line-length = 88
+target-version = "py313"
+
+[format]
+docstring-code-format = true
+
+[lint]
+# preview rules are opt-in one at a time, by full code, in extend-select below
+preview = true
+explicit-preview-rules = true
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+    "RUF", # ruff-specific
+    "D",   # pydocstyle
+    "TC",  # flake8-type-checking
+    "SLF", # flake8-self
+    "NPY", # numpy-specific checks (deprecated aliases, legacy random API)
+    "ICN", # canonical import aliases (numpy as np, pandas as pd, ...)
+    "PGH", # bans blanket noqa/type-ignore; malformed mock assertions
+    "PT",  # pytest style and failure quality
+    "G",   # flake8-logging-format: lazy % arguments, extra keys clear of LogRecord's
+    "LOG", # flake8-logging: no root-logger calls, exc_info only in except handlers
+    "RET", # flake8-return: no else after an exit, no assign-then-return
+    "PTH", # flake8-use-pathlib: pathlib over os.path, os file calls and open()
+    "A",   # flake8-builtins: no name shadows a builtin or a standard-library module
+    "PLE", # pylint errors: code that fails at runtime (dunder returns, logging arity)
+    "PLW", # pylint warnings: no loop variable rebound in its body, no nested min/max
+    "PIE", # flake8-pie: no needless pass, spread or range start; unique enum values
+    "FURB", # refurb: the shorter idiom (or for if-else, sorted()[0] as min, ...)
+    "RSE", # flake8-raise: no parentheses on an exception raised without arguments
+    "FLY", # flynt: an f-string over joining a static list
+    "T10", # flake8-debugger: no breakpoint() or debugger imports
+]
+extend-select = [
+    "D213",    # multi-line docstring summaries start on the second line
+    "D417",    # every argument appears in a Parameters section that exists
+    "DOC102",  # every documented parameter exists in the signature
+    "DOC202",  # no Returns section on a function that returns nothing
+    "ERA001",  # no commented-out code
+    "TID252",  # imports are absolute (ban-relative-imports below)
+]
+ignore = [
+    "D105", # magic methods need no docstring
+]
+
+[lint.pydocstyle]
+convention = "numpy"
+
+[lint.pep8-naming]
+# a method declared for an external class whose stubs omit it keeps that class's
+# casing (CODESTYLE.md, Naming)
+extend-ignore-names = ["changeRowsBounds"]
+
+[lint.flake8-bugbear]
+# this returns the dataclasses.field that declares a result
+extend-immutable-calls = [
+    "navigate.core.results.base_results.result",
+]
+
+[lint.flake8-tidy-imports]
+# sibling-relative imports too, not only parent-relative ones
+ban-relative-imports = "all"
+
+[lint.isort]
+required-imports = ["from __future__ import annotations"]
+known-first-party = ["helpers", "compare_results"]
+
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]
+# node lifecycle methods carry no docstrings; the DSL setters on nodes do (see
+# CODESTYLE.md)
+"navigate/core/nodes/*" = ["D102"]
+"navigate/core/general_nodes/*" = ["D102"]
+# the registries read the node classes off their annotations at runtime
+"navigate/core/node_registry.py" = ["TC001"]
+# tests document themselves through their names and access private state of
+# the module under test (white-box testing is the suite convention)
+"tests/*" = ["D1", "SLF001"]

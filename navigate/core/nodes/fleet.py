@@ -1,0 +1,550 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+
+"""Define the Fleet node, a vessel segment and the decisions made for it."""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from navigate.core import (
+    SECTION_DEFINE,
+    Expression,
+    Scalar,
+    as_list,
+    as_scalar,
+    assign_boolean,
+    assign_fraction_list,
+    assign_id,
+    assign_list,
+    assign_member,
+    assign_reference_list,
+    assign_value,
+    check_forecast_is_cumulative,
+    check_lengths_match,
+    check_tables_are_finite,
+    check_tables_are_nonnegative,
+    deck_attribute,
+    deck_command,
+    write_matching_key_pairs,
+    write_matching_keys,
+)
+from navigate.core.enum_ import (
+    PORT_ENERGY_DEMANDS,
+    EnergyDemandID,
+    NodeTypeID,
+    SpeedAlignmentID,
+)
+from navigate.core.expectations import FleetExpectation
+from navigate.core.node import Node
+from navigate.core.nodes.forecast import Forecast
+from navigate.core.results import FleetResults
+from navigate.exceptions import UnassignedAttributeError
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from navigate.core.increment import VesselIncrement
+    from navigate.core.nodes.curve import Curve
+    from navigate.core.nodes.fuel import Fuel
+    from navigate.core.nodes.port import Port
+    from navigate.core.nodes.technology import Technology
+    from navigate.core.nodes.vessel import Vessel
+    from navigate.core.results import ResultsContext
+    from navigate.core.types_ import (
+        CurveTableArgument,
+        CurveTableInput,
+        ForecastArgument,
+        ForecastInput,
+        ScalarArgument,
+        ScalarInput,
+    )
+    from navigate.util.types_ import FloatArray
+
+logger = logging.getLogger(__name__)
+
+
+class Fleet(Node):
+    """A segment of vessel types with its newbuild, scrap and retrofit decisions."""
+
+    type = NodeTypeID.FLEET
+
+    def __init__(self, name: str) -> None:
+        super().__init__(name)
+
+        # external variables -----------------------------------------------------------
+        self.vessels: list[Vessel]
+        self.memory: ForecastInput = Scalar(0.5)
+        self.inertia: ForecastInput = Scalar(0.0)
+        self.fixed_scrap_rate: ForecastInput | None = None
+        self.allow_secondary_scrapping: bool = True
+        self.trade_growth: ForecastInput = Scalar(0.0)
+        self.initial_vessels: ScalarInput
+        self.initial_split: list[float] = []
+        self.initial_age_distribution: list[CurveTableInput] = []
+        self.technologies: list[Technology] = []
+        self.variant_sensitivity: ForecastInput
+        self.fuel_sensitivity: ForecastInput
+        self.technology_sensitivity: ForecastInput | None = None
+        self.technology_cost_of_capital: ForecastInput | None = None
+        self.retrofit_interval: ForecastInput = Scalar(5.0)
+        self.orderbooks: list[ForecastInput] = []
+        self.allow_speed_management: bool = False
+        self.maximum_speed_change: ForecastInput = Scalar(np.inf)
+        self.speed_alignment: SpeedAlignmentID = SpeedAlignmentID.INDIVIDUAL
+        self.route_speed_optimal: bool = False
+        self.conversion_sensitivity: ForecastInput = Scalar(2.0)
+        self.minimum_conversion_age: ForecastInput = Scalar(0.0)
+        self.allow_technology_approximation: bool = True
+
+        self.conversion_costs: dict[tuple[str, str], ForecastInput | None] = {}
+        self.conversion_limits: dict[tuple[str, str], ForecastInput] = {}
+        self.allow_vessels: dict[str, bool] = {}
+        self.allow_newbuilds: dict[str, bool] = {}
+        self.allow_conversions: dict[str, bool] = {}
+        self.newbuild_limits: dict[str, ForecastInput] = {}
+        self.initial_technology_shares: dict[
+            tuple[str, str], Curve | Expression | None
+        ] = {}
+        self.newbuild_technology_limits: dict[str, ForecastInput] = {}
+        self.retrofit_technology_limits: dict[str, ForecastInput] = {}
+        self.operational_savings_sea: dict[EnergyDemandID, ForecastInput] = {
+            demand: Scalar(0.0) for demand in EnergyDemandID
+        }
+        self.operational_savings_port: dict[EnergyDemandID, ForecastInput] = {
+            demand: Scalar(0.0) for demand in PORT_ENERGY_DEMANDS
+        }
+
+        # internal variables -----------------------------------------------------------
+        self.expectation: FleetExpectation
+        self.results: FleetResults = FleetResults()
+
+        self.increments: list[list[VesselIncrement]]
+        self.current_uptake: FloatArray
+        self.fuel_conversion_expenses: FloatArray
+        self.trade: FloatArray
+        self.newbuild_technology_mix: FloatArray
+        self.orders_delivered: FloatArray
+        self.orders_postponed: FloatArray
+
+    # external methods (DSL attributes) ------------------------------------------------
+    @deck_attribute(SECTION_DEFINE, required=True)
+    def set_vessels(self, value: Vessel | list[Vessel]) -> None:
+        """Set the vessel types that exist for the fleet."""
+        self.vessels = assign_reference_list(
+            value, NodeTypeID.VESSEL, min_length=1, unique=True
+        )
+
+    @deck_attribute()
+    def set_memory(self, value: ForecastArgument) -> None:
+        """Set the memory's exponential decay used in the newbuild uptake decision."""
+        self.memory = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            upper=1.0,
+        )
+
+    @deck_attribute()
+    def set_inertia(self, value: ForecastArgument) -> None:
+        """Set the inertia used in the uptake decision of newbuild vessels."""
+        self.inertia = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            upper=1.0,
+        )
+
+    @deck_attribute()
+    def set_fixed_scrap_rate(self, value: ForecastArgument) -> None:
+        """Set the fixed scrap rate of the fleet."""
+        self.fixed_scrap_rate = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            upper=1.0,
+        )
+
+    @deck_attribute()
+    def set_allow_secondary_scrapping(self, value: str) -> None:
+        """Set whether secondary scrapping is allowed."""
+        self.allow_secondary_scrapping = assign_boolean(value)
+
+    @deck_attribute(SECTION_DEFINE)
+    def set_trade_growth(self, value: ForecastArgument) -> None:
+        """Set the trade growth of the fleet."""
+        self.trade_growth = assign_value(
+            as_scalar(value), type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE)
+        )
+
+    @deck_attribute(SECTION_DEFINE, required=True)
+    def set_initial_vessels(self, value: ScalarArgument) -> None:
+        """Set the initial number of vessels in the fleet."""
+        self.initial_vessels = assign_value(
+            as_scalar(value),
+            type_=NodeTypeID.VARIABLE,
+            lower=0.0,
+            inclusive_lower=False,
+        )
+
+    @deck_attribute(SECTION_DEFINE)
+    def set_initial_split(self, value: list[float]) -> None:
+        """Set the initial distribution of vessel types in the fleet."""
+        self.initial_split, rescaled = assign_fraction_list(value)
+
+        if rescaled:
+            logger.warning(
+                "%s: 'InitialSplit' is rescaled proportionally to sum to 1.", self
+            )
+
+    @deck_attribute(SECTION_DEFINE)
+    def set_initial_age_distribution(
+        self, value: CurveTableArgument | list[CurveTableArgument]
+    ) -> None:
+        """Set the initial age distribution of each vessel type."""
+        entries: list[CurveTableArgument] = as_list(value)
+        self.initial_age_distribution = assign_list(
+            [as_scalar(entry) for entry in entries],
+            type_=NodeTypeID.CURVE,
+            lower=0.0,
+            allow_expression=False,
+        )
+
+    @deck_attribute(SECTION_DEFINE)
+    def set_technologies(self, value: Technology | list[Technology]) -> None:
+        """Set the technologies that can be installed on the fleet's vessels."""
+        self.technologies = assign_reference_list(
+            value, NodeTypeID.TECHNOLOGY, unique=True
+        )
+
+    @deck_attribute(required=True)
+    def set_variant_sensitivity(self, value: ForecastArgument) -> None:
+        """Set the fuel-variant choice's sensitivity to LCOT."""
+        self.variant_sensitivity = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            inclusive_lower=False,
+        )
+
+    @deck_attribute(required=True)
+    def set_fuel_sensitivity(self, value: ForecastArgument) -> None:
+        """Set the fuel-type choice's sensitivity to LCOT."""
+        self.fuel_sensitivity = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            inclusive_lower=False,
+        )
+
+    @deck_attribute()
+    def set_technology_sensitivity(self, value: ForecastArgument) -> None:
+        """Set the technology choice's sensitivity to the saving-to-cost ratio."""
+        self.technology_sensitivity = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            inclusive_lower=False,
+        )
+
+    @deck_attribute()
+    def set_technology_cost_of_capital(self, value: ForecastArgument) -> None:
+        """Set the cost of capital used for evaluating technology investments."""
+        self.technology_cost_of_capital = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+        )
+
+    @deck_attribute()
+    def set_retrofit_interval(self, value: ForecastArgument) -> None:
+        """Set the interval between a vessel's retrofit and conversion windows."""
+        self.retrofit_interval = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            inclusive_lower=False,
+        )
+
+    @deck_attribute(SECTION_DEFINE)
+    def set_orderbooks(self, value: ForecastArgument | list[ForecastArgument]) -> None:
+        """Set the orderbook of each vessel type."""
+        entries: list[ForecastArgument] = as_list(value)
+        self.orderbooks = assign_list(
+            [as_scalar(entry) for entry in entries],
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+        )
+
+    @deck_attribute()
+    def set_allow_speed_management(self, value: str) -> None:
+        """Set whether speed management is allowed."""
+        self.allow_speed_management = assign_boolean(value)
+
+    @deck_attribute()
+    def set_maximum_speed_change(self, value: ForecastArgument) -> None:
+        """Set the maximum yearly speed change under speed management."""
+        self.maximum_speed_change = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            allow_infinite=True,
+        )
+
+    @deck_attribute()
+    def set_speed_alignment(self, value: str) -> None:
+        """Set the method used to align speed across vessel types."""
+        self.speed_alignment = assign_id(value, SpeedAlignmentID)
+
+    @deck_attribute()
+    def set_route_speed_optimal(self, value: str) -> None:
+        """Set whether the route's speeds are taken as the market optimum."""
+        self.route_speed_optimal = assign_boolean(value)
+
+    @deck_attribute()
+    def set_conversion_sensitivity(self, value: ForecastArgument) -> None:
+        """Set the fuel-conversion choice's sensitivity to its NPV."""
+        self.conversion_sensitivity = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            inclusive_lower=False,
+        )
+
+    @deck_attribute()
+    def set_minimum_conversion_age(self, value: ForecastArgument) -> None:
+        """Set the minimum age at which a vessel can convert fuel."""
+        self.minimum_conversion_age = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+        )
+
+    @deck_attribute()
+    def set_allow_technology_approximation(self, value: str) -> None:
+        """Set whether technology uptake is approximated from other fleets."""
+        self.allow_technology_approximation = assign_boolean(value)
+
+    # external methods (DSL commands) --------------------------------------------------
+    @deck_command()
+    def set_conversion_cost(
+        self, key1: str, key2: str, value: ForecastArgument
+    ) -> None:
+        """Set the cost of converting a vessel type to another."""
+        write_matching_key_pairs(
+            (key1, key2),
+            assign_value(
+                as_scalar(value),
+                type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+                lower=0.0,
+            ),
+            self.conversion_costs,
+        )
+
+    @deck_command()
+    def set_conversion_limit(
+        self, key1: str, key2: str, value: ForecastArgument
+    ) -> None:
+        """Set the yearly cap on fuel conversions between two vessel types."""
+        write_matching_key_pairs(
+            (key1, key2),
+            assign_value(
+                as_scalar(value),
+                type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+                lower=0.0,
+                upper=1.0,
+            ),
+            self.conversion_limits,
+        )
+
+    @deck_command()
+    def set_allow_vessel(self, key: str, value: str) -> None:
+        """Set whether a vessel type may enter the fleet."""
+        write_matching_keys(
+            key, assign_boolean(value), self.allow_vessels, allow_empty=True
+        )
+
+    @deck_command()
+    def set_allow_newbuild(self, key: str, value: str) -> None:
+        """Set whether a vessel type is available as a newbuild."""
+        write_matching_keys(
+            key, assign_boolean(value), self.allow_newbuilds, allow_empty=True
+        )
+
+    @deck_command()
+    def set_allow_conversion(self, key: str, value: str) -> None:
+        """Set whether a vessel type is available as a conversion target."""
+        write_matching_keys(
+            key, assign_boolean(value), self.allow_conversions, allow_empty=True
+        )
+
+    @deck_command()
+    def set_newbuild_limit(self, key: str, value: ForecastArgument) -> None:
+        """Set the yearly newbuild cap of a vessel type."""
+        write_matching_keys(
+            key,
+            assign_value(
+                as_scalar(value),
+                type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+                lower=0.0,
+                upper=1.0,
+            ),
+            self.newbuild_limits,
+        )
+
+    @deck_command(SECTION_DEFINE)
+    def set_initial_technology_share(
+        self, key1: str, key2: str, value: Curve | Expression
+    ) -> None:
+        """Set the initial technology uptake by vessel age."""
+        write_matching_key_pairs(
+            (key1, key2),
+            assign_value(
+                value, allow_scalar=False, type_=NodeTypeID.CURVE, lower=0.0, upper=1.0
+            ),
+            self.initial_technology_shares,
+        )
+
+    @deck_command()
+    def set_newbuild_technology_limit(self, key: str, value: ForecastArgument) -> None:
+        """Set the yearly cap on newbuild installs of a technology."""
+        write_matching_keys(
+            key,
+            assign_value(
+                as_scalar(value),
+                type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+                lower=0.0,
+                upper=1.0,
+            ),
+            self.newbuild_technology_limits,
+        )
+
+    @deck_command()
+    def set_retrofit_technology_limit(self, key: str, value: ForecastArgument) -> None:
+        """Set the yearly cap on retrofits of a technology."""
+        write_matching_keys(
+            key,
+            assign_value(
+                as_scalar(value),
+                type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+                lower=0.0,
+                upper=1.0,
+            ),
+            self.retrofit_technology_limits,
+        )
+
+    @deck_command()
+    def set_operational_saving_sea(self, key: str, value: ForecastArgument) -> None:
+        """Set the energy fraction saved at sea through operational measures."""
+        energy_type = assign_id(key, EnergyDemandID)
+        saving = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            upper=1.0,
+        )
+
+        write_matching_keys(energy_type, saving, self.operational_savings_sea)
+
+    @deck_command()
+    def set_operational_saving_port(self, key: str, value: ForecastArgument) -> None:
+        """Set the energy fraction saved in port through operational measures."""
+        energy_type = assign_member(key, PORT_ENERGY_DEMANDS)
+        saving = assign_value(
+            as_scalar(value),
+            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
+            lower=0.0,
+            upper=1.0,
+        )
+
+        write_matching_keys(energy_type, saving, self.operational_savings_port)
+
+    # internal methods -----------------------------------------------------------------
+    def check_requirements(self) -> None:
+        if self.technologies and self.technology_sensitivity is None:
+            raise UnassignedAttributeError(str(self), "TechnologySensitivity")
+
+    def apply_defaults(self) -> None:
+        # without a supplied initial split, the cargo-miles are split uniformly
+        if not self.initial_split:
+            self.initial_split = [1.0 / len(self.vessels) for _ in self.vessels]
+
+        if not self.initial_age_distribution:
+            self.initial_age_distribution = [Scalar(0.0) for _ in self.vessels]
+
+    def apply_command_defaults(self) -> None:
+        # cross-pair keys exist only after commands fill conversion_costs, so
+        # their limits are seeded here rather than in initialize_dependencies
+        for key, cost in self.conversion_costs.items():
+            if cost is not None:
+                self.conversion_limits.setdefault(key, Scalar(1.0))
+
+    def check_consistency(self) -> None:
+        vessels = self.vessels
+        split = self.initial_split
+        ages = self.initial_age_distribution
+        orderbooks = self.orderbooks
+
+        check_lengths_match(self, "Vessels", vessels, "InitialSplit", split)
+        check_lengths_match(self, "Vessels", vessels, "InitialAgeDistribution", ages)
+        check_tables_are_finite(self, "InitialAgeDistribution", ages)
+        check_tables_are_nonnegative(self, "InitialAgeDistribution", ages)
+
+        if not orderbooks:
+            return
+
+        check_lengths_match(self, "Vessels", vessels, "Orderbooks", orderbooks)
+
+        # an orderbook is a cumulative count of the vessels on order
+        for orderbook in orderbooks:
+            if isinstance(orderbook, Forecast):
+                check_forecast_is_cumulative(self, "Orderbook", orderbook)
+
+    def initialize_dependencies(self) -> None:
+        """Initialize dependent dictionaries to allow wildcarding in command calls."""
+        # a None conversion cost marks a pair as not convertible and a None share
+        # means no initial share; the self-pair limit exists only so
+        # write_matching_key_pairs can validate cross-pair keys
+        for vessel in self.vessels:
+            name = vessel.name
+            self.conversion_costs.setdefault((name, name), None)
+            self.conversion_limits.setdefault((name, name), Scalar(1.0))
+            self.allow_vessels.setdefault(name, True)
+            self.allow_newbuilds.setdefault(name, True)
+            self.allow_conversions.setdefault(name, True)
+            self.newbuild_limits.setdefault(name, Scalar(1.0))
+
+            for technology in self.technologies:
+                self.initial_technology_shares.setdefault((name, technology.name), None)
+
+        for technology in self.technologies:
+            self.newbuild_technology_limits.setdefault(technology.name, Scalar(1.0))
+            self.retrofit_technology_limits.setdefault(technology.name, Scalar(1.0))
+
+    def initialize_expectation(
+        self, length: int, ports: dict[str, Port], fuels: dict[str, Fuel]
+    ) -> None:
+        vessel_names = [vessel.name for vessel in self.vessels]
+        self.expectation = FleetExpectation(length, vessel_names, ports, fuels)
+
+    def initialize_results(
+        self,
+        context: ResultsContext,
+        regulation_names: Sequence[str],
+        levy_names: Sequence[str],
+    ) -> None:
+        vessel_names = [vessel.name for vessel in self.vessels]
+        technology_names = [technology.name for technology in self.technologies]
+
+        self.results.initialize(
+            context, vessel_names, technology_names, regulation_names, levy_names
+        )
+
+    def can_retrofit(self) -> bool:
+        return bool(self.technologies)
+
+    def can_fuel_convert(self) -> bool:
+        return any(value is not None for value in self.conversion_costs.values())

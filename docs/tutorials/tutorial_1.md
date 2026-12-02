@@ -5,6 +5,14 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Tutorial 1
 
+```{button-link} tutorial_1.zip
+:color: primary
+
+Download the tutorial 1 files
+```
+
+The download holds the folder `tutorial_1` with a skeleton `tutorial_1.nav` and an `includes` folder with `define.inc` and `events.inc`, which you fill in as you go. Unzip it where you want to work. An [example solution](#example-solution) is at the bottom of this page.
+
 **Why are you doing this tutorial?**
 
 This tutorial gives you an introduction into how Navigate works, and a walk-through of how to build the necessary input files. This should help you understand the main concepts of Navigate and introduce how to build a Navigate simulation model using assumptions about the fleet, technologies, and fuels.
@@ -77,7 +85,7 @@ You will now learn what a node is. In this example, the node is a fuel node and 
 
 ![Node-Definition](../_static/node.png)
 
-In the instructions, everything within the brackets {} are assignments on the Fuel node `low_sulfur_fuel_oil`. Everything left of an equal sign is an attribute to the specific node. Everything on the right side of an equal sign is the value assigned to the attribute – values can be an ID, a separate node, or a number dependent on the specific attribute being assigned to. If the value of an attribute is another node then that node needs to be defined separately. We e.g., assign a node of the type Variable to the Fuel attribute `LowerHeatingValue`. In the defaults made by Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping, and found in `Navigate/navigate/defaults/installation/*` variables such as the Lower heating value of fuel oil are defined. For simplicity these are not imported in this tutorial modeling, where you will be defining such values yourself. The node `ModelDefinition` you previously defined belongs to a group of unique nodes called General Nodes. Assignment of attributes to these works similar to other nodes but the difference is that general nodes do not have names. This is because only one can be defined per simulation.
+In the instructions, everything within the brackets {} are assignments on the Fuel node `low_sulfur_fuel_oil`. Everything left of an equal sign is an attribute to the specific node. Everything on the right side of an equal sign is the value assigned to the attribute – values can be an ID, a separate node, or a number dependent on the specific attribute being assigned to. If the value of an attribute is another node then that node needs to be defined separately. We e.g., assign a node of the type Variable to the Fuel attribute `LowerHeatingValue`. In the defaults made by Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping, and found in `Navigate/assumptions/defaults/*` variables such as the Lower heating value of fuel oil are defined. For simplicity these are not imported in this tutorial modeling, where you will be defining such values yourself. The node `ModelDefinition` you previously defined belongs to a group of unique nodes called General Nodes. Assignment of attributes to these works similar to other nodes but the difference is that general nodes do not have names. This is because only one can be defined per simulation.
 
 **Time to define your first node**
 
@@ -97,13 +105,13 @@ Save your edits.
 2. Verify that you are in the folder `tutorial_1`
 3. Type `navigate tutorial_1.nav`
 
-This should throw the following error message:
+This should stop with the following error message:
 
 ```
-ValueError: Fleet("fleet"): Attribute 'Vessel' is unassigned.
+Error: Fleet("fleet"): Attribute 'Vessels' is unassigned.
 ```
 
-This is because any node of the type Fleet requires a set of attributes, namely the attributes Vessels and the fuel sensitivities (`InterFuelSensitivity` and `IntraFuelSensitivity`). If the model is run while one of these attributes is not defined, there will be an error message notifying you of the missing attribute, as you saw just now. 
+This is because any node of the type Fleet requires a set of attributes, namely the attributes `InitialVessels`, `Vessels` and the fuel sensitivities (`FuelSensitivity` and `VariantSensitivity`). If the model is run while one of these attributes is not defined, there will be an error message notifying you of the missing attribute, as you saw just now. 
 
 Other nodes can also have mandatory attributes. An error message will tell you if these are not defined yet.
 
@@ -115,7 +123,7 @@ In the next steps, we will define the attributes that are required for a Fleet n
 
 We are going to define a vessel node `"vessel_ice_oil"`.
 
-1. As the error message told you, the node Vessel needs to be defined. 
+1. A Fleet needs vessels, so the node Vessel needs to be defined. 
 Define Vessel with the node called `"vessel_ice_oil"`.
 
 ```python
@@ -129,19 +137,19 @@ In this example, you only have one type of vessel which is a "vessel_ice_oil". M
 "vessel" is in place of the specific vessel type that you will want to simulate. The `"ice"` is an abbreviation for "internal combustion engine", which is the engine type that extract the energy from fuel `"oil"`. The naming is therefore `"vessel type"_"engine type"_"fuel type"`.
 This is a naming convention we use but is not required; a node can be named anything.
 
-The `InterFuelSensitivity` and `IntraFuelSensitivity` attributes calibrate the discrete choice model, i.e., the model that predicts what percentage of newbuilds will be of fuel type A or B or C, in combination with engine technology X, Y or Z.
+The `FuelSensitivity` and `VariantSensitivity` attributes calibrate the discrete choice model, i.e., the model that predicts what percentage of newbuilds will be of fuel type A or B or C, in combination with engine technology X, Y or Z.
 
-3. The `InterFuelSensitivity` attribute controls how strongly the choice *between fuel types* responds to the levelized cost of transport (LCOT) of each vessel option. Its value is an odds ratio: a value of `0.5` means a fuel whose LCOT is 10% higher receives half the odds of an otherwise identical fuel (lower cost is better, so use a value below `1`).
-4. The `IntraFuelSensitivity` attribute does the same for the choice *between engine technologies within a single fuel type* (different engine technologies are for example combustion engines vs. fuel cells). A value of `0.5` likewise means a 10% higher LCOT halves the odds.
-5. `InitialVessels` describes the number of vessels present at the defined start date. `InitialVessels` is not a mandatory attribute for the node "fleet" and therefore not necessary to run the model, but necessary if we want an output. 
+3. The `FuelSensitivity` attribute controls how strongly the choice *between fuel types* responds to the levelized cost of transport (LCOT) of each vessel option. Its value is an odds ratio: a value of `0.5` means a fuel whose LCOT is 10% higher receives half the odds of an otherwise identical fuel (lower cost is better, so use a value below `1`).
+4. The `VariantSensitivity` attribute does the same for the choice *between engine technologies within a single fuel type* (different engine technologies are for example combustion engines vs. fuel cells). A value of `0.5` likewise means a 10% higher LCOT halves the odds.
+5. `InitialVessels` describes the number of vessels present at the defined start date. Like `Vessels`, which the error message you saw earlier named, `InitialVessels` is a mandatory attribute for the node "fleet". 
 
 
 
 ```python
 Fleet "fleet" {	 
     Vessels = [Vessel("vessel_ice_oil")]  
-    InterFuelSensitivity = 0.5
-    IntraFuelSensitivity = 0.5
+    FuelSensitivity = 0.5
+    VariantSensitivity = 0.5
     InitialVessels = 100
 }
 ```
@@ -150,8 +158,8 @@ Fleet "fleet" {
 
 1. Define vessel node `"vessel_ice_oil"`: 
 You already defined a Vessel with the node called `"vessel_ice_oil"`.
-2. Within the curly brackets of the vessel node definition, now define the attribute `PowerSystem`.
-In this example, we will be using a simplified power system that is exclusively powered through low sulfur fuel oil.
+2. Within the curly brackets of the vessel node definition, now define the attributes `PropulsionConverter`, `ElectricalConverter`, and `HeatConverter`.
+They name the converters that meet the vessel's energy demands, which the next section explains. In this example, we will be using simplified converters that are exclusively powered through low sulfur fuel oil.
 Continue to define the other attributes within the curly brackets of the vessel node.
 3. Define a Route.
 The attribute Route allows input on the route that a reference ship is taking.
@@ -165,7 +173,9 @@ LoadLevel's (propulsion, electrical, heat) generally describe power and therefor
 
 ```python
 Vessel "vessel_ice_oil" {
-    PowerSystem = PowerSystem("ice_oil")
+    PropulsionConverter = Converter("propulsion_ice_oil")
+    ElectricalConverter = Converter("electrical_ice_oil")
+    HeatConverter = Converter("heat_boiler_oil")
     Route = Route("route") 	
     NominalCapacity = 8000
     Tanks = [Tank("main_oil")]
@@ -173,35 +183,23 @@ Vessel "vessel_ice_oil" {
 }
 ```
 
-### Definition of a `PowerSystem`
+### The converters of a `Vessel`
 
-In the definition of the node `"vessel_ice_oil"`, the attribute, `PowerSystem` has a value, and this value is a separate node `PowerSystem` `"ice_oil"`. In this section, you now need to define the node `"ice_oil"`.
-We assume that there are different energy demands on a vessel. There is a propulsion demand, an electrical demand, and a heat demand onboard of any vessel. To meet these demands, the fuel is converted into energy by converters, e.g., by an engine. 
+In the definition of the node `"vessel_ice_oil"`, the attributes `PropulsionConverter`, `ElectricalConverter`, and `HeatConverter` each have a value, and each value is a separate node of the type `Converter`.
+We assume that there are different energy demands on a vessel. There is a propulsion demand, an electrical demand, and a heat demand onboard of any vessel. To meet these demands, the fuel is converted into energy by converters, e.g., by an engine.
 
-1. Define the node PowerSystem by writing this:
-`PowerSystem "ice_oil" { ... }`
-It represents the reference vessel’s combination of engines and boilers.
-The power system is usually the combination of a main engine, auxiliary engine, and boiler, but can also be configured with a single converter. The main engine is responsible for the propulsion of the vessel, the auxiliary engine is responsible for electrical demand, and the boiler is responsible for the heat demand.
-In the next few steps, you will define the node’s attributes. This should be written within the curly brackets `{ }`.
-2. Define the engine setup.
-3. Define how the `Propulsion` demand is met.
+Together, the three converters represent the reference vessel’s combination of engines and boilers, usually a main engine, an auxiliary engine, and a boiler. They must be three distinct converters.
+
+1. `PropulsionConverter` defines how the propulsion demand is met.
 Usually, the propulsion demand is met through the main engine propelling the vessel forward.
-4. Define how the `Electrical` demand is met.
+2. `ElectricalConverter` defines how the electrical demand is met.
 The electrical demand is often met through an auxiliary engine, which is mostly a smaller engine separate from the main engine.
-5. Define how the Heat demand is met.
+3. `HeatConverter` defines how the heat demand is met.
 The demand is usually met through a boiler.
-
-```python
-PowerSystem "ice_oil" {
-    Propulsion = Converter("propulsion_ice_oil")
-    Electrical = Converter("electrical_ice_oil")
-    Heat = Converter("heat_boiler_oil")
-}
-```
 
 ### Definition of a `Converter`
 
-We introduced three new nodes of the type `Converter` in the definition of the node PowerSystem.
+We introduced three new nodes of the type `Converter` in the definition of the node `"vessel_ice_oil"`.
 Each node needs to be defined by itself.
 
 1. Define the node `"propulsion_ice_oil"` of the node type Converter.
@@ -247,37 +245,38 @@ Converter "heat_boiler_oil" {
 
 ### Definitions of other nodes introduced in `Vessel`
 
-You introduced new nodes when you assigned them as values of the `"vessel_ice_oil"`’s attributes. One of them was the node `PowerSystem` which we defined in the above section.
+You introduced new nodes when you assigned them as values of the `"vessel_ice_oil"`’s attributes. Among them were the three converters which we defined in the above section.
 Others include the definition of a route that the vessel sails, and a definition of a tank node.
-The values assigned to the attributes of a Route, namely Ports, Distances, and Speeds are lists which are marked by squared brackets. In this example, the assigned lists only contain one item, respectively.
+The value assigned to the `Ports` attribute of a Route is a list, marked by square brackets. In this example, the list only contains one port.
 
 
 1. Define the node `"main_oil"` of the node type `Tank`.
 You can further specify the characteristics of the tank. For alternative fuels, a vessel can have a main and a pilot tank. 
 Set the fuel types that the tank can hold. In this example, the tank can only use OIL, but we can also specify more than one fuel type. Therefore, we specify that the fuel oil tank is the "main" tank in the vessel. 
-Set the tank’s `Size`. It is given in cubic meters.
+Set the tank’s `Volume`. It is given in cubic meters.
 
 ```python
 Tank "main_oil" {
     FuelTypes = OIL
-    Size = 9000
+    Volume = 9000
 }
 ```
 
 2. Define the node `"route"` of the node type `Route`.
-Set the `RouteType`. This can be one of two values: `ROUND_TRIP` or `REGIONAL_TRIP`.
+Set the `RouteType`. This can be one of two values: `LINER` or `TRAMP`. A `LINER` sails its ports in the listed order, while a `TRAMP` describes a year of sailing between its ports in any order. Our example uses `TRAMP`.
 Set one or more ports at which a vessel stops. In our example, the vessel is only stopping at one port called `"port"`. In your future Navigate modeling, the port often covers a whole region is specified as Africa, Americas, Asia, Europe and Middle East. Hence, a port is often used as a proxy for a region.
 Set the `TimeAtSea`, which defines the proportion of a year that a vessel spends at sea. In our example, the ship is at sea for (0.75*365 days) 273 full days a year.
-Set the `ConditionDistribution`, which defines the proportion of the total TimeAtSea, that is spent for each leg of the journey (here: only one leg, i.e. 100% of the total `TimeAtSea` are spent on the leg).
-Set the Speeds of the vessel, given in knots, at each leg of the journey (here: only one leg).
+A leg is a voyage from one port to another. On a `TRAMP`, every pair of ports is a leg, a port with itself included, so our one port gives the one leg from `"port"` back to `"port"`. The inputs of a leg are set with commands, written `set_xxx(...)` (commands are explained further with the Fuel node below). They address a leg by the names of its two ports, and the wildcard `"*"` matches every port.
+Set the distance shares with `set_distance_share`, which defines the share of the sea miles sailed on each leg (here: only one leg, i.e. all of the sea miles are sailed on the leg).
+Set the speed of the vessel with `set_speed`, given in knots, on each leg of the journey (here: only one leg).
 
 ```python
 Route "route" {
-    RouteType = REGIONAL_TRIP 
-    Ports = [Port("port")] 
+    RouteType = TRAMP
+    Ports = [Port("port")]
     TimeAtSea = 0.75
-    ConditionDistribution = [1.0]
-    Speeds = [10]
+    set_distance_share("*", "*", 1)
+    set_speed("*", "*", 10)
 }
 ```
 
@@ -291,7 +290,8 @@ Save the file, open the terminal and run the command:
 navigate tutorial_1.nav
 ```
 
-You should have received the error message below.
+You should have received the error message below, prefixed with the deck line
+and the include-file line of the `Port("port")` reference.
 
 ```
 Port("port") is referenced but not found in either the deck or the default location of Port.
@@ -304,29 +304,19 @@ In order to run properly, Navigate is missing information about a port it is tra
 ### Definition of a `Port`
 
 1. Define the node `"port"` with the node type `Port`.
-Navigate builds on various underlying assumptions. Amongst these assumptions for bunker price and emissions. These are here overwritten for this tutorial. 
+Set the price and the Well-to-Tank (WTT) emissions of the fuel in the port with `set_fuel_price` and `set_fuel_wtt`. The fuel you define below belongs to a liquid market, so these are its only price and WTT emissions.
 
 ```python
 Port "port" {	
-    set_bunker_price_overwrite("heavy_fuel_oil", 250)
-    set_bunker_wtt_overwrite("heavy_fuel_oil", "carbon_dioxide", 0.62)
+    set_fuel_price("heavy_fuel_oil", 250)
+    set_fuel_wtt("heavy_fuel_oil", "carbon_dioxide", 0.62)
 }
 ```
 
-### Definition of `BunkerLogistics`
-
-1. `BunkerLogistics` is a mandatory general node which for the purpose of this tutorial is used to define that the Fuel `"heavy_fuel_oil"` belongs to a liquid market. This means that the availability of the fuel is unconstrained.
-
-```python
-BunkerLogistics {
-	LiquidMarketFuels = [Fuel("heavy_fuel_oil")]
-}
-```
-
-3. Run navigate again after saving. `navigate tutorial_1.nav`. You should recieve the following error:
+2. Run navigate again after saving. `navigate tutorial_1.nav`. You should receive the following error, prefixed with the location of the `set_fuel_price` line:
 
 ```
-Fuel("heavy_fuel_oil") is referenced but not found in either the deck or the default location of Fuel.
+'set_fuel_price' attempts to reference non-existing name(s) 'heavy_fuel_oil'.
 ```
 
 ### Definition of a `Fuel`
@@ -338,17 +328,20 @@ Fuels are defined separately from the vessels and the ports.
 Heavy fuel oil is one of several fuels that has the fuel type OIL.
 Different fuels can have the same fuel type, as a fuel essentially is a fuel-pathway (where the pathway describes how it was produced), so e.g., the fuel "blue ammonia" is different from "e-ammonia" due to the way they are produced (their pathway).
 In other words, blue and e-ammonia are two different fuels with the same fuel type. 
-3. Set the `LowerHeatingValue`.
+3. Set `LiquidMarket` to `TRUE`.
+This defines that the fuel belongs to a liquid market, meaning that its availability is unconstrained and its price and WTT emissions are the ones assigned on the port.
+4. Set the `LowerHeatingValue`.
 Each fuel has a lower heating value which is a physical constant, so this value is not changed. The lower heating value describes the heat energy that is being released when the fuel is combusted at a certain temperature. Given in GJ/ton.
-4. Set the `MassDensity`.
+5. Set the `MassDensity`.
 Each fuel has a mass density which is a physical constant, so this value is not changed. Given in kg/m3.
-5. Add the Tank-to-Wake (TTW) emission factors of carbon dioxide, methane and nitrous oxide for the process of converting fuel to energy. 
+6. Add the Tank-to-Wake (TTW) emission factors of carbon dioxide, methane and nitrous oxide for the process of converting fuel to energy. 
 The `set_ttw(..)` marks a command in the Navigate syntax. Commands are similar to functions in programming languages, and have the syntax `set_xxx(key1, key2, value)`. A command can take 2-3 inputs. In this instance it only has 2 inputs, namely key1 and value.
 The unit of an emission factor is ton emissions/ton fuel.
 
 ```python
 Fuel "heavy_fuel_oil" {	
     FuelType = OIL
+    LiquidMarket = TRUE
     
     LowerHeatingValue = 41.2
     MassDensity = 0.9
@@ -365,33 +358,15 @@ Fuel "heavy_fuel_oil" {
 
 ```python
 Emission "carbon_dioxide" {
-	GlobalWarmingPotential = 1
+	Gwp = 1
 }
 
 Emission "methane" {
-	GlobalWarmingPotential = 25
+	Gwp = 25
 }
 
 Emission "nitrous_oxide" {
-	GlobalWarmingPotential = 273
-}
-```
-
-### Definition of `Plot`
-
-So far we have defined *what* to simulate. The `Plot` node defines *what output* to produce. Navigate only generates plots when at least one `Plot` node is defined.
-
-1. Define a node `"plots"` with the node type `Plot`.
-2. Set the `Directory` attribute to `"./plots/"`. This is the subfolder, relative to the `.nav` file, where the plots are saved. Navigate creates the folder if it does not already exist.
-3. Use the `add_plot(...)` command once per plot you want produced. Each takes the label of a plot. For this tutorial we produce the absolute emissions, the global fuel mix, and the bunker price at the port.
-
-```python
-Plot "plots" {
-    Directory = "./plots/"
-
-    add_plot("global_emission_absolute")
-    add_plot("global_fuel_consumed")
-    add_plot("port_bunker_price")
+	Gwp = 273
 }
 ```
 
@@ -437,26 +412,33 @@ Date "01-01-2049"
 Date "01-01-2050"
 ```
 
-4. Mark the end of the timeline with `End`.
+4. Let’s run Navigate and see if it works and we get an output.
 
-```python
-End
-```
-
-5. Let’s run Navigate and see if it works and we get an output.
-
-Navigate should have run error-free now, with PowerShell showing a message like the one in the right column – well done, you’ve defined all the components necessary to run a simulation!
+Navigate should have run error-free now, with the terminal ending like this – well done, you’ve defined all the components necessary to run a simulation!
 
 
 ```
 ...
-Finished EVENTS, elapsed time: 0m and 5s.
+Date: 2050-01-01
+Finished simulation, elapsed time: 0m and 5s.
 ```
 
+The elapsed time differs from run to run. If the run logged warnings, one more line counts them and names the `.log` file to read them in.
 
-## Interpret the plots
 
-The `tutorial_1` folder there is a folder called `plots`. Here you can see the output of Navigate. Take a look through it and interpret the results.
+## Interpret the results
+
+Navigate has written the results of the run to the file `tutorial_1.parquet` in the `tutorial_1` folder. Open it with [Lantern](https://github.com/zerocarbonshipping/lantern-zcs), which shows the results as plots in your browser; you installed it in [Setting up Navigate](getting_started.md). In the terminal of the `tutorial_1` folder, the one you ran `navigate` in, run:
+
+```
+lantern tutorial_1.parquet
+```
+
+Lantern opens the viewer in your browser. If no window appears, open the address it prints in the terminal, `http://127.0.0.1:8050`. The viewer lists the plots; click one to show it, and hover over it to read its values.
+
+The terminal is busy for as long as the viewer runs. After another `navigate` run, click **Refresh** in the viewer to load the new results. Press Ctrl+C in the terminal to stop the viewer.
+
+Take a look through the plots, for example the absolute emissions, the global fuel mix and the bunker price at the port, and interpret the results.
 
 ## Outlook
 
@@ -464,8 +446,197 @@ Let’s recap. You have created two input files and a Navigate (.nav) program fi
 - `define.inc` file: This file includes nodes that access the navigate program. This file includes all the variables you want to investigate with your simulation.
 - `events.inc` file: This file contains the timesteps that you want your simulation to take.
 
-Together, the input from these three files allowed you to run a simulation in Navigate, and produce plots to compare e.g., global fuel demand and global emissions in different scenarios.
+Together, the input from these three files allowed you to run a simulation in Navigate, and view its results in Lantern to compare e.g., global fuel demand and global emissions in different scenarios.
 
 However, this minimalistic version of a Navigate model is of course extremely simplified so not particularly useful to make predictions. In most real-world fleets/scenarios, there are for example more than one vessel, more than one fuel, and a multitude of different routes that vessels take. 
 
 That is why in the next tutorial, you will add some complexity to the files you have already worked on - for example, adding more fuels and more vessels, so you can experiment with the output you receive and understand the principles of the Navigate analysis in more depth.
+
+## Example solution
+
+One way to complete this tutorial. Each box holds one file, at its path inside the `tutorial_1` folder.
+
+:::{dropdown} tutorial_1.nav
+```python
+### START OF tutorial_1.nav FILE ###
+
+# Define the model.
+DEFINE {
+	Include "./includes/define.inc"
+}
+
+
+# Define the timeline and events.
+EVENTS {
+	Include "./includes/events.inc"
+}
+
+
+### END OF tutorial_1.nav FILE ###
+```
+:::
+
+:::{dropdown} includes/define.inc
+```python
+# This is an example of a DEFINE file with the minimum amount 
+# of parameters needed to run a meaningful modelling scenario in Navigate. 
+
+# Define ModelDefinition below.
+ModelDefinition {
+	StartDate = "01/01/2025"
+}
+
+
+# A) DEFINITION OF A FLEET
+# Define the node "fleet" below.
+Fleet "fleet" {
+	Vessels = [Vessel("vessel_ice_oil")]
+	FuelSensitivity = 0.5
+	VariantSensitivity = 0.5
+	InitialVessels = 100
+}
+
+# B) DEFINITION OF A VESSEL
+# Bi) Define vessel node "vessel_ice_oil" below.
+Vessel "vessel_ice_oil" {
+	PropulsionConverter = Converter("propulsion_ice_oil")
+	ElectricalConverter = Converter("electrical_ice_oil")
+	HeatConverter = Converter("heat_boiler_oil")
+	Route = Route("route")
+	NominalCapacity = 8000
+	Tanks = [Tank("main_oil")]
+	PropulsionLoad = 10
+}
+
+
+# Define and assign attributes of the node "vessel_ice_oil" 
+# Above, edit the vessel node so that each attribute and its value is written within the curly
+# brackets of the "vessel_ice_oil" node (i.e. PropulsionConverter, Route etc.).
+
+
+# Bii) Define the converters assigned to "vessel_ice_oil".
+# Define the node "propulsion_ice_oil" below.
+Converter "propulsion_ice_oil" {
+	PowerCapacity = 50
+	MainFuelTypes = OIL
+	Efficiency = 0.5
+}
+
+# Define the node "electrical_ice_oil" below.
+
+Converter "electrical_ice_oil" {
+	PowerCapacity = 10
+	MainFuelTypes = OIL
+	Efficiency = 0.5
+}
+
+# Define the node "heat_boiler_oil" below. 
+
+Converter "heat_boiler_oil" {
+	PowerCapacity = 5
+	MainFuelTypes = OIL
+	Efficiency = 0.5
+}
+
+# Biii) DEFINITION OF NODES THAT WERE INTRODUCED IN THE DEFINITION OF THE NODE "vessel_ice_oil".
+# Define the node "main_oil" below.
+
+Tank "main_oil" {
+	FuelTypes = OIL
+	Volume = 9000
+}
+
+# Define the node "route" below.
+
+Route "route" {
+	RouteType = TRAMP
+	Ports = [Port("port")]
+	TimeAtSea = 0.75
+	set_distance_share("*", "*", 1)
+	set_speed("*", "*", 10)
+}
+
+# C) DEFINITION OF A PORT
+# Define the node "port" below.
+
+Port "port" {	
+	set_fuel_price("heavy_fuel_oil", 250)
+	set_fuel_wtt("heavy_fuel_oil", "carbon_dioxide", 0.62)
+}
+
+
+# D) DEFINITION OF A FUEL
+# Define the node "heavy_fuel_oil" below.
+
+# Define the fuel node "heavy_fuel_oil" below.		
+
+Fuel "heavy_fuel_oil" {	
+	FuelType = OIL
+	LiquidMarket = TRUE
+	LowerHeatingValue = 41.2
+	MassDensity = 0.9
+
+	set_ttw("carbon_dioxide", 3.114)
+	set_ttw("methane", 0.00005)
+	set_ttw("nitrous_oxide", 0.00018)
+}
+
+# E) DEFINITION OF A EMISSION
+
+Emission "carbon_dioxide" {
+	Gwp = 1
+}
+
+Emission "methane" {
+	Gwp = 25
+}
+
+Emission "nitrous_oxide" {
+	Gwp = 273
+}
+
+
+# END OF NAV FILE
+```
+:::
+
+:::{dropdown} includes/events.inc
+```python
+# This events file defines the timeline for the fleet transition module.
+
+# Define the Start below.
+
+Start
+
+# A) TIME STEPS AND END OF TIMELINE
+# Define annual time steps below.
+Date "01-01-2025"
+Date "01-01-2026"
+Date "01-01-2027"
+Date "01-01-2028"
+Date "01-01-2029"
+Date "01-01-2030"
+Date "01-01-2031"
+Date "01-01-2032"
+Date "01-01-2033"
+Date "01-01-2034"
+Date "01-01-2035"
+Date "01-01-2036"
+Date "01-01-2037"
+Date "01-01-2038"
+Date "01-01-2039"
+Date "01-01-2040"
+Date "01-01-2041"
+Date "01-01-2042"
+Date "01-01-2043"
+Date "01-01-2044"
+Date "01-01-2045"
+Date "01-01-2046"
+Date "01-01-2047"
+Date "01-01-2048"
+Date "01-01-2049"
+Date "01-01-2050"
+
+# END OF events.inc FILE
+```
+:::

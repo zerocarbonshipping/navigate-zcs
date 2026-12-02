@@ -1,71 +1,44 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
+"""The expectation of a Fleet node, read by the fleet, fuel and bunker domains."""
+
 from __future__ import annotations
 
+from itertools import product
 from typing import TYPE_CHECKING
 
 import numpy as np
 
+from navigate.core.enum_ import BunkerScopeID, FuelTypeID
 from navigate.core.expectations._expectation import _Expectation
-from navigate.core.misc import EMPTY_FLOAT
-from navigate.util import slice_dict
 
 if TYPE_CHECKING:
-    from navigate.fuel import Fuel
+    from collections.abc import Collection
 
 
 class FleetExpectation(_Expectation):
-    def __init__(self):
-        super().__init__()
+    """Fleet-wide vessel counts, port bunker demand, uptakes and fuel-type totals."""
 
-        self._existing_multipliers: dict[str, np.ndarray] = {}     # dict[vessel_name: np.ndarray], number of existing vessels
-        self._newbuild_multipliers: dict[str, np.ndarray] = {}     # dict[vessel_name: np.ndarray], number of newbuild vessels
+    def __init__(
+        self,
+        length: int,
+        vessel_names: Collection[str],
+        port_names: Collection[str],
+        fuel_names: Collection[str],
+    ) -> None:
+        super().__init__(length)
 
-        self._fuel_demand: dict[str, np.ndarray] = {}              # dict[fuel_name: np.ndarray], expected future fuel demand
+        self.count = self._paths(product(vessel_names, BunkerScopeID))  # vessels
+        self.bunker_demand = self._paths(product(port_names, fuel_names))  # t/year
 
-        self._uptakes: np.ndarray = EMPTY_FLOAT
+        # one row per vessel, one column per time step
+        self.uptakes = np.zeros((len(vessel_names), length))  # -
 
-    def initialize(self, length: int, vessel_names: list[str], fuels: dict[str, Fuel]) -> None:
-        self._initialize_expectation(length)
+        self.fuel_type_capacity = self._values(FuelTypeID)  # GJ/year
+        self.fuel_type_supply = self._values(FuelTypeID)  # GJ/year
 
-        self._existing_multipliers = self._default_dict_array(vessel_names)
-        self._newbuild_multipliers = self._default_dict_array(vessel_names)
-
-        self._fuel_demand = self._default_dict_array(fuels)
-
-        self._uptakes = self._default_2D_array(len(vessel_names))
-
-    def set_existing_multipliers(self, idx: int, vessel_name: str, multipliers: np.ndarray) -> None:
-        self._existing_multipliers[vessel_name][idx:] = multipliers
-
-    def set_newbuild_multipliers(self, idx: int, vessel_name: str, multipliers: np.ndarray) -> None:
-        self._newbuild_multipliers[vessel_name][idx:] = multipliers
-
-    def set_fuel_demand(self, idx: int, fuel_name: str, demand: float) -> None:
-        self._fuel_demand[fuel_name][idx] = demand
-
-    def set_uptakes(self, idx: int, uptakes: np.ndarray) -> None:
-        self._uptakes[:, idx] = uptakes
-
-    def get_existing_multipliers(self, vessel_name: str, idx: int | slice = np.s_[:]) -> np.ndarray:
-        return self._existing_multipliers[vessel_name][idx]
-
-    def get_newbuild_multipliers(self, vessel_name: str, idx: int | slice = np.s_[:]) -> np.ndarray:
-        return self._newbuild_multipliers[vessel_name][idx]
-
-    def get_expected_multipliers(self, vessel_name: str, idx: int | slice = np.s_[:]) -> np.ndarray:
-        return self._existing_multipliers[vessel_name][idx] + self._newbuild_multipliers[vessel_name][idx]
-
-    def get_total_existing_multipliers(self, idx: int | slice = np.s_[:]) -> np.ndarray:
-        return np.add.reduce(list(self._existing_multipliers.values()))[idx]
-
-    def get_total_expected_multipliers(self, idx: int | slice = np.s_[:]) -> np.ndarray:
-        return (np.add.reduce(list(self._existing_multipliers.values()))
-                + np.add.reduce(list(self._newbuild_multipliers.values())))[idx]
-
-    def get_fuel_demand(self, idx: int | slice = np.s_[:]) -> dict[str, np.ndarray]:
-        return slice_dict(self._fuel_demand, idx)
-
-    def get_uptakes(self, idx: int) -> np.ndarray:
-        return self._uptakes[:, :(idx + 1)]
+    def reset_fuel_type_totals(self) -> None:
+        """Zero the fuel-type capacity and supply totals, summed anew each step."""
+        self.fuel_type_capacity = self._values(FuelTypeID)
+        self.fuel_type_supply = self._values(FuelTypeID)

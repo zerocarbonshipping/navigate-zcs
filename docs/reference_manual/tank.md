@@ -13,16 +13,16 @@ Example:
 ```python
 Tank "fuel_oil_tank" {
     FuelTypes = [OIL]
-    Size = 5000
+    Volume = 5000
     
-    CAPEX = 500
-    OPEX = 5
+    Capex = 500
+    Opex = 5
 }
 ```
 
 ## Attributes
 
-### CAPEX
+### Capex
 
 This attribute represents the CAPEX (capital expenditure) for installing the machinery.
 
@@ -30,11 +30,11 @@ This attribute represents the CAPEX (capital expenditure) for installing the mac
 * **Example values**:
   + `1000`
   + `Forecast("name")`
-* **Unit**: USD/m<sup>3</sup>
+* **Unit**: currency/m<sup>3</sup>
 * **Minimum value**: 0
 * **Default**: 0
 
-### OPEX
+### Opex
 
 This attribute represents the OPEX (operational expenditure) for maintaining the machinery annually.
 
@@ -42,7 +42,7 @@ This attribute represents the OPEX (operational expenditure) for maintaining the
 * **Example values**:
   + `10`
   + `Forecast("name")`
-* **Unit**: USD/m<sup>3</sup>/year
+* **Unit**: currency/m<sup>3</sup>/year
 * **Minimum value**: 0
 * **Default**: 0
 
@@ -55,8 +55,8 @@ This attribute sets the lifetime of the machinery.
   + `25`
   + `Forecast("name")`
 * **Unit**: Years
-* **Minimum value**: 0
-* **Default**: Vessel lifetime.
+* **Minimum value**: >0
+* **Default**: Not set. The machinery lasts as long as the vessel it is installed on, with no replacement.
 
 ### Replacement
 
@@ -72,7 +72,7 @@ This attribute sets the fraction of CAPEX paid when part of the machinery is rep
 
 ### FuelTypes 
 
-This attribute sets the types of fuel that can be stored in the tank. At least one fuel type must be assigned.
+This attribute sets the types of fuel that can be stored in the tank. All 'FuelTypes' must be unique, i.e., a fuel type cannot be duplicated in the input list, e.g. [OIL, OIL]. At least one fuel type must be assigned.
 
 * **Data type**: List of `IDs`
 * **Legal values**: [FuelTypeID](appendix_ids.md#fueltypeid)
@@ -81,12 +81,14 @@ This attribute sets the types of fuel that can be stored in the tank. At least o
   + `[OIL, METHANOL]`
 * **Default**: None. Must be provided by the user.
 
-### Size 
+### Volume 
 
-This attribute sets the volumetric size of the tank in cubic meters.
+This attribute sets the volume of the tank in cubic meters.
 
-* **Data type**: `Float`
-* Example value: `8000`
-* **Unit**: Cubic Meter (m3)
+* **Data type**: `Float`, `Variable`
+* **Example values**:
+  + `8000`
+  + `Variable("name")`
+* **Unit**: m<sup>3</sup>
 * **Minimum value**: 0
 * **Default**: None. Must be provided by the user.

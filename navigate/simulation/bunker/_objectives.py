@@ -1,0 +1,97 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+
+"""Set the objective coefficients of the vessel and regulation LP variables."""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING
+
+from navigate.core.enum_ import BunkerScopeID
+from navigate.simulation.bunker._costs import (
+    calculate_bunker_costs,
+    calculate_shore_power_costs,
+)
+
+if TYPE_CHECKING:
+    from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
+
+logger = logging.getLogger(__name__)
+
+
+def update_vessel_objectives(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+    """
+    Update the objective coefficients of a vessel's variables.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    vessel
+        Vessel whose objective coefficients are updated.
+    """
+    _update_bunker_costs(alg, vessel)
+    _update_shore_power_costs(alg, vessel)
+
+
+def update_regulation_objectives(alg: BunkerAlgorithm) -> None:
+    """
+    Update the objective coefficients of the regulations' remedial factors.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    for r, v in alg.regulation_rhs_individual:
+        cost = alg.regulations[r].expectation.remedial_cost[alg.idx]
+        remedial_factor = alg.remedial_factor_individual[r, v]
+        alg.model.set_cost(remedial_factor, alg.counts[v] * cost)
+
+    for r in alg.regulation_rhs_flexibility:
+        cost = alg.regulations[r].expectation.remedial_cost[alg.idx]
+        alg.model.set_cost(alg.remedial_factor_flexibility[r], cost)
+
+
+def _update_bunker_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+    """Set each bunker variable's cost: the count times the fuel's cost per ton."""
+    v = vessel.name
+    count = alg.counts[v]
+    is_existing = alg.scope == BunkerScopeID.EXISTING
+
+    for p, port in enumerate(vessel.route.ports):
+        for f, fuel in vessel.bunkerable_fuels[p].items():
+            costs = calculate_bunker_costs(port, v, f, alg.idx)
+            total_price = sum(costs.values())
+
+            alg.model.set_cost(alg.bunker[v, p, f], count * total_price)
+
+            # a zero or negative price on available supply is typically unintended
+            if is_existing and total_price <= 0.0:
+                supply = port.expectation.bunker_supply[f][alg.idx]
+
+                if supply > 0.0:
+                    logger.warning(
+                        "The bunker price of %s for %s in %s is negative or zero (%s).",
+                        fuel,
+                        vessel,
+                        port,
+                        round(total_price, 1),
+                    )
+
+
+def _update_shore_power_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+    """Set each shore-power variable's cost: the count times the cost per GJ."""
+    v = vessel.name
+    count = alg.counts[v]
+
+    for p, port in enumerate(vessel.route.ports):
+        if (v, p) not in alg.shore_power:
+            continue
+
+        costs = calculate_shore_power_costs(port, v, alg.idx)
+        total_cost = sum(costs.values())
+
+        alg.model.set_cost(alg.shore_power[v, p], count * total_cost)

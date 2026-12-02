@@ -1,153 +1,86 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Unit tests for domain-specific wildcard expansion in CommandReference."""
+"""
+A wildcard node reference in a value expands to the nodes it matches.
+
+The expansion runs once every declaration is read, so it matches nodes
+declared after it, and the setter only ever sees the expanded nodes. A
+wildcard inside a list splices its matches in place, a bare one becomes a
+list, and one matching nothing is a located deck error. A command argument
+takes no wildcard node reference. (Wildcards in node names and in enum command
+arguments are covered with declarations and with the command registry.)
+"""
+
+from __future__ import annotations
+
 import pytest
 
-from navigate.core.node_reference import WildcardNodeReference
-from navigate.exceptions import DeckFormatError
-from navigate.fuel import Fuel
-from navigate.parser._commands import CommandReference
-from navigate.parser._lark_parser import SourceLoc
-from navigate.parser.parser import Parser
-from navigate.route import Port
+from helpers.parser_decks import FLEET, FUEL, line_of
+from navigate.exceptions import DeckError
 
-# ── CommandReference domain-aware wildcard expansion ─────────────────────────
-
-class TestCommandReferenceWildcard:
-
-    def test_enum_domain_expands_wildcard(self):
-        """set_slip_fraction has FuelTypeID domain — M* expands to fuel names."""
-        call_log = []
-
-        class DummyNode:
-            def set_slip_fraction(self, fuel_type, value):
-                call_log.append((fuel_type, value))
-
-            def __str__(self):
-                return "DummyNode"
-
-        node = DummyNode()
-        ref = CommandReference("set_slip_fraction", ["M*", 0.03],
-                               source=SourceLoc("test.inc", 1))
-        ref.execute(node)
-
-        fuel_types = [c[0] for c in call_log]
-        assert "METHANE" in fuel_types
-        assert "METHANOL" in fuel_types
-        assert all(c[1] == 0.03 for c in call_log)
-
-    def test_no_domain_passes_wildcard_through(self):
-        """set_include_vessel has no domain — * passes through as-is."""
-        call_log = []
-
-        class DummyNode:
-            def set_include_vessel(self, vessel_name, include):
-                call_log.append((vessel_name, include))
-
-            def __str__(self):
-                return "DummyNode"
-
-        node = DummyNode()
-        ref = CommandReference("set_include_vessel", ["*", "TRUE"],
-                               source=SourceLoc("test.inc", 1))
-        ref.execute(node)
-
-        assert call_log == [("*", "TRUE")]
-
-    def test_no_wildcard_calls_once(self):
-        call_log = []
-
-        class DummyNode:
-            def set_slip_fraction(self, a, b):
-                call_log.append((a, b))
-
-            def __str__(self):
-                return "DummyNode"
-
-        node = DummyNode()
-        ref = CommandReference("set_slip_fraction", ["METHANE", 0.03],
-                               source=SourceLoc("test.inc", 1))
-        ref.execute(node)
-
-        assert call_log == [("METHANE", 0.03)]
-
-    def test_none_domain_skips_expansion(self):
-        """set_consumption_ttw domain is (FuelTypeID, None) — second arg passes through."""
-        call_log = []
-
-        class DummyNode:
-            def set_consumption_ttw(self, fuel_type, emission_name, value):
-                call_log.append((fuel_type, emission_name, value))
-
-            def __str__(self):
-                return "DummyNode"
-
-        node = DummyNode()
-        ref = CommandReference("set_consumption_ttw", ["M*", "co2_*", 0.5],
-                               source=SourceLoc("test.inc", 1))
-        ref.execute(node)
-
-        fuel_types = [c[0] for c in call_log]
-        assert "METHANE" in fuel_types
-        assert "METHANOL" in fuel_types
-        assert all(c[1] == "co2_*" for c in call_log)
-        assert all(c[2] == 0.5 for c in call_log)
+# a second vessel under a name the Fleet's wildcard matches, and a third one it
+# does not; the Fleet re-declaration comes before both
+SECOND_VESSEL = 'Copy Vessel "vessel" "vessel_b"\n'
+OTHER_VESSEL = 'Copy Vessel "vessel" "other"\n'
 
 
-# ── In-list WildcardNodeReference expansion via Parser ────────────────────────
+# input:    | Fleet "fleet" { Vessels = Vessel("vessel*") }
+#           | Copy Vessel "vessel" "vessel_b"
+#           | Copy Vessel "vessel" "other"
+# expected: -> fleet assets are vessel and vessel_b, declared after the Fleet;
+#              "other" does not match
+@pytest.mark.parametrize(
+    ("vessels", "expected"),
+    [
+        ('Vessel("vessel*")', ["vessel", "vessel_b"]),
+        ('[Vessel("other"), Vessel("vessel_*")]', ["other", "vessel_b"]),
+    ],
+    ids=["bare", "in_list"],
+)
+def test_a_wildcard_value_matches_nodes_declared_after_it(read_deck, vessels, expected):
+    define = (
+        FLEET
+        + FUEL
+        + f'Fleet "fleet" {{\n    Vessels = {vessels}\n}}\n'
+        + SECOND_VESSEL
+        + OTHER_VESSEL
+    )
 
-class TestWildcardNodeReferenceExpansion:
+    parser = read_deck(define)
 
-    @staticmethod
-    def _make_parser_with_fuels(*names):
-        parser = Parser()
-        for name in names:
-            parser.nodes.fuels[name] = Fuel(name)
-        return parser
+    assert [vessel.name for vessel in parser.nodes.fleets["fleet"].vessels] == expected
 
-    def test_expand_star_returns_all_nodes_of_type(self):
-        parser = self._make_parser_with_fuels("fuel_a", "fuel_b", "fuel_c")
-        matched = parser._expand_wildcard_node_reference(WildcardNodeReference("Fuel", "*"))
-        assert {n.get_name() for n in matched} == {"fuel_a", "fuel_b", "fuel_c"}
 
-    def test_expand_prefix_pattern(self):
-        parser = self._make_parser_with_fuels("bio_a", "bio_b", "fossil_c")
-        matched = parser._expand_wildcard_node_reference(WildcardNodeReference("Fuel", "bio_*"))
-        assert {n.get_name() for n in matched} == {"bio_a", "bio_b"}
+# input:    | Fleet "fleet" { Vessels = Vessel("ghost*") }
+# expected: -> DeckError "...define.inc', line N: No node of type 'Vessel'
+#              matches the wildcard expression 'ghost*'."
+def test_a_wildcard_value_without_a_match_is_a_located_error(tmp_path, read_deck):
+    define = FLEET + 'Fleet "fleet" {\n    Vessels = Vessel("ghost*")\n}\n'
 
-    def test_expand_no_match_raises(self):
-        parser = self._make_parser_with_fuels("fuel_a")
-        with pytest.raises(DeckFormatError, match="did not match any Fuel nodes"):
-            parser._expand_wildcard_node_reference(WildcardNodeReference("Fuel", "missing_*"))
+    with pytest.raises(DeckError) as error:
+        read_deck(define)
 
-    def test_list_splice_replaces_wildcard_with_concrete_nodes(self):
-        parser = self._make_parser_with_fuels("fuel_a", "fuel_b")
-        container = [WildcardNodeReference("Fuel", "*")]
-        parser._replace_references_on_attribute(node=None, attribute=container[0],
-                                                container=container, idx_or_key=0)
-        assert {n.get_name() for n in container} == {"fuel_a", "fuel_b"}
+    line = line_of(tmp_path / "define.inc", 'Vessel("ghost*")')
+    assert str(error.value).endswith(
+        f"define.inc', line {line}: No node of type 'Vessel' matches the wildcard "
+        "expression 'ghost*'."
+    )
 
-    def test_list_splice_preserves_surrounding_entries(self):
-        parser = Parser()
-        parser.nodes.ports["port_a"] = Port("port_a")
-        parser.nodes.ports["port_b"] = Port("port_b")
-        parser.nodes.ports["other"] = Port("other")
 
-        marker_before = "BEFORE"
-        marker_after = "AFTER"
-        container = [marker_before, WildcardNodeReference("Port", "port_*"), marker_after]
-        # iterate the list via the same path the parser uses
-        parser._replace_references_on_attribute(node=None, attribute=container)
+# input:    | Fuel "oil" { ... set_ttw("co2", Variable("v*")) }
+# expected: -> DeckError "...line 11: 'set_ttw' does not accept a wildcard
+#              node reference as an argument."
+def test_a_wildcard_command_argument_is_rejected(read_deck):
+    define = 'Emission "co2" { }\n' + FUEL.replace(
+        "}", '    set_ttw("co2", Variable("v*"))\n}'
+    )
 
-        assert container[0] == marker_before
-        assert container[-1] == marker_after
-        middle_names = {n.get_name() for n in container[1:-1]}
-        assert middle_names == {"port_a", "port_b"}
-
-    def test_wildcard_outside_list_raises(self):
-        parser = Parser()
-        wildcard = WildcardNodeReference("Fuel", "*")
-        with pytest.raises(DeckFormatError, match="Wildcard node references may only appear inside lists"):
-            parser._replace_references_on_attribute(node=None, attribute=wildcard,
-                                                    container=None, idx_or_key=None)
+    with pytest.raises(
+        DeckError,
+        match=(
+            r"define\.inc', line 11: 'set_ttw' does not accept a wildcard node "
+            r"reference as an argument\.$"
+        ),
+    ):
+        read_deck(define)

@@ -2,43 +2,46 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [build-system]
-requires = ["setuptools>=68.2", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "navigate-zcs"
-version = "1.0.0"
+version = "1.1.0"
 authors = [
     { name = "Frederik Winkel Lehn", email = "frederik.lehn@zerocarbonshipping.com" },
 ]
 maintainers = [
     { name = "Mathias Hintze", email = "mathias.hintze@zerocarbonshipping.com"},
-    { name = "Julius Thomas", email = "julius.thomas@zerocarbonshipping.com" }
+    { name = "Julius Thomas", email = "julius.thomas@zerocarbonshipping.com" },
+    { name = "Nicolas Campion", email = "nicolas.campion@zerocarbonshipping.com" },
 ]
 description = "A sectoral integrated assessment model for simulating transitions of the maritime industry"
 readme = "README.md"
-requires-python = ">=3.12"
-license = { file = "LICENSE" }
+requires-python = ">=3.13"
+# the code is Apache-2.0 and navigate/app/preamble.txt CC-BY-4.0 (REUSE.toml)
+license = "Apache-2.0 AND CC-BY-4.0"
+license-files = ["LICENSES/*.txt"]
 
 dependencies = [
     "highspy",
     "pandas",
     "numpy",
-    "matplotlib",
     "scipy",
-    "XlsxWriter",
     "tabulate",
-    "openpyxl",
+    "pyarrow>=15",
     "lark"
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest",
-    "flake8",
-    "flake8-bugbear",
-    "pep8-naming",
-    "isort",
+    "ruff==0.16.5",
+    "mypy==2.3.1",
+    # numpy and highspy ship their own stubs, so the checked versions must not drift
+    "numpy==2.5.3",
+    "highspy==1.15.1",
+    "reuse",
 ]
 gurobi = [
     "gurobipy",
@@ -53,24 +56,20 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-exclude = ["assumptions*", "simulations*", "tutorials*", "tests*", "syntax*", "docs*",
+exclude = ["assumptions*", "simulations*", "tests*", "syntax*", "docs*",
     "build*", "dist*", "*.egg-info*", "bdist*"]
 
 [tool.setuptools.package-data]
-"navigate" = ["output/preamble.txt"]
+"navigate.app" = ["preamble.txt"]
 "navigate.parser" = ["grammar.lark"]
 
 [project.scripts]
-navigate = "navigate.__main__:main"
+navigate = "navigate.app:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-x --tb=short -q --import-mode=importlib"
-markers = [
-    "slow: marks tests as slow (> 30s)",
-    "integration: marks large integration tests (> 5 min)",
-]
-
-[tool.isort]
-profile = "black"
-line_length = 120
+# only the test tree, never the repo root: root would shadow the installed
+# wheel with the source checkout in CI's wheel-validation job
+pythonpath = ["tests"]
+# no -q: the make targets add it (Makefile, test-unit)
+addopts = "-x --tb=short --import-mode=importlib"

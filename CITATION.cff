@@ -6,10 +6,10 @@ title: Navigate
 abstract: "A sectoral integrated assessment model for simulating transitions of the maritime industry"
 type: software
 license: Apache-2.0
-version: 1.0.0
+version: 1.1.0
 url: "https://zerocarbonshipping.github.io/navigate-zcs"
 repository-code: "https://github.com/zerocarbonshipping/navigate-zcs"
-date-released: 2026-07-16
+date-released: 2026-12-02
 authors:
   - given-names: "Frederik Winkel"
     family-names: Lehn
@@ -23,4 +23,8 @@ authors:
   - given-names: Mathias
     family-names: Hintze
     email: mathias.hintze@zerocarbonshipping.com
+    affiliation: "Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
+  - given-names: Nicolas
+    family-names: Campion
+    email: nicolas.campion@zerocarbonshipping.com
     affiliation: "Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"

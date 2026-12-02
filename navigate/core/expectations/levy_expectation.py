@@ -1,30 +1,58 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
+"""The expectation of a Levy node, read by the bunkering LP and the policy layer."""
+
 from __future__ import annotations
 
-from typing import Iterable
+from itertools import product
+from typing import TYPE_CHECKING
 
-import numpy as np
+from navigate.core.expectations._expectation import _Expectation
 
-from navigate.core.expectations._policy_expectation import _PolicyExpectation
-from navigate.core.misc import EMPTY_FLOAT
+if TYPE_CHECKING:
+    from collections.abc import Collection, Mapping
+
+    from navigate.core.nodes.vessel import Vessel
 
 
-class LevyExpectation(_PolicyExpectation):
-    def __init__(self):
-        super().__init__()
+class LevyExpectation(_Expectation):
+    """A levy's rate and its cost per ton of fuel or GJ of shore power to a vessel."""
 
-        self._level: np.ndarray = EMPTY_FLOAT
+    def __init__(
+        self,
+        length: int,
+        emission_names: Collection[str],
+        fuel_names: Collection[str],
+        port_names: Collection[str],
+        vessels: Mapping[str, Vessel],
+    ) -> None:
+        super().__init__(length)
 
-    def initialize(self, length: int, emission_names: Iterable[str]) -> None:
-        self._initialize_expectation(length)
-        self._initialize_policy_expectation(emission_names)
+        port_fuel_emissions = list(product(port_names, fuel_names, emission_names))
+        vessel_fuel_emissions: list[tuple[str, str, str]] = []
+        vessel_port_fuels: list[tuple[str, str, str]] = []
+        vessel_ports: list[tuple[str, str]] = []
 
-        self._level = self._default_array()
+        for vessel_name, vessel in vessels.items():
+            for fuel_name in vessel.usable_fuels:
+                for emission_name in emission_names:
+                    key = (vessel_name, fuel_name, emission_name)
+                    vessel_fuel_emissions.append(key)
 
-    def set_level(self, idx: int, level: np.ndarray) -> None:
-        self._level[idx:] = level
+                for port in vessel.route.distinct_ports:
+                    key = (vessel_name, port.name, fuel_name)
+                    vessel_port_fuels.append(key)
 
-    def get_level(self, idx: int) -> np.ndarray:
-        return self._level[idx]
+            for port in vessel.route.distinct_ports:
+                vessel_ports.append((vessel_name, port.name))
+
+        self.gwp = self._values(emission_names)  # tCO2e/t emission
+
+        self.wtt = self._paths(port_fuel_emissions)  # tCO2e/t
+        self.ttw_consumption = self._paths(vessel_fuel_emissions)  # tCO2e/t
+        self.ttw_slip = self._paths(vessel_fuel_emissions)  # tCO2e/t
+
+        self.rate = self._path()  # currency/tCO2e
+        self.cost = self._paths(vessel_port_fuels)  # currency/t
+        self.shore_power_cost = self._paths(vessel_ports)  # currency/GJ

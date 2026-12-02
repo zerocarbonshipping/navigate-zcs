@@ -1,114 +1,94 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
+"""The expectation of a Regulation node, read by the bunkering LP and policy layer."""
+
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterable
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.core.expectations._policy_expectation import _PolicyExpectation
-from navigate.core.misc import EMPTY_FLOAT
+from navigate.core.expectations._expectation import _Expectation
 
 if TYPE_CHECKING:
-    from navigate.vessel import Vessel
+    from collections.abc import Collection, Mapping
+
+    from navigate.core.nodes.route import Route
+    from navigate.core.nodes.vessel import Vessel
 
 
-class RegulationExpectation(_PolicyExpectation):
-    def __init__(self):
-        super().__init__()
+class RegulationExpectation(_Expectation):
+    """What a regulation gives the bunkering LP per vessel and gets back from it."""
 
-        self._flexibility_cost: np.ndarray = EMPTY_FLOAT
-        self._belief_flexibility_cost: np.ndarray = EMPTY_FLOAT
-        self._vessel_net_flexibility_units: dict[str, np.ndarray] = {}
-        self._remedial_cost: np.ndarray = EMPTY_FLOAT
+    def __init__(
+        self,
+        length: int,
+        emission_names: Collection[str],
+        routes: Mapping[str, Route],
+        vessels: Mapping[str, Vessel],
+    ) -> None:
+        super().__init__(length)
 
-        self._vessel_fair_share_existing: dict[str, float] = {}
-        self._vessel_fair_share_expected: dict[str, np.ndarray] = {}
+        port_names = [port.name for route in routes.values() for port in route.ports]
+        legs = [leg for route in routes.values() for leg in route.get_leg_keys()]
 
-        self._shared_threshold: np.ndarray = EMPTY_FLOAT
-        self._vessel_threshold_existing: dict[str, float] = {}
-        self._vessel_threshold_expected: dict[str, np.ndarray] = {}
+        vessel_ports: list[tuple[str, str]] = []
+        vessel_fuel_emissions: list[tuple[str, str, str]] = []
+        vessel_converter_fuels: list[tuple[str, str, str]] = []
+        vessel_converter_fuel_emissions: list[tuple[str, str, str, str]] = []
 
-        self._vessel_capacity: dict[str, np.ndarray] = {}
+        for vessel_name, vessel in vessels.items():
+            for port in vessel.route.distinct_ports:
+                vessel_ports.append((vessel_name, port.name))
 
-    def initialize(self, length: int, emission_names: Iterable[str], vessels: dict[str, Vessel]) -> None:
-        self._initialize_expectation(length)
-        self._initialize_policy_expectation(emission_names)
+            for fuel_name in vessel.usable_fuels:
+                for emission_name in emission_names:
+                    key = (vessel_name, fuel_name, emission_name)
+                    vessel_fuel_emissions.append(key)
 
-        self._flexibility_cost = self._default_array()
-        self._belief_flexibility_cost = self._default_array()
-        self._vessel_net_flexibility_units = self._default_dict_array(vessels)
-        self._remedial_cost = self._default_array()
+            for converter_name, burned in vessel.fuels_per_converter.items():
+                for fuel_name in burned:
+                    fuel_key = (vessel_name, converter_name, fuel_name)
+                    vessel_converter_fuels.append(fuel_key)
 
-        self._vessel_fair_share_existing = self._default_dict_float(vessels)
-        self._vessel_fair_share_expected = self._default_dict_array(vessels)
+                    for emission_name in emission_names:
+                        key = (*fuel_key, emission_name)
+                        vessel_converter_fuel_emissions.append(key)
 
-        self._shared_threshold = self._default_array()
-        self._vessel_threshold_existing = self._default_dict_float(vessels)
-        self._vessel_threshold_expected = self._default_dict_array(vessels)
+        self.gwp = self._values(emission_names)  # tCO2e/t emission
 
-        self._vessel_capacity = self._default_dict_array(vessels)
+        self.wtt = self._paths(vessel_fuel_emissions)  # tCO2e/t
+        self.ttw_consumption = self._paths(vessel_converter_fuel_emissions)  # tCO2e/t
+        self.ttw_slip = self._paths(vessel_converter_fuel_emissions)  # tCO2e/t
 
-    def reset_expected_bunkering(self) -> None:
-        self._flexibility_cost[:] = 0.
+        # the threshold adjustment rewrites the spend coefficients at its LP's step
+        self.emission_coefficient = self._paths(vessel_converter_fuels)  # tCO2e/t
+        self.spend_coefficient = self._paths(vessel_converter_fuels)  # tCO2e/t
 
-        for units in self._vessel_net_flexibility_units.values():
-            units[:] = 0.
+        self.shore_power_emission_coefficient = self._paths(port_names)  # tCO2e/GJ
+        self.shore_power_spend_coefficient = self._paths(vessel_ports)  # tCO2e/GJ
 
-    def set_flexibility_cost(self, idx: int, cost: float) -> None:
-        self._flexibility_cost[idx] = cost
+        self.remedial_cost = self._path()  # currency/tCO2e
 
-    def set_vessel_net_flexibility_units(self, idx: int, vessel_name: str, units: float) -> None:
-        self._vessel_net_flexibility_units[vessel_name][idx] = units
+        # a leg is keyed by the names of its departure and arrival port
+        self.port_fraction = self._paths(port_names)  # -
+        self.leg_fraction = self._paths(legs)  # -
 
-    def set_remedial_cost(self, idx: int, cost: np.ndarray) -> None:
-        self._remedial_cost[idx:] = cost
+        self.vessel_threshold = self._paths(vessels)  # measure
+        self.vessel_capacity = self._paths(vessels)  # cargo units
+        self.vessel_measure = self._paths(vessels)  # tCO2e/year per measure
 
-    def set_vessel_fair_share_existing(self, vessel_name: str, fair_share: float) -> None:
-        self._vessel_fair_share_existing[vessel_name] = fair_share
+        # the threshold adjustment rewrites the allowance at its LP's step
+        self.vessel_allowance = self._paths(vessels)  # tCO2e/year
 
-    def set_vessel_fair_share_expected(self, idx: int, vessel_name: str, fair_share: np.ndarray) -> None:
-        self._vessel_fair_share_expected[vessel_name][idx:] = fair_share
+        # results of the bunkering LP of each time step
+        self.vessel_emissions = self._paths(vessels)  # tCO2e/year
+        self.vessel_energy = self._paths(vessels)  # GJ/year
+        self.vessel_remedial_units = self._paths(vessels)  # tCO2e/year
+        self.pooled_remedial_units = self._path()  # tCO2e/year, the pool's total
+        self.pooled_shadow_price = self._path()  # currency/tCO2e
 
-    def set_shared_threshold(self, idx: int, threshold: np.ndarray) -> None:
-        self._shared_threshold[idx:] = threshold
-
-    def set_vessel_threshold_existing(self, vessel_name: str, threshold: float) -> None:
-        self._vessel_threshold_existing[vessel_name] = threshold
-
-    def set_vessel_threshold_expected(self, idx: int, vessel_name: str, threshold: np.ndarray) -> None:
-        self._vessel_threshold_expected[vessel_name][idx:] = threshold
-
-    def set_vessel_capacity(self, idx: int, vessel_name: str, capacity: np.ndarray) -> None:
-        self._vessel_capacity[vessel_name][idx:] = capacity
-
-    def get_flexibility_cost(self, idx: int | slice = np.s_[:]) -> float | np.ndarray:
-        return self._flexibility_cost[idx]
-
-    def get_belief_flexibility_cost(self) -> np.ndarray:
-        return self._belief_flexibility_cost
-
-    def get_vessel_net_flexibility_units(self, vessel_name: str) -> np.ndarray:
-        return self._vessel_net_flexibility_units[vessel_name]
-
-    def get_remedial_cost(self, idx: int) -> np.ndarray:
-        return self._remedial_cost[idx]
-
-    def get_vessel_fair_share_existing(self, vessel_name: str) -> float:
-        return self._vessel_fair_share_existing[vessel_name]
-
-    def get_vessel_fair_share_expected(self, vessel_name: str, idx: int) -> np.ndarray:
-        return self._vessel_fair_share_expected[vessel_name][idx]
-
-    def get_shared_threshold(self, idx: int) -> np.ndarray:
-        return self._shared_threshold[idx]
-
-    def get_vessel_threshold_existing(self, vessel_name: str) -> float:
-        return self._vessel_threshold_existing[vessel_name]
-
-    def get_vessel_threshold_expected(self, vessel_name: str, idx: int) -> np.ndarray:
-        return self._vessel_threshold_expected[vessel_name][idx]
-
-    def get_vessel_capacity(self, vessel_name: str, idx: int) -> np.ndarray:
-        return self._vessel_capacity[vessel_name][idx]
+        # NaN where the threshold adjustment does not apply
+        self.adjusted_vessel_threshold = self._paths(vessels, default=np.nan)  # measure
+        self.adjusted_shared_threshold = self._path(default=np.nan)  # measure (pool)

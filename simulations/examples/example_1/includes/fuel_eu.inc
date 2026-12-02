@@ -30,15 +30,15 @@ Regulation "fuel_eu" {
 	Jurisdiction = [Port("rotterdam"), Port("hamburg"), Port("aalborg")]
 	
 	RemedialCost = Variable("fuel_eu_remedial_cost")
-	SharedThreshold = Forecast("fuel_eu_target_reduction")
+	set_vessel_threshold("*", Forecast("fuel_eu_target_reduction"))
 	
 	# FuelEU applies to both the feeders operating in EU and the mainline entering the EU.
 	set_include_vessel("*", TRUE)
 	
 	# Global warming potentials
-	set_global_warming_potential("carbon_dioxide", 1)
-	set_global_warming_potential("methane", 25)
-	set_global_warming_potential("nitrous_oxide", 298)
+	set_gwp("carbon_dioxide", 1)
+	set_gwp("methane", 25)
+	set_gwp("nitrous_oxide", 298)
 	
 	# Fuel oil
 	set_fuel_wtt("fossil_fuel_oil", "*", 0) # this overwrites the Navigate calculation of WTT

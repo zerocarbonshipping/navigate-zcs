@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+Technology "hull_painting_tanker_35k_dwt" {
+	set_energy_saving(PROPULSION, 0.05)
+	
+	Lifetime = 5.
+	Capex = 150e3
+	Opex = 24e3
+}

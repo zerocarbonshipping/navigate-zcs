@@ -13,6 +13,7 @@ SPDX-License-Identifier: CC-BY-4.0
 :hidden:
 
 tutorials/index
+notebooks/index
 reference_manual/index
 ```
 
@@ -34,14 +35,16 @@ the transition rather than a least-cost ideal.
 A simulation is described in a small domain-specific language: human-readable
 `.nav` and `.inc` files that declare nodes — vessels, fleets, routes, ports,
 fuels, plants, regulations — and a timeline of events that change them. Running a
-deck produces Excel reports and plots that trace fleet composition, fuel demand,
-emissions, and compliance costs through time.
+deck produces a results file that traces fleet composition, fuel demand,
+emissions, and compliance costs through time, to browse as plots in
+[Lantern](https://github.com/zerocarbonshipping/lantern-zcs).
 
 ## About this documentation
 
-This site is organised into two parts. New users should start with the
-tutorials and work through them in order; the reference manual is there to look
-up specifics as you build your own decks.
+This site is organised into three parts. New users should start with the
+tutorials and work through them in order; the notebooks run a whole case in
+Jupyter, on Google Colab or your own machine; the reference manual is there to
+look up specifics as you build your own decks.
 
 ::::{grid} 1 1 2 2
 :gutter: 3
@@ -52,6 +55,14 @@ up specifics as you build your own decks.
 
 A guided path from installing Navigate and running your first single-vessel
 simulation through to modular, multi-scenario studies.
+:::
+
+:::{grid-item-card} Notebooks
+:link: notebooks/index
+:link-type: doc
+
+Workshop sessions that run a case end to end in a Jupyter notebook, shown here
+with the results of a run.
 :::
 
 :::{grid-item-card} Reference Manual
@@ -71,8 +82,8 @@ project [README](https://github.com/zerocarbonshipping/navigate-zcs).
 
 If you use Navigate in your work, please cite us:
 
-> Lehn, F. W., Thomas, J. & Hintze, M. *Navigate* v1.0.0 (Fonden Mærsk
-> Mc-Kinney Møller Center for Zero Carbon Shipping, 2026);
+> Lehn, F. W., Thomas, J., Hintze, M. & Campion, N. *Navigate* v1.1.0
+> (Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping, 2026);
 > https://github.com/zerocarbonshipping/navigate-zcs
 
 ::::{tab-set}
@@ -80,13 +91,13 @@ If you use Navigate in your work, please cite us:
 :::{tab-item} BibTeX
 ```bibtex
 @software{Navigate-2026,
-    author = {Lehn, Frederik Winkel and Thomas, Julius and Hintze, Mathias},
+    author = {Lehn, Frederik Winkel and Thomas, Julius and Hintze, Mathias and Campion, Nicolas},
     organization = {Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping},
     license = {Apache-2.0},
-    month = jul,
+    month = dec,
     title = {{Navigate}},
     url = {https://github.com/zerocarbonshipping/navigate-zcs},
-    version = {1.0.0},
+    version = {1.1.0},
     year = {2026}
 }
 ```
@@ -98,10 +109,11 @@ TY  - COMP
 AU  - Lehn, Frederik Winkel
 AU  - Thomas, Julius
 AU  - Hintze, Mathias
+AU  - Campion, Nicolas
 TI  - Navigate
 PB  - Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 PY  - 2026
-ET  - 1.0.0
+ET  - 1.1.0
 UR  - https://github.com/zerocarbonshipping/navigate-zcs
 ER  -
 ```
@@ -109,13 +121,13 @@ ER  -
 
 :::{tab-item} APA
 ```text
-Lehn, F. W., Thomas, J., & Hintze, M. (2026). Navigate (Version 1.0.0) [Computer software]. Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping. https://github.com/zerocarbonshipping/navigate-zcs
+Lehn, F. W., Thomas, J., Hintze, M., & Campion, N. (2026). Navigate (Version 1.1.0) [Computer software]. Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping. https://github.com/zerocarbonshipping/navigate-zcs
 ```
 :::
 
 :::{tab-item} MLA
 ```text
-Lehn, Frederik Winkel, et al. Navigate. Version 1.0.0, Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping, 2026, github.com/zerocarbonshipping/navigate-zcs.
+Lehn, Frederik Winkel, et al. Navigate. Version 1.1.0, Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping, 2026, github.com/zerocarbonshipping/navigate-zcs.
 ```
 :::
 

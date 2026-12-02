@@ -1,70 +1,108 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
+"""Wrapping of deck values for storage, and evaluation of calculators into numbers."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, overload
+
+import numpy as np
+
 from navigate.core.scalar import Scalar
 
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
 
-def as_scalar(value):
+    from navigate.core.expression import Expression
+    from navigate.core.types_ import Calculator, ForecastInput
+    from navigate.util.types_ import FloatArray
+
+
+@overload
+def as_scalar(value: float) -> Scalar: ...
+@overload
+def as_scalar[T: Calculator | Expression](value: T) -> T: ...
+def as_scalar(
+    value: float | Calculator | Expression,
+) -> Scalar | Calculator | Expression:
     """
-    Wrap a value in a Scalar class if it is a float, otherwise return the NodeReference or Node as is.
+    Wrap a float deck value in a Scalar, and return anything else as is.
 
-    The wrapping is necessary as Scalar provides a getter which takes two arguments, similar to all Calculators.
-    This is convenient when an attribute can be defined as either a float or a Calculator.
+    The wrapping is necessary as Scalar provides a getter which takes two
+    arguments, similar to all calculator nodes. The parser hands deck values
+    in untyped, so anything that is not a float passes through unchanged for
+    the validators in 'assign' to accept or reject.
 
     Parameters
     ----------
-    value : float | NodeReference | Node
+    value
         Value to wrap in a Scalar if it is a float.
 
     Returns
     -------
-    Scalar | NodeReference | Node
-        Wrapped value.
+    Scalar | Calculator | Expression
+        The float wrapped in a Scalar, or the calculator or expression as is.
     """
-
     if isinstance(value, float):
         return Scalar(value)
-    else:
+
+    return value
+
+
+def as_list[T](value: T | list[T]) -> list[T]:
+    """
+    Wrap a bare deck value in a list, and return a list as is.
+
+    A deck may give a single value where an attribute takes a list, e.g.
+    'MainFuelTypes = OIL' instead of 'MainFuelTypes = [OIL]'; a deck list
+    always arrives as a Python list.
+
+    Parameters
+    ----------
+    value
+        A deck value, bare or a list.
+
+    Returns
+    -------
+    list[T]
+        The value in a list, or the list as is.
+    """
+    if isinstance(value, list):
         return value
 
+    return [value]
 
-def as_scalar_list(values):
+
+def to_array(calculators: Iterable[ForecastInput]) -> FloatArray:
     """
-    Wraps all values in a list as Scalars if they are floats. See 'as_scalar' for further documentation.
+    Evaluate a collection of calculators into a numpy array.
 
     Parameters
     ----------
-    values : Generator[float | NodeReference | Node]
-        List of values to wrap in a Scalar if they are floats.
+    calculators
+        Calculator nodes to evaluate.
 
     Returns
     -------
-    list[Scalar | NodeReference | Node]
-        List of wrapped values.
+    FloatArray
+        Evaluated values.
     """
+    return np.array([calculator.get(None, None) for calculator in calculators])
 
-    return [as_scalar(value) for value in as_list(values)]
 
-
-def as_list(value):
+def to_floats[K](calculators: Mapping[K, ForecastInput]) -> dict[K, float]:
     """
-    Wrap a value in a list if it is not already a list.
-
-    This is a convenient method when an attribute requires a list, but the list has no defined length.
-    It allows the user to pass the assignment without the '[' and ']' around the value.
+    Evaluate a mapping of calculators into floats, keeping its keys.
 
     Parameters
     ----------
-    value : list | float | NodeReference | Node
+    calculators
+        Calculator nodes to evaluate, by key.
 
     Returns
     -------
-    list
-        A list containing the passed value or simply the value itself if already a list.
+    dict[K, float]
+        Evaluated values, by key.
     """
-
-    if isinstance(value, tuple):
-        return list(value)
-
-    else:
-        return [value] if not isinstance(value, list) else value
+    return {key: calculator.get(None, None) for key, calculator in calculators.items()}

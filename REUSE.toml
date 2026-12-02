@@ -6,16 +6,10 @@ SPDX-PackageName = "Navigate"
 SPDX-PackageSupplier = "Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping <navigate@zerocarbonshipping.com>"
 SPDX-PackageDownloadLocation = "https://github.com/zerocarbonshipping/navigate-zcs"
 
-# Empty placeholder files that keep directories tracked by git.
-[[annotations]]
-path = "**/.gitkeep"
-SPDX-FileCopyrightText = "2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
-SPDX-License-Identifier = "Apache-2.0"
-
 # Banner text embedded verbatim in generated output; adding a comment header
 # would alter program output.
 [[annotations]]
-path = "navigate/output/preamble.txt"
+path = "navigate/app/preamble.txt"
 SPDX-FileCopyrightText = "2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
 SPDX-License-Identifier = "CC-BY-4.0"
 
@@ -25,14 +19,35 @@ path = "docs/_static/switcher.json"
 SPDX-FileCopyrightText = "2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
 SPDX-License-Identifier = "Apache-2.0"
 
-# Packaged VS Code syntax-highlighting extension (binary archive).
+# VS Code syntax-highlighting extension; strict JSON cannot carry comments.
 [[annotations]]
-path = "syntax/vscode/*.vsix"
+path = "syntax/vscode/**/*.json"
+SPDX-FileCopyrightText = "2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Claude Code's shared project settings; strict JSON cannot carry comments.
+[[annotations]]
+path = ".claude/settings.json"
 SPDX-FileCopyrightText = "2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
 SPDX-License-Identifier = "Apache-2.0"
 
 # Documentation figures (binary images).
 [[annotations]]
 path = "docs/_static/*.png"
+SPDX-FileCopyrightText = "2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Pull request template; the template's text is copied into every pull
+# request body.
+[[annotations]]
+path = ".github/PULL_REQUEST_TEMPLATE.md"
+SPDX-FileCopyrightText = "2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Workshop notebooks; strict JSON cannot carry a comment header, and the SPDX
+# lines in their outputs belong to the files a cell prints, so this one wins.
+[[annotations]]
+path = "docs/notebooks/notebook_*/*.ipynb"
+precedence = "override"
 SPDX-FileCopyrightText = "2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
 SPDX-License-Identifier = "CC-BY-4.0"

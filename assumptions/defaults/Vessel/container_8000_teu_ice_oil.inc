@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+Vessel "container_8000_teu_ice_oil" {
+	
+	PropulsionLoad = Curve("container_8000_teu_propulsion_load")
+	ElectricalLoadAtSea = Variable("container_8000_teu_electrical_load_sea")
+	ElectricalLoadInPort = Variable("container_8000_teu_electrical_load_port")
+	HeatLoadAtSea = Variable("container_8000_teu_heat_load_sea")
+	HeatLoadInPort = Variable("container_8000_teu_heat_load_port")
+	
+	PropulsionConverter = Converter("propulsion_ice_oil_container_8000_teu")
+	ElectricalConverter = Converter("electrical_ice_oil_container_8000_teu")
+	HeatConverter = Converter("heat_boiler_oil_container_8000_teu")
+	Tanks = [Tank("main_oil_container_8000_teu")]
+	
+	Route = Route("operational_profile_container_8000_teu")
+	NominalCapacity = Variable("container_8000_teu_nominal_capacity")
+	Lifetime = Variable("container_8000_teu_lifetime")
+	
+	Capex = <Forecast("container_8000_teu_capex") + Forecast("container_8000_teu_supply_system_oil_capex")>
+	Opex = <Forecast("container_8000_teu_opex") + Forecast("container_8000_teu_supply_system_oil_capex") * Variable("supply_system_opex_percentage_of_capex")>
+	CostOfCapital = Variable("cost_of_capital_vessel")
+}

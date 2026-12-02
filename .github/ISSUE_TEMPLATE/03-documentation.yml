@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+
+name: Documentation
+description: "Text only: wrong, unclear or missing documentation"
+labels: ["documentation"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: >
+        Quote the wrong or unclear text, or name what is missing, and give the
+        source of truth it contradicts: the setter and its `deck_attribute` or
+        `deck_command` mark (`navigate/core/dsl.py`), or the code path.
+        If it is unclear which side is wrong, say so.
+    validations:
+      required: true
+  - type: textarea
+    id: location
+    attributes:
+      label: Location
+      description: The manual page and heading, docstring, or file concerned.
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: Considerations
+      description: >
+        Constraints, pitfalls, things ruled out, known options without a
+        recommendation. Not a proposed fix.
