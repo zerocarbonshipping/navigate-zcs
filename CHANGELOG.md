@@ -57,6 +57,9 @@ change.
   requested; they used to produce no column.
 
 ### Changed
+- The reference scenarios in `simulations/scenarios/` are `business_as_usual`
+  and four IMO GFI proposals, each named by its IMO document, such as
+  `mepc_85_3_8`; the three `basecase_*` decks are removed.
 - A fleet decides on each of its `Technologies` by itself, on its saving
   against its cost, no longer on packages of them in CAPEX order. Uptake moves
   in every deck with technologies (#1065):
