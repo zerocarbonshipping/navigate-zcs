@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=58478f90"></script>
+    <script src="../_static/documentation_options.js?v=93565bb5"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -62,7 +62,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.1.0.dev0" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -518,7 +518,7 @@ SPDX-License-Identifier: CC-BY-4.0
 <p>In the next step, you will split the content from your tutorial 2 DEFINE file into several smaller files.</p>
 <p>You can complete this by opening your finalized DEFINE file from tutorial 2, and paste copies of each individual node, or each section into new .inc files, and save these new files into your <code class="docutils literal notranslate"><span class="pre">tutorial_3</span></code> folder.</p>
 <p>Almost all assumptions are going to stay the same as in tutorial 2, and are constant across the three scenarios (baseline, 100, 170) in this tutorial 3. Those assumptions are going to be saved in the <code class="docutils literal notranslate"><span class="pre">0_includes_global</span></code> folder, because we consider them our ‘default’ assumptions.</p>
-<p>However, the assumptions (files) about LSFO costs are going to be defined (saved) separately outside of the <code class="docutils literal notranslate"><span class="pre">0_includes_local</span></code> folder, because the different assumptions are unique to their respective scenarios and are therefore considered to be ‘local’ assumptions.</p>
+<p>However, the assumptions (files) about LSFO costs are going to be defined (saved) separately in the <code class="docutils literal notranslate"><span class="pre">0_includes_local</span></code> folder, because the different assumptions are unique to their respective scenarios and are therefore considered to be ‘local’ assumptions.</p>
 <section id="recap-tutorial-2">
 <h3>Recap Tutorial 2<a class="headerlink" href="#recap-tutorial-2" title="Link to this heading">#</a></h3>
 <p>Let’s recap the different files we had under tutorial 2.
@@ -569,7 +569,7 @@ Open your <code class="docutils literal notranslate"><span class="pre">tutorial_
 <li><p><code class="docutils literal notranslate"><span class="pre">time_steps_yearly.inc</span></code></p></li>
 </ol>
 <p>Each section in the list represents a separate <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file in the new file structure.</p>
-<p>We have taken the liberty of creating empty working files for you in the folder <code class="docutils literal notranslate"><span class="pre">tutorial_3</span></code> from the download at the top of this page that you can copy into your newly constructed simulation environment. The <code class="docutils literal notranslate"><span class="pre">.inc</span></code> files should be copied into <code class="docutils literal notranslate"><span class="pre">0_includes_global</span></code> subfolders and the <code class="docutils literal notranslate"><span class="pre">.nav</span></code> files should be placed in the respective scenario folders.</p>
+<p>We have taken the liberty of creating empty working files for you in the folder <code class="docutils literal notranslate"><span class="pre">tutorial_3</span></code> from the download at the top of this page that you can copy into your newly constructed simulation environment. The <code class="docutils literal notranslate"><span class="pre">.inc</span></code> files should be copied into the <code class="docutils literal notranslate"><span class="pre">0_includes_global</span></code> folder and the <code class="docutils literal notranslate"><span class="pre">.nav</span></code> files should be placed in the respective scenario folders.</p>
 </section>
 </section>
 <section id="define-file-general-nodes">
@@ -685,7 +685,7 @@ Open your <code class="docutils literal notranslate"><span class="pre">tutorial_
 </li>
 <li><p>Copy the relevant section from T2DEF into the corresponding empty file.</p>
 <ul class="simple">
-<li><p>For the <code class="docutils literal notranslate"><span class="pre">route.inc</span></code> file, copy and paste the node <code class="docutils literal notranslate"><span class="pre">Route</span> <span class="pre">&quot;route&quot;</span></code>. For port copy node <code class="docutils literal notranslate"><span class="pre">&quot;port&quot;</span></code> and pace in file <code class="docutils literal notranslate"><span class="pre">&quot;port&quot;</span></code> in <code class="docutils literal notranslate"><span class="pre">0_include_global</span></code>.</p></li>
+<li><p>For the <code class="docutils literal notranslate"><span class="pre">route.inc</span></code> file, copy and paste the node <code class="docutils literal notranslate"><span class="pre">Route</span> <span class="pre">&quot;route&quot;</span></code>. For the port, copy the node <code class="docutils literal notranslate"><span class="pre">&quot;port&quot;</span></code> and paste it into the file <code class="docutils literal notranslate"><span class="pre">port.inc</span></code> in <code class="docutils literal notranslate"><span class="pre">0_includes_global</span></code>. Then change its price of heavy fuel oil from 120 to 250 USD/ton, the baseline of this tutorial: <code class="docutils literal notranslate"><span class="pre">set_fuel_price(&quot;heavy_fuel_oil&quot;,</span> <span class="pre">250)</span></code>.</p></li>
 <li><p>For the file <code class="docutils literal notranslate"><span class="pre">tanks.inc</span></code> include all tank nodes: <code class="docutils literal notranslate"><span class="pre">Tank(&quot;main_oil&quot;)</span></code>, <code class="docutils literal notranslate"><span class="pre">Tank(&quot;pilot_oil&quot;)</span></code>, <code class="docutils literal notranslate"><span class="pre">Tank(&quot;main_methane&quot;)</span></code>, <code class="docutils literal notranslate"><span class="pre">Tank(&quot;main_methanol&quot;)</span></code>, and <code class="docutils literal notranslate"><span class="pre">Tank(&quot;main_ammonia&quot;)</span></code>.</p></li>
 </ul>
 </li>
@@ -725,6 +725,7 @@ Open your <code class="docutils literal notranslate"><span class="pre">tutorial_
 </ol>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Fuel</span> <span class="s2">"heavy_fuel_oil"</span> <span class="p">{</span>
 	<span class="n">FuelType</span> <span class="o">=</span> <span class="n">OIL</span>
+	<span class="n">LiquidMarket</span> <span class="o">=</span> <span class="n">TRUE</span>
 	
 	<span class="n">LowerHeatingValue</span> <span class="o">=</span> <span class="mf">41.2</span>
 	<span class="n">MassDensity</span> <span class="o">=</span> <span class="mf">0.9</span>
@@ -1005,7 +1006,7 @@ navigate<span class="w"> </span>baseline.nav
 <section id="create-an-inc-file-for-scenario-100-lowest-cost">
 <h3>Create an <code class="docutils literal notranslate"><span class="pre">.inc</span></code> file for Scenario 100: Lowest Cost<a class="headerlink" href="#create-an-inc-file-for-scenario-100-lowest-cost" title="Link to this heading">#</a></h3>
 <p>You will create an <code class="docutils literal notranslate"><span class="pre">.inc</span></code>-file to define the HFO price for Scenario 100, and you will create a <code class="docutils literal notranslate"><span class="pre">.nav</span></code> file for the scenario.
-The structure will be the exact same as in the input file you already created for the baseline scenario, <code class="docutils literal notranslate"><span class="pre">cost_emissions_lsfo.inc</span></code>.</p>
+The structure will be the exact same as in the input file you already created for the baseline scenario, <code class="docutils literal notranslate"><span class="pre">port.inc</span></code>.</p>
 <ol class="arabic simple">
 <li><p>Open the folder <code class="docutils literal notranslate"><span class="pre">\tutorial_3\scenario_files</span></code>.</p></li>
 <li><p>Copy the file <code class="docutils literal notranslate"><span class="pre">scenario_100.inc</span></code> and paste it into your personal folder: <code class="docutils literal notranslate"><span class="pre">\tutorial_3\tutorial_3_scenarios\0_includes_local</span></code>.</p></li>
@@ -1070,7 +1071,7 @@ be those defined in <code class="docutils literal notranslate"><span class="pre"
     <span class="n">Include</span> <span class="s2">"../../0_includes_global/emissions.inc"</span>
 
     <span class="c1"># testing sensitivity to lower HFO cost</span>
-    <span class="n">Include</span> <span class="s2">"../0_includes_local/scenario_100.inc"</span>
+    <span class="n">Include</span> <span class="s2">"../../0_includes_local/scenario_100.inc"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1080,12 +1081,12 @@ be those defined in <code class="docutils literal notranslate"><span class="pre"
 <section id="run-scenario-100-in-navigate">
 <h4>Run Scenario 100 in Navigate<a class="headerlink" href="#run-scenario-100-in-navigate" title="Link to this heading">#</a></h4>
 <p>Open the terminal and change directory to where the tutorial simulation files are. Once positioned in the directory, use the following command to run Navigate:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>navigate<span class="w"> </span>.<span class="se">\s</span>cenario_100.nav
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>navigate<span class="w"> </span>scenario_100.nav
 </pre></div>
 </div>
-<p>This will run the Navigate simulation using the instructions in the <code class="docutils literal notranslate"><span class="pre">tutorial_file_name.nav</span></code> file.</p>
+<p>This will run the Navigate simulation using the instructions in the <code class="docutils literal notranslate"><span class="pre">scenario_100.nav</span></code> file.</p>
 <p>Did you get an error message?</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="ne">FileNotFoundError</span><span class="p">:</span> <span class="n">Error</span> <span class="ow">in</span> <span class="n">DEFINE</span> <span class="n">file</span><span class="p">,</span> <span class="n">line</span> <span class="n">XX</span><span class="p">:</span> <span class="n">Include</span> <span class="n">file</span> <span class="s1">'../0_includes_local/scenario_100.inc'</span> <span class="ow">not</span> <span class="n">found</span><span class="o">.</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Error</span><span class="p">:</span> <span class="n">Error</span> <span class="ow">in</span> <span class="n">deck</span> <span class="n">file</span><span class="p">,</span> <span class="n">line</span> <span class="n">XX</span><span class="p">:</span> <span class="n">Include</span> <span class="n">file</span> <span class="s1">'.../tutorial_3_scenarios/scenario_100/../../0_includes_local/scenario_100.inc'</span> <span class="ow">not</span> <span class="n">found</span><span class="o">.</span>
 </pre></div>
 </div>
 </section>
@@ -1102,8 +1103,8 @@ From the location of <code class="docutils literal notranslate"><span class="pre
 <ol class="arabic simple">
 <li><p>Correct the file so it can find the input files by removing one dash “../” in front of the file location of <code class="docutils literal notranslate"><span class="pre">scenario_100.inc</span></code>.</p>
 <ul class="simple">
-<li><p>I.e., change <code class="docutils literal notranslate"><span class="pre">Include</span> <span class="pre">&quot;../../0_includes_global/*.inc&quot;</span></code></p></li>
-<li><p>to <code class="docutils literal notranslate"><span class="pre">Include</span> <span class="pre">&quot;../0_includes_local/*.inc&quot;</span></code></p></li>
+<li><p>I.e., change <code class="docutils literal notranslate"><span class="pre">Include</span> <span class="pre">&quot;../../0_includes_local/scenario_100.inc&quot;</span></code></p></li>
+<li><p>to <code class="docutils literal notranslate"><span class="pre">Include</span> <span class="pre">&quot;../0_includes_local/scenario_100.inc&quot;</span></code></p></li>
 </ul>
 </li>
 <li><p>Save your edits and run the scenario again.</p></li>
@@ -1125,6 +1126,7 @@ From the location of <code class="docutils literal notranslate"><span class="pre
 <ol class="arabic simple" start="4">
 <li><p>Open the folder <code class="docutils literal notranslate"><span class="pre">tutorial_3\nav_files</span></code></p></li>
 <li><p>Copy the empty file <code class="docutils literal notranslate"><span class="pre">scenario_170.nav</span></code> and paste it into your personal folder <code class="docutils literal notranslate"><span class="pre">\tutorial_3_scenarios\scenario_170</span></code>, so you can edit it.</p></li>
+<li><p>Copy the entire content of the <code class="docutils literal notranslate"><span class="pre">scenario_100.nav</span></code> file, and paste it into the file <code class="docutils literal notranslate"><span class="pre">scenario_170.nav</span></code>.</p></li>
 <li><p>Right before the end of the definition of DEFINE, edit the last line and change it from saying <code class="docutils literal notranslate"><span class="pre">&quot;scenario_100.inc&quot;</span></code> to <code class="docutils literal notranslate"><span class="pre">&quot;scenario_170.inc&quot;</span></code>.</p></li>
 </ol>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">DEFINE</span> <span class="p">{</span>
@@ -1170,10 +1172,10 @@ From the location of <code class="docutils literal notranslate"><span class="pre
 <span class="p">}</span>
 </pre></div>
 </div>
-<ol class="arabic simple" start="7">
+<ol class="arabic simple" start="8">
 <li><p>Save your edits, cd into the folder <code class="docutils literal notranslate"><span class="pre">scenario_170</span></code> and run:</p></li>
 </ol>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>navigate<span class="w"> </span>.<span class="se">\s</span>cenario_170.nav
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>navigate<span class="w"> </span>scenario_170.nav
 </pre></div>
 </div>
 </section>
@@ -1733,7 +1735,7 @@ From the location of <code class="docutils literal notranslate"><span class="pre
 <span class="c1"># Definition of "methane_synthesis_electro" </span>
 <span class="n">Process</span> <span class="s2">"methane_synthesis_electro"</span> <span class="p">{</span>  
 	<span class="n">Feeds</span> <span class="o">=</span> <span class="p">[</span><span class="n">Feedstock</span><span class="p">(</span><span class="s2">"demineralized_water"</span><span class="p">),</span> <span class="n">Feedstock</span><span class="p">(</span><span class="s2">"carbon_dioxide_biogenic"</span><span class="p">)]</span>
-	<span class="n">Conversions</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.75</span><span class="p">]</span>  
+	<span class="n">Conversions</span> <span class="o">=</span> <span class="p">[</span><span class="mf">4.5</span><span class="p">,</span> <span class="mf">2.75</span><span class="p">]</span>  
 <span class="p">}</span>
 
 

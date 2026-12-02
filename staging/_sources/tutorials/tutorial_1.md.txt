@@ -108,7 +108,7 @@ Save your edits.
 This should stop with the following error message:
 
 ```
-Error: Fleet("fleet"): Attribute 'InitialVessels' is unassigned.
+Error: Fleet("fleet"): Attribute 'Vessels' is unassigned.
 ```
 
 This is because any node of the type Fleet requires a set of attributes, namely the attributes `InitialVessels`, `Vessels` and the fuel sensitivities (`FuelSensitivity` and `VariantSensitivity`). If the model is run while one of these attributes is not defined, there will be an error message notifying you of the missing attribute, as you saw just now. 
@@ -141,7 +141,7 @@ The `FuelSensitivity` and `VariantSensitivity` attributes calibrate the discrete
 
 3. The `FuelSensitivity` attribute controls how strongly the choice *between fuel types* responds to the levelized cost of transport (LCOT) of each vessel option. Its value is an odds ratio: a value of `0.5` means a fuel whose LCOT is 10% higher receives half the odds of an otherwise identical fuel (lower cost is better, so use a value below `1`).
 4. The `VariantSensitivity` attribute does the same for the choice *between engine technologies within a single fuel type* (different engine technologies are for example combustion engines vs. fuel cells). A value of `0.5` likewise means a 10% higher LCOT halves the odds.
-5. `InitialVessels` describes the number of vessels present at the defined start date. `InitialVessels` is a mandatory attribute for the node "fleet", as the error message you saw earlier told you. 
+5. `InitialVessels` describes the number of vessels present at the defined start date. Like `Vessels`, which the error message you saw earlier named, `InitialVessels` is a mandatory attribute for the node "fleet". 
 
 
 
@@ -313,10 +313,10 @@ Port "port" {
 }
 ```
 
-2. Run navigate again after saving. `navigate tutorial_1.nav`. You should receive the following error, prefixed with the location of the `Fuel("heavy_fuel_oil")` reference:
+2. Run navigate again after saving. `navigate tutorial_1.nav`. You should receive the following error, prefixed with the location of the `set_fuel_price` line:
 
 ```
-Fuel("heavy_fuel_oil") is referenced but not found in either the deck or the default location of Fuel.
+'set_fuel_price' attempts to reference non-existing name(s) 'heavy_fuel_oil'.
 ```
 
 ### Definition of a `Fuel`

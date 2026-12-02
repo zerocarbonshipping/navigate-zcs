@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=58478f90"></script>
+    <script src="../_static/documentation_options.js?v=93565bb5"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -62,7 +62,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="1.1.0.dev0" />
+  <meta name="docsearch:version" content="1.1.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -1020,7 +1020,7 @@ The electricity used to power the plant is from the region’s electricity grid.
 <li><p>Define <code class="docutils literal notranslate"><span class="pre">&quot;methanol_synthesis_bio_gasification&quot;</span></code>:</p>
 <ol class="arabic simple">
 <li><p>Change the name of the process node to <code class="docutils literal notranslate"><span class="pre">&quot;methanol_synthesis_bio_gasification&quot;</span></code>.</p></li>
-<li><p>Change the value assigned to Feedstocks to <code class="docutils literal notranslate"><span class="pre">[Feedstock(&quot;organic_wet_waste&quot;),</span> <span class="pre">Feedstock(&quot;dry_wood_biomass&quot;)]</span></code>. You need to include two feedstocks in the list, as bio-methanol requires both for the production.</p></li>
+<li><p>Change the value assigned to <code class="docutils literal notranslate"><span class="pre">Feeds</span></code> to <code class="docutils literal notranslate"><span class="pre">[Feedstock(&quot;organic_wet_waste&quot;),</span> <span class="pre">Feedstock(&quot;dry_wood_biomass&quot;)]</span></code>. You need to include two feedstocks in the list, as bio-methanol requires both for the production.</p></li>
 <li><p>Change the value assigned to Conversions to <code class="docutils literal notranslate"><span class="pre">[1.21,</span> <span class="pre">1.21]</span></code>.</p></li>
 </ol>
 </li>
@@ -1093,7 +1093,7 @@ The electricity used to power the plant is from the region’s electricity grid.
 <ol class="arabic simple">
 <li><p>Change the name of the process node to <code class="docutils literal notranslate"><span class="pre">&quot;haber_bosch_ccs_integrated_blue&quot;</span></code>.
 The harber-bosch process produces ammonia, and here it is integrated with CCS, resulting in abated fossil emissions from the natural gas used as feedstock.</p></li>
-<li><p>Change the value assigned to Feedstocks to <code class="docutils literal notranslate"><span class="pre">[Process(&quot;nitrogen_air_seperation&quot;),</span> <span class="pre">Feedstock(&quot;natural_gas&quot;)]</span></code>.
+<li><p>Change the value assigned to <code class="docutils literal notranslate"><span class="pre">Feeds</span></code> to <code class="docutils literal notranslate"><span class="pre">[Process(&quot;nitrogen_air_seperation&quot;),</span> <span class="pre">Feedstock(&quot;natural_gas&quot;)]</span></code>.
 You need to include two feedstocks in the list, as blue ammonia requires both for the production.
 These are nitrogen from air separation, which is the output of a process, and the feedstock of Natural gas.</p></li>
 <li><p>Change the value assigned to Conversions to <code class="docutils literal notranslate"><span class="pre">[0.64,</span> <span class="pre">0.822]</span></code>.</p></li>

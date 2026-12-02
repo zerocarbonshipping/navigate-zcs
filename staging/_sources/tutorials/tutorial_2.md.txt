@@ -554,7 +554,7 @@ Fuel "methanol_bio" {
 
 4. Define `"methanol_synthesis_bio_gasification"`:
    1. Change the name of the process node to `"methanol_synthesis_bio_gasification"`. 
-   2. Change the value assigned to Feedstocks to `[Feedstock("organic_wet_waste"), Feedstock("dry_wood_biomass")]`. You need to include two feedstocks in the list, as bio-methanol requires both for the production. 
+   2. Change the value assigned to `Feeds` to `[Feedstock("organic_wet_waste"), Feedstock("dry_wood_biomass")]`. You need to include two feedstocks in the list, as bio-methanol requires both for the production. 
    3. Change the value assigned to Conversions to `[1.21, 1.21]`.
 
 ```python
@@ -614,7 +614,7 @@ Fuel "ammonia_blue" {
 3. Define `"haber_bosch_ccs_integrated_blue"`:
    1. Change the name of the process node to `"haber_bosch_ccs_integrated_blue"`.
 The harber-bosch process produces ammonia, and here it is integrated with CCS, resulting in abated fossil emissions from the natural gas used as feedstock. 
-   2. Change the value assigned to Feedstocks to `[Process("nitrogen_air_seperation"), Feedstock("natural_gas")]`.
+   2. Change the value assigned to `Feeds` to `[Process("nitrogen_air_seperation"), Feedstock("natural_gas")]`.
 You need to include two feedstocks in the list, as blue ammonia requires both for the production. 
 These are nitrogen from air separation, which is the output of a process, and the feedstock of Natural gas. 
    3. Change the value assigned to Conversions to `[0.64, 0.822]`. 
