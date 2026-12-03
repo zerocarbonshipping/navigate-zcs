@@ -16,9 +16,6 @@ from navigate.simulation.bunker._constraints.fair_share_fuel import (
     is_fair_share_constrained,
     update_fair_share_fuel_constraints,
 )
-from navigate.simulation.bunker._constraints.fuel_inertia import (
-    update_fuel_inertia_constraints,
-)
 from navigate.simulation.bunker._optimize import optimize
 from navigate.util import subtract
 
@@ -106,7 +103,7 @@ def _initialize_fair_share_allocation(alg: BunkerAlgorithm) -> None:
 
 def _update_fair_share_constraints(alg: BunkerAlgorithm) -> None:
     """
-    Update the fair-share and fuel-inertia constraints of every vessel in the LP.
+    Update the fair-share constraints of every vessel in the LP.
 
     Parameters
     ----------
@@ -115,10 +112,6 @@ def _update_fair_share_constraints(alg: BunkerAlgorithm) -> None:
     """
     for vessel in alg.vessels.values():
         update_fair_share_fuel_constraints(alg, vessel)
-
-        # the inertia constraints follow the fair-share constraints, so they do not
-        # clash with the allocations
-        update_fuel_inertia_constraints(alg, vessel)
 
 
 def _update_fair_share_allocation(

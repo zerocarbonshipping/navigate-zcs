@@ -37,7 +37,6 @@ on HiGHS.
 | Deck or pair | Isolates (on / off) | Feature | Indicator |
 |---|---|---|---|
 | `plain` | the base alone | everything every deck shares | runs; moves only with a change to what all decks share |
-| `inertia` | `set_bunkering_inertia("*", 0.6)` / `0` at both ports, under an intensity standard that steps down in 2030, with e-diesel in unlimited supply | port bunkering inertia | `port.bunker_mass` of fossil oil: 60% then 36% of the 2029 amount in 2030 and 2031 on; 22% from 2030 off |
 | `scarcity` | e-diesel plants of 2,000 / 100,000 t/day, none built, shared by two fleets under a tightening intensity standard | fair-share rationing of a finite fuel supply | e-diesel `consumed_energy` capped at the supply from 2033 and split between the fleets, `regulation.remedial_units` > 0 on; none off |
 | `development_limit` | producer `MaximumDevelopment` 1 / 1e6 plants a year, under a tightening intensity standard | plant development | `producer.development` 1 a year on, about 3.6 off; e-diesel `bunker_mass` grows slower and `remedial_units` appear on |
 | `speed` | `AllowSpeedManagement` TRUE / FALSE, under a tightening intensity standard with e-diesel in unlimited supply | speed management | `fleet.actual_speed` falls from 16 knots in 2029 to about 13.8 by 2036 on; absent off |

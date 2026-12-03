@@ -36,11 +36,6 @@ def _transfer_existing(alg: BunkerAlgorithm) -> None:
     """Write the bunkered mass, expenses, WTT emissions and levies to the results."""
     idx = alg.idx
 
-    # every fleet vessel restarts its bunker mass from zero, also one out of the LP
-    for fleet in alg.fleets.values():
-        for vessel in fleet.vessels:
-            vessel.expectation.reset_bunker_mass_existing()
-
     for (v, p, f), bunker in alg.bunker.items():
         mass = alg.model.value(bunker)
         if mass < alg.options.solution_tolerance:
@@ -51,9 +46,6 @@ def _transfer_existing(alg: BunkerAlgorithm) -> None:
         results = vessel.results
         count = alg.counts[v]
         costs = calculate_bunker_costs(port, v, f, idx)
-
-        # kept for the inertia floor of the next time-step
-        vessel.expectation.bunker_mass_existing[port.name, f] += mass
 
         results.consumed_mass[f][idx] += mass
         results.converter_mass[vessel.primary_fuel_type][f][idx] += mass

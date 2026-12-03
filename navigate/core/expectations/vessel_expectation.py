@@ -116,7 +116,6 @@ class VesselExpectation(_Expectation):
         self.mean_ttw_slip = unset(usable_fuel_emissions)  # t/t
 
         self.bunker_mass_expected = self._paths(port_fuels)  # t/year
-        self.bunker_mass_existing = self._values(port_fuels)  # t/year
         self.spend_energy = self._values(fuels_per_converter)  # GJ/year of fuel
 
         # potential fuel-type demand at each port of the route
@@ -166,10 +165,6 @@ class VesselExpectation(_Expectation):
         self.energy_conservation_rhs_sea = per_leg()
         self.energy_conservation_rhs_port = per_port_call()
         self.shore_power_limit_pi_port = self._path_list(port_calls)
-
-    def reset_bunker_mass_existing(self) -> None:
-        """Zero the bunker masses of the existing bunkering."""
-        self.bunker_mass_existing = self._values(self.bunker_mass_existing)
 
     def reset_spend_energy(self) -> None:
         """Zero the energy each converter spent."""

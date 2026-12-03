@@ -1,10 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: CC-BY-4.0
 
-Port "*" {
-	set_bunkering_inertia("*", 0.0)
-}
-
 # Fleet decision-process calibration.
 #
 # Each sensitivity is an odds ratio against a fixed reference change. For the cost-based choices

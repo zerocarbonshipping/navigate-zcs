@@ -19,6 +19,11 @@ change.
 - `--threads N` sets the number of threads of the LP solver, overriding the
   deck's `BunkerOptions` `Threads`.
 
+### Removed
+- The port command `set_bunkering_inertia` is removed, with the floor it set on
+  a vessel's bunkering of a fuel: a decayed share of what it bunkered at the
+  port the time step before. A deck calling it fails at that line; delete it.
+
 ## [1.1.0] - 2026-12-02
 
 Writes results schema 1.

@@ -117,7 +117,6 @@ Port "port_a" {
 	ShorePowerAvailability = 0.15
 	set_allow_bunkering("blue_ammonia", TRUE)
 	set_bunkering_limit("lng", 600000)
-	set_bunkering_inertia("lng", 0.6)
 	set_handling_cost("hfo", 22)
 	set_fuel_price("hfo", 620)
 	set_fuel_wtt("hfo", "carbon_dioxide", 0.60)

@@ -175,10 +175,7 @@ class BunkerAlgorithm:
         self.timings: Timings[TimingID] = timings
 
         # time
-        self.current_idx: int
         self.idx: int
-        self.time: float
-        self.time_step: float
 
         # global node references
         self.emissions: dict[str, Emission] = emissions
@@ -240,7 +237,6 @@ class BunkerAlgorithm:
         self.tank_capacity: dict[tuple[str, int, str], Constraint] = {}
         self.bunkered_equals_spent: dict[tuple[str, str], Constraint] = {}
         self.bunker_below_peak: dict[tuple[str, int, str], Constraint] = {}
-        self.fuel_inertia: dict[tuple[str, str, str], Constraint] = {}
 
         # regulation constraints
         self.regulation_threshold_individual: dict[tuple[str, str], Constraint] = {}
@@ -251,7 +247,7 @@ class BunkerAlgorithm:
         self.fair_share_fuel: dict[tuple[str, str, str], Constraint] = {}
 
     @timed(TimingID.LP_BUILD)
-    def build(self, current_idx: int, idx: int, time: float, time_step: float) -> None:
+    def build(self, idx: int) -> None:
         """
         Build the LP model for a time-step.
 
@@ -261,19 +257,10 @@ class BunkerAlgorithm:
 
         Parameters
         ----------
-        current_idx
-            Time-step index at which current or forward bunkering is initiated.
         idx
-            Time-step index being evaluated forward in time.
-        time
-            Time since the start of the simulation, in years.
-        time_step
-            Size of the current time-step, in years.
+            Index of the time-step the LP is built for.
         """
-        self.current_idx = current_idx
         self.idx = idx
-        self.time = time
-        self.time_step = time_step
 
         self._reset_dynamic_properties()
         remove_redundant_fuels_from_ports(self)
