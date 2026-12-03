@@ -153,7 +153,7 @@ cleanly.
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
 
-Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. docs/notebooks/notebook_1/copper_trade/ is this case, already built: take its structure, and the numbers this prompt gives. Where this prompt and the guide disagree, this prompt wins.
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. docs/notebooks/notebook_1/copper_trade/ is this case, already built: take its structure, and the numbers this prompt gives. Where this prompt and the guide disagree, this prompt wins.
 
 THE DECK
 A new folder, simulations/user/my_simulation/, with my_simulation.nav and one .inc file per topic in includes/.
@@ -384,7 +384,7 @@ as before; e-diesel still breaks even at about 18 and 23 USD/GJ.
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
 
-Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
 
 THE DECK
 A new folder, simulations/user/rhine_inland/, holding one deck, rhine.nav, with Germany's CO2 price in includes/co2_price.inc. Keep the price path in one Forecast, so that setting it to 0 gives the case without policy.
@@ -499,7 +499,7 @@ choices and lists them.
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
 
-Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
 
 This case rebuilds simulations/examples/example_1 file by file: read that deck, take its structure, and take every number in it that does not come from the library as mine, marked GIVEN. Reproduce it exactly: where it departs from the guide (a missing fuel delivery or cost of capital, its own calibration), keep the example's choice and list it in the .nav header. The fleets are a few ships on purpose.
 
@@ -544,7 +544,7 @@ same results as example_2, with its departures listed in the header.
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
 
-Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
 
 This case rebuilds simulations/examples/example_2 file by file: read that deck, take its structure, and take every number in it that does not come from the library as mine, marked GIVEN. Reproduce it exactly: where it departs from the guide (a missing fuel delivery or cost of capital, its own calibration), keep the example's choice and list it in the .nav header. The fleet is six ships on purpose.
 
@@ -588,7 +588,7 @@ of the energy in 2050; the efficient group 43 kt against 72 kt for the regular o
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
 
-Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
 
 This case rebuilds simulations/examples/example_3 file by file: read that deck, take its structure, and take every number in it that does not come from the library as mine, marked GIVEN. Reproduce it exactly: where it departs from the guide (a missing fuel delivery or cost of capital, its own calibration), keep the example's choice and list it in the .nav header. The fleets are a few ships on purpose.
 
@@ -619,7 +619,7 @@ today's rules again leave the regional ships where they were.
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
 
-Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
 
 THE DECK
 A new folder, simulations/user/caribbean/, holding one deck, caribbean.nav, with today's rules: a global fuel standard, the EU ETS and FuelEU, covering the international ships only. The case is run three ways, which differ in the deck's policy Include lines only:
@@ -675,7 +675,7 @@ was read as the international and domestic pair: say "the world fleet".
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
 
-Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. docs/notebooks/notebook_2/global_case/ holds this case, already built: take its structure, and the numbers this prompt gives. Where this prompt and the guide disagree, this prompt wins.
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. docs/notebooks/notebook_2/global_case/ holds this case, already built: take its structure, and the numbers this prompt gives. Where this prompt and the guide disagree, this prompt wins.
 
 THE DECK
 A new folder, simulations/user/my_simulation/, with my_simulation.nav and its includes/.

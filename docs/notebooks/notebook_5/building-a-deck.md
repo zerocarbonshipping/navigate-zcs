@@ -245,6 +245,10 @@ and listed in the `.nav` header.
   | Session 1's copper trade, and its variants | `docs/notebooks/notebook_1/copper_trade/` | `example_4.nav` |
   | Session 2's global case, and its variants | `docs/notebooks/notebook_2/global_case/` | `basecase_mid_regulation.nav` (keep this one, delete the other `.nav` and `.unc` files) |
   | The example rebuilds | `simulations/examples/example_1/` to `example_3/` | `example_1.nav` to `example_3.nav` |
+
+  The Rhine and Caribbean entries name no deck to copy: their full prompts give
+  every file, so write those files as the prompt says, taking the syntax of each
+  from Session 1's `copper_trade/`.
 - The `.nav` DEFINE and EVENTS blocks accept only `Include` and `Load`, and only
   the `.nav` may hold them. Every node declaration, `Import` and `Copy` goes in an
   `.inc` file it includes.
