@@ -361,10 +361,11 @@ under each figure, and no explanations of Navigate (the sessions give those).
 
 1. **The case**: a picture of the case, then what the case is (the ships and how
    many, the ports, the fuels that can compete, the policy and whom it covers) and
-   which numbers are INVENTED or GIVEN.
+   which numbers are INVENTED or GIVEN (the library's are neither).
 2. **STEP 1: Setup**: Session 1's setup cell, `# @title` line included, with
    `ROOT` set to the folder that holds the deck's folder, and no clone, install or
-   copy. `ASSUMPTIONS_DATA_DIR` points at the repository's `assumptions/`. Keep
+   copy. `ASSUMPTIONS_DATA_DIR` is the absolute path of the repository's
+   `assumptions/` (Horizon runs Navigate from its own folder). Keep
    `scenarios`, the `parquets` folder and `show()` as they are, and add these
    lines after the imports:
 
@@ -377,7 +378,7 @@ under each figure, and no explanations of Navigate (the sessions give those).
    PY = f'"{sys.executable}"'
 
    # Horizon starts Navigate by its name: a small script of that name, first on the PATH, runs it the same way
-   shim = Path(ROOT, ".navigate_shim")
+   shim = Path(".navigate_shim").resolve()  # in the deck's folder, where the cell has moved
    shim.mkdir(exist_ok=True)
    if os.name == "nt":
        (shim / "navigate.cmd").write_text(f"@{PY} -m navigate %*\n")
@@ -447,6 +448,8 @@ The picture is drawn by a script you write in the deck's folder,
   `make_two_fleets_schematic.py` as the model, and show the fleets, the fuels and
   where the policy applies.
 
+If you cannot fit the map to the case's ports, draw the schematic instead.
+
 Rasterise the SVG with `render_map_png.py`, after setting `render_map_png.STATIC`
 and `render_map_png.HERE` to your `figures/` folder, so that nothing is written
 under `docs/`. It needs Chrome, Chromium or Microsoft Edge; if there is none, say
@@ -455,8 +458,9 @@ a base64 image, written as ONE string in the cell's `source`, with `nbformat`.
 
 Execute the notebook once before handing it over, with `PYTHONUTF8=1`: `jupyter
 nbconvert --to notebook --execute --inplace`, or `nbclient` with the `python3`
-kernel. Check that no output shows an error, a local path or a user name. While
-testing, run Horizon with `--samples 3`; the notebook keeps Session 1's 15.
+kernel, Horizon's study included. Check that no output shows an error. The
+outputs show paths on the person's machine: say so, and that clearing the outputs
+before sharing the notebook removes them.
 
 ## Improving this page
 
