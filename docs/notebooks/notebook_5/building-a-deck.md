@@ -233,12 +233,18 @@ and listed in the `.nav` header.
 
 ## Deck rules
 
-- Build from a working deck, never from scratch: copy the files of the deck your
-  prompt bank entry names (Session 1's `copper_trade/`, Session 2's
-  `global_case/` or an example) into the case's folder, rename its `.nav` to the
-  case's name, and change only what the case sheet changes: remove what the case
-  does not have, add what the example lacks. Run it once before your first
-  change if you are unsure of its syntax.
+- Build from a working deck, never from scratch: copy the folder of the deck your
+  prompt bank entry names into the case's folder, rename its `.nav` (and its
+  `.unc`, if it has one) to the case's name, and change only what the case sheet
+  changes: remove what the case does not have, add what the example lacks. Run it
+  once before your first change if you are unsure of its syntax. The folders and
+  their decks:
+
+  | Entry | Folder to copy | Its deck |
+  |---|---|---|
+  | Session 1's copper trade, and its variants | `docs/notebooks/notebook_1/copper_trade/` | `example_4.nav` |
+  | Session 2's global case, and its variants | `docs/notebooks/notebook_2/global_case/` | `basecase_mid_regulation.nav` (keep this one, delete the other `.nav` and `.unc` files) |
+  | The example rebuilds | `simulations/examples/example_1/` to `example_3/` | `example_1.nav` to `example_3.nav` |
 - The `.nav` DEFINE and EVENTS blocks accept only `Include` and `Load`, and only
   the `.nav` may hold them. Every node declaration, `Import` and `Copy` goes in an
   `.inc` file it includes.
