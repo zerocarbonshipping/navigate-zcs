@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# RETROFIT CAP ON - a technology retrofit limit: at most 1% of the fleet
+# may retrofit the propeller improvement device in a year.
+# Partner retrofit_cap_off differs only in switch.inc: the default limit 1.
+# Shows: fleet.retrofit_technology_uptake is 0.01 a year, against 0.16 to
+# 0.25 off, and fleet_technology_uptake climbs over decades, not five years.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/retrofit.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

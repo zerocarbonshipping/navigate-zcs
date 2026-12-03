@@ -13,6 +13,12 @@ change.
 
 <!-- What gets an entry: CONTRIBUTING.md, Changelog. -->
 
+## [Unreleased]
+
+### Added
+- `--threads N` sets the number of threads of the LP solver, overriding the
+  deck's `BunkerOptions` `Threads`.
+
 ## [1.1.0] - 2026-12-02
 
 Writes results schema 1.

@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# DEVELOPMENT LIMIT OFF - the partner of development_limit_on with a
+# development limit far above what demand calls for (1e6 plants a year).
+# Differs only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_supply.inc"
+	Include "../0_includes/regulation.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

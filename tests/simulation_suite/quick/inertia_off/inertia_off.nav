@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# INERTIA OFF - the partner of inertia_on with no bunkering inertia: the
+# fleet switches from oil to e-diesel in the year the intensity standard
+# steps down. Differs only in switch.inc: inertia 0.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/inertia.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

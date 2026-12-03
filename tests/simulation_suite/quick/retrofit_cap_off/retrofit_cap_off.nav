@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# RETROFIT CAP OFF - the partner of retrofit_cap_on with the default
+# retrofit limit of 1: the fleet retrofits the device at its first windows.
+# Differs only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/retrofit.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

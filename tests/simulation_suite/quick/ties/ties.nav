@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# TIES - an optimum that is not unique: a twin of fossil oil, the same fuel
+# under a second name at the same price, at both ports. Cost cannot decide
+# how the oil bunkered splits between the two.
+# No partner. Shows: on HiGHS today all of it goes to fossil_fuel_oil; with
+# the two declared in swapped order all of it goes to the twin, at the same
+# total fuel expenses. A change that moves the split moved a tie, not a cost.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/ties.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

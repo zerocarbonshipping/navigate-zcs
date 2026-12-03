@@ -75,6 +75,15 @@ choreography.
 Expected values come from an independent oracle or domain reasoning, never
 from current output. There are no golden baselines.
 
+## The simulation suite
+
+`tests/simulation_suite/` is a results comparison, not a test suite: nothing
+in it asserts, and its report says how much the results changed, never whether
+they are right (`tests/simulation_suite/README.md`). It is the exception to
+"Agents propose tests; they do not write them": an agent adds and changes its
+decks, its development assumptions and its code where a change needs it. The
+exception reaches no further than `tests/simulation_suite/`.
+
 ## Running
 
 Run one file or test through its suite's target, `make test-unit TESTS=<file>`

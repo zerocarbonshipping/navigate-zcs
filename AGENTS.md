@@ -57,6 +57,10 @@ merging, releases and `main`, because they decide what users receive.
 - `CONTRIBUTING.md` — what gets a `CHANGELOG.md` entry and how a pull request
   is titled. Read it before committing a change a deck author or a reader of
   the output would notice.
+- `tests/simulation_suite/README.md` — the simulation suite, which runs a
+  fixed set of decks, keeps their results under a label and reports what moved
+  between two runs, in results and run time. Read it before running it or
+  adding a deck to it.
 - `tests/AGENTS.md` — what earns a test, which suite it belongs in, what to do
   when one fails, and the edits to tests an agent may make. Read it before
   proposing a test, when a test fails, and before editing anything in `tests/`.

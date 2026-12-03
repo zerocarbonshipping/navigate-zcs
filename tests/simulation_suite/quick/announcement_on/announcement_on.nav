@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ANNOUNCEMENT ON - a regulation known in advance: the intensity standard,
+# which steps to 70 kg/GJ in 2035, is active from the start, so the fleet's
+# expectations see the step coming.
+# Partner announcement_off differs only in switch.inc: the standard is
+# inactive until 2035, when an event activates it as news.
+# Shows: fleet.newbuilds of the LNG design before 2035 are higher, about two
+# thirds of the orders in 2027 against just under half off; equal from 2035.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/lng_vessels.inc"
+	Include "../0_includes/trade_growth.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/announcement.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Include "../0_includes/announcement_events.inc"
+}

@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ANNOUNCEMENT OFF - the partner of announcement_on in which the intensity
+# standard arrives unannounced: inactive in DEFINE, activated by an event in
+# 2035. Differs only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/lng_vessels.inc"
+	Include "../0_includes/trade_growth.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/announcement.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Include "../0_includes/announcement_events.inc"
+}

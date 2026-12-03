@@ -33,7 +33,8 @@ PYTHON := python -P
 NAVIGATE_PATH := $(PYTHON) -c 'import navigate; print(navigate.__path__[0])' 2>/dev/null
 
 .PHONY: help conda-setup pip-setup lint fix check own-environment test-unit \
-	test-e2e test-examples test-all compare-results docs docs-clean clean
+	test-e2e test-examples test-all compare-results suite suite-probe suite-keep \
+	suite-labels suite-report suite-retime docs docs-clean clean
 
 help:  ## Show available targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -125,32 +126,80 @@ test-all: test-unit test-e2e test-examples  ## Full test suite (pytest suites + 
 
 # The base ref, by default the newest dev after a fetch, is checked out into a
 # worktree and installed into its own venv, so neither side imports the other's
-# source; each side runs its own decks against its own assumptions
-# (tests/compare_results.py). The base installs with the versions the head's
-# environment holds, so the two sides differ only in their code and
-# assumptions: the bunker LP has ties, and another solver version can settle
-# them differently. CI runs the same comparison on pull requests labelled
-# maintenance (.github/workflows/compare-results.yml). The head side
+# source. The base installs with the versions the head's environment holds, so
+# the two sides differ only in their code and assumptions: the bunker LP has
+# ties, and another solver version can settle them differently. Each is one
+# shell command, so a recipe can run it under a trap.
+BASE ?= origin/dev
+
+checkout-base = rm -rf $(1) && git worktree prune && \
+	git worktree add --detach $(1)/base $(BASE)
+
+install-base = $(RUN) python -m venv $(1)/env && \
+	$(RUN) python -m pip list --format=freeze --exclude navigate-zcs \
+		> $(1)/constraints.txt && \
+	$(1)/env/bin/pip install -q -c $(1)/constraints.txt $(1)/base
+
+# Each side runs its own decks against its own assumptions
+# (tests/compare_results.py). CI runs the same comparison on pull requests
+# labelled maintenance (.github/workflows/compare-results.yml). The head side
 # runs on the interpreter own-environment probes, without -P: the script needs
 # its own folder, tests/, on sys.path, and the checkout root is never on it.
-BASE ?= origin/dev
 COMPARE_DIR := $(CURDIR)/.compare
 
 compare-results: own-environment  ## Compare deck results with another ref: make compare-results BASE=<ref> (default origin/dev)
 	git fetch -q origin
-	rm -rf $(COMPARE_DIR) && git worktree prune
-	git worktree add --detach $(COMPARE_DIR)/base $(BASE)
-	$(RUN) python -m venv $(COMPARE_DIR)/env
-	$(RUN) python -m pip list --format=freeze --exclude navigate-zcs \
-		> $(COMPARE_DIR)/constraints.txt
-	$(COMPARE_DIR)/env/bin/pip install -q -c $(COMPARE_DIR)/constraints.txt \
-		$(COMPARE_DIR)/base
+	$(call checkout-base,$(COMPARE_DIR))
+	$(call install-base,$(COMPARE_DIR))
 	$(COMPARE_DIR)/env/bin/python $(COMPARE_DIR)/base/tests/compare_results.py snapshot \
 		--assumptions $(COMPARE_DIR)/base/assumptions --out $(COMPARE_DIR)/snapshots/base
 	$(RUN) python tests/compare_results.py snapshot --out $(COMPARE_DIR)/snapshots/head
 	$(RUN) python tests/compare_results.py diff \
 		$(COMPARE_DIR)/snapshots/base $(COMPARE_DIR)/snapshots/head; \
 		status=$$?; git worktree remove --force $(COMPARE_DIR)/base; exit $$status
+
+# The simulation suite (tests/simulation_suite/README.md) runs without -P for the
+# same reason as compare_results.py: it imports its sibling modules.
+SUITE := $(RUN) python tests/simulation_suite/suite.py
+SUITE_TIER = $(or $(TIER),quick)
+RETIME_DIR := $(CURDIR)/.retime
+
+suite: own-environment  ## Run the simulation suite: make suite [TIER=quick|large] (default quick)
+	$(SUITE) run $(SUITE_TIER)
+
+suite-probe: own-environment  ## Run the suite's quick decks with the probe's oil price
+	$(SUITE) run probe
+
+suite-keep: own-environment  ## Keep the suite's runs in the store: make suite-keep LABEL=<label> [TIER=<tier>] (default every tier that can be kept)
+	$(SUITE) keep $(LABEL) $(if $(TIER),--tier $(TIER))
+
+suite-labels: own-environment  ## List the labels in the suite's store
+	$(SUITE) labels
+
+suite-report: own-environment  ## Report what changed between two suite runs: make suite-report A=<label|local> B=<label|local>
+	$(SUITE) report $(A) $(B)
+
+# Run times compare only between runs made back to back on one machine: BASE's
+# own suite runs the tier from a worktree installed as for compare-results, then
+# this checkout's does, and the report compares the two. The trap removes the
+# worktree and its venv however the recipe ends.
+suite-retime: own-environment  ## Rerun the suite at BASE and here back to back: make suite-retime BASE=<ref> [TIER=quick|large]
+	@case "$(SUITE_TIER)" in quick | large) ;; \
+		*) echo "Error: suite-retime takes TIER=quick or TIER=large, not '$(SUITE_TIER)'."; \
+		   exit 1 ;; \
+	esac
+	git fetch -q origin
+	@git cat-file -e $(BASE):tests/simulation_suite/suite.py 2>/dev/null || { \
+		echo "Error: $(BASE) has no simulation suite (tests/simulation_suite/suite.py) to retime."; \
+		exit 1; }
+	trap 'git worktree remove --force $(RETIME_DIR)/base; rm -rf $(RETIME_DIR)' EXIT; \
+		trap 'exit 130' INT TERM; \
+		$(call checkout-base,$(RETIME_DIR)) && \
+		$(call install-base,$(RETIME_DIR)) && \
+		$(RETIME_DIR)/env/bin/python $(RETIME_DIR)/base/tests/simulation_suite/suite.py \
+			run $(SUITE_TIER) && \
+		$(SUITE) run $(SUITE_TIER) && \
+		$(SUITE) report $(RETIME_DIR)/base/tests/simulation_suite/runs local
 
 docs:  ## Stage content and build the documentation site (needs docs/requirements.txt installed)
 	$(RUN) $(MAKE) -C docs html
@@ -163,7 +212,7 @@ docs-clean:  ## Remove the documentation build output
 # goes: plots*/ folders, logs, reports and pickles.
 clean:  ## Remove build output, test and lint caches, and simulation run output
 	rm -rf build dist *.egg-info .eggs .pytest_cache .mypy_cache .ruff_cache \
-		.coverage .coverage.* htmlcov .hypothesis $(COMPARE_DIR)
+		.coverage .coverage.* htmlcov .hypothesis $(COMPARE_DIR) $(RETIME_DIR)
 	git worktree prune
 	git clean -fdX -- navigate/ tests/ docs/_build/ simulations/ \
 		':!simulations/debug/'

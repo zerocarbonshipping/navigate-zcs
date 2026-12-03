@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# PLAIN - the base alone: one oil fleet, no regulation. The floor of the tier:
+# it must run, and it moves only where a change touches what every deck shares.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

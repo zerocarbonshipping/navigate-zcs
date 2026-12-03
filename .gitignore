@@ -55,8 +55,9 @@ coverage.xml
 # Environments
 .env
 .venv
-# make compare-results: base worktree, venv and snapshots
+# make compare-results and suite-retime: base worktree, venv and output
 /.compare/
+/.retime/
 .nav-venv
 env/
 venv/
@@ -101,6 +102,7 @@ dmypy.json
 
 # Test outputs
 /tests/**/*.parquet
+/tests/simulation_suite/runs/
 
 # Outputs of earlier Navigate versions, which checkouts may still hold
 /simulations/**/plots*/
