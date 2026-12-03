@@ -427,7 +427,7 @@ Once the deck runs and you have reported, end your message with this question,
 as its last line, on its own: *"Your deck runs. Shall I draw its results as Session 1 does: the case, its emissions, transport costs and fuel mix in Lantern charts, a cell of levers to change your inputs, and a Horizon study?"* Build the notebook only if they say yes;
 the deck is finished either way.
 
-On Colab, Session 5's Step 7 cell draws the case's charts: ask the question the
+On Colab, Session 5's cell 'Draw your case's results with Lantern' draws the case's charts: ask the question the
 start-up prompt gives instead of the one below, draw no chart yourself, and on a
 yes add only Session 1's setup, lever and Horizon cells. Write no new notebook:
 add them at the end of the notebook you are working in, under a heading `## Explore my case`, with `ROOT` set to

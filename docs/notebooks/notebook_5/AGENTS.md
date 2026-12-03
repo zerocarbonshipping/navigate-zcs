@@ -71,7 +71,7 @@ assistant lives in the browser. Each test starts cold:
 1. Open `notebook_5.ipynb` on Colab from the branch under test, in a fresh
    runtime (Runtime > Disconnect and delete runtime), and run its setup cell.
 2. Open a new Gemini conversation and paste only the prompt, as written: the
-   start-up prompt from Step 2's cell (its point 1 covers Colab), or a full
+   start-up prompt from its cell in Session 5 (its point 1 covers Colab), or a full
    prompt from the bank. Note whether Gemini finds Navigate from a full prompt's
    "on my machine": the guide's Colab rules apply once it has read the guide.
 3. Answer only what the prompt leaves to the person; say "your choice" to the
