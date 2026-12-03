@@ -919,10 +919,11 @@ def _calculate_spare_mass(
     """
     Calculate the mass of a fuel spare for a fleet after the existing bunkering.
 
-    A fuel from producers has the spare supply of its market, a liquid-market fuel the
-    spare under the limits of the ports selling it. A port without a limit leaves the
-    fuel unlimited, which counts in full: a fuel type no vessel can use yet still has
-    supply to convert to. A finite spare counts at the fleet's share.
+    The fuel is spare as far as both its supply and the ports selling it leave it: the
+    ports what their bunkering limits have spare, unlimited where one of them has no
+    limit, and a fuel from producers the spare supply of its market. An unlimited spare
+    counts in full: a fuel type no vessel can use yet still has supply to convert to.
+    A finite spare counts at the fleet's share.
 
     Parameters
     ----------
@@ -940,13 +941,13 @@ def _calculate_spare_mass(
     float
         Spare mass of the fuel for the fleet, in tons/year.
     """
-    if not fuel.liquid_market:
-        return share * float(fuel.expectation.spare_supply[idx])
-
     spare = 0.0
 
     for port in ports:
         spare += port.expectation.spare_bunkering_limit[fuel.name][idx]
+
+    if not fuel.liquid_market:
+        spare = min(spare, float(fuel.expectation.spare_supply[idx]))
 
     return spare if np.isinf(spare) else share * spare
 

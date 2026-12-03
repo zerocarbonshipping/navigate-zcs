@@ -396,7 +396,7 @@ Producer "engineering_procurement_construction" {
 }
 ```
 
-`FuelSensitivity = 1.5` favours the fuel pathways with the largest expected demand (a 10% higher demand gives 1.5x the odds), while `VariantSensitivity = 0.5` favours the cheaper plants within a pathway (a 10% higher levelized cost of fuel halves the odds).
+`FuelSensitivity = 1.5` favours the fuel pathways with the largest demand for new plants (a 10% higher demand gives 1.5x the odds), while `VariantSensitivity = 0.5` favours the cheaper plants within a pathway (a 10% higher levelized cost of fuel halves the odds).
 
 3. The decision sensitivities are now set directly on the `Producer`, so the `producer_uptake.inc` file is left empty — there are no separate uptake nodes to define.
 

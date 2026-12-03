@@ -99,7 +99,7 @@ Producer "producer_global" {
 	MinimumOfftakeDuration = 1
 	FuelSensitivity = 1.25
 	VariantSensitivity = 0.5
-	MaximumDevelopment = 5
+	MaximumDevelopment = <2.5 * 2>
 	set_existing_pipeline("plant_methanol", Forecast("fc_pipeline"))
 	set_allow_plant("plant_methanol", TRUE)
 	set_feed_limit("water", 1e6)

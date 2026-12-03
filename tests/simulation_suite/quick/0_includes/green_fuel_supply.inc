@@ -3,10 +3,11 @@
 
 # E-diesel from one producer with one European plant type: a drop-in green
 # fuel the base fleet's oil vessels can burn, in the supply the plants make.
-# Its price is the plants' levelized cost, from pinned round economics; its
-# well-to-tank CO2 is pinned at the ports to offset its tank-to-wake CO2, as
-# in green_fuel_liquid_market.inc. The producer starts with no plants and develops
-# freely; a deck limits it by re-opening the producer.
+# Its price forms in its market from the plants' costs, from pinned round
+# economics; its well-to-tank CO2 is pinned at the ports to offset its
+# tank-to-wake CO2, as in green_fuel_liquid_market.inc. The producer starts
+# with no plants and develops freely; a deck limits it by re-opening the
+# producer.
 Import Fuel "diesel_electro"
 
 Port "*" {

@@ -28,8 +28,11 @@ def update_bunkering_limit_constraints(alg: BunkerAlgorithm) -> None:
     priced: minus its dual, zero or more, is the rent of the limit, the saving from a
     ton more of it, which the vessels bunkering at the port pay on top of the fuel's
     price (calculate_bunker_prices). Where the limit and the balance of a fuel from
-    producers bind only together, the balance carries the price, as its ton allows
-    less than the limit's movement by its size does (_selection.py, Duals).
+    producers bind only together, only the sum of their prices is determined. The
+    selection moves each by the larger of its right-hand side and one ton
+    (_selection.py, Duals): a limit above one ton a year moves by more than the
+    balance, which then carries the whole price; at one ton a year or less both move
+    by one ton, and which of the two carries it is the solver's choice.
 
     Parameters
     ----------

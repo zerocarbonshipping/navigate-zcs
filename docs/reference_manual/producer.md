@@ -9,14 +9,25 @@ A `Producer` node defines an engineering, procurement, and construction (EPC) ma
 used to control the decisions made by actors of that market.  Examples of producers are the global EPC market
 for large scale methanol, ammonia, methane, and diesel plants and regional markets for bio-methane plants.
 
-A producer develops plants for the fuel its market would buy at a price that pays for a new plant, and that the
-plants in service and in the pipeline cannot supply. Each time step the model foresees the fleets' bunkering up to
-the end of the simulation, with the vessels at every port selling a fuel buying from one market: from the plants in
-place, at what they take to run, and from the plants the producers could still order and have delivered by then,
-at the full cost of such a plant. What the vessels would buy from the plants still to be ordered is the demand the
-producers plan on. The producers able to make the fuel share it in proportion to the production each could add in
-the time step, within its `MaximumDevelopment` and feed limits, and each orders the plants its share keeps busy.
-Where the vessels would pay less for the fuel than a new plant costs, the producers order none.
+A producer develops plants for the fuel its market would buy from new plants. Each time step the model foresees the
+fleets' bunkering up to the end of the simulation, with the vessels at every port selling a fuel from producers
+buying it from one market ([Port](port.md#fuels-on-sale-and-their-prices)). In each year ahead, that market offers the
+fuel of the plants in service and in the pipeline, at what they take to run, and of the plants the producers could
+still order and have delivered by that year, at the full cost of a new plant, its capital included. The plants a
+producer could still order are those its `MaximumDevelopment` allows, over all its plant types together, and its feed
+limits ([set\_feed\_limit](#set_feed_limit)) can supply.
+
+What the vessels would buy from those new plants is the fuel's demand for new plants. It is there only where the
+vessels would pay what a new plant costs and the plants in service and in the pipeline cannot supply them; where the
+vessels would pay less, the producers order no plant of the fuel. The producers able to make the fuel share its
+demand in proportion to the production each could add in the time step, within its `MaximumDevelopment` and feed
+limits. Each orders the plants its share keeps busy ([MinimumOfftakeDuration](#minimumofftakeduration)), splitting
+its development between its fuels by [FuelSensitivity](#fuelsensitivity) and between the plants of a fuel by
+[VariantSensitivity](#variantsensitivity).
+
+As the market's plants still to be ordered stay within the producers' `MaximumDevelopment` and feed limits, these
+limits also bound the supply the fleets expect in the years ahead, and with it the fuel prices they plan their
+newbuilds and conversions on.
 
 Example:
 
@@ -57,7 +68,7 @@ This attribute sets the minimum offtake duration required for building new plant
 
 ### FuelSensitivity
 
-Set how strongly the split between plants producing different fuel pathways responds to the demand each fuel holds for new plants: the producer's share of what the vessels would buy of the fuel, at a price that pays for a new plant, beyond what the plants in service and in the pipeline supply, over the operating years of a plant ordered now.
+Set how strongly the split between plants producing different fuel pathways responds to each fuel's demand for new plants (see the introduction): the producer's share of it, over the operating years of a plant ordered now.
 
 The value is an odds ratio against a 10% increase: a pathway whose demand is 10% higher receives this many times the odds of an otherwise identical pathway. For example `1.25` means a 10%-higher demand gives 1.25 times the odds, and `1` means no preference. Demand is higher-is-better, so use a value above `1`.
 
@@ -106,7 +117,7 @@ The list must have a length corresponding to the number of plant types. Each ent
 
 ### MaximumDevelopment
 
-This attribute sets the maximum number of plants the producer can build per year. The limit applies in every time step, whatever its length: a step builds at most this number times the step's length in years.
+This attribute sets the maximum number of plants the producer can build per year. The limit applies in every time step, whatever its length: a step builds at most this number times the step's length in years. It also bounds the plants the fuel markets expect the producer to add in the years ahead (see the introduction).
 
 If an unconstrained scenario is required, assign a value far above any development the demand could call for, such as `1e6`; `INF` is rejected.
 
@@ -146,7 +157,7 @@ This command sets a boolean flag for a given plant from the list of plants wheth
 
 ### set\_feed\_limit
 
-This command sets a limit on the amount of feed (feedstock or process output) available to the producer in tons/year. `INF` means no limit.
+This command sets a limit on the amount of feed (feedstock or process output) available to the producer in tons/year. It bounds the plants using the feed that the producer builds and, in the years ahead, those the fuel markets expect it to add (see the introduction). `INF` means no limit.
 
 * **Primary key type**: String (Feedstock or Process name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`
@@ -159,11 +170,11 @@ This command sets a limit on the amount of feed (feedstock or process output) av
 
 ### set\_export\_weight
 
-This command sets the relative weight with which the producer delivers its fuel to a given port.
+This command sets the relative weight of a given port in the producer's deliveries of its fuel.
 
-The weights of the ports that allow a fuel are normalized to sum to one in every time-step, giving each port its share of the producer's fuel, so a weight is a share only when the weights assigned across those ports already sum to one. Assigning `0.5` to one of three ports therefore gives that port all of the fuel, not half of it. If none of them carries a positive weight, they share the fuel equally. A port that does not allow bunkering a fuel receives none of it.
+The weights of the ports that allow a fuel are normalized to sum to one in every time-step, giving each port its share of the deliveries, so a weight is a share only when the weights assigned across those ports already sum to one. Assigning `0.5` to one of three ports, and nothing to the other two, therefore gives that port the whole share, not half of it. If none of them carries a positive weight, they share equally. A port that does not allow bunkering a fuel has no share of it.
 
-A port with a share sells the producer's fuel. The vessels at every port selling a fuel buy from one market, so the shares do not decide how much of it each port gets: they weigh the cost and the WTT emissions of delivering the producer's fuel to each port ([set\_fuel\_transport](plant.md#set_fuel_transport)) into the average a ton of it carries, which counts in its cost in the market and in the fuel's WTT emissions.
+A port with a share sells the producer's fuel; a port without one does not, unless another producer delivers the fuel there ([Port](port.md#fuels-on-sale-and-their-prices)). The shares do not decide how much of the fuel the vessels bunker at each port, as the vessels at every port selling a fuel buy from one market. They weigh the cost and WTT emissions of delivering the producer's fuel to each port ([set\_fuel\_transport](plant.md#set_fuel_transport)) into the average a ton of it carries, which counts in its cost in the market and in the fuel's WTT emissions.
 
 * **Primary key type**: String (Port name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`
@@ -173,4 +184,4 @@ A port with a share sells the producer's fuel. The vessels at every port selling
 * **Unit**: Relative weight
 * **Minimum value**: 0
 * **Maximum value**: 1
-* **Default**: 0, which leaves the fuel shared equally among the ports allowing it when none of them is weighted.
+* **Default**: 0. Where none of the ports allowing a fuel is weighted, they share equally.

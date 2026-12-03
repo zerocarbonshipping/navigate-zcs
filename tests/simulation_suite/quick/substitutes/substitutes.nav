@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# SUBSTITUTES - two green fuels for the same vessels, each from a producer
+# that builds on demand: FAME, cheaper per GJ but limited to one plant a year,
+# and e-diesel, dearer but free to grow, under the tightening intensity
+# standard.
+# No partner. Shows: producer.development of epc_fame at its limit, 1 plant a
+# year from 2030, and of epc_diesel about 1 plant a year from 2030 for the
+# rest of the fleet's need. All the FAME is bunkered, so from 2031 its
+# port.bunker_price, 1,773 USD/t, is e-diesel's 2,041 per GJ: the dearer
+# fuel sets the price of the cheaper, above FAME's operating cost of 1,594.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_supply.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/substitutes.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

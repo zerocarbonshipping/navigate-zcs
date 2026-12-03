@@ -334,7 +334,7 @@ Tank "main_ammonia" {
 
 You take over the definition of the port from the tutorial 1 but will edit it.
 
-The price and emissions of fuels can be modelled in two ways. The first is as in tutorial 1 where the price and WTT emissions are assigned on a specific port. The second is a bottom-up approach defining the feedstock to fuel process flow, plants, producers building plants, and assigning the cost of feedstock and individual process components on a regional level using the Region node.
+The price and emissions of fuels can be modelled in two ways. The first is as in tutorial 1 where the price and WTT emissions are assigned on a specific port. The second is a bottom-up approach defining the feedstock to fuel process flow, plants, producers building plants, and assigning the cost of feedstock and individual process components on a regional level using the Region node. Such a fuel's price is not assigned: it forms in the fuel's market, from what its plants cost to run and what the vessels would pay for it (see [Port](../reference_manual/port.md#fuels-on-sale-and-their-prices)).
 
 In this tutorial you will continue to define heavy fuel oil on the port level but the other fuels will be modelled bottom-up.
 
@@ -670,7 +670,7 @@ Producer "engineering_procurement_construction_global" {
 }
 ```
 
-4. `FuelSensitivity` controls how strongly the choice *between fuel pathways* responds to expected demand: a value of `1.5` means a pathway whose expected demand is 10% higher receives 1.5x the odds (higher demand is better, so use a value above `1`). This lets the EPC scale up the fuel with the largest gap between demand and production capacity.
+4. `FuelSensitivity` controls how strongly the choice *between fuel pathways* responds to each fuel's demand for new plants: what the vessels would buy of it, at a price that pays for a new plant, beyond what the plants already built and ordered supply. A value of `1.5` means a pathway whose demand is 10% higher receives 1.5x the odds (higher demand is better, so use a value above `1`). This lets the EPC scale up the fuel the vessels would buy most from new plants.
 5. `VariantSensitivity` controls the choice *between plants producing the same fuel* by their levelized cost of fuel (LCoF): a value of `0.5` means a plant whose LCoF is 10% higher receives half the odds (lower cost is better, so use a value below `1`).
 
 ## The `EVENTS` input file

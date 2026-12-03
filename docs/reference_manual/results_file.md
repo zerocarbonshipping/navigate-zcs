@@ -306,7 +306,7 @@ The energies are the masses times the fuel's `lower_heating_value`.
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
 | `port.bunkering_allowed` | `-` | fuel | 1 where the port allows bunkering the fuel, 0 elsewhere. | The fuel is allowed at some date |
-| `port.bunker_price` | `currency/t` | fuel | Bunker price: the price of a fuel from producers in its market, or the port's price of a liquid-market fuel, plus the handling cost and, where the port's bunkering limit binds, what a ton more of it would be worth. | A liquid-market fuel the port allows, or a fuel from producers that reaches the port while its producers supply it; 0 at other dates |
+| `port.bunker_price` | `currency/t` | fuel | Bunker price: the fuel's price plus the port's handling cost and, where its bunkering limit on the fuel binds, the limit's premium. A fuel from producers takes its price from its market, which the plants in service supply: the operating cost of the dearest plants in use while supply is left unsold, what the next buyer would pay where it is used up, and what a first ton would be worth to a vessel where none buys it ([Port](port.md#fuels-on-sale-and-their-prices)). | A fuel the port sells: a liquid-market fuel it allows, or a fuel from producers a producer delivers there, at dates a plant produces it; 0 at other dates |
 | `port.bunker_wtt` | `t/t` | fuel, emission | Well-to-tank emissions per ton of the fuel bunkered, one gas unweighted: the port's `set_fuel_wtt` where it sets one, and otherwise, for a fuel from producers, the same at every port selling it. | As `bunker_price` |
 | `port.equivalent_bunker_wtt` | `tCO2e/t` | fuel, emission | `bunker_wtt` in CO2-equivalents. | As `bunker_price` |
 
@@ -335,7 +335,7 @@ The fuel a plant makes is in the [metadata](#metadata) under `plant_fuel`.
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
 | `plant.investment_cost` | `currency/t` | | Levelized production cost of a plant invested in at the date. | Always |
-| `plant.instantaneous_cost` | `currency/t` | | Production-weighted average cost of the plants of this type producing. | Missing at dates no plant of the type produces |
+| `plant.instantaneous_cost` | `currency/t` | | Production-weighted average levelized production cost of the plants of this type producing, each at the cost of the date it was invested in. Not the price their fuel sells at, which is `port.bunker_price`. | Missing at dates no plant of the type produces |
 | `plant.equivalent_investment_wtt` | `tCO2e/t` | emission | Well-to-tank emissions per ton of fuel from a plant invested in at the date. | Each emission of the fuel |
 | `plant.equivalent_instantaneous_wtt` | `tCO2e/t` | emission | Production-weighted average well-to-tank emissions per ton of fuel. | As `instantaneous_cost` |
 

@@ -22,6 +22,20 @@ Port "asia" {
 }
 ```
 
+## Fuels on sale and their prices
+
+A port sells a fuel it allows ([set\_allow\_bunkering](#set_allow_bunkering)): a liquid-market fuel ([LiquidMarket](fuel.md#liquidmarket)) at the price the port sets for it ([set\_fuel\_price](#set_fuel_price)), and a fuel from producers only where a producer delivers that fuel to the port, which its [export weights](producer.md#set_export_weight) decide.
+
+The vessels at every port selling a fuel from producers buy it from one market, which all the plants in service making the fuel supply, whichever ports the vessels call at. A plant in service offers its fuel at its operating cost: what a ton takes to make and deliver once the plant is built, its capital left out. The fuel's price in a year is:
+
+- while some of the supply is left unsold, the operating cost of the dearest plants in use;
+- where the vessels use up the supply, what the next vessel to buy it would pay for a ton, and no less than that operating cost: what the ton would save the vessel on its other fuels and on the regulations and levies it pays. This can be far above any plant's cost;
+- where no vessel buys the fuel, what its first ton would be worth to a vessel, which is below the operating cost of the cheapest plants; 0 where no vessel can burn it.
+
+A vessel pays the fuel's price plus the port's [handling cost](#set_handling_cost) and, where the port's [bunkering limit](#set_bunkering_limit) on the fuel binds, the limit's premium: the most a ton more of the limit would be worth to the vessels bunkering there. The same holds for a liquid-market fuel, whose price is the port's own. The results file records this bunker price as `port.bunker_price`.
+
+The fleets and the producers decide on the prices they expect in the years ahead. In those years, the market of a fuel from producers also holds the plants the producers could still order and have delivered by then, within their [MaximumDevelopment](producer.md#maximumdevelopment) and [feed limits](producer.md#set_feed_limit), offering their fuel at what a new plant costs, its capital included. An expected price can therefore also be set by the cost of a new plant, and it rises above that cost only where the producers could not add plants fast enough or lack the feed for them.
+
 ## Attributes
 
 ### ShorePowerPrice
@@ -55,7 +69,7 @@ This attribute sets the fraction of the time in port during which a shore power 
 
 This command sets whether it is allowed to bunker a specific fuel in the port.
 
-A Producer's export aimed at a port that does not allow the fuel goes to the ports that allow it, by their export weights.
+A port that does not allow a fuel does not sell it: a producer's export weights for the fuel are shared among the ports that allow it ([set\_export\_weight](producer.md#set_export_weight)).
 
 * **Primary key type**: String (Fuel name; supports wildcards)
 * **Data type**: `Boolean`
@@ -66,7 +80,7 @@ A Producer's export aimed at a port that does not allow the fuel goes to the por
 
 ### set\_handling\_cost
 
-This command sets the costs related to storage and the service of bunkering of a specific fuel in the port in currency/ton.
+This command sets the costs related to storage and the service of bunkering of a specific fuel in the port in currency/ton. It is part of the bunker price at the port (see [Fuels on sale and their prices](#fuels-on-sale-and-their-prices)).
 
 * **Primary key type**: String (Fuel name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`
@@ -81,7 +95,7 @@ This command sets the costs related to storage and the service of bunkering of a
 
 This command sets a limitation for the amount of fuel that can be bunkered in the port in tons/year.
 
-The limit holds what all vessels bunker at the port together. Where it binds, the fuel costs the vessels bunkering there more than the fuel's price: by the most a ton more of the limit would be worth to them. A fuel from producers that the limit keeps from the port is left for the other ports selling it. `INF` means no limit.
+The limit holds what all vessels bunker of the fuel at the port together, whether the fuel is from producers or a liquid-market fuel. Where it binds, the fuel costs the vessels bunkering there more than the fuel's price: by the most a ton more of the limit would be worth to them (see [Fuels on sale and their prices](#fuels-on-sale-and-their-prices)). The vessels then bunker the rest of what they want elsewhere, of the same fuel at other ports or of another fuel, and a fuel from producers that the limit keeps from the port is left for the other ports selling it. `INF` means no limit.
 
 * **Primary key type**: String (Fuel name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`
@@ -96,7 +110,7 @@ The limit holds what all vessels bunker at the port together. Where it binds, th
 
 This command sets the price of a liquid-market fuel in the port in currency/ton.
 
-A liquid-market fuel has no production, so this is its only price. A fuel from producers is priced by its market, from the cost of the plants supplying it and what the vessels would pay for it: setting a price for it is an error, as is a wildcard that matches it. Mark the fuel as a liquid-market fuel ([LiquidMarket](fuel.md#liquidmarket)) to price it here instead. The bunker price is the fuel's price plus the [handling cost](#set_handling_cost).
+A liquid-market fuel has no production, so this is its only price. A fuel from producers is priced by its market (see [Fuels on sale and their prices](#fuels-on-sale-and-their-prices)): setting a price for it is an error, as is a wildcard that matches it. Mark the fuel as a liquid-market fuel ([LiquidMarket](fuel.md#liquidmarket)) to price it here instead.
 
 * **Primary key type**: String (Fuel name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`

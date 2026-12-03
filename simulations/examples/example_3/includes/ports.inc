@@ -43,7 +43,7 @@ Port "gdansk" {
 Port "*" {
     set_allow_bunkering("fossil_fuel_oil", TRUE)
 
-    # Here we define the price and WTT of LSFO, as we don't calculate them bottom up.
+    # Here we define the price and WTT of LSFO, a liquid-market fuel no plant makes.
 	set_fuel_price("fossil_fuel_oil", Forecast("fossil_fuel_oil_price_global"))
 	set_fuel_wtt("fossil_fuel_oil", "carbon_dioxide", Forecast("fossil_fuel_oil_wtt_carbon_dioxide"))
 
