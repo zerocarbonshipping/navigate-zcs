@@ -40,9 +40,13 @@ commands for you.
   creating anything. Do not build a deck until Navigate runs.
 - **On Colab** (Session 5's setup cell has run when `/content/navigate-zcs`
   exists): that folder is the root, and Navigate, Lantern and Horizon are
-  installed. You work in the notebook: run every command in a code cell, with `!`
-  in front (`!python -m navigate ...`), and write each file of the deck with a
-  `%%writefile <path>` cell. The session forgets its files when it ends: at the
+  installed. You work in the notebook: run every command in a code cell, as
+  `!cd /content/navigate-zcs && python -m navigate ...`, and write each file of
+  the deck with a `%%writefile` cell and its absolute path
+  (`/content/navigate-zcs/simulations/user/my_simulation/...`). If the folder is
+  missing or `python -m navigate --version` fails, the session has restarted:
+  stop and ask the person to run Session 5's setup cell again; never clone or
+  install anything yourself. The session forgets its files when it ends: at the
   end of your report, remind the person to download
   `simulations/user/my_simulation/` and `simulations/user/my-notes.md`.
 
