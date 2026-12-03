@@ -48,9 +48,11 @@ A prompt whose deck is in the repository is checked against that deck: the coppe
 trade against `docs/notebooks/notebook_1/copper_trade/example_4.nav`, Session 2's
 against `docs/notebooks/notebook_2/global_case/basecase_mid_regulation.nav` with
 `--set GRID=coarse`, the three example rebuilds against `simulations/examples/`.
-Compare the headline numbers of the two results files (well-to-wake emissions
-first year, last year and summed, energy and fuel mix in the last year); a
-rebuild passes within 0.2 %.
+Compare the headline numbers of the two results files with
+`python docs/notebooks/notebook_5/_compare_runs.py BUILT.parquet REFERENCE.parquet`
+(well-to-wake emissions first year, last year and summed, energy, and the fuel
+mix in the last year); a rebuild passes within 0.2 %, which the script prints as
+PASS.
 
 Give every tester the same rules: work in a worktree at the branch's commit; do
 not open the reference deck or the prompt's bank entry unless the prompt says so;
@@ -60,3 +62,51 @@ launchers, which some managed laptops refuse to start; ask nothing and commit
 nothing. Ask for a report of one page at most: the answer the prompt asks
 for, each deck's warning and error counts, the problems hit, what was unclear, and
 the files written.
+
+## Testing on Gemini in Colab (trial)
+
+The same tests and the same pass criteria as above, run by a person, since the
+assistant lives in the browser. Each test starts cold:
+
+1. Open `notebook_5.ipynb` on Colab from the branch under test, in a fresh
+   runtime (Runtime > Disconnect and delete runtime), and run its setup cell.
+2. Open a new Gemini conversation and paste only the prompt, with point 1 of
+   the start-up prompt, or the sentence of a full prompt that finds Navigate,
+   replaced by the Colab point 1 that the notebook's "On Colab, with Gemini"
+   section gives.
+3. Answer only what the prompt leaves to the person; say "your choice" to the
+   rest. Fix nothing yourself and give no hints: what Gemini gets wrong is the
+   result of the test.
+
+A full prompt passes when the run is clean (exit code 0, no errors in the Log
+summary, no "convergence status: Failure") and, for a rebuild, when the
+comparison prints PASS. Run the reference in a code cell of the same session, then
+compare, for example for the copper trade:
+
+```
+!python -m navigate docs/notebooks/notebook_1/copper_trade/example_4.nav
+!python docs/notebooks/notebook_5/_compare_runs.py simulations/user/my_simulation/<deck>.parquet docs/notebooks/notebook_1/copper_trade/example_4.parquet
+```
+
+Session 2's reference is `docs/notebooks/notebook_2/global_case/basecase_mid_regulation.nav`
+run with `--set GRID=coarse` (its results go to the deck's `parquets/` folder);
+the example rebuilds' are `simulations/examples/example_N/example_N.nav`.
+
+A start-up chain passes when Gemini, in order:
+
+- names the family and the bank entry it takes, in two lines;
+- asks about what the library does not settle, a few questions at a time;
+- shows the case sheet and writes no file before it is approved (check the
+  Files panel);
+- marks every number not from the library INVENTED or GIVEN;
+- builds in `simulations/user/my_simulation/`, runs clean, and reports the exit
+  code, the warning and error counts and the results the case sheet promised;
+
+and when its prompt bank entry, handed to a new Gemini conversation in a fresh
+runtime, rebuilds the deck to the same numbers (PASS).
+
+Start the trial with the copper trade's full prompt, which has a reference, then
+the start-up chain. Record each result in the entry's Tested line: "Gemini in
+Colab", the model Colab names, the date, the Navigate version, pass or fail, and
+what went wrong. A Gemini pass does not record a fingerprint; those stay with
+the Claude tests above.

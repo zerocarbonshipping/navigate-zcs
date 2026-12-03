@@ -464,6 +464,47 @@ kernel, Horizon's study included. Check that no output shows an error. The
 outputs show paths on the person's machine: say so, and that clearing the outputs
 before sharing the notebook removes them.
 
+## Then offer a notebook on how the deck is built
+
+After the explanation notebook, or instead of it, offer a second one: Session 3,
+`docs/notebooks/notebook_3/notebook_3.ipynb`, run on this deck. It shows the deck
+file by file and every number the run read from the library: ship costs and
+technologies, fuel prices, production costs and feedstock caps, the policies,
+and the owners' and producers' behaviour. Build it only if the person says yes.
+
+Copy `notebook_3.ipynb` into the deck's folder as `how_it_is_built.ipynb`, with
+its outputs cleared, and change only what ties it to Session 3's two cases:
+
+- **Setup cell**: `ROOT` is the folder that holds the deck's folder, and
+  `LIBRARY` the absolute path of the repository's `assumptions/`; no clone,
+  install or copy; `%cd` into the deck's folder; the grammar read from the
+  repository by its absolute path. Add `PY`, as the explanation notebook's
+  setup does, and write every `!navigate` and `!lantern` as `!{PY} -m navigate`
+  and `!{PY} -m lantern`.
+- **plots.yaml**: Lantern reads one `plots.yaml`, in the deck's folder. Append to
+  it the groups of `docs/notebooks/notebook_3/plots.yaml` it does not have; keep
+  the ones it has.
+- **STEP 2**: `CASE` is the deck's name and `CASES` holds only this deck: its
+  `.nav`, no options, and the log and results file next to it. Show the case's
+  picture, `figures/case_map.png`, in place of the map that the cell takes from
+  another notebook, or nothing if there is none.
+- **The deck's tabs**: `DECK_TABS` for this deck, in Session 3's groups (Fleet,
+  Route, Fuel, Regulation, Behavioural traits, Events): each file of `includes/`
+  and each library module the deck loads (`assumptions/modules/<name>.inc`),
+  in the group its nodes belong to. A group the deck does not have is left out.
+- **The fleet**: `FLEET` is the case's fleet, or the library class it imports or
+  copies. Replace the `!cd ... && grep` line, which does not run on Windows,
+  with the same search in Python.
+- **Fuel production costs**: the cell filters the plants in Europe; filter the
+  plants of the case's region instead, and rename `europe` and
+  `plants_europe` after it.
+- **Prose**: keep Session 3's markdown; change only the sentences that name its
+  two cases. A cell that has nothing to show for this deck (no policy, no
+  feedstock cap) gets one markdown line saying so, in place of the cell.
+
+Execute it as the explanation notebook, and check that every cell drew its plot
+or its tabs.
+
 ## Improving this page
 
 End your report with a short section headed **For building-a-deck.md**: anything
