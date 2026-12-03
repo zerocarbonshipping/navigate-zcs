@@ -12,7 +12,7 @@
 #              Lifetime, LeadTime
 #   Producer:  Plants, InitialCapacity, InitialAgeDistribution,
 #              MinimumOfftakeDuration, FuelSensitivity, VariantSensitivity,
-#              MaximumDevelopment, JumpStart
+#              MaximumDevelopment
 #   Region:    (none - only commands)
 #
 # Commands covered:
@@ -100,7 +100,6 @@ Producer "producer_global" {
 	FuelSensitivity = 1.25
 	VariantSensitivity = 0.5
 	MaximumDevelopment = 5
-	JumpStart = <0.05 * 2>
 	set_existing_pipeline("plant_methanol", Forecast("fc_pipeline"))
 	set_allow_plant("plant_methanol", TRUE)
 	set_feed_limit("water", 1e6)

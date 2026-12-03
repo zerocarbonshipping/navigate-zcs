@@ -27,6 +27,16 @@ change.
   its `port.bunker_price` is what a first ton would save a vessel, below the
   plants' cost. A scarce fuel goes to the vessels that value it most rather than
   being shared out at each port.
+- Producers plan their plants on what a fuel's market would buy, at a price
+  that pays for a new plant, beyond what the plants in service and in the
+  pipeline supply; not on the fleets' expected bunkering at each port beyond the
+  supply the export weights bring there. Where the vessels would pay less than a
+  new plant costs, no plant is ordered.
+- A ton of a fuel from producers carries the same `port.bunker_wtt` at every
+  port selling it: its plants' production and delivery emissions, averaged by
+  what they produce. A port's `set_fuel_wtt` still takes its place there.
+- `producer.fair_share_fuel_fraction` is renamed `producer.entry_demand_share`:
+  the producer's share of the demand for new plants of a fuel.
 - A binding `set_bunkering_limit` raises the `port.bunker_price` and the fuel
   expenses at the port by what a ton more of the limit would be worth.
 - `set_fuel_price` on a fuel from producers is an error: mark the fuel
@@ -38,6 +48,11 @@ change.
   port the time step before. A deck calling it fails at that line; delete it.
 - `BunkerOptions` `FairShareMaximumIterations` and `FairShareTolerance` are
   removed with the fair-share iterations they tuned; delete them from a deck.
+- The `Producer` attribute `JumpStart` is removed with the forecast of the
+  producer's own newbuilds it shaped; delete it from a deck.
+- The results `bunker_supply_mass` and `bunker_supply_energy`, of `port` and
+  `global`, are removed: a fuel from producers has one supply for all the ports
+  selling it, not one per port.
 
 ## [1.1.0] - 2026-12-02
 

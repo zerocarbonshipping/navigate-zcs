@@ -297,10 +297,8 @@ The energies are the masses times the fuel's `lower_heating_value`.
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
 | `global.bunker_mass`<br>`port.bunker_mass` | `t/year` | fuel | Fuel bunkered. | Each fuel bunkered |
-| `global.bunker_supply_mass`<br>`port.bunker_supply_mass` | `t/year` | fuel | Fuel available for bunkering. | A fuel from producers that reaches the port. A liquid-market fuel only at a port that allows it with a bunkering limit, missing at dates it allows the fuel without one and 0 at dates it does not allow it; in `global`, missing at dates any port allows it without one |
 | `port.bunkering_limit_mass` | `t/year` | fuel | Limit the port's infrastructure puts on bunkering. | The Port has `set_bunkering_limit` for the fuel; missing at dates without one |
 | `global.bunker_energy`<br>`port.bunker_energy` | `GJ/year` | fuel | `bunker_mass` in energy. | As `bunker_mass` |
-| `global.bunker_supply_energy`<br>`port.bunker_supply_energy` | `GJ/year` | fuel | `bunker_supply_mass` in energy. | As `bunker_supply_mass` |
 | `port.bunkering_limit_energy` | `GJ/year` | fuel | `bunkering_limit_mass` in energy. | As `bunkering_limit_mass` |
 
 ### Port
@@ -309,7 +307,7 @@ The energies are the masses times the fuel's `lower_heating_value`.
 |---|---|---|---|---|
 | `port.bunkering_allowed` | `-` | fuel | 1 where the port allows bunkering the fuel, 0 elsewhere. | The fuel is allowed at some date |
 | `port.bunker_price` | `currency/t` | fuel | Bunker price: the price of a fuel from producers in its market, or the port's price of a liquid-market fuel, plus the handling cost and, where the port's bunkering limit binds, what a ton more of it would be worth. | A liquid-market fuel the port allows, or a fuel from producers that reaches the port while its producers supply it; 0 at other dates |
-| `port.bunker_wtt` | `t/t` | fuel, emission | Well-to-tank emissions per ton of the fuel bunkered, one gas unweighted. | As `bunker_price` |
+| `port.bunker_wtt` | `t/t` | fuel, emission | Well-to-tank emissions per ton of the fuel bunkered, one gas unweighted: the port's `set_fuel_wtt` where it sets one, and otherwise, for a fuel from producers, the same at every port selling it. | As `bunker_price` |
 | `port.equivalent_bunker_wtt` | `tCO2e/t` | fuel, emission | `bunker_wtt` in CO2-equivalents. | As `bunker_price` |
 
 ### Production
@@ -328,7 +326,7 @@ The energies are the masses times the fuel's `lower_heating_value`.
 |---|---|---|---|---|
 | `producer.maximum_development` | `plants/year` | | Plants the producer can add to its pipeline, its MaximumDevelopment. | Always |
 | `producer.development` | `plants/year` | | Plants added to the pipeline; at the first date, the plants in the initial pipeline. | Plants are developed |
-| `producer.fair_share_fuel_fraction` | `-` | fuel | Share of a fuel's expected shortfall, summed over the ports short of it, that the producer is asked to supply: its share of the development potential of the producers that can make the fuel. | Each fuel the producer can make, while it has potential |
+| `producer.entry_demand_share` | `-` | fuel | Share of a fuel's demand for new plants that the producer plans on: of what the vessels would buy of the fuel, at a price that pays for a new plant, beyond what the plants in service and in the pipeline supply. It is the producer's share of the production the producers able to make the fuel could add. | Each fuel the producer can make, while it has potential |
 
 ### Plant
 
@@ -337,7 +335,7 @@ The fuel a plant makes is in the [metadata](#metadata) under `plant_fuel`.
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
 | `plant.investment_cost` | `currency/t` | | Levelized production cost of a plant invested in at the date. | Always |
-| `plant.instantaneous_cost` | `currency/t` | | Production-weighted average cost of the plants of this type producing. | Missing at dates the plant type is not expected to produce |
+| `plant.instantaneous_cost` | `currency/t` | | Production-weighted average cost of the plants of this type producing. | Missing at dates no plant of the type produces |
 | `plant.equivalent_investment_wtt` | `tCO2e/t` | emission | Well-to-tank emissions per ton of fuel from a plant invested in at the date. | Each emission of the fuel |
 | `plant.equivalent_instantaneous_wtt` | `tCO2e/t` | emission | Production-weighted average well-to-tank emissions per ton of fuel. | As `instantaneous_cost` |
 

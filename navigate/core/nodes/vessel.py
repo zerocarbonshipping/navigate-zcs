@@ -238,12 +238,11 @@ class Vessel(Node):
             )
 
     def initialize_expectation(
-        self, length: int, fuels: dict[str, Fuel], emissions: dict[str, Emission]
+        self, length: int, emissions: dict[str, Emission]
     ) -> None:
         self.expectation = VesselExpectation(
             length,
             self.route,
-            fuels,
             self.usable_fuels,
             self.fuels_per_converter,
             emissions,

@@ -226,12 +226,12 @@ def calculate_fleet_evolution_expectation(
     expected = existing + newbuild
 
     # the expected bunkering needs a count above zero for every allowed vessel
-    # type in every nested time-step to return a result per vessel; a small jump
-    # start guarantees it while barely moving what the fleet bunkers
+    # type in every nested time-step to return a result per vessel; a small seed
+    # count guarantees it while barely moving what the fleet bunkers
     # TODO: make assignable?
     allowed = is_newbuild_allowed(fleet)[:, np.newaxis]
-    jump_start = 1e-3 * np.sum(expected, axis=0)
-    absent = np.where(allowed, jump_start, 0.0)
+    seed = 1e-3 * np.sum(expected, axis=0)
+    absent = np.where(allowed, seed, 0.0)
     expected = np.where(is_in_service(expected), expected, absent)
 
     expectation = fleet.expectation
@@ -477,32 +477,3 @@ def _newbuild_split(fleet: Fleet, timeline: FloatArray, idx: int) -> FloatArray:
 
     # no vessel type is allowed as a newbuild, so the trade gap stays open
     return np.zeros(len(fleet.vessels))
-
-
-def calculate_fleet_bunker_demand(fleet: Fleet, idx: int) -> None:
-    """
-    Calculate the fleet's demand for each fuel at each port over the horizon.
-
-    The demand is the expected bunkering: each vessel's expected bunkered mass at a
-    port, weighted by its expected count. It is kept per port, as the fuel producers
-    weigh it against the supply each port receives.
-
-    Parameters
-    ----------
-    fleet
-        Fleet whose bunker demand is calculated.
-    idx
-        Current time-step index.
-    """
-    forward = np.s_[idx:]
-    scope = BunkerScopeID.EXPECTED
-    bunker_demand = fleet.expectation.bunker_demand
-    demand: dict[tuple[str, str], FloatLike] = dict.fromkeys(bunker_demand, 0.0)
-
-    for vessel in fleet.vessels:
-        counts = fleet.expectation.count[vessel.name, scope][forward]
-
-        for key, mass in vessel.expectation.bunker_mass_expected.items():
-            demand[key] += counts * mass[forward]
-
-    bunker_demand.at[idx:] = demand

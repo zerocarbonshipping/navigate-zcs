@@ -19,8 +19,8 @@ class FuelExpectation(_Expectation):
     def __init__(self, length: int) -> None:
         super().__init__(length)
 
-        # per time step, one tier per cohort of plants guaranteed to produce then, the
-        # tiers of a step summing to the producers' guaranteed production
+        # per time step, one tier per producer, plant type and step its plants were
+        # decided at, of the plants in service and in the pipeline producing then
         self.supply_capacity = self._step_arrays()  # t/year
         self.supply_cost = self._step_arrays()  # currency/t
 

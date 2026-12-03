@@ -40,6 +40,8 @@ class PortExpectation(_Expectation):
         self.fuel_price = self._paths(fuel_names, default=np.nan)  # currency/t
         self.fuel_wtt = self._paths(fuel_emissions, default=np.nan)  # t/t
 
+        # the WTT of a ton bunkered: the port's own where it sets one, else that of
+        # the fuel's market
         self.bunker_wtt = self._paths(fuel_emissions)  # t/t
 
         self.shore_power_price = self._path()  # currency/GJ

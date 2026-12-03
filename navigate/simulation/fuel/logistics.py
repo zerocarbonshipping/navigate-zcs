@@ -98,6 +98,37 @@ def calculate_export_delivery_cost(
     return cost
 
 
+def calculate_export_delivery_wtt(
+    plant: Plant, shares: Mapping[str, FloatArray], idx: int
+) -> dict[str, FloatLike]:
+    """
+    Calculate the delivery WTT of a plant's fuel, weighted by its export shares.
+
+    Parameters
+    ----------
+    plant
+        Plant delivering its fuel.
+    shares
+        Share of the plant's fuel exported to each port, at each time-step from the
+        current one on.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    dict[str, FloatLike]
+        WTT of delivering a ton at each time-step from the current one on, averaged
+        over the ports by the shares, per emission, in t/t.
+    """
+    wtts: dict[str, FloatLike] = {}
+
+    for (port_name, emission_name), wtt in plant.expectation.delivery_wtt.items():
+        delivered = shares[port_name] * wtt[idx:]
+        wtts[emission_name] = wtts.get(emission_name, 0.0) + delivered
+
+    return wtts
+
+
 def _find_deliveries(
     plant: Plant, ports: dict[str, Port]
 ) -> dict[str, tuple[Transport, ForecastInput]]:

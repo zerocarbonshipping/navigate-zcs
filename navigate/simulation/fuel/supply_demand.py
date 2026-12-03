@@ -1,24 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Producer development potential, the ports' shortfalls and each producer's share."""
+"""Each producer's development potential, and its share of each fuel's entry demand."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import numpy as np
-
-from navigate.simulation.fuel.port_supply import calculate_guaranteed_bunker_supply
-from navigate.util import add_dicts, divide_nonzero, subtract, sum_values
-
 if TYPE_CHECKING:
-    from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.plant import Plant
-    from navigate.core.nodes.port import Port
     from navigate.core.nodes.producer import Producer
-    from navigate.util.types_ import FloatArray, FloatLike
 
 
 def calculate_development_potential(
@@ -50,7 +42,6 @@ def calculate_development_potential(
         production = float(plant.expectation.production[idx])
         potential[plant.fuel.name] += newbuilds * production
 
-    # TODO: can easily loop over export shares to include shares going to ports
     for key, value in potential.items():
         producer.expectation.development_potential[key] = value
 
@@ -96,207 +87,36 @@ def _calculate_feasible_newbuilds(
     return newbuilds
 
 
-def calculate_fair_shares(
-    producers: dict[str, Producer],
-    fleets: dict[str, Fleet],
-    ports: dict[str, Port],
-    fuels: dict[str, Fuel],
-    timeline: FloatArray,
-    idx: int,
+def calculate_entry_demand_shares(
+    producers: dict[str, Producer], fuels: dict[str, Fuel], idx: int
 ) -> None:
     """
-    Assign each producer a share of each fuel's expected shortfall by its potential.
+    Calculate each producer's share of each fuel's entry demand.
 
-    A port is short of a fuel where the fleets' expected demand for it exceeds the
-    supply guaranteed production brings there. A producer exports to the ports by
-    fixed shares, so the supply a port holds beyond its demand is stranded there and
-    serves no other port's shortfall.
-
-    A producer's share is held two ways. As demand, it is the share of the shortfalls
-    summed over the ports. As production, it is the output of the producer's fuel
-    that, reckoned by its export shares as if each port receives its share, brings
-    the same share of each port's shortfall to every short port it exports to: the
-    port that takes the most output decides, and what reaches the other ports is
-    surplus there. Where bunkering limits reroute supply between ports, this
-    production is approximate.
-
-    The demand is the expected bunkering calculated earlier in the time step, so it
-    lags the newest fleet evolution. This keeps feedstock availability and bunker
-    limits satisfied.
-
-    The production share is stored with the producer's guaranteed production of the
-    fuel it was measured against, so that the production the producer gains later
-    can come off it.
-
-    TODO: Can be improved with a regionality aspect
+    A fuel's entry demand is what the expected bunkering would buy, at a price that
+    pays for a new plant, beyond the plants in service and in the pipeline. The
+    producers able to make the fuel share it by their development potential.
 
     Parameters
     ----------
     producers
         All producers in the simulation.
-    fleets
-        All fleets in the simulation.
-    ports
-        All ports in the simulation.
     fuels
         All fuels in the simulation not traded on a liquid market.
-    timeline
-        Simulation timeline, in years.
     idx
         Current time-step index.
     """
-    forward = np.s_[idx:]
-    demand = _calculate_bunker_demand(fleets, idx)
-    supply = calculate_guaranteed_bunker_supply(ports, producers, fuels, timeline, idx)
-    shortfalls = _calculate_shortfalls(fuels, demand, supply)
+    for fuel_name in fuels:
+        shares = _calculate_potential_shares(producers, fuel_name)
 
-    productions: dict[str, dict[str, FloatLike]] = {}
-
-    for producer_name, producer in producers.items():
-        productions[producer_name] = _calculate_guaranteed_production(producer, idx)
-
-    for fuel_name, fuel_shortfalls in shortfalls.items():
-        total_shortfall = sum_values(fuel_shortfalls, timeline[forward].shape)
-        fractions = _calculate_fair_fractions(producers, fuel_name)
-
-        for producer_name, fraction in fractions.items():
+        for producer_name, share in shares.items():
             producer = producers[producer_name]
-            expectation = producer.expectation
 
-            export_shares = expectation.export_share[fuel_name].at[forward]
-            required = _calculate_required_production(fuel_shortfalls, export_shares)
-            baseline = productions[producer_name][fuel_name]
-
-            expectation.fair_share_demand[fuel_name][idx:] = total_shortfall * fraction
-            expectation.fair_share_production[fuel_name][idx:] = required * fraction
-            expectation.fair_share_baseline[fuel_name][idx:] = baseline
-            producer.results.fair_share_fuel_fraction[fuel_name][idx] = fraction
+            producer.expectation.entry_demand_share[fuel_name] = share
+            producer.results.entry_demand_share[fuel_name][idx] = share
 
 
-def _calculate_bunker_demand(
-    fleets: dict[str, Fleet], idx: int
-) -> dict[tuple[str, str], FloatLike]:
-    """
-    Calculate the expected future demand of each fuel at each port across all fleets.
-
-    Parameters
-    ----------
-    fleets
-        All fleets in the simulation.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    dict[tuple[str, str], FloatLike]
-        Expected future demand of each fuel at each port, by port and fuel, in
-        tons/year.
-    """
-    forward = np.s_[idx:]
-    demands = [fleet.expectation.bunker_demand.at[forward] for fleet in fleets.values()]
-    return add_dicts(*demands)
-
-
-def _calculate_shortfalls(
-    fuels: dict[str, Fuel],
-    demand: dict[tuple[str, str], FloatLike],
-    supply: dict[tuple[str, str], FloatArray],
-) -> dict[str, dict[str, FloatArray]]:
-    """
-    Calculate the expected future shortfall of each fuel at each port.
-
-    Parameters
-    ----------
-    fuels
-        All fuels in the simulation not traded on a liquid market.
-    demand
-        Expected future demand of each fuel at each port, by port and fuel, in
-        tons/year.
-    supply
-        Guaranteed future supply of each of the fuels at each port, by port and fuel,
-        in tons/year.
-
-    Returns
-    -------
-    dict[str, dict[str, FloatArray]]
-        Expected future shortfall of each fuel at each port, by fuel, then port, in
-        tons/year: the demand less the supply where the demand is the larger, and
-        exactly zero where they agree to rounding.
-    """
-    shortfalls: dict[str, dict[str, FloatArray]] = {name: {} for name in fuels}
-
-    for key, port_supply in supply.items():
-        port_name, fuel_name = key
-        shortfall = subtract(demand[key], port_supply)
-        shortfalls[fuel_name][port_name] = np.maximum(shortfall, 0.0)
-
-    return shortfalls
-
-
-def _calculate_required_production(
-    shortfalls: dict[str, FloatArray], export_shares: dict[str, FloatArray]
-) -> FloatArray:
-    """
-    Calculate the production of a fuel that brings each port its shortfall.
-
-    The production is reckoned by the export shares, as if each port receives its
-    share of it, so the port whose shortfall takes the most production decides. A
-    port without an export share is out of the producer's reach and takes none.
-    Where bunkering limits reroute supply between ports, the production is
-    approximate.
-
-    Parameters
-    ----------
-    shortfalls
-        Expected future shortfall of the fuel at each port, in tons/year.
-    export_shares
-        The producer's future export share of the fuel to each port.
-
-    Returns
-    -------
-    FloatArray
-        Production of the fuel whose export shares match the shortfall of every port
-        it reaches, in tons/year.
-    """
-    requirements = [
-        divide_nonzero(shortfall, export_shares[port_name])
-        for port_name, shortfall in shortfalls.items()
-    ]
-    return np.max(requirements, axis=0, initial=0.0)
-
-
-def _calculate_guaranteed_production(
-    producer: Producer, idx: int
-) -> dict[str, FloatLike]:
-    """
-    Calculate the guaranteed production of each of a producer's fuels.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    dict[str, FloatLike]
-        Production of each of the producer's fuels from its plants in service and in
-        the pipeline, from idx on, in tons/year.
-    """
-    forward = np.s_[idx:]
-    expectation = producer.expectation
-    production: dict[str, FloatLike] = {}
-
-    for plant in producer.plants:
-        fuel_name = plant.fuel.name
-        guaranteed = expectation.guaranteed_production[plant.name][forward]
-        production[fuel_name] = production.get(fuel_name, 0.0) + guaranteed
-
-    return production
-
-
-def _calculate_fair_fractions(
+def _calculate_potential_shares(
     producers: dict[str, Producer], fuel_name: str
 ) -> dict[str, float]:
     """

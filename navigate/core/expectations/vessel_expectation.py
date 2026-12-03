@@ -27,7 +27,6 @@ class VesselExpectation(_Expectation):
         self,
         length: int,
         route: Route,
-        fuel_names: Collection[str],
         usable_fuel_names: Collection[str],
         fuels_per_converter: Mapping[str, Collection[str]],
         emission_names: Collection[str],
@@ -46,8 +45,6 @@ class VesselExpectation(_Expectation):
         # NaN until the first step sets them
         unset = partial(self._values, default=np.nan)
 
-        port_names = [port.name for port in route.distinct_ports]
-        port_fuels = list(product(port_names, fuel_names))
         usable_fuel_emissions = list(product(usable_fuel_names, emission_names))
 
         # each converter with each fuel it burns, and for the TTW each emission too
@@ -109,7 +106,6 @@ class VesselExpectation(_Expectation):
         self.mean_ttw_consumption = unset(usable_fuel_emissions)  # t/t
         self.mean_ttw_slip = unset(usable_fuel_emissions)  # t/t
 
-        self.bunker_mass_expected = self._paths(port_fuels)  # t/year
         self.spend_energy = self._values(fuels_per_converter)  # GJ/year of fuel
 
         # what the expected bunkering supplies, and its fuel and policy expenses
@@ -140,8 +136,6 @@ class VesselExpectation(_Expectation):
 
         per_leg = partial(self._path_lists, EnergyDemandID, legs)
         per_port_call = partial(self._path_lists, PORT_ENERGY_DEMANDS, port_calls)
-
-        self.bunker_mass_expected = self._paths(self.bunker_mass_expected)
 
         self.total_energy = self._path()
         self.expenses = self._paths(ExpenseID)

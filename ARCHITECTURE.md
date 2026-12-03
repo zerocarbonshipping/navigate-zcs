@@ -126,10 +126,12 @@ Fleet, fuel and policy share a file layout:
 - `initialization.py` (fleet and fuel only) sets up the first step's fleet or
   production.
 - `expectation.py` holds expectations from the deck's inputs at the start of
-  each step. In fleet and fuel it also holds the forecast of the fleet's or
-  producer's own evolution, which applies the rules the evolution step applies,
-  through the functions the step calls, so that a forecast one step ahead equals
-  what the step then does.
+  each step. In fleet it also holds the forecast of the fleet's own evolution,
+  which applies the rules the evolution step applies, through the functions the
+  step calls, so that a forecast one step ahead equals what the step then does.
+  Fuel forecasts no evolution of its own: its producers plan on what the
+  expected bunkering takes from the plants they could still order, which
+  `market.py` offers it.
 - `results.py` records results at the end of each step.
 - `post_process.py` derives results from the time steps' results after the
   run.

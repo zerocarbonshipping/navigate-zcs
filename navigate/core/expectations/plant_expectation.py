@@ -49,9 +49,10 @@ class PlantExpectation(_Expectation):
         self.production_wtt = self._paths(emission_names)  # t/t
         self.delivery_wtt = self._paths(product(port_names, emission_names))  # t/t
 
-        # production-weighted properties across plants
-        self.expected_production_cost = self._path()  # currency/t
-        self.expected_production_wtt = self._paths(emission_names)  # t/t
+        # the averages over the plants of the type in service and in the pipeline,
+        # weighted by what they produce at each step; NaN where none produces
+        self.guaranteed_production_cost = self._path()  # currency/t
+        self.guaranteed_production_wtt = self._paths(emission_names)  # t/t
 
         # uptake decision
         self.demand_newbuilds = 0.0  # plants, exact zero without demand

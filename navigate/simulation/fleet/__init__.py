@@ -14,7 +14,6 @@ from navigate.simulation.fleet.conversion import (
     perform_fuel_conversions,
 )
 from navigate.simulation.fleet.expectation import (
-    calculate_fleet_bunker_demand,
     calculate_fleet_evolution_expectation,
     calculate_fleet_expectations,
 )

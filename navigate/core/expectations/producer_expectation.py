@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class ProducerExpectation(_Expectation):
-    """Export shares, feed, fair shares, production and entry offers of a producer."""
+    """Export shares, feed, development and entry offers of a whole producer."""
 
     def __init__(
         self,
@@ -39,17 +39,10 @@ class ProducerExpectation(_Expectation):
         self.plant_feed_consumption = self._values(plant_feeds)  # t/year, one plant
         self.feed_gap = self._paths(feed_names, default=np.inf)  # t/year
 
-        self.development_potential = self._values(fuel_names)  # t/year, added this step
-
-        # the producer's share of the ports' shortfalls, as demand at the ports and as
-        # the output that brings it to each short port it exports to, and the
-        # guaranteed production both were measured against
-        self.fair_share_demand = self._paths(fuel_names)  # t/year
-        self.fair_share_production = self._paths(fuel_names)  # t/year
-        self.fair_share_baseline = self._paths(fuel_names)  # t/year
-
-        self.guaranteed_production = self._paths(plant_names)  # t/year
-        self.expected_production = self._paths(plant_names)  # t/year
+        # the production the producer could add this step, and its share of each
+        # fuel's entry demand, which it plans its plants on
+        self.development_potential = self._values(fuel_names)  # t/year
+        self.entry_demand_share = self._values(fuel_names)  # -
 
         # the entry offer of each plant type at each step: the most plants of it that
         # can still be ordered and delivered by then, and the production, feed use

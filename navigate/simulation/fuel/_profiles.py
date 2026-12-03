@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-The rates plant increments carry over time, by the rules of the producer's evolution.
+The plants of an increment running, and the rates it reserves, over time.
 
 An increment's plants are spread uniformly over its age span. Pipeline delivery puts
 a plant in service at age 0, and decommissioning retires it at the lifetime of the
@@ -33,41 +33,6 @@ def iterate_increments(
     for p, plant in enumerate(plants):
         for increment in cohorts[p]:
             yield p, plant, increment
-
-
-def calculate_running_rate(
-    plant: Plant,
-    increment: PlantIncrement,
-    rate: float,
-    times: FloatArray,
-    first_pending: int,
-) -> FloatArray:
-    """
-    Calculate the rate an increment carries while running at each of the times.
-
-    Its plants run once delivered and until decommissioned at the plant lifetime of
-    each time-step from `first_pending` on; before it, they keep running.
-
-    Parameters
-    ----------
-    plant
-        Plant type of the increment.
-    increment
-        Increment of the plant type.
-    rate
-        Rate one plant carries, such as production, in tons/year.
-    times
-        Times of the time-steps, from the current one on, in years.
-    first_pending
-        Step of the horizon from which the decommissioning is still to run.
-
-    Returns
-    -------
-    FloatArray
-        Rate the increment carries at each of the times, in tons/year.
-    """
-    share = calculate_running_share(plant, increment, times, first_pending)
-    return rate * increment.count * share
 
 
 def calculate_running_share(

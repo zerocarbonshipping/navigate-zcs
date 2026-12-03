@@ -78,7 +78,7 @@ def _transfer_existing(
 def _transfer_expected(
     alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]
 ) -> None:
-    """Add the bunkered energy, mass and expenses to the expectations."""
+    """Add the bunkered energy and expenses to the expectations."""
     idx = alg.idx
 
     for (v, p, f), bunker in alg.bunker.items():
@@ -95,7 +95,5 @@ def _transfer_expected(
         levy_cost = calculate_levy_cost(port, v, f, idx)
 
         expectation.total_energy[idx] += energy
-        expectation.bunker_mass_expected[port.name, f][idx] += mass
-
         expectation.expenses[ExpenseID.FUEL][idx] += price * mass
         expectation.expenses[ExpenseID.FUEL_LEVY][idx] += levy_cost * mass

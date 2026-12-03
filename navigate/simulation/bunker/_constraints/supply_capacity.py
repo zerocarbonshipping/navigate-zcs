@@ -22,8 +22,9 @@ def update_supply_capacity_constraints(alg: BunkerAlgorithm) -> None:
         s_{f,k} <= S_{f,k}
 
     where s is the fuel the tier supplies to the market and S its capacity, the
-    production of one cohort of plants guaranteed to produce, in t/year. A tier the
-    time-step does not have has a capacity of zero. The constraint is not priced.
+    production of the plants of one type a producer decided at one time-step, in
+    service or in the pipeline, in t/year. A tier the time-step does not have has a
+    capacity of zero. The constraint is not priced.
 
     Parameters
     ----------

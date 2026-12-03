@@ -111,7 +111,7 @@ A liquid-market fuel has no production, so this is its only price. A fuel from p
 
 This command sets the WTT emissions of a specific fuel and emission in the port in ton emission/ton fuel.
 
-Where it is set, it takes the place of the WTT emissions calculated bottom-up from production. A liquid-market fuel has no production, so this is its only WTT.
+Where it is set, it takes the place at this port of the WTT emissions of a fuel from producers. Without it, a ton of such a fuel carries the same WTT emissions at every port selling it: the average over the plants producing it, weighted by what they produce, of their production emissions and of the delivery of their producer's fuel by its [export weights](producer.md#set_export_weight). A liquid-market fuel has no production, so this is its only WTT.
 
 It is also the WTT that regulations and levies assume for the fuel bunkered at this port, unless the policy sets its own with its `set_fuel_wtt` ([Levy](levy.md#set_fuel_wtt), [Regulation](regulation.md#set_fuel_wtt)).
 
@@ -122,7 +122,7 @@ It is also the WTT that regulations and levies assume for the fuel bunkered at t
   + `"fuel_name", "emission_name", 600`
   + `"fuel_name", "emission_name", Forecast("name")`
 * **Unit**: ton emission / ton fuel
-* **Default**: Not set. The WTT emissions are calculated bottom-up from production; for a liquid-market fuel they are 0.
+* **Default**: Not set. A fuel from producers carries the WTT emissions of its plants; for a liquid-market fuel they are 0.
 
 ### set\_shore\_power\_wtt
 
