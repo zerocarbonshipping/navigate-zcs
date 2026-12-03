@@ -104,7 +104,9 @@ scopes of every step until then.
     aside, `core/results/x_results.py`. The node's calculations live in its
     owning domain.
   - `bunker/` owns no node; its settings are the general node `BunkerOptions`.
-    It reads the LP's regulation inputs from the expectations `policy/` writes.
+    It reads the LP's regulation inputs from the expectations `policy/` writes,
+    and the supply of each fuel's market from those `fuel/` writes, and writes
+    back on them what its solutions take of the supply.
   - `economics/` (valuation and choice) and `cohort.py` serve fleet and fuel.
 - `core/`: the model definition only.
   - Node classes, which hold state and, for the calculators, value semantics.

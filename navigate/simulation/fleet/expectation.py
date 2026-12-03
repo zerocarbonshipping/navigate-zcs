@@ -227,7 +227,7 @@ def calculate_fleet_evolution_expectation(
 
     # the expected bunkering needs a count above zero for every allowed vessel
     # type in every nested time-step to return a result per vessel; a small jump
-    # start guarantees it while barely moving the fair shares of fuel
+    # start guarantees it while barely moving what the fleet bunkers
     # TODO: make assignable?
     allowed = is_newbuild_allowed(fleet)[:, np.newaxis]
     jump_start = 1e-3 * np.sum(expected, axis=0)

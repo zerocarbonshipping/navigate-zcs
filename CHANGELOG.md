@@ -19,10 +19,25 @@ change.
 - `--threads N` sets the number of threads of the LP solver, overriding the
   deck's `BunkerOptions` `Threads`.
 
+### Changed
+- A fuel from producers is one market: vessels at every port selling it bunker
+  from all its plants, at the price the market settles, from the plants' running
+  cost up to what the vessels would pay where it runs short, not at the average
+  levelized cost of the plants serving each port. Where no vessel bunkers it,
+  its `port.bunker_price` is what a first ton would save a vessel, below the
+  plants' cost. A scarce fuel goes to the vessels that value it most rather than
+  being shared out at each port.
+- A binding `set_bunkering_limit` raises the `port.bunker_price` and the fuel
+  expenses at the port by what a ton more of the limit would be worth.
+- `set_fuel_price` on a fuel from producers is an error: mark the fuel
+  `LiquidMarket = TRUE` to price it at the port, or remove the price.
+
 ### Removed
 - The port command `set_bunkering_inertia` is removed, with the floor it set on
   a vessel's bunkering of a fuel: a decayed share of what it bunkered at the
   port the time step before. A deck calling it fails at that line; delete it.
+- `BunkerOptions` `FairShareMaximumIterations` and `FairShareTolerance` are
+  removed with the fair-share iterations they tuned; delete them from a deck.
 
 ## [1.1.0] - 2026-12-02
 

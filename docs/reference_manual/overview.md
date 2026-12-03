@@ -185,7 +185,6 @@ Information is provided in four levels, namely:
 
 ```
 14:29:15 [INFO] navigate.simulation.bunker.solver_backend: Gurobi not available -- using HiGHS solver backend.
-14:29:16 [INFO] navigate.simulation.bunker.bunker_algorithm: Fair-share bunkering convergence status: Successful.
 14:29:47 [INFO] navigate.driver.run: Simulation completed successfully, elapsed time: 0m and 32s.
 ```
 

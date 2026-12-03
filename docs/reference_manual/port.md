@@ -81,7 +81,7 @@ This command sets the costs related to storage and the service of bunkering of a
 
 This command sets a limitation for the amount of fuel that can be bunkered in the port in tons/year.
 
-A Producer's fuel imported above the limit is redistributed to the other ports allowed to bunker it, in proportion to how far each is under its own limit; a port the producer sends no fuel to receives no share. Any surplus the limited ports cannot absorb is split equally across the ports with no limit set, and dropped where none exist. A liquid-market fuel is unaffected: its supply is the limit itself. `INF` means no limit.
+The limit holds what all vessels bunker at the port together. Where it binds, the fuel costs the vessels bunkering there more than the fuel's price: by the most a ton more of the limit would be worth to them. A fuel from producers that the limit keeps from the port is left for the other ports selling it. `INF` means no limit.
 
 * **Primary key type**: String (Fuel name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`
@@ -94,9 +94,9 @@ A Producer's fuel imported above the limit is redistributed to the other ports a
 
 ### set\_fuel\_price
 
-This command sets the price of a specific fuel in the port in currency/ton.
+This command sets the price of a liquid-market fuel in the port in currency/ton.
 
-Where it is set, it takes the place of the price calculated bottom-up from production. A liquid-market fuel has no production, so this is its only price. The bunker price is this price plus the [handling cost](#set_handling_cost).
+A liquid-market fuel has no production, so this is its only price. A fuel from producers is priced by its market, from the cost of the plants supplying it and what the vessels would pay for it: setting a price for it is an error, as is a wildcard that matches it. Mark the fuel as a liquid-market fuel ([LiquidMarket](fuel.md#liquidmarket)) to price it here instead. The bunker price is the fuel's price plus the [handling cost](#set_handling_cost).
 
 * **Primary key type**: String (Fuel name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`
@@ -105,7 +105,7 @@ Where it is set, it takes the place of the price calculated bottom-up from produ
   + `"fuel_name", Forecast("name")`
 * **Unit**: currency/ton
 * **Minimum value**: 0
-* **Default**: Not set. The price is calculated bottom-up from production; for a liquid-market fuel it is 0.
+* **Default**: 0
 
 ### set\_fuel\_wtt
 

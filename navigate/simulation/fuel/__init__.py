@@ -8,6 +8,7 @@ from __future__ import annotations
 from navigate.simulation.fuel.decommission import perform_decommissioning
 from navigate.simulation.fuel.expectation import (
     calculate_export_expectations,
+    calculate_fuels_on_sale,
     calculate_port_expectations,
     calculate_producer_evolution_expectation,
 )

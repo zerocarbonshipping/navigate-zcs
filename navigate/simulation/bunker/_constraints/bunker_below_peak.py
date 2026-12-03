@@ -18,7 +18,7 @@ def update_bunker_below_peak_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
     r"""
     Update the constraints that hold a fuel's bunkering at each stop below its peak.
 
-    For each stop p and fuel f bunkerable there (vessel index omitted):
+    For each stop p and fuel f the vessel can bunker there (vessel index omitted):
 
         b_{p,f} <= \hat{b}_f
 
@@ -43,9 +43,12 @@ def update_bunker_below_peak_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
     bunker_peak = alg.bunker_peak
     model = alg.model
 
-    for p, fuels in enumerate(vessel.bunkerable_fuels):
-        for f in fuels:
+    for p in route.get_stops():
+        for f in vessel.usable_fuels:
             key = (v, p, f)
+            if key not in bunker:
+                continue
+
             constraint = get_constraint(
                 alg, rows, key, "<=", "bunker_below_peak", route
             )

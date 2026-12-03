@@ -1,16 +1,19 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Set the objective coefficients of the vessel and regulation LP variables."""
+"""Set the objective coefficients of the vessel, market and regulation variables."""
 
 from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING
 
+import numpy as np
+
 from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.bunker._costs import (
-    calculate_bunker_costs,
+    calculate_levy_cost,
+    calculate_port_charge,
     calculate_shore_power_costs,
 )
 
@@ -36,6 +39,30 @@ def update_vessel_objectives(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     _update_shore_power_costs(alg, vessel)
 
 
+def update_market_objectives(alg: BunkerAlgorithm) -> None:
+    """
+    Update the objective coefficients of the fuel markets' supply variables.
+
+    A supply variable is a total of the market, in t/year, at the cost of a ton of
+    its tier or entry offer. A tier or offer missing at the time-step has a capacity
+    of zero there, and a cost of zero.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    for (f, k), supply in alg.supply.items():
+        costs = alg.produced_fuels[f].expectation.supply_cost[alg.idx]
+        cost = costs[k] if k < costs.size else 0.0
+        alg.model.set_cost(supply, cost)
+
+    for (producer_name, plant_name), entry in alg.entry.items():
+        expectation = alg.producers[producer_name].expectation
+        cost = expectation.entry_cost[plant_name][alg.idx]
+        alg.model.set_cost(entry, cost if np.isfinite(cost) else 0.0)
+
+
 def update_regulation_objectives(alg: BunkerAlgorithm) -> None:
     """
     Update the objective coefficients of the regulations' remedial factors.
@@ -56,30 +83,39 @@ def update_regulation_objectives(alg: BunkerAlgorithm) -> None:
 
 
 def _update_bunker_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
-    """Set each bunker variable's cost: the count times the fuel's cost per ton."""
+    """
+    Set each bunker variable's cost: the count times what the port and levies charge.
+
+    The price of a fuel from producers is not part of it: the market sets it, through
+    the fuel's balance (fuel_balance).
+    """
     v = vessel.name
     count = alg.counts[v]
     is_existing = alg.scope == BunkerScopeID.EXISTING
 
     for p, port in enumerate(vessel.route.ports):
-        for f, fuel in vessel.bunkerable_fuels[p].items():
-            costs = calculate_bunker_costs(port, v, f, alg.idx)
-            total_price = sum(costs.values())
+        for f, fuel in vessel.usable_fuels.items():
+            key = (v, p, f)
+            if key not in alg.bunker:
+                continue
 
-            alg.model.set_cost(alg.bunker[v, p, f], count * total_price)
+            charge = calculate_port_charge(port, fuel, alg.idx)
+            cost = charge + calculate_levy_cost(port, v, f, alg.idx)
 
-            # a zero or negative price on available supply is typically unintended
-            if is_existing and total_price <= 0.0:
-                supply = port.expectation.bunker_supply[f][alg.idx]
+            alg.model.set_cost(alg.bunker[key], count * cost)
 
-                if supply > 0.0:
-                    logger.warning(
-                        "The bunker price of %s for %s in %s is negative or zero (%s).",
-                        fuel,
-                        vessel,
-                        port,
-                        round(total_price, 1),
-                    )
+            # a zero or negative price on a liquid-market fuel the port can supply is
+            # typically unintended
+            limit = port.expectation.bunkering_limit[f][alg.idx]
+
+            if is_existing and fuel.liquid_market and cost <= 0.0 and limit > 0.0:
+                logger.warning(
+                    "The bunker price of %s for %s in %s is negative or zero (%s).",
+                    fuel,
+                    vessel,
+                    port,
+                    round(cost, 1),
+                )
 
 
 def _update_shore_power_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:

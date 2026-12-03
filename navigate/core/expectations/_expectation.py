@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-The storage every expectation class allocates: paths, arrays per step and plain values.
+The storage every expectation class allocates: paths, flags, arrays per step and values.
 
-An array per step holds entries whose number varies from step to step, written whole.
+A flag path holds whether something holds at each step. An array per step holds
+entries whose number varies from step to step, written whole.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from navigate.core.expectations._paths import PathDict, PathList, PathListDict
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from navigate.util.types_ import FloatArray
+    from navigate.util.types_ import BoolArray, FloatArray
 
 
 class _Expectation:
@@ -40,6 +41,9 @@ class _Expectation:
         self, keys: Iterable[K], count: int, default: float = 0.0
     ) -> PathListDict[K]:
         return PathListDict((key, self._path_list(count, default)) for key in keys)
+
+    def _flag_paths[K](self, keys: Iterable[K]) -> dict[K, BoolArray]:
+        return {key: np.zeros(self.length, dtype=np.bool_) for key in keys}
 
     def _step_arrays(self) -> list[FloatArray]:
         return [np.zeros(0) for _ in range(self.length)]

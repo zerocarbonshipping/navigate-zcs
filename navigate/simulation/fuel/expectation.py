@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
     from navigate.core.expectations import PlantExpectation
     from navigate.core.increment import PlantIncrement
+    from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.port import Port
     from navigate.core.nodes.producer import Producer
@@ -86,6 +87,44 @@ def calculate_export_expectations(
 
     for producer in producers.values():
         _calculate_export_expectation(producer, allowed_ports, times, idx)
+
+
+def calculate_fuels_on_sale(
+    ports: dict[str, Port],
+    producers: dict[str, Producer],
+    fuels: dict[str, Fuel],
+    idx: int,
+) -> None:
+    """
+    Calculate which fuels each port sells, from the producers' export shares.
+
+    A port sells a fuel where it allows bunkering of it; a fuel from producers only
+    at the steps where a producer exports it there, as no other supply reaches it.
+
+    Parameters
+    ----------
+    ports
+        All ports in the simulation.
+    producers
+        All producers in the simulation.
+    fuels
+        All fuels in the simulation.
+    idx
+        Current time-step index.
+    """
+    forward = np.s_[idx:]
+
+    for port_name, port in ports.items():
+        on_sale = port.expectation.on_sale
+
+        for fuel_name, fuel in fuels.items():
+            is_sold = np.full_like(on_sale[fuel_name][forward], fuel.liquid_market)
+
+            for producer in producers.values():
+                share = producer.expectation.export_share[fuel_name][port_name]
+                is_sold |= share[forward] > 0.0
+
+            on_sale[fuel_name][forward] = is_sold & port.allow_bunkering[fuel_name]
 
 
 def _calculate_port_expectation(port: Port, times: FloatArray, idx: int) -> None:

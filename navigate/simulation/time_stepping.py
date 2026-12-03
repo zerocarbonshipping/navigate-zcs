@@ -18,17 +18,12 @@ from navigate.core import (
     define_producer_fuels,
     define_vessel_fuel_maps,
     define_vessels_in_jurisdiction,
-    update_bunkerable_fuels,
     update_imposed_levies,
 )
 from navigate.core.enum_ import BunkerScopeID, TimingID
 from navigate.core.results import GlobalResults, ResultsContext
 from navigate.exceptions import DeckError
-from navigate.simulation.bunker import (
-    BunkerAlgorithm,
-    calculate_fair_share_fuel_supply,
-    select_backend,
-)
+from navigate.simulation.bunker import BunkerAlgorithm, select_backend
 from navigate.simulation.fleet import (
     approximate_missing_technology,
     assign_vessels_to_fleets,
@@ -38,7 +33,6 @@ from navigate.simulation.fleet import (
     calculate_fleet_evolution_expectation,
     calculate_fleet_expectations,
     calculate_fuel_type_balance,
-    calculate_potential_fuel_type_demand,
     calculate_vessel_shore_power_limits,
     check_fuel_options,
     close_trade_gap,
@@ -66,6 +60,7 @@ from navigate.simulation.fuel import (
     calculate_feed_availability,
     calculate_fuel_import_to_ports,
     calculate_fuel_market,
+    calculate_fuels_on_sale,
     calculate_plant_logistics_expectations,
     calculate_plant_production_expectations,
     calculate_port_expectations,
@@ -337,6 +332,7 @@ class Simulation:
             self.nodes.fleets,
             self.nodes.fuels,
             self.nodes.ports,
+            self.nodes.producers,
             self.nodes.regulations,
             self.general_nodes.bunker_options,
             backend,
@@ -387,7 +383,7 @@ class Simulation:
 
         # the fuel-type balance weighs this step's existing bunkering; the results
         # recorded below transfer the capacity just calculated, and the next step's
-        # fuel conversion reads both totals
+        # fuel conversion reads the spare supply
         self._calculate_fuel_type_balance()
         self._record_results()
 
@@ -404,7 +400,6 @@ class Simulation:
 
     def _update_node_maps(self) -> None:
         """Rewrite the node maps that events can change."""
-        update_bunkerable_fuels(self.nodes.vessels)
         update_imposed_levies(self.nodes.ports, self.nodes.levies)
 
     def _pre_assign_temporal(self) -> None:
@@ -451,6 +446,7 @@ class Simulation:
         self._calculate_fleet_expectations()
         self._calculate_port_expectations()
         self._calculate_export_expectations()
+        self._calculate_fuels_on_sale()
 
         # the logistics read the lead times and lifetimes the production writes
         self._calculate_plant_production_expectations()
@@ -484,6 +480,11 @@ class Simulation:
     def _calculate_export_expectations(self) -> None:
         calculate_export_expectations(
             self.nodes.producers, self.nodes.ports, self.timeline, self._idx
+        )
+
+    def _calculate_fuels_on_sale(self) -> None:
+        calculate_fuels_on_sale(
+            self.nodes.ports, self.nodes.producers, self.nodes.fuels, self._idx
         )
 
     @timed(TimingID.PLANT_PRODUCTION)
@@ -612,17 +613,15 @@ class Simulation:
         """
         Calculate the inputs of a bunkering run and verify the vessels it admits.
 
-        The ports' bunker price, supply and WTT follow the step's events and the
-        producers' expected production, recalculated before the expected run and again
-        after the producer evolution. The shore-power potentials and cargo miles are
+        The ports' bunker WTT follows the step's events and the producers' expected
+        production, recalculated before the expected run and again after the producer
+        evolution. The shore-power potentials and cargo miles are
         rewritten during the step, and the threshold adjustment of each bunkering LP
         rewrites the regulation inputs of its own time step. All these inputs are
         therefore recalculated before each run. The LP takes energy demands as given,
         so the demands must fit the installed converter power for it to be feasible.
         """
         self._calculate_fuel_import()
-        self._calculate_potential_fuel_type_demand()
-        self._calculate_fair_share_fuel_supply(bunker.scope)
         self._calculate_vessel_shore_power_limits()
         self._calculate_regulation_measures()
         self._calculate_regulation_bunkering_inputs()
@@ -638,12 +637,6 @@ class Simulation:
             self.timeline,
             self._idx,
         )
-
-    def _calculate_potential_fuel_type_demand(self) -> None:
-        calculate_potential_fuel_type_demand(self.nodes.fleets, self._idx)
-
-    def _calculate_fair_share_fuel_supply(self, scope: BunkerScopeID) -> None:
-        calculate_fair_share_fuel_supply(self.nodes.fleets, self._idx, scope)
 
     def _calculate_vessel_shore_power_limits(self) -> None:
         calculate_vessel_shore_power_limits(self.nodes.fleets, self._idx)
@@ -833,8 +826,7 @@ class Simulation:
         )
 
     def _calculate_fuel_type_balance(self) -> None:
-        for fleet in self.nodes.fleets.values():
-            calculate_fuel_type_balance(fleet, self.nodes.fuels, self._idx)
+        calculate_fuel_type_balance(self.nodes.fleets, self.nodes.fuels, self._idx)
 
     def _record_results(self) -> None:
         for fleet in self.nodes.fleets.values():

@@ -160,9 +160,9 @@ This ID describes the phase of a time step that its computational time is booked
 
 | ID | Description |
 | --- | --- |
-| LP\_BUILD | Building and updating the bunkering LPs, including the constraint updates between the fair-share iterations. |
+| LP\_BUILD | Building and updating the bunkering LPs, including setting the rules that choose among equally cheap solutions. |
 | LP\_SOLVE | Solving the bunkering LPs. |
-| LP\_TRANSFER | Transferring the solutions of the bunkering LPs to the vessels, fleets, ports and regulations. |
+| LP\_TRANSFER | Transferring the solutions of the bunkering LPs to the vessels, fleets, fuels, ports and regulations. |
 | FLEET\_EVOLUTION | Scrapping, fuel conversions and newbuilds of the fleets. |
 | SPEED\_MANAGEMENT | Speed management of the fleets. |
 | TECHNOLOGY\_INSTALLATION | Technology installation on the newbuilds and existing vessels of the fleets. |

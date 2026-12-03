@@ -1,7 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""The expectation of a Fuel node, written by the fuel domain for the bunkering LP."""
+"""
+The expectation of a Fuel node: the market of a fuel from producers.
+
+The fuel domain writes the supply, which the bunkering LP prices; the bunkering LP
+writes what its solutions take from the supply and the entry offers.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +14,7 @@ from navigate.core.expectations._expectation import _Expectation
 
 
 class FuelExpectation(_Expectation):
-    """The supply of a produced fuel, in tiers, from all its producers' plants."""
+    """The supply of a produced fuel, in tiers, and what the bunkering takes of it."""
 
     def __init__(self, length: int) -> None:
         super().__init__(length)
@@ -18,3 +23,10 @@ class FuelExpectation(_Expectation):
         # tiers of a step summing to the producers' guaranteed production
         self.supply_capacity = self._step_arrays()  # t/year
         self.supply_cost = self._step_arrays()  # currency/t
+
+        # the fuel the expected bunkering of each step takes from the producers' entry
+        # offers, summed over the producers and plant types
+        self.entry_demand = self._path()  # t/year
+
+        # the tiers' capacity the existing bunkering of each step leaves unbunkered
+        self.spare_supply = self._path()  # t/year

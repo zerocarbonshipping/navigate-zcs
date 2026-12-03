@@ -21,7 +21,6 @@ Port "port_a" {
 	set_handling_cost("hfo", 20)
 	set_fuel_price("hfo", 600)
 	set_fuel_price("lng", 800)
-	set_fuel_price("bio_methanol", 1200)
 	set_fuel_price("blue_ammonia", 1000)
 	set_fuel_price("ethanol", 900)
 	set_fuel_price("hydrogen", 3000)
@@ -36,7 +35,6 @@ Port "port_b" {
 	ShorePowerAvailability = 0.2
 	set_fuel_price("hfo", 550)
 	set_fuel_price("lng", 850)
-	set_fuel_price("bio_methanol", 1250)
 	set_fuel_price("blue_ammonia", 1050)
 	set_fuel_price("ethanol", 950)
 	set_fuel_price("hydrogen", 3100)

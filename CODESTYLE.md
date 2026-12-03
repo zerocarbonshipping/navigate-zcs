@@ -256,7 +256,7 @@ its section layout; the rules below cover the content.
   price, in currency/GJ.` DSL setters are exempt; their units live in the
   reference manual. An expectation field states its unit in a trailing
   comment, in the labels of `Unit` (`navigate/core/results/base_results.py`)
-  where one fits: `self.bunker_price = self._paths(fuel_names)  # currency/t`.
+  where one fits: `self.handling_cost = self._paths(fuel_names)  # currency/t`.
   A quantity counted per time step rather than per year says so: `# t/step`.
   The class docstring says whose values the fields hold, one vessel, one plant
   or a total; a field that differs says so in its comment.
@@ -284,8 +284,8 @@ its section layout; the rules below cover the content.
     of quantities that LP rows make equal is zero within that tolerance carried
     into the quantity's units through the rows' coefficients, passed to
     `subtract` as `tolerance`: a pool's non-compliance against its remedial
-    units, or a port's supply against what the vessels bunker under their
-    fair-share rows. Quantities no row makes equal, such as a vessel's
+    units, or a fuel's supply against what the vessels bunker under its
+    market's balance. Quantities no row makes equal, such as a vessel's
     emissions and its allowance, get the relative test alone.
   - A count too small to be a vessel or a plant: within `RELATIVE_TOLERANCE`
     of its population, the fleet's or the producer's count with the newbuilds,

@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 # BunkerOptions
 
 The `BunkerOptions` general node provides configurations for the bunkering model.
-It helps define various tolerances and iteration limits that guide how the model operates.
+It sets the solver and the tolerance that guide how the model operates.
 
 Example:
 
@@ -14,8 +14,6 @@ Example:
 BunkerOptions {
     Solver = HIGHS
     SolutionTolerance = 1e-6
-    FairShareMaximumIterations = 10
-    FairShareTolerance = 1e-2
 }
 ```
 
@@ -27,11 +25,14 @@ A bunkering problem often has several solutions of the same cost, such as a fuel
 2. The emissions a `Regulation` counts for a vessel are as low as its fuels allow: where the regulation leaves the vessel the choice, it burns a fuel with low emissions inside the `Jurisdiction` rather than outside it.
 3. The largest amount of a fuel a vessel bunkers at one stop of its route is as small as it can be. Where the fuel costs the same at several stops and nothing else limits them, the vessel so bunkers the same amount at each. Two calls at one port are two stops.
 
+A fuel in short supply, whether its producers make too little of it or a port's `set_bunkering_limit` caps it, goes to the vessels that value it most. Where several vessel types value it alike, the rules decide which of them bunkers it, rather than sharing it out in proportion to their needs: the second rule gives it where it lowers the counted emissions most, the third where it leaves the largest amounts at one stop smallest.
+
 Where the second or the third rule cannot hold for every vessel, fuel and regulation at once, it holds for their total, with each vessel type counted as one vessel whatever its number. Between two fuels that cost a vessel exactly the same, the second rule takes the one with the lower counted emissions; the third rule adds up the amounts by mass, so where the emissions are the same too, the vessel takes the fuel it needs less mass of, and where it needs the same mass of both, no rule chooses between them.
 
-The rules settle the choice by the bunkering problem alone: not by the solver backend, its version or its method, nor by the order of the nodes in the deck. They leave six choices open, and there a run returns whichever of the equally cheap solutions the solver ends at:
+The rules settle the choice by the bunkering problem alone: not by the solver backend, its version or its method, nor by the order of the nodes in the deck. They leave seven choices open, and there a run returns whichever of the equally cheap solutions the solver ends at:
 
 - A fuel costs the same at several stops of a route of three or more stops, and another stop takes the largest amount of it, such as a cheaper one with a limited supply: how the rest is split among the stops below that amount.
+- Several vessel types value a fuel in short supply alike, and the second and third rules leave them alike too: which of them bunkers it.
 - A vessel burns two fuels in the same converters, and its regulations count the same whichever of them it burns where: which of the two it burns on which leg, in which port and in which converter. The amounts it bunkers and burns of each fuel are the same either way, and so are its reported emissions where the two fuels have the same heating value and emission factors, such as `methane_bio` and `methane_electro`.
 - Two fuels cost a vessel the same at the same stops, its regulations count the same for either, and they have the same heating value, so the vessel needs the same mass of either: how much of each it bunkers and burns. Bunkering 100 t at two stops of one price, the vessel can take 50 t of one fuel at each stop or 25 t of each fuel at each, and the largest amounts at one stop add up to 50 t either way.
 - The thresholds of two or more `FLEXIBLE` regulations bind at once: how a cut is split among vessel types that could each make it at the same cost, as far as the second rule leaves that open. The first rule is not applied.
@@ -77,21 +78,3 @@ Notice that '0' lets the solver choose the number of threads automatically. It c
 * **Example value**: `2`
 * **Minimum value**: 0
 * **Default**: 0
-
-### FairShareMaximumIterations
-
-This attribute sets the maximum iterations of the fair-share sequential LP of the bunker algorithm.
-
-* **Data type**: `Integer`
-* **Example value**: `10`
-* **Minimum value**: 1
-* **Default**: 50
-
-### FairShareTolerance
-
-This attribute sets the fair-share tolerance of the bunker algorithm. The fair-share iterations end when the amount of each fuel a vessel bunkers at each port, in t/year and with its calls at the port taken together, changes little enough from one iteration to the next: when the square root of the sum of the squared changes over all vessels, ports and fuels is below the tolerance. It must be greater than zero; a very small tolerance can make the fair-share iteration numerically unstable.
-
-* **Data type**: `Float`
-* **Example value**: `1e-2`
-* **Minimum value**: >0
-* **Default**: 1e-1

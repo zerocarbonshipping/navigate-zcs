@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+
+"""Update the constraints that the vessels bunker no more of a fuel than its market."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from navigate.simulation.bunker._build import get_constraint
+
+if TYPE_CHECKING:
+    from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
+
+
+def update_fuel_balance_constraints(alg: BunkerAlgorithm) -> None:
+    r"""
+    Update the constraints that the vessels bunker no more of a fuel than is supplied.
+
+    For each fuel f from producers:
+
+        \sum_v n_v \sum_p b_{v,p,f} - \sum_k s_{f,k} - \sum_{r,l} y_{r,l} <= 0
+
+    where n is the number of vessels of type v, b the fuel mass one vessel bunkers at
+    stop p, s the supply of tier k (supply_capacity) and y the fuel taken from the
+    entry offer of plant type l of producer r, over the plant types making f
+    (entry_offer), all in t/year. Every vessel type at every port selling the fuel
+    bunkers from this one market, so a scarce fuel goes to the vessels that value it
+    most. A fuel with neither tiers nor offers has the constraint too, so that none
+    of it is bunkered. It is ``<=`` and not ``==``, as the market may leave supply
+    unsold: its price is never negative.
+
+    The constraint is priced: minus its dual is the market price of the fuel, in
+    currency/t, which the vessels pay on top of the port's charges
+    (calculate_bunker_prices). At a kink of the total cost the dual is the saving
+    from a ton more supply (_selection.py, Duals), the low end of the prices at which
+    the solution is optimal: the cost of the tier or offer in use where that one is
+    not used up; otherwise the larger of the dearest cost in use and what a ton saves
+    the vessel that would bunker it next, on its other fuels and its compliance. So a
+    fuel no vessel bunkers is priced at what its first ton would save, which is below
+    the cost of its cheapest tier, and zero where no vessel can bunker it.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    rows = alg.fuel_balance
+    model = alg.model
+
+    for f in alg.produced_fuels:
+        constraint = get_constraint(alg, rows, f, "<=", "fuel_balance", priced=True)
+        model.set_rhs(constraint, 0.0)
+
+    for (v, _, f), bunker in alg.bunker.items():
+        if f in rows:
+            model.set_coefficient(rows[f], bunker, alg.counts[v])
+
+    for (f, _), supply in alg.supply.items():
+        model.set_coefficient(rows[f], supply, -1.0)
+
+    for producer in alg.producers.values():
+        for plant in producer.plants:
+            key = (producer.name, plant.name)
+
+            if key in alg.entry:
+                model.set_coefficient(rows[plant.fuel.name], alg.entry[key], -1.0)

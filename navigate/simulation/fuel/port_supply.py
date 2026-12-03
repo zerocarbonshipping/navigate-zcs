@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Bunker price, supply and WTT of each fuel at each port.
+Bunker supply and WTT of each fuel at each port.
 
 The supply guaranteed production brings to each port is calculated here too.
 """
@@ -25,10 +25,9 @@ if TYPE_CHECKING:
 
 
 class _ImportTotals(NamedTuple):
-    """Supply of each fuel at each port and its supply-weighted cost and WTT."""
+    """Supply of each fuel at each port and its supply-weighted WTT."""
 
     supplies: dict[str, dict[str, FloatArray]]
-    costs: dict[str, dict[str, FloatArray]]
     wtts: dict[tuple[str, str], dict[str, FloatArray]]
 
 
@@ -41,7 +40,7 @@ def calculate_fuel_import_to_ports(
     idx: int,
 ) -> None:
     """
-    Set bunker price, supply and WTT per port from liquid-market and producer imports.
+    Set the bunker WTT per port from liquid-market and producer imports, with supply.
 
     Parameters
     ----------
@@ -138,11 +137,10 @@ def _calculate_import_from_liquid_market(
     idx: int,
 ) -> None:
     """
-    Set bunker price, supply and WTT at each port for fuels drawn from a liquid market.
+    Set the bunker WTT at each port of fuels drawn from a liquid market, with supply.
 
     A liquid-market fuel is never short of supply, so a port offers as much as it may
-    bunker: its bunkering limit, unlimited where none is declared, and only a finite
-    limit turns on the fair-share constraint.
+    bunker: its bunkering limit, unlimited where none is declared.
 
     Parameters
     ----------
@@ -162,25 +160,18 @@ def _calculate_import_from_liquid_market(
     zero_wtts = dict.fromkeys(emissions, zeros)
 
     for port in ports.values():
-        expectation = port.expectation
-
         for fuel_name in fuels:
             allowed = port.allow_bunkering[fuel_name]
-            limit = expectation.bunkering_limit[fuel_name][forward]
+            limit = port.expectation.bunkering_limit[fuel_name][idx]
 
-            bunker_price = _calculate_bunker_price(port, fuel_name, zeros, forward)
             bunker_wtts = _calculate_bunker_wtts(port, fuel_name, zero_wtts, forward)
-            bunker_supply = limit if allowed else zeros
+            bunker_supply = limit if allowed else 0.0
 
-            _set_bunker_terms(port, fuel_name, bunker_price, bunker_wtts, idx)
-            expectation.bunker_supply[fuel_name][idx:] = bunker_supply
+            _set_bunker_wtts(port, fuel_name, bunker_wtts, idx)
+            _record_bunker_wtts(port, fuel_name, bunker_wtts, allowed, idx)
 
-            _record_bunker_terms(
-                port, fuel_name, bunker_price, bunker_wtts, allowed, idx
-            )
-
-            if np.isfinite(bunker_supply[0]):
-                port.results.bunker_supply_mass[fuel_name][idx] = bunker_supply[0]
+            if np.isfinite(bunker_supply):
+                port.results.bunker_supply_mass[fuel_name][idx] = bunker_supply
 
 
 def _calculate_import_from_producers(
@@ -192,7 +183,7 @@ def _calculate_import_from_producers(
     idx: int,
 ) -> None:
     """
-    Set supply-weighted bunker price, supply and WTT at each port for producer fuels.
+    Set the supply-weighted bunker WTT at each port of producer fuels, with supply.
 
     Parameters
     ----------
@@ -211,44 +202,33 @@ def _calculate_import_from_producers(
     """
     forward = np.s_[idx:]
 
-    supplies, costs, wtt_totals = _calculate_import_totals(
+    supplies, wtt_totals = _calculate_import_totals(
         ports, producers, emissions, fuels, timeline, idx
     )
 
-    # price and WTT are averaged before the supply is aligned with the bunkering
-    # limits; the alignment reroutes supply equally from each plant, so keeps them
+    # the WTT is averaged before the supply is aligned with the bunkering limits; the
+    # alignment reroutes supply equally from each plant, so keeps it
     for fuel_name in fuels:
         for port_name, port in ports.items():
             supply = supplies[fuel_name][port_name]
             supplied = supply[0] > 0.0
-
-            cost = divide_nonzero(costs[fuel_name][port_name], supply)
             wtts: dict[str, FloatArray] = {}
 
             for emission_name in emissions:
                 total = wtt_totals[fuel_name, emission_name][port_name]
                 wtts[emission_name] = divide_nonzero(total, supply)
 
-            bunker_price = _calculate_bunker_price(port, fuel_name, cost, forward)
             bunker_wtts = _calculate_bunker_wtts(port, fuel_name, wtts, forward)
 
-            _set_bunker_terms(port, fuel_name, bunker_price, bunker_wtts, idx)
-            _record_bunker_terms(
-                port, fuel_name, bunker_price, bunker_wtts, supplied, idx
-            )
+            _set_bunker_wtts(port, fuel_name, bunker_wtts, idx)
+            _record_bunker_wtts(port, fuel_name, bunker_wtts, supplied, idx)
 
     for fuel_name in fuels:
         imports = supplies[fuel_name]
         aligned = _align_with_bunkering_limits(imports, ports, fuel_name, forward)
 
-        # a port without a bunker price supplies nothing, so the optimizer cannot use
-        # the fuel at zero cost
         for port_name, port in ports.items():
-            bunker_price = port.expectation.bunker_price[fuel_name][forward]
-            bunker_supply = np.where(bunker_price > 0.0, aligned[port_name], 0.0)
-
-            port.expectation.bunker_supply[fuel_name][idx:] = bunker_supply
-            port.results.bunker_supply_mass[fuel_name][idx] = bunker_supply[0]
+            port.results.bunker_supply_mass[fuel_name][idx] = aligned[port_name][0]
 
 
 def _calculate_import_totals(
@@ -260,7 +240,7 @@ def _calculate_import_totals(
     idx: int,
 ) -> _ImportTotals:
     """
-    Sum the supply each port imports from every plant, and its weighted cost and WTT.
+    Sum the supply each port imports from every plant, and its weighted WTT.
 
     A plant's production goes to each port by the producer's export share of its fuel.
 
@@ -282,18 +262,16 @@ def _calculate_import_totals(
     Returns
     -------
     _ImportTotals
-        The supply of each fuel at each port, with its supply-weighted cost and WTT.
+        The supply of each fuel at each port, with its supply-weighted WTT.
     """
     forward = np.s_[idx:]
     times = timeline[forward]
 
     supplies = {}
-    costs = {}
     wtts = {}
 
     for fuel_name in fuels:
         supplies[fuel_name] = _allocate_per_port(ports, times)
-        costs[fuel_name] = _allocate_per_port(ports, times)
 
         for emission_name in emissions:
             wtts[fuel_name, emission_name] = _allocate_per_port(ports, times)
@@ -308,16 +286,14 @@ def _calculate_import_totals(
 
             for port_name, share in shares.items():
                 supply = production * share
-                delivered_cost = _calculate_delivered_cost(plant, port_name, forward)
                 delivered_wtts = _calculate_delivered_wtts(plant, port_name, forward)
 
                 supplies[fuel_name][port_name] += supply
-                costs[fuel_name][port_name] += supply * delivered_cost
 
                 for emission_name, delivered_wtt in delivered_wtts.items():
                     wtts[fuel_name, emission_name][port_name] += supply * delivered_wtt
 
-    return _ImportTotals(supplies, costs, wtts)
+    return _ImportTotals(supplies, wtts)
 
 
 def _allocate_per_port(
@@ -325,32 +301,6 @@ def _allocate_per_port(
 ) -> dict[str, FloatArray]:
     """Allocate a zero value at each of the times for each port."""
     return {port_name: np.zeros_like(times) for port_name in ports}
-
-
-def _calculate_delivered_cost(
-    plant: Plant, port_name: str, forward: slice
-) -> FloatLike:
-    """
-    Calculate the expected cost of a plant's fuel delivered to a port.
-
-    Parameters
-    ----------
-    plant
-        The plant.
-    port_name
-        Name of the port.
-    forward
-        Slice of the timeline from the current time step onwards.
-
-    Returns
-    -------
-    FloatLike
-        Production plus delivery cost, in currency/t.
-    """
-    expectation = plant.expectation
-    production_cost = expectation.expected_production_cost[forward]
-    delivery_cost = expectation.levelized_delivery_cost[port_name][forward]
-    return production_cost + delivery_cost
 
 
 def _calculate_delivered_wtts(
@@ -383,15 +333,11 @@ def _calculate_delivered_wtts(
     return wtts
 
 
-def _set_bunker_terms(
-    port: Port,
-    fuel_name: str,
-    bunker_price: FloatArray,
-    bunker_wtts: dict[str, FloatArray],
-    idx: int,
+def _set_bunker_wtts(
+    port: Port, fuel_name: str, bunker_wtts: dict[str, FloatArray], idx: int
 ) -> None:
     """
-    Set the port's expected bunker price and WTT of a fuel from the time step on.
+    Set the port's expected bunker WTT of a fuel from the time step on.
 
     Parameters
     ----------
@@ -399,30 +345,24 @@ def _set_bunker_terms(
         The port.
     fuel_name
         Name of the fuel.
-    bunker_price
-        Bunker price, in currency/t.
     bunker_wtts
         Bunker WTT per emission, in t/t.
     idx
         Current time-step index.
     """
-    expectation = port.expectation
-    expectation.bunker_price[fuel_name][idx:] = bunker_price
-
     for key, value in bunker_wtts.items():
-        expectation.bunker_wtt[fuel_name, key][idx:] = value
+        port.expectation.bunker_wtt[fuel_name, key][idx:] = value
 
 
-def _record_bunker_terms(
+def _record_bunker_wtts(
     port: Port,
     fuel_name: str,
-    bunker_price: FloatArray,
     bunker_wtts: dict[str, FloatArray],
     offered: bool,
     idx: int,
 ) -> None:
     """
-    Write the bunker price and WTT of a fuel at the time step to the port's results.
+    Write the bunker WTT of a fuel at the time step to the port's results.
 
     They are 0 where the port does not offer the fuel. The import runs before each
     bunkering run of the step and each overwrites the entry, so the last decides it.
@@ -433,8 +373,6 @@ def _record_bunker_terms(
         The port.
     fuel_name
         Name of the fuel.
-    bunker_price
-        Bunker price from the time step on, in currency/t.
     bunker_wtts
         Bunker WTT per emission from the time step on, in t/t.
     offered
@@ -442,42 +380,8 @@ def _record_bunker_terms(
     idx
         Current time-step index.
     """
-    results = port.results
-    results.bunker_price[fuel_name][idx] = bunker_price[0] if offered else 0.0
-
     for key, value in bunker_wtts.items():
-        results.bunker_wtt[fuel_name, key][idx] = value[0] if offered else 0.0
-
-
-def _calculate_bunker_price(
-    port: Port, fuel_name: str, fallback: FloatArray, forward: slice
-) -> FloatArray:
-    """
-    Calculate the bunker price, the port's fuel price where set, plus handling cost.
-
-    Parameters
-    ----------
-    port
-        The port.
-    fuel_name
-        Name of the fuel.
-    fallback
-        Price where the port sets no fuel price, in currency/t.
-    forward
-        Slice of the timeline from the current time step onwards.
-
-    Returns
-    -------
-    FloatArray
-        Bunker price, in currency/t.
-    """
-    port_price = port.expectation.fuel_price[fuel_name][forward]
-    is_set = port.fuel_prices[fuel_name] is not None
-    price = port_price if is_set else fallback
-
-    # the port's price path is a view into stored state, so the handling cost is
-    # added out of place rather than onto it
-    return price + port.expectation.handling_cost[fuel_name][forward]
+        port.results.bunker_wtt[fuel_name, key][idx] = value[0] if offered else 0.0
 
 
 def _calculate_bunker_wtts(

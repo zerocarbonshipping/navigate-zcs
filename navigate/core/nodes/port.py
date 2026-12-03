@@ -156,9 +156,9 @@ class Port(Node):
 
     # internal methods -----------------------------------------------------------------
     def apply_command_defaults(self) -> None:
-        # a liquid-market fuel has no bottom-up production chain to price it, so its
-        # entry is filled; any other fuel keeps None, which is what selects the
-        # bottom-up calculation
+        # a liquid-market fuel has no production chain to price it, so its entry is
+        # filled; a fuel from producers keeps None, as its market prices it and its
+        # WTT is calculated bottom-up where the port sets none
         for fuel_name, price in self.fuel_prices.items():
             if (price is None) and self.liquid_market_fuel[fuel_name]:
                 self.fuel_prices[fuel_name] = Scalar(0.0)
@@ -166,6 +166,18 @@ class Port(Node):
         for (fuel_name, emission_name), wtt in self.fuel_wtt.items():
             if (wtt is None) and self.liquid_market_fuel[fuel_name]:
                 self.fuel_wtt[(fuel_name, emission_name)] = Scalar(0.0)
+
+    def check_consistency(self) -> None:
+        for fuel_name, price in self.fuel_prices.items():
+            if (price is None) or self.liquid_market_fuel[fuel_name]:
+                continue
+
+            raise ValueError(
+                f'{self}: Unable to set a fuel price for Fuel("{fuel_name}"), whose'
+                " price its producers' market sets. Mark the fuel as a liquid-market"
+                " fuel ('LiquidMarket = TRUE') to price it at the port, or remove the"
+                " price."
+            )
 
     def initialize_dependencies(
         self, emissions: dict[str, Emission], fuels: dict[str, Fuel]
@@ -180,8 +192,8 @@ class Port(Node):
         fuels
             All fuels in the simulation.
         """
-        # a None limit is unlimited, and a None price or WTT selects the bottom-up
-        # calculation
+        # a None limit is unlimited, a None price is the market's and a None WTT
+        # selects the bottom-up calculation
         for fuel_name in fuels:
             self.allow_bunkering.setdefault(fuel_name, True)
             self.bunkering_limits.setdefault(fuel_name, None)

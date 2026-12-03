@@ -36,9 +36,9 @@ class FleetExpectation(_Expectation):
         self.uptakes = np.zeros((len(vessel_names), length))  # -
 
         self.fuel_type_capacity = self._values(FuelTypeID)  # GJ/year
-        self.fuel_type_supply = self._values(FuelTypeID)  # GJ/year
+        self.fuel_type_spare = self._values(FuelTypeID)  # GJ/year
 
     def reset_fuel_type_totals(self) -> None:
-        """Zero the fuel-type capacity and supply totals, summed anew each step."""
+        """Zero the fuel-type capacity and spare supply, summed anew each step."""
         self.fuel_type_capacity = self._values(FuelTypeID)
-        self.fuel_type_supply = self._values(FuelTypeID)
+        self.fuel_type_spare = self._values(FuelTypeID)

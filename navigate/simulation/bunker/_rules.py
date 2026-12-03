@@ -12,11 +12,19 @@ A solve applies three rules, each among the solutions the ones before it left
 2. the regulated emissions are the least;
 3. the bunker peaks are the least.
 
-Six choices are left to the solver, as no rule decides them:
+A scarce fuel, one whose market or port limit binds, goes to the vessel types that
+value it most. Where several value it alike, as two that burn it in the same
+converters do, the rules decide which of them bunkers it, and nothing shares it out
+in proportion to their needs: the second rule gives it where it lowers the
+regulated emissions most, the third where it leaves the bunker peaks least.
+
+Seven choices are left to the solver, as no rule decides them:
 
 - the stops of a route of three or more stops that sell a fuel at one price, where
-  another stop sets the peak of the fuel, such as a cheaper one capped by its fair
-  share: the split of the fuel among the stops below the peak;
+  another stop sets the peak of the fuel, such as a cheaper one under the port's
+  bunkering limit: the split of the fuel among the stops below the peak;
+- vessel types that value a scarce fuel alike, where the second and third rules
+  leave them alike too: which of them bunkers it;
 - two fuels a vessel burns in the same converters, where the regulated emissions
   are the same whichever of them it burns where: the split of each fuel among the
   legs, ports and converters. The emission results are summed over the fuels, so
@@ -164,9 +172,9 @@ def _calculate_bunker_peak_terms(alg: BunkerAlgorithm) -> Terms:
     of the fuel the vessel bunkers at one stop (bunker_below_peak); two calls at
     one port are two stops. Where the fuel costs the same at several stops and
     nothing else limits them, the vessel so bunkers the same mass at each. Where
-    another stop sets the peak, such as a cheaper one capped by its fair share, the
-    rule leaves the split among the stops below it open: with two stops the other
-    one takes the rest, and with more the solver splits it.
+    another stop sets the peak, such as a cheaper one under the port's bunkering
+    limit, the rule leaves the split among the stops below it open: with two stops
+    the other one takes the rest, and with more the solver splits it.
 
     The peaks add up in mass, so where the rule is left the choice between two
     fuels, it takes the one the vessel needs less mass of.

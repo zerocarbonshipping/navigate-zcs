@@ -21,7 +21,8 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker._solver import Constraint, Sense, Variable
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
-# a part of an LP element's key: a node name, a stop index or an energy demand type
+# a part of an LP element's key: a node name, a stop or tier index or an energy demand
+# type
 type _KeyPart = str | int | EnergyDemandID
 
 # the key of an LP element within its family: a single name, or the parts the element
@@ -127,7 +128,9 @@ def _full_name(name: str, key: _ElementKey, route: Route | None) -> str:
     parts.
 
     A stop is named by its port and call number (``Route.get_stop_labels``), which
-    a deck author can find on the route, not by its index.
+    a deck author can find on the route, not by its index. An integer in the key of
+    an element without a route, such as the tier of a fuel's supply, is named by
+    itself.
 
     Parameters
     ----------
@@ -147,24 +150,30 @@ def _full_name(name: str, key: _ElementKey, route: Route | None) -> str:
     if not isinstance(key, tuple):
         key = (key,)
 
-    stop_labels = () if route is None else route.get_stop_labels()
+    stop_labels = None if route is None else route.get_stop_labels()
     parts = ",".join(_format_key_part(part, stop_labels) for part in key)
 
     return f"{name}({parts})"
 
 
-def _format_key_part(part: _KeyPart, stop_labels: Sequence[tuple[str, int]]) -> str:
+def _format_key_part(
+    part: _KeyPart, stop_labels: Sequence[tuple[str, int]] | None
+) -> str:
     """
     Return a key part as it stands in a name.
 
     A node name is quoted and an energy demand type bare. A stop index is two parts,
-    the port name and the call number of its label in ``stop_labels``.
+    the port name and the call number of its label in ``stop_labels``; any other
+    index, where there are no stop labels, is bare.
     """
     if isinstance(part, str):
         return f'"{part}"'
 
     if isinstance(part, EnergyDemandID):
         return part.name
+
+    if stop_labels is None:
+        return str(part)
 
     port_name, call = stop_labels[part]
 

@@ -308,7 +308,7 @@ The energies are the masses times the fuel's `lower_heating_value`.
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
 | `port.bunkering_allowed` | `-` | fuel | 1 where the port allows bunkering the fuel, 0 elsewhere. | The fuel is allowed at some date |
-| `port.bunker_price` | `currency/t` | fuel | Bunker price. | A liquid-market fuel the port allows, or a fuel from producers that reaches the port; 0 at other dates |
+| `port.bunker_price` | `currency/t` | fuel | Bunker price: the price of a fuel from producers in its market, or the port's price of a liquid-market fuel, plus the handling cost and, where the port's bunkering limit binds, what a ton more of it would be worth. | A liquid-market fuel the port allows, or a fuel from producers that reaches the port while its producers supply it; 0 at other dates |
 | `port.bunker_wtt` | `t/t` | fuel, emission | Well-to-tank emissions per ton of the fuel bunkered, one gas unweighted. | As `bunker_price` |
 | `port.equivalent_bunker_wtt` | `tCO2e/t` | fuel, emission | `bunker_wtt` in CO2-equivalents. | As `bunker_price` |
 

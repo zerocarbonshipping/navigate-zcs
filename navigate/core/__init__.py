@@ -38,7 +38,6 @@ from navigate.core.node_maps import (
     define_producer_fuels,
     define_vessel_fuel_maps,
     define_vessels_in_jurisdiction,
-    update_bunkerable_fuels,
     update_imposed_levies,
 )
 from navigate.core.scalar import Scalar

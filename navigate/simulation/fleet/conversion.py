@@ -41,7 +41,7 @@ from navigate.simulation.fleet._composition import (
     split_at_cycle,
 )
 from navigate.simulation.fleet.charter import build_fuel_component
-from navigate.util import subtract
+from navigate.util import divide_nonzero, subtract, unique_list
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -231,12 +231,12 @@ def _propose_fuel_conversions(
     """
     Walk the (from-type, eligible-cohort, to-type) nest to produce conversion counts.
 
-    Changes no fleet state. A working copy of the fuel-type supply excess is debited
-    as proposals are gathered, so the DCM's supply cap on each target fuel holds across
-    cohorts. The per-pair flow caps are applied later, by
+    Changes no fleet state. A working copy of the fleet's spare supply per fuel type is
+    debited as proposals are gathered, so the DCM's supply cap on each target fuel holds
+    across cohorts. The per-pair flow caps are applied later, by
     ``_reconcile_fuel_conversion_caps``.
 
-    The supply excess is debited with the uncapped DCM share, is not refunded when the
+    The spare supply is debited with the uncapped DCM share, is not refunded when the
     reconciliation scales a pair down, and the proposals are not re-run. An early pair
     that proposes more than its cap permits can therefore use up a target fuel's
     supply, leaving later pairs unproposed and some of that supply unused, and the
@@ -259,24 +259,20 @@ def _propose_fuel_conversions(
         One proposal per (from-type, cohort) pair with a viable business case, in
         walk order.
     """
-    # the supply beyond what the fleet can already burn, from the previous step's
-    # totals (the results phase writes this step's after this runs); the proposals
-    # debit this working copy so the DCM supply cap stays realistic
-    supply_excess: dict[FuelTypeID, float] = {}
-    for fuel_type in FuelTypeID:
-        supply = fleet.expectation.fuel_type_supply[fuel_type]
-        capacity = fleet.expectation.fuel_type_capacity[fuel_type]
-        supply_excess[fuel_type] = supply - capacity
+    # the supply the previous step's existing bunkering left spare (the results phase
+    # writes this step's after this runs); the proposals debit this working copy so
+    # the DCM supply cap stays realistic
+    spare_supply = dict(fleet.expectation.fuel_type_spare)
 
     proposals = []
 
     for cohort in cohorts:
-        candidates = _evaluate_candidates(cohort, supply_excess)
+        candidates = _evaluate_candidates(cohort, spare_supply)
         if not candidates:
             continue
 
         _choose_conversions(fleet, cohort, candidates)
-        _debit_supply_excess(supply_excess, cohort.source, candidates)
+        _debit_spare_supply(spare_supply, cohort.source, candidates)
 
         proposal = _ConversionProposal(cohort.source.name, cohort.increment, candidates)
         proposals.append(proposal)
@@ -549,7 +545,7 @@ def _build_fuel_cost_flow(vessel: Vessel, timeline: FloatArray, idx: int) -> Flo
 
 
 def _evaluate_candidates(
-    cohort: _ConversionCohort, supply_excess: dict[FuelTypeID, float]
+    cohort: _ConversionCohort, spare_supply: dict[FuelTypeID, float]
 ) -> dict[str, _ConversionCandidate]:
     """
     Evaluate every destination of the open lanes for one eligible cohort.
@@ -558,8 +554,8 @@ def _evaluate_candidates(
     ----------
     cohort
         The eligible cohort.
-    supply_excess
-        Working supply excess per fuel type, in GJ/year; read only.
+    spare_supply
+        Working spare supply per fuel type, in GJ/year; read only.
 
     Returns
     -------
@@ -570,7 +566,7 @@ def _evaluate_candidates(
     candidates = {}
 
     for name_to, target in cohort.source.targets.items():
-        supply = supply_excess[target.fuel_type]
+        supply = spare_supply[target.fuel_type]
 
         candidate = _evaluate_candidate(target, cohort, supply)
         if candidate is not None:
@@ -592,13 +588,13 @@ def _evaluate_candidate(
     cohort
         The eligible cohort.
     supply
-        Working supply excess of the destination type's fuel, in GJ/year.
+        Working spare supply of the destination type's fuel, in GJ/year.
 
     Returns
     -------
     _ConversionCandidate | None
         The evaluated candidate, its ``count`` still unset, or None when either
-        vessel type has no remaining lifetime or there is no fuel supply excess.
+        vessel type has no remaining lifetime or no supply of its fuel is spare.
     """
     source = cohort.source
     remaining_from = float(subtract(source.lifetime, cohort.mean_age))
@@ -670,21 +666,21 @@ def _choose_conversions(
         candidate.count = share * cohort.increment.count
 
 
-def _debit_supply_excess(
-    supply_excess: dict[FuelTypeID, float],
+def _debit_spare_supply(
+    spare_supply: dict[FuelTypeID, float],
     source: _ConversionSource,
     candidates: dict[str, _ConversionCandidate],
 ) -> None:
     """
-    Debit the working supply excess with one cohort's proposed conversions.
+    Debit the working spare supply with one cohort's proposed conversions.
 
     A converting vessel takes its energy demand from the source fuel type to the
     destination's, so later cohorts and source types see the supply it claims.
 
     Parameters
     ----------
-    supply_excess
-        Working supply excess per fuel type, in GJ/year; updated in place.
+    spare_supply
+        Working spare supply per fuel type, in GJ/year; updated in place.
     source
         Invariants of the source vessel type.
     candidates
@@ -697,8 +693,8 @@ def _debit_supply_excess(
         energy_from = candidate.count * source.energy_per_vessel
         energy_to = candidate.count * candidate.target.energy_per_vessel
 
-        supply_excess[source.fuel_type] += energy_from
-        supply_excess[candidate.target.fuel_type] -= energy_to
+        spare_supply[source.fuel_type] += energy_from
+        spare_supply[candidate.target.fuel_type] -= energy_to
 
 
 def _proposed_conversions(
@@ -793,28 +789,60 @@ def _apply_to_side(
         increments_to.insert(idx_to, converted)
 
 
-def calculate_fuel_type_balance(fleet: Fleet, fuels: dict[str, Fuel], idx: int) -> None:
+def calculate_fuel_type_balance(
+    fleets: dict[str, Fleet], fuels: dict[str, Fuel], idx: int
+) -> None:
     """
-    Calculate the fleet's fuel-type capacity and supply, held on its expectation.
+    Calculate each fleet's fuel-type capacity and spare supply, held on its expectation.
 
-    The next step's fuel conversion weighs each fuel type's supply against its
-    capacity.
+    The next step's fuel conversion weighs the spare supply of each fuel type. The
+    existing bunkering leaves supply spare in the fuels' markets and under the ports'
+    bunkering limits; the fleets share it by the energy each spent in that bunkering,
+    so that together they claim no more than is spare.
 
     Parameters
     ----------
-    fleet
-        Fleet whose fuel-type capacity and supply are calculated.
+    fleets
+        All fleets in the simulation.
     fuels
         All fuels in the simulation.
     idx
         Current time-step index.
     """
-    # the reset must come after fleet evolution, which reads the previous step's
-    # totals
-    fleet.expectation.reset_fuel_type_totals()
+    energies = {name: _calculate_spent_energy(fleet) for name, fleet in fleets.items()}
+    total_energy = sum(energies.values())
 
-    _calculate_fuel_type_capacity(fleet)
-    _calculate_fuel_type_supply(fleet, fuels, idx)
+    for name, fleet in fleets.items():
+        share = float(divide_nonzero(energies[name], total_energy))
+
+        # the reset must come after fleet evolution, which reads the previous step's
+        # totals
+        fleet.expectation.reset_fuel_type_totals()
+
+        _calculate_fuel_type_capacity(fleet)
+        _calculate_fuel_type_spare(fleet, fuels, share, idx)
+
+
+def _calculate_spent_energy(fleet: Fleet) -> float:
+    """
+    Calculate the energy the fleet's converters spent in the latest bunkering solution.
+
+    Parameters
+    ----------
+    fleet
+        Fleet whose energy is summed.
+
+    Returns
+    -------
+    float
+        Energy spent by all the fleet's vessels in service, in GJ/year.
+    """
+    energy = 0.0
+
+    for vessel, count in _vessels_in_service(fleet):
+        energy += count * sum(vessel.expectation.spend_energy.values())
+
+    return energy
 
 
 def _calculate_fuel_type_capacity(fleet: Fleet) -> None:
@@ -854,59 +882,95 @@ def _calculate_fuel_type_capacity(fleet: Fleet) -> None:
                 fleet.expectation.fuel_type_capacity[fuel_type] += pilot_capacity
 
 
-def _calculate_fuel_type_supply(fleet: Fleet, fuels: dict[str, Fuel], idx: int) -> None:
+def _calculate_fuel_type_spare(
+    fleet: Fleet, fuels: dict[str, Fuel], share: float, idx: int
+) -> None:
     """
-    Add the fleet's fuel-type supply to the fleet expectation.
+    Add the fleet's spare supply per fuel type to the fleet expectation.
 
-    Each vessel's supply is its allocation of the port supplies in the latest
-    existing bunkering; an infinite port supply counts in full.
+    A fuel counts where one of the ports its vessels in service call at sells it.
 
     Parameters
     ----------
     fleet
-        Fleet whose fuel-type supply is added.
+        Fleet whose spare supply is added.
     fuels
         All fuels in the simulation.
+    share
+        The fleet's share of the spare supply.
     idx
         Current time-step index.
     """
-    for vessel, count in _vessels_in_service(fleet):
-        for port, fuel in _port_fuels(vessel, fuels):
-            mass = _get_supply_mass(vessel, port, fuel.name, idx)
-            lhv = fuel.lower_heating_value.get()
-            supply = mass * lhv * count
-            fleet.expectation.fuel_type_supply[fuel.fuel_type] += supply
+    ports = _find_ports_called(fleet)
+
+    for fuel in fuels.values():
+        selling = [port for port in ports if port.expectation.on_sale[fuel.name][idx]]
+        if not selling:
+            continue
+
+        mass = _calculate_spare_mass(fuel, selling, share, idx)
+        spare = mass * fuel.lower_heating_value.get()
+        fleet.expectation.fuel_type_spare[fuel.fuel_type] += spare
 
 
-def _get_supply_mass(vessel: Vessel, port: Port, fuel_name: str, idx: int) -> float:
+def _calculate_spare_mass(
+    fuel: Fuel, ports: list[Port], share: float, idx: int
+) -> float:
     """
-    Return the mass of a port's fuel supply that counts for one vessel.
+    Calculate the mass of a fuel spare for a fleet after the existing bunkering.
 
-    A finite supply counts as the existing bunkering's allocation to the vessel. The
-    bunkering allocates no infinite supply, which counts in full instead: a fuel
-    type no active vessel can use yet still has supply to convert to.
+    A fuel from producers has the spare supply of its market, a liquid-market fuel the
+    spare under the limits of the ports selling it. A port without a limit leaves the
+    fuel unlimited, which counts in full: a fuel type no vessel can use yet still has
+    supply to convert to. A finite spare counts at the fleet's share.
 
     Parameters
     ----------
-    vessel
-        Vessel holding the allocation.
-    port
-        Port supplying the fuel.
-    fuel_name
-        Name of the fuel.
+    fuel
+        The fuel.
+    ports
+        The ports selling the fuel that the fleet's vessels call at.
+    share
+        The fleet's share of the spare supply.
     idx
         Current time-step index.
 
     Returns
     -------
     float
-        Fuel mass counting for one vessel, in tons/year.
+        Spare mass of the fuel for the fleet, in tons/year.
     """
-    supply: float = port.expectation.bunker_supply[fuel_name][idx]
-    if not np.isfinite(supply):
-        return supply
+    if not fuel.liquid_market:
+        return share * float(fuel.expectation.spare_supply[idx])
 
-    return vessel.expectation.allocation_fuel_existing[port.name, fuel_name]
+    spare = 0.0
+
+    for port in ports:
+        spare += port.expectation.spare_bunkering_limit[fuel.name][idx]
+
+    return spare if np.isinf(spare) else share * spare
+
+
+def _find_ports_called(fleet: Fleet) -> list[Port]:
+    """
+    Find the ports the fleet's vessels in service call at, each once.
+
+    Parameters
+    ----------
+    fleet
+        Fleet whose routes are walked.
+
+    Returns
+    -------
+    list[Port]
+        The ports, in the order the vessels' routes first call at them.
+    """
+    ports: list[Port] = []
+
+    for vessel, _ in _vessels_in_service(fleet):
+        ports.extend(vessel.route.distinct_ports)
+
+    return unique_list(ports)
 
 
 def _vessels_in_service(fleet: Fleet) -> Iterator[tuple[Vessel, float]]:
@@ -927,28 +991,3 @@ def _vessels_in_service(fleet: Fleet) -> Iterator[tuple[Vessel, float]]:
 
     for v in np.flatnonzero(is_in_service(counts)):
         yield fleet.vessels[v], float(counts[v])
-
-
-def _port_fuels(vessel: Vessel, fuels: dict[str, Fuel]) -> Iterator[tuple[Port, Fuel]]:
-    """
-    Yield each port of a vessel's route with each fuel the vessel may bunker there.
-
-    The allocation is per port, so a port the route calls more than once is yielded
-    once.
-
-    Parameters
-    ----------
-    vessel
-        Vessel whose route is walked.
-    fuels
-        All fuels in the simulation.
-
-    Yields
-    ------
-    tuple[Port, Fuel]
-        The port and the fuel.
-    """
-    for port in vessel.route.distinct_ports:
-        for fuel in fuels.values():
-            if port.allow_bunkering[fuel.name]:
-                yield port, fuel
