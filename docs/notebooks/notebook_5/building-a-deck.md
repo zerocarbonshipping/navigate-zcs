@@ -166,10 +166,12 @@ A `.inc` file also takes `Import <Type> "<name>"` (a node from the library) and
 Build the deck in the new folder the prompt names, under `simulations/user/`, with
 the `.nav` file named after the folder and its `.inc` files in `includes/`. If that
 folder already exists, add `_2` to the name (then `_3`, ...), name the `.nav` after
-the folder you actually use, and say which one it is. When the prompt names the
-decks itself (for example two decks to compare, each with its own name), use its
-names instead. Write nothing outside that folder: do not change, move or delete
-any file already in the repository.
+the folder you actually use, and say which one it is; on Colab the folder is always
+`simulations/user/my_simulation/`, and you replace what an earlier attempt left
+there. When the prompt names the decks itself (for example two decks to compare,
+each with its own name), use its names instead. Write nothing outside that folder
+but `simulations/user/my-notes.md` (see *Improving this page*): do not change, move
+or delete any file already in the repository.
 
 When the question is whether something makes a difference (a policy, a price, a
 technology), build the deck without it as well, differing in one Include line,
