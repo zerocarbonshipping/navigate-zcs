@@ -46,7 +46,8 @@ commands for you.
   (`/content/navigate-zcs/simulations/user/my_simulation/...`). If the folder is
   missing or `python -m navigate --version` fails, the session has restarted:
   run Session 5's setup cell (the notebook's first code cell) again, unchanged,
-  and check again; never write a setup of your own, clone or install anything. The session forgets its files when it ends: at the
+  and check again; never write a setup of your own, clone or install anything, and never delete,
+  move or re-clone `/content/navigate-zcs`: the deck is in it. The session forgets its files when it ends: at the
   end of your report, remind the person to download
   `simulations/user/my_simulation/` and `simulations/user/my-notes.md`.
 
