@@ -233,6 +233,12 @@ and listed in the `.nav` header.
 
 ## Deck rules
 
+- Build from a working deck, never from scratch: copy the files of the deck your
+  prompt bank entry names (Session 1's `copper_trade/`, Session 2's
+  `global_case/` or an example) into the case's folder, rename its `.nav` to the
+  case's name, and change only what the case sheet changes: remove what the case
+  does not have, add what the example lacks. Run it once before your first
+  change if you are unsure of its syntax.
 - The `.nav` DEFINE and EVENTS blocks accept only `Include` and `Load`, and only
   the `.nav` may hold them. Every node declaration, `Import` and `Copy` goes in an
   `.inc` file it includes.
