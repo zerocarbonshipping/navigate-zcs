@@ -100,7 +100,21 @@ commands for you.
   keys, written `kind.attribute` (`global.total_equivalent_wtw`,
   `fleet.consumed_energy` per fuel, `fleet.existing_vessels` per vessel), in
   tonnes, GJ and currency a year: convert to kt, Mt or PJ when you report.
-  `python -m lantern <deck>.parquet` opens the charts in a browser.
+  `python -m lantern <deck>.parquet` opens the charts in a browser. Its columns
+  are `kind`, `node`, `attribute`, `key1`, `key2`, `date` and `value` (there is
+  no `variable` column); the series a report needs:
+
+  | Asked for | `kind.attribute` | Keys | Unit |
+  |---|---|---|---|
+  | well-to-wake emissions | `global.total_equivalent_wtw` (not `equivalent_wtw`, which leaves out shore power and is kept per gas) | none | t CO2e a year |
+  | energy by fuel | `global.consumed_energy` (not `fuel_type_energy`, which lumps fuels of one type) | `key1` = fuel | GJ a year |
+  | ships of each design | `fleet.existing_vessels` | `node` = fleet, `key1` = design | ships |
+  | fuel conversions | `fleet.fuel_conversions` | `key1` from, `key2` to | ships a year |
+  | bunker price | `port.bunker_price` | `node` = port, `key1` = fuel | currency per t |
+
+  With pandas, `date` holds Python dates: convert it first
+  (`df["date"] = pd.to_datetime(df["date"])`) before using `.dt`; polars reads
+  it as a date.
 - After each run, read the run with
   `python docs/notebooks/notebook_5/_report.py <path to the .nav file>` (on
   Windows, set `PYTHONUTF8=1` first): whether it completed, the Log summary's
