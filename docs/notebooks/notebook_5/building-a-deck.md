@@ -38,6 +38,13 @@ commands for you.
   as charts the person also needs `python -m pip install lantern-zcs`. Show the
   person the commands and wait for the go-ahead before installing, upgrading or
   creating anything. Do not build a deck until Navigate runs.
+- **On Colab** (Session 5's setup cell has run when `/content/navigate-zcs`
+  exists): that folder is the root, and Navigate, Lantern and Horizon are
+  installed. You work in the notebook: run every command in a code cell, with `!`
+  in front (`!python -m navigate ...`), and write each file of the deck with a
+  `%%writefile <path>` cell. The session forgets its files when it ends: at the
+  end of your report, remind the person to download
+  `simulations/user/my_simulation/` and `simulations/user/my-notes.md`.
 
 ## How Navigate works
 
@@ -352,6 +359,11 @@ Once the deck runs and you have reported, ask the person whether they also want 
 explanation notebook for the case. Build it only if they say yes; the deck is
 finished either way.
 
+On Colab, write no new notebook: add the same cells at the end of the notebook
+you are working in, under a heading `## Explore my case`, with `ROOT` set to
+`/content/navigate-zcs/simulations/user`, and leave out the picture (it needs a
+browser the session does not have). The rest of this section holds for both.
+
 The notebook, `explore.ipynb` in the deck's folder, follows Session 1,
 `docs/notebooks/notebook_1/notebook_1.ipynb`: copy its cells and adapt them to
 this deck, rather than writing new machinery or new kinds of figures. Keep to this
@@ -471,6 +483,7 @@ After the explanation notebook, or instead of it, offer a second one: Session 3,
 file by file and every number the run read from the library: ship costs and
 technologies, fuel prices, production costs and feedstock caps, the policies,
 and the owners' and producers' behaviour. Build it only if the person says yes.
+On Colab, do not offer it: it is written for a local install.
 
 Copy `notebook_3.ipynb` into the deck's folder as `how_it_is_built.ipynb`, with
 its outputs cleared, and change only what ties it to Session 3's two cases:
