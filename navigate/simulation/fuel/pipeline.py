@@ -23,6 +23,7 @@ from navigate.simulation.economics import (
     calculate_two_axis_uptake,
 )
 from navigate.simulation.fuel.feed import calculate_constrained_uptakes
+from navigate.simulation.fuel.logistics import calculate_export_delivery_cost
 from navigate.util import divide_nonzero, drop_negligible
 
 if TYPE_CHECKING:
@@ -364,13 +365,10 @@ def _calculate_intra_fuel_metric(
         Current time-step index.
     """
     expectation = plant.expectation
-    metric = expectation.levelized_production_cost[idx]
+    production_cost = expectation.levelized_production_cost[idx]
+    delivery_cost = calculate_export_delivery_cost(plant, shares, idx)
 
-    for port_name, share in shares.items():
-        delivery_cost = expectation.levelized_delivery_cost[port_name][idx]
-        metric += share * delivery_cost
-
-    expectation.intra_fuel_metric = metric
+    expectation.intra_fuel_metric = float(production_cost + delivery_cost)
 
 
 def _calculate_uptakes(producer: Producer) -> FloatArray:

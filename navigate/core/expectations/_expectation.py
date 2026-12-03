@@ -1,7 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""The storage every expectation class allocates: paths and plain values."""
+"""
+The storage every expectation class allocates: paths, arrays per step and plain values.
+
+An array per step holds entries whose number varies from step to step, written whole.
+"""
 
 from __future__ import annotations
 
@@ -36,6 +40,9 @@ class _Expectation:
         self, keys: Iterable[K], count: int, default: float = 0.0
     ) -> PathListDict[K]:
         return PathListDict((key, self._path_list(count, default)) for key in keys)
+
+    def _step_arrays(self) -> list[FloatArray]:
+        return [np.zeros(0) for _ in range(self.length)]
 
     @staticmethod
     def _values[K](keys: Iterable[K], default: float = 0.0) -> dict[K, float]:

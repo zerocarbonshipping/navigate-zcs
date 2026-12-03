@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Levelized production cost, WTT emissions and feed use of each plant."""
+"""Levelized and operating production cost, WTT emissions and feed use of each plant."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from navigate.simulation.economics import (
     build_production_flow,
     calculate_levelized_cost,
 )
-from navigate.util import DAYS_PER_YEAR
+from navigate.util import DAYS_PER_YEAR, divide_nonzero
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -64,7 +64,8 @@ def calculate_plant_production_expectations(
     component = None
     durations = None
 
-    # TODO: drop the forward calculation once the fuel market expectation is simplified
+    # every step ahead is a vintage a producer can still order, at whose cost the
+    # plants entering the fuel's market offer their fuel
     for t, time in enumerate(timeline[idx:], start=idx):
         lead_time = expectation.lead_time[t]
         lifetime = expectation.lifetime[t]
@@ -426,7 +427,10 @@ def _add_transport_flows(
 
 def _calculate_unit_properties(component: Component, plant: Plant, idx: int) -> None:
     """
-    Calculate the levelized cost, tied capital and WTT per ton of the plant at a step.
+    Calculate the levelized and operating cost, tied capital and WTT per ton at a step.
+
+    The operating cost of a year is every cost but the CAPEX over the production of
+    that year, undiscounted.
 
     Parameters
     ----------
@@ -451,6 +455,10 @@ def _calculate_unit_properties(component: Component, plant: Plant, idx: int) -> 
     # a copy, since the component is reused and refilled for the next step
     tied_capital = component.tied_capital_flow[commence_idx:].copy()
     expectation.tied_capital[idx] = tied_capital
+
+    opex = component.opex_flow[commence_idx:]
+    output = production_flow[commence_idx:]
+    expectation.operating_cost[idx] = divide_nonzero(opex, output)
 
     # TODO: recertify the plant every year instead of at its first operating year,
     # which requires reworking the Producer node. Unlike the cost, which converts to a

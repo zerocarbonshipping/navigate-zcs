@@ -66,6 +66,35 @@ def calculate_running_rate(
     FloatArray
         Rate the increment carries at each of the times, in tons/year.
     """
+    share = calculate_running_share(plant, increment, times, first_pending)
+    return rate * increment.count * share
+
+
+def calculate_running_share(
+    plant: Plant, increment: PlantIncrement, times: FloatArray, first_pending: int
+) -> FloatArray:
+    """
+    Calculate the share of an increment's plants running at each of the times.
+
+    The plants running are the youngest the decommissioning keeps, from the age at
+    which they are delivered on.
+
+    Parameters
+    ----------
+    plant
+        Plant type of the increment.
+    increment
+        Increment of the plant type.
+    times
+        Times of the time-steps, from the current one on, in years.
+    first_pending
+        Step of the horizon from which the decommissioning is still to run.
+
+    Returns
+    -------
+    FloatArray
+        Share of the increment's plants running at each of the times.
+    """
     pending = np.s_[first_pending:]
     steps = times[pending]
     lifetimes = plant.lifetime.get(steps)
@@ -75,7 +104,7 @@ def calculate_running_rate(
     undelivered = calculate_share_younger(increment, 0.0, times)
 
     # plants not yet delivered are younger than any lifetime, so they lie inside kept
-    return rate * increment.count * (kept - undelivered)
+    return kept - undelivered
 
 
 def calculate_reserved_rate(

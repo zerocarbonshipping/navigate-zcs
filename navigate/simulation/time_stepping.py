@@ -65,6 +65,7 @@ from navigate.simulation.fuel import (
     calculate_fair_shares,
     calculate_feed_availability,
     calculate_fuel_import_to_ports,
+    calculate_fuel_market,
     calculate_plant_logistics_expectations,
     calculate_plant_production_expectations,
     calculate_port_expectations,
@@ -255,6 +256,9 @@ class Simulation:
 
         for fleet in nodes.fleets.values():
             fleet.initialize_expectation(length, nodes.ports, nodes.fuels)
+
+        for fuel in nodes.fuels.values():
+            fuel.initialize_expectation(length)
 
         for levy in nodes.levies.values():
             levy.initialize_expectation(length, nodes.vessels)
@@ -529,6 +533,8 @@ class Simulation:
         for producer in self.nodes.producers.values():
             initialize_existing_producer(producer, self.timeline)
 
+        self._calculate_fuel_market(planning_pending=False)
+
     def _calculate_asset_charter(self) -> None:
         """
         Calculate the asset charter of every fleet's vessels.
@@ -581,7 +587,7 @@ class Simulation:
         Calculate each producer's evolution expectation with its planning pending.
 
         The feed availability is recalculated first, so the feed consumption of the
-        plants follows the step's events.
+        plants follows the step's events, and the fuel market follows the producers.
         """
         for producer in self.nodes.producers.values():
             calculate_feed_availability(
@@ -590,6 +596,17 @@ class Simulation:
             calculate_producer_evolution_expectation(
                 producer, self.timeline, self._idx, planning_pending=True
             )
+
+        self._calculate_fuel_market(planning_pending=True)
+
+    def _calculate_fuel_market(self, *, planning_pending: bool) -> None:
+        calculate_fuel_market(
+            self._produced_fuels,
+            self.nodes.producers,
+            self.timeline,
+            self._idx,
+            planning_pending=planning_pending,
+        )
 
     def _prepare_bunkering(self, bunker: BunkerAlgorithm) -> None:
         """
@@ -762,7 +779,7 @@ class Simulation:
         pipeline, and updates its feed gap and development potential. The expected gap
         of each fuel is then shared out among the producers, and each plans new plants
         into its pipeline, updates its feed gap again and recalculates its evolution
-        expectation with the planning done.
+        expectation with the planning done, which the fuel market then follows.
         """
         time = self.timeline[self._idx]
 
@@ -796,6 +813,8 @@ class Simulation:
             calculate_producer_evolution_expectation(
                 producer, self.timeline, self._idx, planning_pending=False
             )
+
+        self._calculate_fuel_market(planning_pending=False)
 
     def _perform_existing_bunkering(self) -> None:
         """Run the existing bunkering of this step and settle its regulations."""

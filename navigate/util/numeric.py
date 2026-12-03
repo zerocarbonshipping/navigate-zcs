@@ -274,39 +274,60 @@ def is_nondecreasing(values: FloatArray) -> bool:
     return not np.any(np.diff(values) < 0)
 
 
+@overload
 def average_yearly_flow(
     yearly_flow: FloatArray, youngest: float, oldest: float
-) -> float:
+) -> float: ...
+
+
+@overload
+def average_yearly_flow(
+    yearly_flow: FloatArray, youngest: FloatArray, oldest: FloatArray
+) -> FloatArray: ...
+
+
+def average_yearly_flow(
+    yearly_flow: FloatArray, youngest: FloatLike, oldest: FloatLike
+) -> FloatLike:
     """
-    Average a flow given per whole year of age over a range of ages.
+    Average a flow given per whole year of age over ranges of ages.
 
     The flow runs linearly between whole years and holds its end values beyond
-    them, so the trapezoid rule over the bounds and the whole years between them
-    is exact.
+    them, so the trapezoid rule over the part of each year a range covers, and of
+    the ages before the first and after the last, is exact.
 
     Parameters
     ----------
     yearly_flow
         Flow at the ages 0, 1, 2, ... years.
     youngest
-        Youngest age of the range, in years.
+        Youngest age of each range, in years, scalar or array.
     oldest
-        Oldest age of the range, in years; at or below ``youngest`` the range is
-        the single age ``youngest``.
+        Oldest age of each range, in years, in the shape of ``youngest``; at or
+        below ``youngest`` the range is the single age ``youngest``.
 
     Returns
     -------
-    float
-        Mean flow over the ages from ``youngest`` to ``oldest``.
+    FloatLike
+        Mean flow over the ages from ``youngest`` to ``oldest``, in the shape of
+        ``youngest``.
     """
-    ages = np.arange(yearly_flow.size)
-    if oldest <= youngest:
-        return float(np.interp(youngest, ages, yearly_flow))
+    ages = np.arange(yearly_flow.size, dtype=float)
+    lower = np.append(-np.inf, ages)
+    upper = np.append(ages, np.inf)
 
-    inner = ages[(ages > youngest) & (ages < oldest)]
-    bounds = np.concatenate(([youngest], inner, [oldest]))
-    flow = np.interp(bounds, ages, yearly_flow)
-    return float(np.trapezoid(flow, bounds)) / (oldest - youngest)
+    # each range, one per row, cut into the parts each stretch of ages holds; the
+    # bounds are applied one at a time, as np.clip is slower on arrays this small
+    starts = np.minimum(np.maximum(np.expand_dims(youngest, -1), lower), upper)
+    ends = np.minimum(np.maximum(np.expand_dims(oldest, -1), lower), upper)
+    heights = np.interp(starts, ages, yearly_flow) + np.interp(ends, ages, yearly_flow)
+    area = np.sum((ends - starts) * heights, axis=-1) / 2.0
+
+    width = np.subtract(oldest, youngest)
+    point = np.interp(youngest, ages, yearly_flow)
+    mean = np.where(width > 0.0, divide_nonzero(area, width), point)
+
+    return mean if np.ndim(mean) else float(mean)
 
 
 def find_nearest_indices(grid: FloatArray, queries: FloatArray) -> IntArray:

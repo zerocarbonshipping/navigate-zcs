@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""The fuel-supply domain: production, delivery, port supply and producer planning."""
+"""The fuel-supply domain: production, delivery, markets, port supply and planning."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from navigate.simulation.fuel.expectation import (
 from navigate.simulation.fuel.feed import calculate_feed_availability
 from navigate.simulation.fuel.initialization import initialize_existing_producer
 from navigate.simulation.fuel.logistics import calculate_plant_logistics_expectations
+from navigate.simulation.fuel.market import calculate_fuel_market
 from navigate.simulation.fuel.pipeline import (
     perform_pipeline_delivery,
     perform_pipeline_planning,

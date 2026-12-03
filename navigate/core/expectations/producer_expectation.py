@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class ProducerExpectation(_Expectation):
-    """Export shares, feed use, fair-share demand and production of a whole producer."""
+    """Export shares, feed, fair shares, production and entry offers of a producer."""
 
     def __init__(
         self,
@@ -50,3 +50,16 @@ class ProducerExpectation(_Expectation):
 
         self.guaranteed_production = self._paths(plant_names)  # t/year
         self.expected_production = self._paths(plant_names)  # t/year
+
+        # the entry offer of each plant type at each step: the most plants of it that
+        # can still be ordered and delivered by then, and the production, feed use
+        # and cost of one plant of the vintage delivered then
+        self.entry_count = self._paths(plant_names)  # plants
+        self.entry_production = self._paths(plant_names)  # t/year, one plant
+        self.entry_feed_conversion = self._paths(plant_feeds)  # t/t
+        self.entry_cost = self._paths(plant_names, default=np.inf)  # currency/t
+
+        # what the entry offers of all plant types share at each step: the plants
+        # that can still be ordered and delivered by then, and the gap of each feed
+        self.entry_development = self._path()  # plants
+        self.entry_feed_gap = self._paths(feed_names, default=np.inf)  # t/year
