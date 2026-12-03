@@ -258,10 +258,28 @@ def _files_hash(files: list[Path]) -> str:
 
 
 def _checkout() -> Checkout:
-    """Return the checkout's HEAD and whether it has uncommitted changes."""
-    return Checkout(
-        commit=_git("rev-parse", "HEAD"), dirty=bool(_git("status", "--porcelain"))
-    )
+    """Return the checkout's HEAD and its uncommitted changes."""
+    # without renames, a moved file lists its old name too, as a copy does not
+    changed = _git("diff", "--name-only", "--no-renames", "-z", "HEAD")
+    untracked = _git("ls-files", "-z", "--others", "--exclude-standard")
+    names = sorted(set(changed.split("\0") + untracked.split("\0")) - {""})
+
+    return Checkout(commit=_git("rev-parse", "HEAD"), changes=_changes_hash(names))
+
+
+def _changes_hash(names: list[str]) -> str:
+    """
+    Hash the files changed since HEAD by name and content; empty where there are none.
+
+    The names are hashed on their own as well, since a deleted file has no content.
+    """
+    if not names:
+        return ""
+
+    digest = hashlib.sha256("\0".join(names).encode())
+    digest.update(_files_hash([REPO_ROOT / name for name in names]).encode())
+
+    return digest.hexdigest()
 
 
 def _cpu_model() -> str:
@@ -324,7 +342,7 @@ def _keep_refusal(tier_name: str, target: Path, head: str) -> str | None:
     if not is_clean(manifest):
         return "the run saw uncommitted changes or a new commit; commit and run again"
 
-    if manifest["start"] != Checkout(commit=head, dirty=False):
+    if manifest["start"]["commit"] != head:
         commit = manifest["start"]["commit"]
         return f"it was made at {commit[:12]}, not at HEAD {head[:12]}"
 

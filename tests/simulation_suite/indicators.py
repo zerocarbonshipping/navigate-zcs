@@ -36,6 +36,9 @@ class Indicator:
     by: str
     # a result of the same kind, matched on node and key1, that weights each value
     weight: str | None = None
+    # whether a value is weighted by the weight the time step started from, the one
+    # written at the date before
+    weight_at_step_start: bool = False
 
 
 FLEET_STOCK = Indicator(
@@ -85,7 +88,8 @@ INDICATORS = (
         attribute="newbuilds",
         by="node",
     ),
-    # a retrofit uptake is a share of the vessels of its type, so the vessels count it
+    # a retrofit uptake is a share of the vessels of its type before the step's
+    # scrapping, conversions and newbuilds, so those vessels count it
     Indicator(
         name="retrofits",
         unit="vessels/year",
@@ -93,6 +97,7 @@ INDICATORS = (
         attribute="retrofit_technology_uptake",
         by="key2",
         weight="existing_vessels",
+        weight_at_step_start=True,
     ),
     Indicator(
         name="conversions",
@@ -157,6 +162,10 @@ def calculate(indicator: Indicator, results: Results) -> pd.DataFrame:
 
     # the writer leaves out a series that is 0 throughout, so a missing weight is 0
     weights = results.select(indicator.kind, indicator.weight)
+
+    if indicator.weight_at_step_start:
+        weights = weights.shift(1, axis="columns")
+
     matched = weights.droplevel("key2").reindex(values.index.droplevel("key2"))
     matched = matched.fillna(0.0).set_axis(values.index)
 
