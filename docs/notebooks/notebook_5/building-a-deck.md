@@ -423,9 +423,9 @@ bank's full prompts.
 
 ## Then offer an explanation notebook
 
-Once the deck runs and you have reported, ask the person whether they also want an
-explanation notebook for the case. Build it only if they say yes; the deck is
-finished either way.
+Once the deck runs and you have reported, end your message with this question,
+as its last line, on its own: *"Your deck runs. Shall I draw its results as Session 1 does: the case, its emissions, transport costs and fuel mix in Lantern charts, a cell of levers to change your inputs, and a Horizon study?"* Build the notebook only if they say yes;
+the deck is finished either way.
 
 On Colab, write no new notebook: add the same cells at the end of the notebook
 you are working in, under a heading `## Explore my case`, with `ROOT` set to
