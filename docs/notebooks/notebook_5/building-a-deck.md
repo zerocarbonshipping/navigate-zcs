@@ -99,10 +99,17 @@ commands for you.
   `docs/reference_manual/results_file.md` lists every series, its unit and its
   keys, written `kind.attribute` (`global.total_equivalent_wtw`,
   `fleet.consumed_energy` per fuel, `fleet.existing_vessels` per vessel), in
-  tonnes, GJ and currency a year: convert to kt, Mt or PJ when you report. Read
-  numbers from it with polars, as that page shows (on Windows, set
-  `PYTHONUTF8=1` first, or printing a table can fail); `python -m lantern <deck>.parquet`
-  opens the charts in a browser.
+  tonnes, GJ and currency a year: convert to kt, Mt or PJ when you report.
+  `python -m lantern <deck>.parquet` opens the charts in a browser.
+- After each run, read the run with
+  `python docs/notebooks/notebook_5/_report.py <path to the .nav file>` (on
+  Windows, set `PYTHONUTF8=1` first): whether it completed, the Log summary's
+  counts and distinct warnings, the years that failed to converge, then the
+  emissions, the energy by fuel, the ships of each design and the conversions in
+  the first year, 2030, 2040 and the last (other years: add them after the deck).
+  Do not read the whole `.log`, which runs to thousands of lines; read numbers
+  the script does not print from the `.parquet` with polars, as
+  `results_file.md` shows.
 
 ## Where the deck goes
 
@@ -306,10 +313,10 @@ and listed in the `.nav` header.
 
 ## Before you say it works
 
-Run the deck (or have the person run it) as above. Report the exit code and the
-warning and error counts from the Log summary. Then give what the prompt asks for,
-from the `.parquet` file, and at least the fuel mix in the first year and the
-last. Say plainly whether anything actually switched.
+Run the deck (or have the person run it) as above, then `_report.py`. Report the
+exit code and the warning and error counts. Then give what the prompt asks for,
+and at least the fuel mix in the first year and the last. Say plainly whether
+anything actually switched.
 
 Things that are easy to misread:
 
@@ -331,8 +338,7 @@ Things that are easy to misread:
   quote the second step if the first is asked for. Whether a plant was built shows
   in `producer.development`.
 - The Log summary does not count a bunkering step that failed to converge: it is
-  logged as INFO. Search the `.log` for "convergence status: Failure" and report
-  the years it names.
+  logged as INFO. `_report.py` lists those years: report them.
 - Fuel burnt in tonnes is `consumed_energy` divided by the fuel's
   `lower_heating_value`.
 
@@ -366,7 +372,10 @@ browser the session does not have). The rest of this section holds for both.
 
 The notebook, `explore.ipynb` in the deck's folder, follows Session 1,
 `docs/notebooks/notebook_1/notebook_1.ipynb`: copy its cells and adapt them to
-this deck, rather than writing new machinery or new kinds of figures. Keep to this
+this deck. Read a notebook with
+`python docs/notebooks/notebook_5/_cells.py <notebook>.ipynb` (`--code` for its
+code cells alone), never the raw `.ipynb`: images and saved outputs make Session
+1's 325 KB, its cells 19 KB. Copy its cells rather than writing new machinery or new kinds of figures. Keep to this
 deck's facts: every number it quotes comes from the deck or from your run. Keep its
 prose to the minimum: short lists rather than paragraphs, at most one sentence
 under each figure, and no explanations of Navigate (the sessions give those).
@@ -402,7 +411,8 @@ under each figure, and no explanations of Navigate (the sessions give those).
 
    In `open_viewer()`, start Lantern as `[sys.executable, "-m", "lantern", ...]`.
    Add Session 2's `show_files()` helper with its imports, lexer and colours
-   (`docs/notebooks/notebook_2/notebook_2.ipynb`, setup cell), reading the
+   (`docs/notebooks/notebook_2/notebook_2.ipynb`, setup cell; read it with
+  `_cells.py --code`), reading the
    grammar from the repository's `syntax/vscode/syntaxes/navigate.tmLanguage.json`
    by its absolute path.
 3. **The deck**, right after the setup cell, so the person sees the deck at once:
@@ -475,65 +485,6 @@ nbconvert --to notebook --execute --inplace`, or `nbclient` with the `python3`
 kernel, Horizon's study included. Check that no output shows an error. The
 outputs show paths on the person's machine: say so, and that clearing the outputs
 before sharing the notebook removes them.
-
-## Then offer a notebook on how the deck is built
-
-After the explanation notebook, or instead of it, offer a second one: Session 3,
-`docs/notebooks/notebook_3/notebook_3.ipynb`, run on this deck. It shows the deck
-file by file and every number the run read from the library: ship costs and
-technologies, fuel prices, production costs and feedstock caps, the policies,
-and the owners' and producers' behaviour. Build it only if the person says yes.
-On Colab, do not offer it: it is written for a local install.
-
-Copy `notebook_3.ipynb` into the deck's folder as `how_it_is_built.ipynb`, with
-its outputs cleared, and change only what ties it to Session 3's two cases:
-
-- **Setup cell**: `ROOT` is the folder that holds the deck's folder, and
-  `LIBRARY` the absolute path of the repository's `assumptions/`; no clone,
-  install or copy; `%cd` into the deck's folder; the grammar read from the
-  repository by its absolute path. Add `PY`, as the explanation notebook's
-  setup does, and write every `!navigate` and `!lantern` as `!{PY} -m navigate`
-  and `!{PY} -m lantern`. Quote the folder in `%cd "..."`: its path may hold
-  spaces.
-- **plots.yaml**: Lantern reads one `plots.yaml`, in the deck's folder. Append to
-  it the groups of `docs/notebooks/notebook_3/plots.yaml` it does not have; keep
-  the ones it has.
-- **STEP 2**: `CASE` is the deck's name and `CASES` holds only this deck: its
-  `.nav`, no options, and the log and results file next to it. Show the case's
-  picture, `figures/case_map.png`, in place of the map that the cell takes from
-  another notebook, or nothing if there is none. The cell lists the files the
-  run read from its log: match the path as `(.+\.inc)$` after the keyword, not
-  `\S+`, or a path with a space (a OneDrive folder) matches nothing and every
-  later cell fails.
-- **The deck's tabs**: `DECK_TABS` for this deck, in Session 3's groups (Fleet,
-  Route, Fuel, Regulation, Behavioural traits, Events): each file of `includes/`
-  and each library module the deck loads (`assumptions/modules/<name>.inc`),
-  in the group its nodes belong to. A group the deck does not have is left out.
-- **The fleet**: `FLEET` is the library class the case imports or copies, for
-  the library's files. Replace the `!cd ... && grep` line, which does not run on
-  Windows, with the same search in Python, for `Fleet "<FLEET>"` and, for a deck
-  that copies the class's ships, `Vessel "<FLEET>`. The results name the deck's
-  own fleets: filter the technologies cell on those.
-- **Fuel production costs**: the cell keeps the plants whose name ends in
-  `_europe`. A plant's name carries a region only when the deck writes one, so
-  take the deck's plants by their names (`plant_<fuel>_<route>`, with the
-  region's suffix if they have one) and rename `europe` and `plants_europe`
-  after the case.
-- **Emission factors**: a regulation that sets no warming potentials (CII
-  counts CO2 alone) has none to look up: read them with
-  `regulation["gwp"].get(gas, 1)`.
-- **Behavioural traits**: the cell reads DefaultCalibration's sensitivities.
-  When the deck sets its own instead, read those from its files (a node's name
-  may hold any character: `"[^"]*"`), and leave out the panel of a sensitivity
-  it does not set.
-- **Prose**: keep Session 3's markdown; change only the sentences that name its
-  two cases. A cell that has nothing to show for this deck (no policy, no
-  feedstock cap) gets one markdown line saying so, in place of the cell. Drop
-  the Colab badge and the list of workshop sessions: they open Session 3, not
-  this deck.
-
-Execute it as the explanation notebook, and check that every cell drew its plot
-or its tabs.
 
 ## Improving this page
 
