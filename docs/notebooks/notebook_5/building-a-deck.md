@@ -94,7 +94,7 @@ commands for you.
   `fleet.consumed_energy` per fuel, `fleet.existing_vessels` per vessel), in
   tonnes, GJ and currency a year: convert to kt, Mt or PJ when you report. Read
   numbers from it with polars, as that page shows (on Windows, set
-  `PYTHONUTF8=1` first, or printing a table can fail); `lantern <deck>.parquet`
+  `PYTHONUTF8=1` first, or printing a table can fail); `python -m lantern <deck>.parquet`
   opens the charts in a browser.
 
 ## Where the deck goes
@@ -362,19 +362,34 @@ under each figure, and no explanations of Navigate (the sessions give those).
 1. **The case**: a picture of the case, then what the case is (the ships and how
    many, the ports, the fuels that can compete, the policy and whom it covers) and
    which numbers are INVENTED or GIVEN.
-The code cells are Session 1's, written the same way: `!navigate`, `!lantern` and
-`!horizon` shell commands, the same helpers, comments and variable names. Change
-only the deck's name, its levers and its switches.
-
 2. **STEP 1: Setup**: Session 1's setup cell, `# @title` line included, with
    `ROOT` set to the folder that holds the deck's folder, and no clone, install or
-   copy. `ASSUMPTIONS_DATA_DIR` points at the repository's `assumptions/`. Add
-   `import os` and `import sys` to its imports, and one line after them, so that `!navigate`, `!lantern` and `!horizon` are
-   the ones installed with the notebook's Python rather than another copy:
-   `os.environ["PATH"] = os.path.dirname(sys.executable) + os.pathsep + os.environ["PATH"]`.
-   Keep `scenarios`, the `parquets` folder, `show()` and `open_viewer()` as they are.
-3. **STEP 2: Run the case**: Session 1's STEP 2 cell: `!navigate <deck>.nav`,
-   `!lantern <deck>.parquet --scale 0.8` with its three plots in this order
+   copy. `ASSUMPTIONS_DATA_DIR` points at the repository's `assumptions/`. Keep
+   `scenarios`, the `parquets` folder and `show()` as they are, and add these
+   lines after the imports:
+
+   ```python
+   import os
+   import sys
+
+   # Navigate, Lantern and Horizon run with this notebook's Python, as `!{PY} -m navigate`:
+   # it works where the system refuses to start navigate.exe and the like
+   PY = f'"{sys.executable}"'
+
+   # Horizon starts Navigate by its name: a small script of that name, first on the PATH, runs it the same way
+   shim = Path(ROOT, ".navigate_shim")
+   shim.mkdir(exist_ok=True)
+   if os.name == "nt":
+       (shim / "navigate.cmd").write_text(f"@{PY} -m navigate %*\n")
+   else:
+       (shim / "navigate").write_text(f'#!/bin/sh\nexec {PY} -m navigate "$@"\n')
+       (shim / "navigate").chmod(0o755)
+   os.environ["PATH"] = str(shim) + os.pathsep + os.environ["PATH"]
+   ```
+
+   In `open_viewer()`, start Lantern as `[sys.executable, "-m", "lantern", ...]`.
+3. **STEP 2: Run the case**: Session 1's STEP 2 cell: `!{PY} -m navigate <deck>.nav`,
+   `!{PY} -m lantern <deck>.parquet --scale 0.8` with its three plots in this order
    (emissions, transport costs, fuel consumed), `show(...)` and `open_viewer(...)`.
    Copy `docs/notebooks/notebook_1/copper_trade/plots.yaml` into the deck's folder
    and replace `example_4` in its `customize_runs` with the deck's name. When the
@@ -382,7 +397,7 @@ only the deck's name, its levers and its switches.
 4. **STEP 3: Local sensitivity analysis**: Session 1's lever cell: `SCENARIO`,
    `RESET`, one multiplier per lever under the header comment `suggested span  what
    1.0 means in the deck`, the switches under `the switches: 0 or 1`, then
-   `!navigate <deck>.unc --name {SCENARIO}` with one `--set` per lever and switch,
+   `!{PY} -m navigate <deck>.unc --name {SCENARIO}` with one `--set` per lever and switch,
    then the `scenarios` list and Lantern's three plots of the runs so far, as
    Session 1 draws them. Write `<deck>.unc`, the deck with
    `Include "includes/levers.inc"` last, as copper_trade's `.unc`: a `%NAME%`
@@ -399,12 +414,16 @@ only the deck's name, its levers and its switches.
    `emissions_low = MAXIMUM` where the high end lowers emissions, and only the
    lever the case's question turns on `active = TRUE`; one `ScenarioParameter` per
    switch, `active = FALSE`; and Session 1's `Horizon` block with
-   `UncFilePath = "<deck>.unc"`. The next cell runs `!horizon check`, `run` and
-   `collect`, then draws the study against the reference with Lantern, as
+   `UncFilePath = "<deck>.unc"`. The next cell runs `!{PY} -m horizon check`, `run`
+   and `collect`, then draws the study against the reference with Lantern, as
    Session 1's does. If `horizon-zcs` is not installed, ask the person before
    installing it; the step stays in the notebook either way.
 
-The markdown above each step is Session 1's, cut to what this case needs.
+Every code cell is Session 1's, with the same helpers, comments and variable names,
+and every command written `!{PY} -m navigate`, `!{PY} -m lantern` or
+`!{PY} -m horizon` rather than `!navigate`. Change only the deck's name, its
+levers and its switches. The markdown above each step is Session 1's, cut to what
+this case needs.
 
 The picture is drawn by a script you write in the deck's folder,
 `figures/make_case_map.py`, which reuses the map code in
@@ -426,12 +445,8 @@ a base64 image, written as ONE string in the cell's `source`, with `nbformat`.
 
 Execute the notebook once before handing it over, with `PYTHONUTF8=1`: `jupyter
 nbconvert --to notebook --execute --inplace`, or `nbclient` with the `python3`
-kernel. Check that no output shows an error, a local path or a user name. If
-the system refuses to start `navigate`, `lantern` or `horizon` (`Permission
-denied`, as on some managed Windows laptops), do not rewrite the cells: run each
-cell's commands from a terminal with `python -m navigate`, `python -m lantern`
-and `python -m horizon` instead, and tell the person the notebook needs the
-commands allowed, or Colab.
+kernel. Check that no output shows an error, a local path or a user name. While
+testing, run Horizon with `--samples 3`; the notebook keeps Session 1's 15.
 
 ## Improving this page
 

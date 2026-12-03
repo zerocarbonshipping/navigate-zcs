@@ -54,7 +54,9 @@ rebuild passes within 0.2 %.
 
 Give every tester the same rules: work in a worktree at the branch's commit; do
 not open the reference deck or the prompt's bank entry unless the prompt says so;
-run decks with `python -m navigate <deck>.nav -d ./assumptions`; ask nothing and
-commit nothing. Ask for a report of one page at most: the answer the prompt asks
+run decks with `python -m navigate <deck>.nav -d ./assumptions`, and Lantern and
+Horizon with `python -m lantern` and `python -m horizon`, never their `.exe`
+launchers, which some managed laptops refuse to start; ask nothing and commit
+nothing. Ask for a report of one page at most: the answer the prompt asks
 for, each deck's warning and error counts, the problems hit, what was unclear, and
 the files written.
