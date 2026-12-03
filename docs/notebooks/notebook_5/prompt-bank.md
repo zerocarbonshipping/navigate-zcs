@@ -36,19 +36,19 @@ not change comes from that full prompt.
 
 | Family | Entry | The question it answers | Scale | Ships | Policy | What the case changes | Tested on 1.1.0 |
 |---|---|---|---|---|---|---|---|
-| Specific trade | Session 1's copper trade: one long trade under EU rules (worked through in Session 5) | Which fuels do owners choose on one long trade under EU policy? | One long trade: Chile to Rotterdam | 300 Panamax bulk carriers | EU ETS and FuelEU on half the voyage | One run: the fuel choice under policy | pending |
+| Specific trade | Session 1's copper trade: one long trade under EU rules (worked through in Session 5) | Which fuels do owners choose on one long trade under EU policy? | One long trade: Chile to Rotterdam | 300 Panamax bulk carriers | EU ETS and FuelEU on half the voyage | One run: the fuel choice under policy | 2026-12-03, Haiku; chain on Haiku |
 | Specific trade | One trade, two ports: what the model does when nothing pushes it (variant) | What does the model do on one trade when nothing pushes it? | One trade: Saudi Arabia to China | 200 Suezmax tankers | None | Nothing: the fuel choice on cost alone | not yet |
 | Specific trade | LNG carriers from Qatar to Japan: which fuel wins on cost alone (variant) | Which fuel wins on cost alone on a gas-carrier trade? | One trade: Ras Laffan to Futtsu | 100 gas carriers | None | Nothing: the fuel choice on cost alone | not yet |
 | Specific trade | EU short-sea feeders: what EU ETS and FuelEU make the owners do (variant) | How do owners comply with EU ETS and FuelEU, and at what cost? | One trade, both ports in the EU: Rotterdam to Gothenburg | 1,500 TEU feeders | EU ETS and FuelEU on the whole voyage | A policy: with and without it | not yet |
 | Specific trade | Green finance: do cheaper loans bring zero-emission ships forward? (variant) | Do cheaper loans bring zero-emission ships forward? | One trade: Tubarão to Rotterdam | Panamax ore carriers | EU ETS and FuelEU on half the voyage, in both runs | Finance: cheaper cost of capital for ammonia and methanol ships | not yet |
 | Specific trade | Two fleets, one market: what the owners' efficiency choices are worth (variant) | How much do the owners' efficiency choices matter on the same trade? | One trade of your choice | Two fleets of one class | Your choice | Technology: with and without it | not yet |
-| Specific trade | Inland waterways in Germany: what e-fuel price and CO2 price make owners and operators switch | What e-fuel price and CO2 price lead fleet owners and operators to switch fuel? | One river trade in Germany: five ports, Duisburg to Mannheim | 300 Rhine cargo vessels | National CO2 price (a copied EU ETS Regulation) | One deck; the CO2 price and the fuel prices are the user's levers | pending |
+| Specific trade | Inland waterways in Germany: what e-fuel price and CO2 price make owners and operators switch | What e-fuel price and CO2 price lead fleet owners and operators to switch fuel? | One river trade in Germany: five ports, Duisburg to Mannheim | 300 Rhine cargo vessels | National CO2 price (a copied EU ETS Regulation) | One deck; the CO2 price and the fuel prices are the user's levers | 2026-12-03, Haiku |
 | Specific trade | Coastal shipping in Norway: two ship classes under a national CO2 tax (variant) | What biofuel and e-fuel price and CO2 tax lead fleet owners and operators to switch fuel? | One coastal trade: Bergen to Tromsø | 100 general cargo ships and 50 ferries | National CO2 tax (a copied EU ETS Regulation) | One deck; two classes on one trade; every fuel bought at a set price | not yet |
-| Regional network | A mainline and its feeders: two ship sizes on connected routes | How do two ship sizes on connected routes choose fuels when the ports supply them unevenly? | Two connected routes: Singapore to Rotterdam, then Rotterdam, Hamburg and Aalborg | 5 mainline ships of 15,000 TEU and 50 feeders of 1,500 TEU (GIVEN) | CII, EU ETS, FuelEU, a net-zero framework (the deck's own settings) | One run: the fuel choice where ports supply unevenly | pending |
-| Regional network | Island trade in the South Pacific: biodiesel sold at two ports only | Can a regional bulk trade switch to biodiesel when only its main ports supply it? | A region: five ports in the South Pacific, no fixed order | 6 Handysize bulk carriers (GIVEN) | CII (tracked only) and a net-zero framework with the deck's own values | One run: the fuel choice when FAME is sold at two ports only | pending |
-| Regional network | Two fleets in the Baltic: what the owners' efficiency choices are worth | How much do the owners' efficiency choices matter on the same trades? | A region: four Baltic ports, two `TRAMP` routes | Two groups of owners, each 2 mid-range (47,000 DWT) and 3 coastal (7,500 DWT) tankers (GIVEN) | CII, net-zero framework, EU ETS, FuelEU (the deck's own) | Technology: eight efficiency measures, fitted by one group only | pending |
-| Regional network | Caribbean shipping under global and EU rules | How are a region's own ships affected by global and EU rules, today and if extended to them? | A region: the Caribbean | 330 regional ships and 40 feeders | Global fuel standard (two tiers), EU ETS, FuelEU | Coverage: the feeders only, then the regional ships too | pending |
-| Global case | Session 2's global case: the world fleet from the library's modules | What does the world fleet burn to 2050 under a global fuel standard? | The world | The library's whole fleet | EU ETS, FuelEU, global fuel standard | One run: no comparison | pending |
+| Regional network | A mainline and its feeders: two ship sizes on connected routes | How do two ship sizes on connected routes choose fuels when the ports supply them unevenly? | Two connected routes: Singapore to Rotterdam, then Rotterdam, Hamburg and Aalborg | 5 mainline ships of 15,000 TEU and 50 feeders of 1,500 TEU (GIVEN) | CII, EU ETS, FuelEU, a net-zero framework (the deck's own settings) | One run: the fuel choice where ports supply unevenly | 2026-12-03, Haiku |
+| Regional network | Island trade in the South Pacific: biodiesel sold at two ports only | Can a regional bulk trade switch to biodiesel when only its main ports supply it? | A region: five ports in the South Pacific, no fixed order | 6 Handysize bulk carriers (GIVEN) | CII (tracked only) and a net-zero framework with the deck's own values | One run: the fuel choice when FAME is sold at two ports only | 2026-12-03, Haiku |
+| Regional network | Two fleets in the Baltic: what the owners' efficiency choices are worth | How much do the owners' efficiency choices matter on the same trades? | A region: four Baltic ports, two `TRAMP` routes | Two groups of owners, each 2 mid-range (47,000 DWT) and 3 coastal (7,500 DWT) tankers (GIVEN) | CII, net-zero framework, EU ETS, FuelEU (the deck's own) | Technology: eight efficiency measures, fitted by one group only | 2026-12-03, Haiku |
+| Regional network | Caribbean shipping under global and EU rules | How are a region's own ships affected by global and EU rules, today and if extended to them? | A region: the Caribbean | 330 regional ships and 40 feeders | Global fuel standard (two tiers), EU ETS, FuelEU | Coverage: the feeders only, then the regional ships too | 2026-12-03, Haiku |
+| Global case | Session 2's global case: the world fleet from the library's modules | What does the world fleet burn to 2050 under a global fuel standard? | The world | The library's whole fleet | EU ETS, FuelEU, global fuel standard | One run: no comparison | 2026-12-03, Haiku |
 | Global case | No or strong global regulation (variant) | What does the world fleet burn under EU rules only, or a strict global standard? | The world | The library's whole fleet | EU ETS and FuelEU; with or without a strict global standard | The policy's strength | not yet |
 | Global case | Business as usual: international and domestic fleets (variant) | What do international and domestic ships burn under today's rules? | The world | The library's fleets, split international and domestic | EU ETS and FuelEU | The fleets' split by coverage | not yet |
 | Global case | A global study: the cost of waiting (variant) | What does starting a global fuel standard late cost? | The world | The library's whole fleet | Global fuel standard, EU ETS, FuelEU | Timing: the standard on time vs delayed | not yet |
@@ -106,7 +106,7 @@ The workshop authors then:
 
 ### Session 1's copper trade: one long trade under EU rules
 <!-- bank:copper -->
-<!-- tested-prompt: pending -->
+<!-- tested-prompt: 1645240703f0 -->
 **The study.** 300 Panamax bulk carriers (about 80,000 DWT) carry copper
 concentrate from San Antonio, Chile, to Rotterdam via the Panama Canal, 2026 to
 2050. They can switch to LNG, methanol or ammonia ships, and fit efficiency
@@ -114,7 +114,13 @@ measures; e-fuels are made in Chile or in Europe; EU ETS and FuelEU Maritime cov
 half of the voyage. It is the case of Session 1, which Session 5 works through
 step by step, and the template of the specific-trade family.
 
-**Tested:** pending on 1.1.0.
+**Tested:** 2026-12-03 on Navigate 1.1.0, built cold on Haiku: no warning, and the
+same results as Session 1's deck to the digit (it copied the deck's includes, as
+the prompt allows). Through Session 5's start-up prompt from a different case
+(150 Supramax bulk carriers, Santos to Qingdao, under the global fuel standard),
+Haiku took this entry as its model, wrote a full prompt, and a fresh Haiku built
+and ran two decks with no error and an explanation notebook that executed
+cleanly.
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
@@ -314,7 +320,7 @@ not checked. Not yet built on 1.1.0.
 
 ### Inland waterways in Germany: what e-fuel price and CO2 price make owners and operators switch
 <!-- bank:rhine -->
-<!-- tested-prompt: pending -->
+<!-- tested-prompt: 4d70f3858624 -->
 **The study.** Dry-cargo motor vessels on the Rhine between Duisburg and
 Mannheim, 2026 to 2050, in one deck with a CO2 price on the fossil fuel they
 burn, standing for Germany's national CO2 price; setting the price to 0 gives
@@ -343,7 +349,9 @@ actually weighing.
 
 **Tested:** before 1.1.0 (2026-10-16 to 2026-11-04), cold on Sonnet and Haiku:
 at 65 to 150 USD/t the owners paid the price rather than switch fuel; e-diesel
-took over below about 18 USD/GJ in 2030 and 23 USD/GJ in 2050. Pending on 1.1.0.
+took over below about 18 USD/GJ in 2030 and 23 USD/GJ in 2050. 2026-12-03 on
+1.1.0, built cold on Haiku: no warning; 607 kt CO2e in 2026 and 629 kt in 2050,
+as before; e-diesel still breaks even at about 18 and 23 USD/GJ.
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
@@ -435,7 +443,7 @@ and methanol ships and took up no biofuel. Not yet built on 1.1.0.
 
 ### A mainline and its feeders: two ship sizes on connected routes
 <!-- bank:mainline-feeders -->
-<!-- tested-prompt: pending -->
+<!-- tested-prompt: bfb3969d6bdb -->
 **The study.** The deck `simulations/examples/example_1`, rebuilt from a prompt:
 5 container ships of 15,000 TEU on a Singapore - Rotterdam mainline, and 50
 feeders of 1,500 TEU on a Rotterdam - Hamburg - Aalborg loop, 2026 to 2050,
@@ -445,7 +453,7 @@ question is how two ship sizes on connected routes choose fuels when the ports
 supply them unevenly.
 
 **What is GIVEN.** Everything the library does not hold is the example deck's
-own: the fleet sizes and ages, the routes, the fuel delivery, the handling costs,
+own: the fleet sizes and ages, the routes, the handling costs,
 the plant capacity, the producer's feedstock ceiling, the conversion costs, the
 regulations' settings and the net-zero framework's targets and price. The build
 uses them as the person's numbers; none is a source.
@@ -453,7 +461,12 @@ uses them as the person's numbers; none is a source.
 **Limits.** A few ships per fleet, not a market segment: Navigate decides in
 fractions of ships.
 
-**Tested:** pending on 1.1.0.
+**Tested:** 2026-12-03 on Navigate 1.1.0, built cold on Haiku: no warning, and
+the same results as example_1 in every series (1.27 Mt CO2e in 2026, 0.92 in
+2035, 0.33 in 2050, when bio-methanol is three quarters of the energy). A first
+version let the builder follow the guide where example_1 departs from it (fuel
+delivery, the plant's cost of capital); the prompt now keeps the example's
+choices and lists them.
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
@@ -485,15 +498,19 @@ framework when only its main ports supply it. The prompt rebuilds
 `simulations/examples/example_2`.
 
 **What is GIVEN.** Every number the library does not hold is the deck's own: the
-fleet of six ships and its ages, the route, the handling costs, the delivery
-distances, the FAME feedstock ceiling, and the CII and net-zero framework values.
+fleet of six ships and its ages, the route, the handling costs, the FAME
+feedstock ceiling, and the CII and net-zero framework values.
 They are not sourced: compare runs of this deck with each other, not with the
 region's real totals.
 
 **Limits.** Six ships are a few ships, not a market segment: Navigate decides in
 fractions of ships.
 
-**Tested:** pending on 1.1.0.
+**Tested:** 2026-12-03 on Navigate 1.1.0, built cold on Haiku: the same results
+as example_2 (63.4 kt CO2e in 2026, 72.3 in 2035, 118.0 in 2050, fuel oil only).
+The builder added a fuel delivery and a plant cost of capital that example_2 does
+not have; they change nothing here, as no FAME is made, and the prompt now says
+to keep the example's choices.
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
@@ -515,7 +532,7 @@ Report as the guide says, then give, from the results file, for 2026, 2035 and 2
 
 ### Two fleets in the Baltic: what the owners' efficiency choices are worth
 <!-- bank:baltic-tankers -->
-<!-- tested-prompt: pending -->
+<!-- tested-prompt: e99e4cffcac9 -->
 **The study.** Product tankers in the Baltic, 2026 to 2050, owned by two groups
 of owners with the same ships on the same trades: mid-range tankers (47,000 DWT)
 and coastal tankers (7,500 DWT) between Helsinki, Stockholm, Tallinn and Gdansk.
@@ -528,14 +545,16 @@ of the copper trade asks the same question on one trade of your choice, with
 library numbers.
 
 **What is GIVEN.** Everything the library does not hold is example_3's own: the
-fleet sizes and ages, the routes, the ports' fuels and handling costs, the fuel
-delivery, the plant capacity, the CII and net-zero framework targets, and the
+fleet sizes and ages, the routes, the ports' fuels and handling costs, the plant
+capacity, the CII and net-zero framework targets, and the
 decision sensitivities. They exist nowhere in the library: treat any result as
 the example's, not the Baltic's.
 
 **Limits.** A few ships per group, so the results come in fractions of ships.
 
-**Tested:** pending on 1.1.0.
+**Tested:** 2026-12-03 on Navigate 1.1.0, built cold on Haiku: no warning, and
+the same results as example_3 (143.7 kt CO2e in 2026, 114.8 in 2050, e-ammonia 73 %
+of the energy in 2050; the efficient group 43 kt against 72 kt for the regular one).
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
@@ -557,14 +576,16 @@ Report as the guide says, then give, from the results file, for each group and b
 
 ### Caribbean shipping under global and EU rules
 <!-- bank:caribbean -->
-<!-- tested-prompt: pending -->
+<!-- tested-prompt: c9b5ce665cfa -->
 **A region's own ships, and rules that do not reach them yet.** 330 domestic and intra-Caribbean ships (tugs, ferries, general cargo ships and small tankers), nearly all under 5,000 GT, and 40 container feeders on a Miami - Jamaica - Trinidad - Martinique loop, 2026 to 2050. New fuels are made in Trinidad, on the US Gulf Coast or in Chile, and shipped in. One deck, run three ways: no policy; today's rules, a global fuel standard as drafted at the IMO plus the EU ETS and FuelEU with Martinique as the EU port, which cover the feeders only; and the same rules extended to the regional ships. The question is how the region's own ships are affected, today and if the rules reached them.
 
 **Built on public data, with gaps.** The fleet counts come from the IMO CARES report on domestic shipping (2024). The split of the cargo ships, the distances, speeds, delivery costs and the region's share of plant building are INVENTED, and the prompt marks each one. The regional fleet is not calibrated: with the library's world-average ships it burns more fuel than CARES reports, so compare the decks with each other, not with the region's real totals.
 
 **Tested:** before 1.1.0 (2026-11-04, Haiku): the regional ships burnt 418.5 kt in
 2026 (CARES: 309 kt), and summed 47.9 Mt without policy against 39.0 Mt extended.
-Pending on 1.1.0.
+2026-12-03 on 1.1.0, built cold on Haiku: the three runs ran with no warning;
+418.5 kt in 2026 again, and 45.1 Mt without policy against 37.8 Mt extended;
+today's rules again leave the regional ships where they were.
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
@@ -611,13 +632,16 @@ Run the deck three ways, one after the other, by changing its policy Include lin
 
 ### Session 2's global case: the world fleet from the library's modules
 <!-- bank:world-fleet -->
-<!-- tested-prompt: pending -->
+<!-- tested-prompt: ef1df61aad23 -->
 **The global case of Session 2, rebuilt from scratch.** The world
 fleet, as the data library describes it, from 2026 to 2050 on Session 2's coarse
 grid, under EU ETS, FuelEU and a moderate global fuel standard: Session 2's
 `basecase_mid_regulation` deck.
 
-**Tested:** pending on 1.1.0.
+**Tested:** 2026-12-03 on Navigate 1.1.0, built cold on Haiku: only the library's
+expected warnings, and the same results as Session 2's deck on the coarse grid to
+the digit. A first version that said "DefaultFleet: international shipping only"
+was read as the international and domestic pair: say "the world fleet".
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
