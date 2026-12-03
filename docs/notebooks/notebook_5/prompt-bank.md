@@ -89,13 +89,17 @@ and the entry says so up front:
 
 ## Adding a case
 
-The bank grows from the cases the workshop authors build and test. When a deck
+The bank grows from the cases people build and test. Anyone can propose a case or
+a lesson with a pull request into `dev`, tested as Session 5's *Improve the guide
+and the prompt bank* says: a new conversation, the prompt alone, a clean deck at
+the first attempt, and the assistant, model and Navigate version in the entry's
+Tested line. When a deck
 runs, the assistant ends its report with a **prompt bank entry** (building-a-deck.md
 says what goes in it): the index line, the model it took, the case sheet written
 as the differences from that model, the test result, and its notes for
 building-a-deck.md.
 
-The workshop authors then:
+The maintainers then:
 
 - add it as a variant of its model, or as a full entry when it needs a structure
   or a fix that no entry has;
