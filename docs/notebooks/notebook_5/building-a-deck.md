@@ -382,7 +382,9 @@ finished either way.
 On Colab, write no new notebook: add the same cells at the end of the notebook
 you are working in, under a heading `## Explore my case`, with `ROOT` set to
 `/content/navigate-zcs/simulations/user`, and leave out the picture (it needs a
-browser the session does not have). The rest of this section holds for both.
+browser the session does not have). When the cells have run, end with this line
+to the person: *"Your case is ready: scroll to **Explore my case** at the end of
+this notebook."* The rest of this section holds for both.
 
 The notebook, `explore.ipynb` in the deck's folder, follows Session 1,
 `docs/notebooks/notebook_1/notebook_1.ipynb`: copy its cells and adapt them to
