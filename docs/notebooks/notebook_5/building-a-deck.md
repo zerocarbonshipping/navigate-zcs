@@ -53,6 +53,37 @@ commands for you.
 
 ## How Navigate works
 
+What a deck looks like, from Session 1's (`docs/notebooks/notebook_1/copper_trade/`):
+
+```
+# my_simulation.nav: two blocks, holding only Load and Include lines
+DEFINE {
+    Load DefaultModelDefinition
+    Include "includes/fleet.inc"
+    Include "includes/ports.inc"
+    Load DefaultCalibration
+}
+EVENTS {
+    Load DefaultTimeStepYearly
+}
+```
+
+```
+# includes/ports.inc: nodes, each a type, a quoted name and a { } block
+Port "san_antonio" {
+}
+Port "*" {
+    set_handling_cost("fossil_fuel_oil", Variable("handling_cost_oil"))
+}
+Variable "handling_cost_oil" {
+    Value = 8
+}
+```
+
+A `.inc` file also takes `Import <Type> "<name>"` (a node from the library) and
+`Copy <Type> "<from>" "<to>"`. There are no other keywords: no `Create`, `Add` or
+`Set`. Read the example's files before writing your own.
+
 - A deck is one `.nav` file plus the `.inc` files it includes. The syntax is
   explained in `docs/reference_manual/overview.md`, and every node type (Fleet,
   Vessel, Route, Port, Fuel, Plant, Producer, Regulation, ...) has its own page in
