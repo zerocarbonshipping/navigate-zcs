@@ -14,9 +14,9 @@ A solve applies three rules, each among the solutions the ones before it left
 
 A scarce fuel, one whose market or port limit binds, goes to the vessel types that
 value it most. Where several value it alike, as two that burn it in the same
-converters do, the rules decide which of them bunkers it, and nothing shares it out
-in proportion to their needs: the second rule gives it where it lowers the
-regulated emissions most, the third where it leaves the bunker peaks least.
+converters do, the rules decide which of them bunkers it: the second rule gives it
+where it lowers the regulated emissions most, the third where it leaves the bunker
+peaks least.
 
 Seven choices are left to the solver, as no rule decides them:
 

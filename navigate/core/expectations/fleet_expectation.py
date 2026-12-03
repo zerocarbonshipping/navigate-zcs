@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 
 class FleetExpectation(_Expectation):
-    """Fleet-wide vessel counts, uptakes and fuel-type totals."""
+    """Fleet-wide vessel counts, uptakes and spare fuel per fuel type."""
 
     def __init__(self, length: int, vessel_names: Collection[str]) -> None:
         super().__init__(length)
@@ -28,10 +28,8 @@ class FleetExpectation(_Expectation):
         # one row per vessel, one column per time step
         self.uptakes = np.zeros((len(vessel_names), length))  # -
 
-        self.fuel_type_capacity = self._values(FuelTypeID)  # GJ/year
         self.fuel_type_spare = self._values(FuelTypeID)  # GJ/year
 
-    def reset_fuel_type_totals(self) -> None:
-        """Zero the fuel-type capacity and spare supply, summed anew each step."""
-        self.fuel_type_capacity = self._values(FuelTypeID)
+    def reset_fuel_type_spare(self) -> None:
+        """Zero the spare fuel per fuel type, summed anew each step."""
         self.fuel_type_spare = self._values(FuelTypeID)

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Transfer what the LP took of the fuel markets and port limits, and its prices."""
+"""Transfer what the LP took of the fuel markets and left of the port limits."""
 
 from __future__ import annotations
 
@@ -14,24 +14,19 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_fuel_market(
-    alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]
-) -> None:
+def transfer_fuel_market(alg: BunkerAlgorithm) -> None:
     """
     Transfer the solution of the fuel markets to the fuel and port expectations.
 
     The expected scope hands on, per fuel from producers, the fuel its LP took from
     the entry offers, for every time-step from the current one on, so no earlier
     projection's is left. The existing scope hands on the supply and the limits its
-    vessels left spare, and records the prices.
+    vessels left spare.
 
     Parameters
     ----------
     alg
         The algorithm instance.
-    prices
-        Price of each fuel at each port selling it, by port and fuel name, in
-        currency/t (calculate_bunker_prices).
     """
     if alg.scope == BunkerScopeID.EXPECTED:
         _transfer_entry_demand(alg)
@@ -39,7 +34,6 @@ def transfer_fuel_market(
 
     _transfer_spare_supply(alg)
     _transfer_spare_bunkering_limits(alg)
-    _record_bunker_prices(alg, prices)
 
 
 def _transfer_entry_demand(alg: BunkerAlgorithm) -> None:
@@ -121,20 +115,3 @@ def _transfer_spare_bunkering_limits(alg: BunkerAlgorithm) -> None:
         spare = subtract(limit, bunkered[key], tolerance=noise)
         expectation = alg.ports[port_name].expectation
         expectation.spare_bunkering_limit[f][alg.idx] = max(float(spare), 0.0)
-
-
-def _record_bunker_prices(
-    alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]
-) -> None:
-    """
-    Record the price of each fuel at each port selling it, where it has supply.
-
-    A liquid-market fuel always has; a fuel from producers where its market has a
-    tier of supply. The price stays 0 elsewhere.
-    """
-    for (port_name, f), price in prices.items():
-        fuel = alg.fuels[f]
-        tiers = fuel.expectation.supply_capacity[alg.idx]
-
-        if fuel.liquid_market or tiers.size > 0:
-            alg.ports[port_name].results.bunker_price[f][alg.idx] = price

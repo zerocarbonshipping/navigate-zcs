@@ -36,9 +36,12 @@ def update_fuel_balance_constraints(alg: BunkerAlgorithm) -> None:
     from a ton more supply (_selection.py, Duals), the low end of the prices at which
     the solution is optimal: the cost of the tier or offer in use where that one is
     not used up; otherwise the larger of the dearest cost in use and what a ton saves
-    the vessel that would bunker it next, on its other fuels and its compliance. So a
-    fuel no vessel bunkers is priced at what its first ton would save, which is below
-    the cost of its cheapest tier, and zero where no vessel can bunker it.
+    the vessel that would bunker it next, on its other fuels and its compliance, less
+    the handling cost and levies that vessel pays on the ton at its port, which the
+    cost of its bunker variable carries (_objectives.py). So a fuel no vessel bunkers
+    is priced at what its first ton would save, less the same, which is below the
+    cost of its cheapest tier, and zero where that is not positive, as where no
+    vessel can bunker it.
 
     Parameters
     ----------

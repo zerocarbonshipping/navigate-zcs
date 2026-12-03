@@ -72,8 +72,8 @@ def update_market_variables(alg: BunkerAlgorithm) -> None:
 
     A fuel from producers has a supply variable per tier of its supply, and in the
     expected scope an entry variable per plant type of a producer that offers it.
-    The existing scope has none: a time-step being realised is supplied by the
-    plants that exist.
+    The existing scope has no entry variables: a time-step being realised is
+    supplied by the plants that exist.
 
     The variables stay once added, as the number of tiers and the entry offers
     change from one time-step to the next; a tier or offer missing at a time-step

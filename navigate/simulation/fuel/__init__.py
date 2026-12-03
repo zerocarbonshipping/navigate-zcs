@@ -6,6 +6,10 @@
 from __future__ import annotations
 
 from navigate.simulation.fuel.decommission import perform_decommissioning
+from navigate.simulation.fuel.entry_demand import (
+    calculate_development_potential,
+    calculate_entry_demand_shares,
+)
 from navigate.simulation.fuel.expectation import (
     calculate_export_expectations,
     calculate_port_expectations,
@@ -14,7 +18,7 @@ from navigate.simulation.fuel.feed import calculate_feed_availability
 from navigate.simulation.fuel.initialization import initialize_existing_producer
 from navigate.simulation.fuel.logistics import calculate_plant_logistics_expectations
 from navigate.simulation.fuel.market import (
-    calculate_fuel_market,
+    calculate_fuel_markets,
     calculate_fuels_on_sale,
 )
 from navigate.simulation.fuel.pipeline import (
@@ -32,8 +36,4 @@ from navigate.simulation.fuel.results import (
     record_plant_results,
     record_port_results,
     record_producer_results,
-)
-from navigate.simulation.fuel.supply_demand import (
-    calculate_development_potential,
-    calculate_entry_demand_shares,
 )

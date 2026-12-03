@@ -147,6 +147,8 @@ class BunkerAlgorithm:
         All fleets in the simulation.
     fuels
         All fuels in the simulation.
+    produced_fuels
+        All fuels in the simulation not traded on a liquid market.
     ports
         All ports in the simulation.
     producers
@@ -171,6 +173,7 @@ class BunkerAlgorithm:
         emissions: dict[str, Emission],
         fleets: dict[str, Fleet],
         fuels: dict[str, Fuel],
+        produced_fuels: dict[str, Fuel],
         ports: dict[str, Port],
         producers: dict[str, Producer],
         regulations: dict[str, Regulation],
@@ -196,6 +199,7 @@ class BunkerAlgorithm:
         self.emissions: dict[str, Emission] = emissions
         self.fleets: dict[str, Fleet] = fleets
         self.fuels: dict[str, Fuel] = fuels
+        self.produced_fuels: dict[str, Fuel] = produced_fuels
         self.ports: dict[str, Port] = ports
         self.producers: dict[str, Producer] = producers
         self.regulations: dict[str, Regulation] = regulations
@@ -203,11 +207,6 @@ class BunkerAlgorithm:
         # auxiliary
         self.vessels: dict[str, Vessel] = {}
         self.counts: dict[str, float] = {}
-        self.produced_fuels: dict[str, Fuel] = {}
-
-        for name, fuel in fuels.items():
-            if not fuel.liquid_market:
-                self.produced_fuels[name] = fuel
 
         # dynamic properties updated at every time-step --------------------------------
 
@@ -340,7 +339,7 @@ class BunkerAlgorithm:
         prices = calculate_bunker_prices(self)
 
         transfer_bunker(self, prices)
-        transfer_fuel_market(self, prices)
+        transfer_fuel_market(self)
         transfer_spend(self)
         transfer_shore_power(self)
         transfer_dual_solution(self)

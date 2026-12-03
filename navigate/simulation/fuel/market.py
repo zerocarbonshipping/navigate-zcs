@@ -93,7 +93,7 @@ def calculate_fuels_on_sale(
             on_sale[fuel_name][forward] = is_sold & port.allow_bunkering[fuel_name]
 
 
-def calculate_fuel_market(
+def calculate_fuel_markets(
     fuels: dict[str, Fuel],
     producers: dict[str, Producer],
     ports: dict[str, Port],
@@ -104,12 +104,15 @@ def calculate_fuel_market(
     planning_pending: bool,
 ) -> None:
     """
-    Calculate each fuel's supply tiers and WTT, and each producer's entry offers.
+    Calculate each fuel's supply tiers and WTT at every step from the current one on.
 
-    All cover every step from the current one on. The entry offers read the producers'
-    feed gaps, so these are calculated in the same planning state first. The tiers
-    also give each plant type the cost and WTT its plants in service and in the
-    pipeline average, weighted by their production.
+    With the time-step's planning pending, the markets are those the expected
+    bunkering clears, and each producer also offers the plants it can still order from
+    the step on; the entry offers read the producers' feed gaps, which must be
+    calculated in the same state first. Once the planning has run, the markets are
+    those the existing bunkering clears, and the tiers also give each plant type its
+    `average_production_cost` and `average_production_wtt` at the step: those of its
+    plants in service, weighted by their production.
 
     Parameters
     ----------
@@ -127,16 +130,18 @@ def calculate_fuel_market(
         Current time-step index.
     planning_pending
         Whether this time-step's pipeline planning and decommissioning are still to
-        run. If not, the plants it planned are in the pipeline, and plants can still be
-        ordered from the next time step on.
+        run. If not, they have run or, at the first time-step, do not run.
     """
     first_pending = 0 if planning_pending else 1
     tiers: dict[str, list[_Tier]] = {name: [] for name in fuels}
 
     for producer in producers.values():
         producer_tiers = _calculate_tiers(producer, timeline, idx, first_pending)
-        _write_plant_averages(producer, producer_tiers, idx)
-        _calculate_entry_offers(producer, timeline, idx, first_pending)
+
+        if planning_pending:
+            _write_entry_offers(producer, timeline, idx)
+        else:
+            _write_plant_averages(producer, producer_tiers, idx)
 
         for tier in producer_tiers:
             tiers[tier.plant.fuel.name].append(tier)
@@ -245,7 +250,7 @@ def _build_tier(
 
 def _write_plant_averages(producer: Producer, tiers: list[_Tier], idx: int) -> None:
     """
-    Set each plant type's production cost and WTT, averaged over its tiers.
+    Set each plant type's production cost and WTT at the step, averaged over its tiers.
 
     The tiers weigh by their production. A plant type producing nothing has no
     average, which its results leave out.
@@ -269,18 +274,19 @@ def _write_plant_averages(producer: Producer, tiers: list[_Tier], idx: int) -> N
             if tier.plant is not plant:
                 continue
 
-            production += tier.capacity
-            cost += tier.capacity * expectation.levelized_production_cost[tier.origin]
+            capacity = tier.capacity[0]
+            production += capacity
+            cost += capacity * expectation.levelized_production_cost[tier.origin]
 
             for key, value in expectation.production_wtt.items():
-                wtts[key] += tier.capacity * value[tier.origin]
+                wtts[key] += capacity * value[tier.origin]
 
         average_cost = divide_nonzero(cost, production, default=np.nan)
-        expectation.guaranteed_production_cost[idx:] = average_cost
+        expectation.average_production_cost[idx] = average_cost
 
         for key, value in wtts.items():
             average_wtt = divide_nonzero(value, production, default=np.nan)
-            expectation.guaranteed_production_wtt[key][idx:] = average_wtt
+            expectation.average_production_wtt[key][idx] = average_wtt
 
 
 def _write_supply_tiers(
@@ -351,14 +357,12 @@ def _write_bunker_wtt(
                 port.expectation.bunker_wtt[key][idx:] = wtt
 
 
-def _calculate_entry_offers(
-    producer: Producer, timeline: FloatArray, idx: int, first_pending: int
-) -> None:
+def _write_entry_offers(producer: Producer, timeline: FloatArray, idx: int) -> None:
     """
     Set the producer's entry offers from the plants it can still order.
 
-    At each step from the first whose planning is pending, the producer can order the
-    plants its development limit allows over that step, shared by all its plant types.
+    At each step from the current one on, the producer can order the plants its
+    development limit allows over that step, shared by all its plant types.
     A plant type offers at a step the plants ordered from now on that are delivered by
     then, at the levelized production and delivery cost of the last of them to be
     ordered, as the latest vintage delivered; it offers nothing at a step no order
@@ -372,8 +376,6 @@ def _calculate_entry_offers(
         Simulation timeline, in years.
     idx
         Current time-step index.
-    first_pending
-        Step of the horizon from which the pipeline planning is still to run.
     """
     forward = np.s_[idx:]
     times = timeline[forward]
@@ -381,7 +383,6 @@ def _calculate_entry_offers(
 
     rates = producer.maximum_development.get(times)
     development = rates * step_lengths(timeline)[forward]
-    development[:first_pending] = 0.0
 
     shared_orders = np.zeros((times.size, times.size))
 

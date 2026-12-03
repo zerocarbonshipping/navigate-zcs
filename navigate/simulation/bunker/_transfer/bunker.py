@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Transfer the bunkered fuel mass to the vessel, port and levy results."""
+"""Transfer the bunkered fuel and its prices to the vessel, port and levy results."""
 
 from __future__ import annotations
 
@@ -18,8 +18,9 @@ def transfer_bunker(alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]) 
     """
     Transfer the bunker solution to the vessel expectations or results.
 
-    The existing fleet's solution goes to the vessel, port and levy results, any
-    other scope's to the vessel expectations.
+    The existing fleet's solution goes to the vessel, port and levy results, the
+    ports' with the price and WTT of each fuel they sell; any other scope's goes to
+    the vessel expectations.
 
     Parameters
     ----------
@@ -31,6 +32,7 @@ def transfer_bunker(alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]) 
     """
     if alg.scope == BunkerScopeID.EXISTING:
         _transfer_existing(alg, prices)
+        _record_fuels_on_sale(alg, prices)
     else:
         _transfer_expected(alg, prices)
 
@@ -73,6 +75,32 @@ def _transfer_existing(
 
             if rate > 0.0:
                 results.levy_units[levy.name][idx] += collected / rate
+
+
+def _record_fuels_on_sale(
+    alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]
+) -> None:
+    """
+    Record the price and WTT of each fuel at each port selling it, where it has supply.
+
+    A liquid-market fuel always has; a fuel from producers where its market has a
+    tier of supply. Both stay 0 elsewhere.
+    """
+    idx = alg.idx
+
+    for (port_name, f), price in prices.items():
+        fuel = alg.fuels[f]
+        tiers = fuel.expectation.supply_capacity[idx]
+
+        if not fuel.liquid_market and tiers.size == 0:
+            continue
+
+        port = alg.ports[port_name]
+        port.results.bunker_price[f][idx] = price
+
+        for emission_name in alg.emissions:
+            key = (f, emission_name)
+            port.results.bunker_wtt[key][idx] = port.expectation.bunker_wtt[key][idx]
 
 
 def _transfer_expected(

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Fuel conversion of existing vessels, and the fuel-type balance it weighs.
+Fuel conversion of existing vessels, and the spare fuel of each type it weighs.
 
 The evaluation runs in four phases per fleet and time-step:
 
@@ -34,9 +34,8 @@ from navigate.simulation.economics import (
     trim_flow_to_window,
 )
 from navigate.simulation.fleet._composition import (
-    get_counts,
     get_total_count,
-    is_in_service,
+    iterate_in_service,
     rejoin_unchanged,
     split_at_cycle,
 )
@@ -259,9 +258,9 @@ def _propose_fuel_conversions(
         One proposal per (from-type, cohort) pair with a viable business case, in
         walk order.
     """
-    # the supply the previous step's existing bunkering left spare (the results phase
-    # writes this step's after this runs); the proposals debit this working copy so
-    # the DCM supply cap stays realistic
+    # the fuel the previous step's existing bunkering left spare (this step's is
+    # calculated after its existing bunkering); the proposals debit this working copy
+    # so the DCM supply cap stays realistic
     spare_supply = dict(fleet.expectation.fuel_type_spare)
 
     proposals = []
@@ -789,16 +788,16 @@ def _apply_to_side(
         increments_to.insert(idx_to, converted)
 
 
-def calculate_fuel_type_balance(
+def calculate_fuel_type_spare(
     fleets: dict[str, Fleet], fuels: dict[str, Fuel], idx: int
 ) -> None:
     """
-    Calculate each fleet's fuel-type capacity and spare supply, held on its expectation.
+    Calculate each fleet's spare fuel per fuel type, held on its expectation.
 
-    The next step's fuel conversion weighs the spare supply of each fuel type. The
-    existing bunkering leaves supply spare in the fuels' markets and under the ports'
-    bunkering limits; the fleets share it by the energy each spent in that bunkering,
-    so that together they claim no more than is spare.
+    The next step's fuel conversion weighs it. The existing bunkering leaves fuel
+    spare in the fuels' markets and under the ports' bunkering limits; the fleets
+    share it by the energy each spent in that bunkering, so that together they claim
+    no more than is spare.
 
     Parameters
     ----------
@@ -816,11 +815,9 @@ def calculate_fuel_type_balance(
         share = float(divide_nonzero(energies[name], total_energy))
 
         # the reset must come after fleet evolution, which reads the previous step's
-        # totals
-        fleet.expectation.reset_fuel_type_totals()
-
-        _calculate_fuel_type_capacity(fleet)
-        _calculate_fuel_type_spare(fleet, fuels, share, idx)
+        # spare fuel
+        fleet.expectation.reset_fuel_type_spare()
+        _calculate_fleet_spare(fleet, fuels, share, idx)
 
 
 def _calculate_spent_energy(fleet: Fleet) -> float:
@@ -839,65 +836,28 @@ def _calculate_spent_energy(fleet: Fleet) -> float:
     """
     energy = 0.0
 
-    for vessel, count in _vessels_in_service(fleet):
+    for vessel, count in iterate_in_service(fleet):
         energy += count * sum(vessel.expectation.spend_energy.values())
 
     return energy
 
 
-def _calculate_fuel_type_capacity(fleet: Fleet) -> None:
-    """
-    Add the fleet's fuel-type capacity to the fleet expectation.
-
-    The capacity is the energy the fleet's converters spent in the latest
-    bunkering solution, counted towards each main fuel type less a dual-fuel
-    converter's minimum pilot share, and towards each pilot fuel type at that
-    minimum share.
-
-    Parameters
-    ----------
-    fleet
-        Fleet whose fuel-type capacity is added.
-    """
-    for vessel, count in _vessels_in_service(fleet):
-        for converter in vessel.get_converters():
-            converter_energy = vessel.expectation.spend_energy[converter.name]
-            fleet_energy = converter_energy * count
-
-            # pilot fuel counts at its minimum share only: the figure tracks main
-            # fuel, and counting all the energy a converter could burn as pilot
-            # fuel would inflate the pilot fuel type, usually OIL
-            if converter.is_dual_fuel():
-                pilot_fuel_share = converter.minimum_pilot_fuel.get()
-            else:
-                pilot_fuel_share = 0.0
-
-            main_capacity = (1.0 - pilot_fuel_share) * fleet_energy
-            pilot_capacity = pilot_fuel_share * fleet_energy
-
-            for fuel_type in converter.main_fuel_types:
-                fleet.expectation.fuel_type_capacity[fuel_type] += main_capacity
-
-            for fuel_type in converter.pilot_fuel_types:
-                fleet.expectation.fuel_type_capacity[fuel_type] += pilot_capacity
-
-
-def _calculate_fuel_type_spare(
+def _calculate_fleet_spare(
     fleet: Fleet, fuels: dict[str, Fuel], share: float, idx: int
 ) -> None:
     """
-    Add the fleet's spare supply per fuel type to the fleet expectation.
+    Add the fleet's spare fuel per fuel type to the fleet expectation.
 
     A fuel counts where one of the ports its vessels in service call at sells it.
 
     Parameters
     ----------
     fleet
-        Fleet whose spare supply is added.
+        Fleet whose spare fuel is added.
     fuels
         All fuels in the simulation.
     share
-        The fleet's share of the spare supply.
+        The fleet's share of the spare fuel.
     idx
         Current time-step index.
     """
@@ -968,27 +928,7 @@ def _find_ports_called(fleet: Fleet) -> list[Port]:
     """
     ports: list[Port] = []
 
-    for vessel, _ in _vessels_in_service(fleet):
+    for vessel, _ in iterate_in_service(fleet):
         ports.extend(vessel.route.distinct_ports)
 
     return unique_list(ports)
-
-
-def _vessels_in_service(fleet: Fleet) -> Iterator[tuple[Vessel, float]]:
-    """
-    Yield each vessel type of the fleet in service, with its vessel count.
-
-    Parameters
-    ----------
-    fleet
-        Fleet holding the vessel types.
-
-    Yields
-    ------
-    tuple[Vessel, float]
-        The vessel type and its number of vessels.
-    """
-    counts = np.array(get_counts(fleet))
-
-    for v in np.flatnonzero(is_in_service(counts)):
-        yield fleet.vessels[v], float(counts[v])

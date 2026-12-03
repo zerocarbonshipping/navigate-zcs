@@ -10,7 +10,7 @@ from navigate.simulation.fleet.charter import (
     calculate_cargo_charter,
 )
 from navigate.simulation.fleet.conversion import (
-    calculate_fuel_type_balance,
+    calculate_fuel_type_spare,
     perform_fuel_conversions,
 )
 from navigate.simulation.fleet.expectation import (

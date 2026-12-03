@@ -106,7 +106,8 @@ scopes of every step until then.
   - `bunker/` owns no node; its settings are the general node `BunkerOptions`.
     It reads the LP's regulation inputs from the expectations `policy/` writes,
     and the supply of each fuel's market from those `fuel/` writes, and writes
-    back on them what its solutions take of the supply.
+    back on them what its solutions leave of the supply and take from the
+    plants the producers could still order.
   - `economics/` (valuation and choice) and `cohort.py` serve fleet and fuel.
 - `core/`: the model definition only.
   - Node classes, which hold state and, for the calculators, value semantics.
@@ -129,9 +130,11 @@ Fleet, fuel and policy share a file layout:
   each step. In fleet it also holds the forecast of the fleet's own evolution,
   which applies the rules the evolution step applies, through the functions the
   step calls, so that a forecast one step ahead equals what the step then does.
-  Fuel forecasts no evolution of its own: its producers plan on what the
-  expected bunkering takes from the plants they could still order, which
-  `market.py` offers it.
+  In fuel, the markets (`market.py`) forecast the delivery and decommissioning
+  of the plants in service and in the pipeline, by the rules the evolution step
+  applies; the producers' planning has no forecast, as they plan on what the
+  expected bunkering takes from the plants they could still order, which the
+  markets offer it.
 - `results.py` records results at the end of each step.
 - `post_process.py` derives results from the time steps' results after the
   run.

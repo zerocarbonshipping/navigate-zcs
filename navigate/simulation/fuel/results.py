@@ -13,7 +13,6 @@ from navigate.simulation.fuel._profiles import iterate_increments
 from navigate.util import average_yearly_flow
 
 if TYPE_CHECKING:
-    from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.port import Port
     from navigate.core.nodes.producer import Producer
@@ -188,24 +187,20 @@ def _transfer_instantaneous_production(plants: list[Plant], idx: int) -> None:
         expectation = plant.expectation
         results = plant.results
 
-        results.instantaneous_cost[idx] = expectation.guaranteed_production_cost[idx]
+        results.instantaneous_cost[idx] = expectation.average_production_cost[idx]
 
-        for key, value in expectation.guaranteed_production_wtt.items():
+        for key, value in expectation.average_production_wtt.items():
             results.instantaneous_wtt[key][idx] = value[idx]
 
 
-def record_port_results(port: Port, fuels: dict[str, Fuel], idx: int) -> None:
+def record_port_results(port: Port, idx: int) -> None:
     """
-    Write the port's bunkering permissions, limits and WTT to its results.
-
-    The WTT is written where the port sells a fuel with supply, and stays 0 elsewhere.
+    Write the port's bunkering permissions and limits to its results.
 
     Parameters
     ----------
     port
         The port.
-    fuels
-        All fuels in the simulation.
     idx
         Current time-step index.
     """
@@ -217,34 +212,3 @@ def record_port_results(port: Port, fuels: dict[str, Fuel], idx: int) -> None:
     for key, value in port.bunkering_limits.items():
         if value is not None:
             results.bunkering_limit_mass[key][idx] = value.get()
-
-    for (fuel_name, emission_name), wtt in port.expectation.bunker_wtt.items():
-        if _sells_with_supply(port, fuels[fuel_name], idx):
-            results.bunker_wtt[fuel_name, emission_name][idx] = wtt[idx]
-
-
-def _sells_with_supply(port: Port, fuel: Fuel, idx: int) -> bool:
-    """
-    Check whether a port sells a fuel that has supply at a step.
-
-    A liquid-market fuel always has; a fuel from producers where its market has a
-    tier of supply.
-
-    Parameters
-    ----------
-    port
-        The port.
-    fuel
-        The fuel.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    bool
-        True if the port sells the fuel and the fuel has supply at the step.
-    """
-    tiers = fuel.expectation.supply_capacity[idx]
-    has_supply = fuel.liquid_market or tiers.size > 0
-
-    return bool(port.expectation.on_sale[fuel.name][idx]) and has_supply

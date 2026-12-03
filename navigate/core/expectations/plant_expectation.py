@@ -49,14 +49,14 @@ class PlantExpectation(_Expectation):
         self.production_wtt = self._paths(emission_names)  # t/t
         self.delivery_wtt = self._paths(product(port_names, emission_names))  # t/t
 
-        # the averages over the plants of the type in service and in the pipeline,
-        # weighted by what they produce at each step; NaN where none produces
-        self.guaranteed_production_cost = self._path()  # currency/t
-        self.guaranteed_production_wtt = self._paths(emission_names)  # t/t
+        # the averages over the plants of the type in service at each step, weighted
+        # by what they produce; NaN where none produces
+        self.average_production_cost = self._path()  # currency/t
+        self.average_production_wtt = self._paths(emission_names)  # t/t
 
         # uptake decision
         self.demand_newbuilds = 0.0  # plants, exact zero without demand
-        self.inter_fuel_metric = 0.0  # GJ/year of unmet demand for the fuel
+        self.inter_fuel_metric = 0.0  # GJ/year of the producer's share of entry demand
         self.intra_fuel_metric = 0.0  # currency/t
 
     def reset_feed_conversion(self, idx: int) -> None:

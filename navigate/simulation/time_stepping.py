@@ -31,7 +31,7 @@ from navigate.simulation.fleet import (
     calculate_cargo_charter,
     calculate_fleet_evolution_expectation,
     calculate_fleet_expectations,
-    calculate_fuel_type_balance,
+    calculate_fuel_type_spare,
     calculate_vessel_shore_power_limits,
     check_fuel_options,
     close_trade_gap,
@@ -57,7 +57,7 @@ from navigate.simulation.fuel import (
     calculate_entry_demand_shares,
     calculate_export_expectations,
     calculate_feed_availability,
-    calculate_fuel_market,
+    calculate_fuel_markets,
     calculate_fuels_on_sale,
     calculate_plant_logistics_expectations,
     calculate_plant_production_expectations,
@@ -328,6 +328,7 @@ class Simulation:
             self.nodes.emissions,
             self.nodes.fleets,
             self.nodes.fuels,
+            self._produced_fuels,
             self.nodes.ports,
             self.nodes.producers,
             self.nodes.regulations,
@@ -378,10 +379,9 @@ class Simulation:
         self._prepare_bunkering(self._bunker_existing)
         self._perform_existing_bunkering()
 
-        # the fuel-type balance weighs this step's existing bunkering; the results
-        # recorded below transfer the capacity just calculated, and the next step's
-        # fuel conversion reads the spare supply
-        self._calculate_fuel_type_balance()
+        # the fuel this step's existing bunkering left spare is what the next step's
+        # fuel conversions may convert to
+        self._calculate_fuel_type_spare()
         self._record_results()
 
     def _check_dynamic_consistency(self) -> None:
@@ -528,10 +528,14 @@ class Simulation:
             initialize_existing_fleet(fleet, self.timeline)
 
     def _initialize_existing_production(self) -> None:
+        # the first step plans nothing: its feed gaps only flag plants in place using
+        # more feed than is available, and its markets hold the plants in place
         for producer in self.nodes.producers.values():
             initialize_existing_producer(producer, self.timeline)
+            calculate_feed_availability(
+                producer, self.timeline, self._idx, decommissioning_pending=False
+            )
 
-        # the first step plans nothing, so its markets hold the plants in place
         self._calculate_fuel_markets(planning_pending=False)
 
     def _calculate_asset_charter(self) -> None:
@@ -581,25 +585,23 @@ class Simulation:
     @timed(TimingID.PRODUCER_EVOLUTION)
     def _calculate_fuel_markets(self, *, planning_pending: bool) -> None:
         """
-        Calculate the markets of the fuels from producers, and the producers' feed gaps.
+        Calculate the markets of the fuels from producers.
 
         With the step's planning pending, the supply in place is what the plants in
         service and in the pipeline produce once the step's decommissioning has run,
         and the producers can still order plants from this step on: the expected
-        bunkering clears these markets. Once the planning has run, the supply holds
-        the plants just planned, and orders start at the next step: the existing
-        bunkering clears these. The feed gaps the entry offers read are recalculated
-        first, in the same state.
+        bunkering clears these markets. The entry offers read the producers' feed
+        gaps, so these are recalculated first, in the same state. Once the planning
+        has run, the supply holds the plants just planned: the existing bunkering
+        clears these markets.
         """
-        for producer in self.nodes.producers.values():
-            calculate_feed_availability(
-                producer,
-                self.timeline,
-                self._idx,
-                decommissioning_pending=planning_pending,
-            )
+        if planning_pending:
+            for producer in self.nodes.producers.values():
+                calculate_feed_availability(
+                    producer, self.timeline, self._idx, decommissioning_pending=True
+                )
 
-        calculate_fuel_market(
+        calculate_fuel_markets(
             self._produced_fuels,
             self.nodes.producers,
             self.nodes.ports,
@@ -796,8 +798,8 @@ class Simulation:
             self.nodes.regulations, bunker.counts, bunker.idx
         )
 
-    def _calculate_fuel_type_balance(self) -> None:
-        calculate_fuel_type_balance(self.nodes.fleets, self.nodes.fuels, self._idx)
+    def _calculate_fuel_type_spare(self) -> None:
+        calculate_fuel_type_spare(self.nodes.fleets, self.nodes.fuels, self._idx)
 
     def _record_results(self) -> None:
         for fleet in self.nodes.fleets.values():
@@ -807,7 +809,7 @@ class Simulation:
             record_plant_results(plant, self._idx)
 
         for port in self.nodes.ports.values():
-            record_port_results(port, self.nodes.fuels, self._idx)
+            record_port_results(port, self._idx)
 
         for producer in self.nodes.producers.values():
             record_producer_results(producer, self.timeline, self._idx)

@@ -5,7 +5,7 @@
 The expectation of a Fuel node: the market of a fuel from producers.
 
 The fuel domain writes the supply, which the bunkering LP prices; the bunkering LP
-writes what its solutions take from the supply and the entry offers.
+writes what its solutions leave of the supply and take from the entry offers.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from navigate.core.expectations._expectation import _Expectation
 
 
 class FuelExpectation(_Expectation):
-    """The supply of a produced fuel, in tiers, and what the bunkering takes of it."""
+    """A produced fuel's supply in tiers, and what bunkering leaves or takes beyond."""
 
     def __init__(self, length: int) -> None:
         super().__init__(length)
