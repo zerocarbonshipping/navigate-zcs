@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# POOLING ON - a FLEXIBLE scheme: the vessels of the intensity standard
+# meet it as a pool, so the LNG vessels' surplus covers the oil vessels'
+# shortfall.
+# Partner pooling_off differs only in switch.inc: Scheme INDIVIDUAL.
+# Shows: e-diesel bunker_mass starts in 2032, not 2030, and stays lower to
+# 2050; regulation.flexibility_cost about 381 USD/t; none off.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/lng_vessels.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/pooling.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

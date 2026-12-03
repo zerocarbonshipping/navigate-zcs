@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# SCARCITY ON - finite supply rationed between vessels: two fleets need
+# more e-diesel under the tightening intensity standard than the producer's
+# fixed plants make, and the ports' fair-share allocation splits the supply.
+# Partner scarcity_off differs only in switch.inc: 50 times the capacity.
+# Shows: e-diesel consumed stops at the supply from 2033 (fleet and vessel
+# consumed_energy) and regulation.remedial_units rise; scarcity_off has none.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_supply.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/scarcity.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

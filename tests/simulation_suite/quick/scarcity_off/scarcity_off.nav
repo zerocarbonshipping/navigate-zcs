@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# SCARCITY OFF - the partner of scarcity_on with ample e-diesel supply:
+# every vessel bunkers what it needs. Differs only in switch.inc: initial
+# capacity 100,000 t/day instead of 2,000.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_supply.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/scarcity.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

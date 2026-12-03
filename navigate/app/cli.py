@@ -81,6 +81,14 @@ def _param(value: str) -> tuple[str, str]:
     return name, text
 
 
+def _thread_count(value: str) -> int:
+    """Return the thread count; raise ArgumentTypeError unless it is an integer >= 0."""
+    if not value.isdecimal():
+        raise argparse.ArgumentTypeError(f"must be an integer of 0 or more: '{value}'")
+
+    return int(value)
+
+
 def _run_name(value: str) -> str:
     """Return the run name; raise ArgumentTypeError unless it is a file name."""
     if not value or Path(value).name != value:
@@ -161,6 +169,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "deck's BunkerOptions Solver applies.",
     )
     parser.add_argument(
+        "--threads",
+        type=_thread_count,
+        metavar="N",
+        help="Number of threads of the LP solver; 0 lets the solver choose. Without "
+        "the flag, the deck's BunkerOptions Threads applies.",
+    )
+    parser.add_argument(
         "filename",
         type=_deck_file,
         metavar="PATH",
@@ -224,6 +239,7 @@ def _run(args: argparse.Namespace, run_log: RunLog) -> None:
         args.filename,
         data_dir=args.data_dir,
         solver=args.solver,
+        threads=args.threads,
         results_file=args.results,
         params=args.params,
         name=args.name,

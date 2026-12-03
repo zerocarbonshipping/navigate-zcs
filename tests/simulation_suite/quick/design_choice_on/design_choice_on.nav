@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# DESIGN CHOICE ON - newbuild design choice: the growing fleet may order
+# the oil and the LNG design.
+# Partner design_choice_off differs only in switch.inc: the LNG design may
+# not be built.
+# Shows: fleet.newbuilds splits about 47% LNG and 53% oil; design_choice_off
+# builds only oil.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/lng_vessels.inc"
+	Include "../0_includes/trade_growth.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

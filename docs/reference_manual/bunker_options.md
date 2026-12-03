@@ -71,7 +71,7 @@ This attribute sets the tolerance of the solution for the bunker algorithm. The 
 
 This attribute sets the number of threads used by the LP solver to solve the bunker algorithm.
 
-Notice that '0' lets the solver choose the number of threads automatically.
+Notice that '0' lets the solver choose the number of threads automatically. It can also be set from the command line with `--threads`, which takes precedence over the deck setting.
 
 * **Data type**: `Integer`
 * **Example value**: `2`

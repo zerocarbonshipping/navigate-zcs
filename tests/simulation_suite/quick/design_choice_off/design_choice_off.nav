@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# DESIGN CHOICE OFF - the partner of design_choice_on in which only the oil
+# design may be built. Differs only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/lng_vessels.inc"
+	Include "../0_includes/trade_growth.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

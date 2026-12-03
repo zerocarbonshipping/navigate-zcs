@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# CONVERSION ON - fuel conversion: oil vessels may convert to the LNG
+# design, which cannot be built new, at 10 MUSD a vessel.
+# Partner conversion_off differs only in switch.inc: no conversion lane.
+# Shows: fleet.fuel_conversions from oil to LNG, 13 to 19 vessels a year in
+# 2027-2031; conversion_off has none.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/lng_vessels.inc"
+	Include "../0_includes/conversion.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

@@ -40,6 +40,7 @@ def run_deck(
     *,
     data_dir: Path | None = None,
     solver: str | None = None,
+    threads: int | None = None,
     results_file: Path | None = None,
     params: Mapping[str, str] | None = None,
     name: str | None = None,
@@ -57,6 +58,10 @@ def run_deck(
     solver
         Name of the solver backend, a key of SOLVER_BACKENDS, that overrides the
         deck's BunkerOptions setting, or None to keep the deck's setting.
+    threads
+        Number of threads of the LP solver, 0 for the solver's choice, that
+        overrides the deck's BunkerOptions setting, or None to keep the deck's
+        setting.
     results_file
         Parquet file the full results are written to; '<name>.parquet' in the
         output folder by default.
@@ -83,9 +88,13 @@ def run_deck(
     parser = Parser()
     parser.read_deck(deck_path, data_dir=data_dir, params=params)
     dates = parser.dates
+    bunker_options = parser.general_nodes.bunker_options
 
     if solver is not None:
-        parser.general_nodes.bunker_options.solver = SOLVER_BACKENDS[solver]
+        bunker_options.solver = SOLVER_BACKENDS[solver]
+
+    if threads is not None:
+        bunker_options.threads = threads
 
     start_time = timeit.default_timer()
     simulation = Simulation(
