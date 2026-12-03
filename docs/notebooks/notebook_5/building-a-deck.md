@@ -313,7 +313,8 @@ Things that are easy to misread:
   of fuel type OIL. A `vessel` series is one ship: the `fleet` series are the
   totals.
 - A bunker price of 0 for a fuel at a port (`port.bunker_price`) means there is no
-  supply of it, not that it is free. So does a price far below what making the
+  supply of it, not that it is free; a fuel never supplied there has no series at
+  all. So does a price far below what making the
   fuel costs, close to the delivery cost alone, in a year before any plant
   produces it. `plant.investment_cost` gives each plant's levelised cost per ton
   every year, even when none is built: it says how far such a fuel is from

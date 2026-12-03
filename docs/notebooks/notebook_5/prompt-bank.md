@@ -51,7 +51,7 @@ not change comes from that full prompt.
 | Global case | Session 2's global case: the world fleet from the library's modules | What does the world fleet burn to 2050 under a global fuel standard? | The world | The library's whole fleet | EU ETS, FuelEU, global fuel standard | One run: no comparison | 2026-12-03, Haiku |
 | Global case | No or strong global regulation (variant) | What does the world fleet burn under EU rules only, or a strict global standard? | The world | The library's whole fleet | EU ETS and FuelEU; with or without a strict global standard | The policy's strength | not yet |
 | Global case | Business as usual: international and domestic fleets (variant) | What do international and domestic ships burn under today's rules? | The world | The library's fleets, split international and domestic | EU ETS and FuelEU | The fleets' split by coverage | not yet |
-| Global case | A global study: the cost of waiting (variant) | What does starting a global fuel standard late cost? | The world | The library's whole fleet | Global fuel standard, EU ETS, FuelEU | Timing: the standard on time vs delayed | not yet |
+| Global case | A global study: the cost of waiting (variant) | What does starting a global fuel standard late cost? | The world | The library's whole fleet | Global fuel standard, EU ETS, FuelEU | Timing: the standard on time vs delayed | 2026-12-03, Sonnet, through the start-up prompt |
 | Global case | The world fleet, simplified: the global picture at a size you can iterate on (variant) | What does a cut-down world fleet do under EU policy? | The world, two or three classes | Library fleets | EU ETS and FuelEU | One run: no comparison | not yet |
 
 ## What "it works" means here
@@ -488,7 +488,7 @@ Report as the guide says, then give, from the results file: the well-to-wake emi
 
 ### Island trade in the South Pacific: biodiesel sold at two ports only
 <!-- bank:south-pacific -->
-<!-- tested-prompt: pending -->
+<!-- tested-prompt: cfed0c83053f -->
 **The study.** A regional bulk trade between Australia, New Zealand, Fiji, Samoa
 and Tonga, 2026 to 2050, yearly steps, in one run. Six Handysize bulk carriers
 call at the five ports in no fixed order. They can burn biodiesel (FAME) in their
@@ -510,7 +510,8 @@ fractions of ships.
 as example_2 (63.4 kt CO2e in 2026, 72.3 in 2035, 118.0 in 2050, fuel oil only).
 The builder added a fuel delivery and a plant cost of capital that example_2 does
 not have; they change nothing here, as no FAME is made, and the prompt now says
-to keep the example's choices.
+to keep the example's choices. Built cold again with that wording, on Haiku: the
+same results as example_2, with its departures listed in the header.
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
@@ -725,7 +726,11 @@ sail and are covered differently, under the EU ETS and FuelEU only.
   coarse-grid runs, to compare with each other only.
 
 **Tested:** before 1.1.0 (2026-10-26 and 2026-10-28): a five-year delay added about
-1,560 Mt CO2e over 2026-2050 (+6 %). Not yet built on 1.1.0.
+1,560 Mt CO2e over 2026-2050 (+6 %). 2026-12-03 on 1.1.0, through Session 5's
+start-up prompt on Sonnet: it took this variant, showed the case sheet before
+writing any file, added a 2033 step to both decks, and both ran with only the
+library's expected warnings. The delay now adds about 658 Mt CO2e (+2.6 %), and the
+delayed run catches up by 2046.
 <!-- /bank:cost-of-waiting -->
 
 ### The world fleet, simplified: the global picture at a size you can iterate on
