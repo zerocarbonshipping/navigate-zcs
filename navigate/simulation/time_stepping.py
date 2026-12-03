@@ -667,10 +667,7 @@ class Simulation:
         The LP is solved again where the threshold adjustment rewrote its regulation
         inputs after the first solve.
         """
-        time = self.timeline[idx]
-        time_step = self._step_lengths[idx]
-
-        bunker.build(self._idx, idx, time, time_step)
+        bunker.build(idx)
         bunker.solve()
         bunker.transfer_regulation_solution()
 

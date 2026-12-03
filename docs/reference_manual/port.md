@@ -92,22 +92,6 @@ A Producer's fuel imported above the limit is redistributed to the other ports a
 * **Minimum value**: 0
 * **Default**: Not set. Bunkering of the fuel is unlimited, as with `INF`.
 
-### set\_bunkering\_inertia
-
-This command sets the inertia of a fuel being bunkered in fraction/year.
-
-The inertia refers to the fraction of the amount bunkered in the previous time-step that must at minimum be bunkered in the current time-step.
-
-* **Primary key type**: String (Fuel name; supports wildcards)
-* **Data type**: `Float`, `Forecast`, `Variable`
-* **Example values**:
-  + `"fuel_name", 0.66`
-  + `"fuel_name", Forecast("name")`
-* **Unit**: fraction/year
-* **Minimum value**: 0
-* **Maximum value**: 1
-* **Default**: 0
-
 ### set\_fuel\_price
 
 This command sets the price of a specific fuel in the port in currency/ton.

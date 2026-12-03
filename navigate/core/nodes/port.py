@@ -46,7 +46,6 @@ class Port(Node):
         # bunkering
         self.allow_bunkering: dict[str, bool] = {}
         self.bunkering_limits: dict[str, ForecastInput | None] = {}
-        self.bunkering_inertia: dict[str, ForecastInput] = {}
 
         # fuel handling
         self.handling_costs: dict[str, ForecastInput] = {}
@@ -103,20 +102,6 @@ class Port(Node):
                 allow_infinite=True,
             ),
             self.bunkering_limits,
-        )
-
-    @deck_command()
-    def set_bunkering_inertia(self, key: str, value: ForecastArgument) -> None:
-        """Set the bunkering inertia of a fuel in the port."""
-        write_matching_keys(
-            key,
-            assign_value(
-                as_scalar(value),
-                type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
-                lower=0.0,
-                upper=1.0,
-            ),
-            self.bunkering_inertia,
         )
 
     @deck_command()
@@ -200,7 +185,6 @@ class Port(Node):
         for fuel_name in fuels:
             self.allow_bunkering.setdefault(fuel_name, True)
             self.bunkering_limits.setdefault(fuel_name, None)
-            self.bunkering_inertia.setdefault(fuel_name, Scalar(0.0))
 
             self.handling_costs.setdefault(fuel_name, Scalar(0.0))
 

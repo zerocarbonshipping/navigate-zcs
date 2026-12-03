@@ -10,9 +10,8 @@
 # Commands covered:
 #   Route: set_speed, set_utilization, set_distance, set_port_duration,
 #          set_distance_share, set_port_calls
-#   Port:  set_allow_bunkering, set_bunkering_limit, set_bunkering_inertia,
-#          set_handling_cost, set_fuel_price, set_fuel_wtt,
-#          set_shore_power_wtt
+#   Port:  set_allow_bunkering, set_bunkering_limit, set_handling_cost,
+#          set_fuel_price, set_fuel_wtt, set_shore_power_wtt
 
 # Two ports for the legs of both route types
 Port "port_a" {

@@ -58,7 +58,6 @@ def remove_redundant_vessel(alg: BunkerAlgorithm, v: str) -> None:
     _remove_vessel_elements(v, alg.tank_capacity, model.remove_constraint)
     _remove_vessel_elements(v, alg.bunkered_equals_spent, model.remove_constraint)
     _remove_vessel_elements(v, alg.bunker_below_peak, model.remove_constraint)
-    _remove_vessel_elements(v, alg.fuel_inertia, model.remove_constraint)
     _remove_vessel_elements(v, alg.fair_share_fuel, model.remove_constraint)
 
 
@@ -81,12 +80,6 @@ def remove_redundant_fuels_from_ports(alg: BunkerAlgorithm) -> None:
     for key in list(alg.bunker_peak):
         if key not in still_bunkerable:
             alg.model.remove_variable(alg.bunker_peak.pop(key))
-
-    for v, port_name, f in list(alg.fuel_inertia):
-        port = alg.ports[port_name]
-
-        if not port.allow_bunkering[f]:
-            alg.model.remove_constraint(alg.fuel_inertia.pop((v, port_name, f)))
 
     for v, port_name, f in list(alg.fair_share_fuel):
         port = alg.ports[port_name]
