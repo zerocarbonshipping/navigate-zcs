@@ -232,7 +232,8 @@ and listed in the `.nav` header.
     region may name only the Sources its plants use. An imported region's lines
     name both `Source "grid"` and `Source "renewable"`, so when your plants use
     only one, declare the region yourself with the lines you need, as
-    copper_trade's `regions.inc` declares `europe`.
+    copper_trade's `regions.inc` declares `europe`. `Load DefaultSource` and
+    `Import Source` declare the same nodes: use one or the other.
   - A plant you Import or Copy brings no Region, Source or CostOfCapital: the
     library sets those in `assumptions/modules/default_plant.inc` by wildcards on
     its own plant names. Set all three on every plant, as copper_trade's
@@ -364,8 +365,10 @@ under each figure, and no explanations of Navigate (the sessions give those).
    and no clone, install or copy: its `show()` and `open_viewer()` helpers, the
    `parquets` folder and `ASSUMPTIONS_DATA_DIR` pointing at the repository's
    `assumptions/`.
-3. **STEP 2: Run the case**: `!navigate <deck>.nav`, then Lantern's three session
-   plots, in this order: emissions, transport costs, fuel consumed. Copy
+3. **STEP 2: Run the case**: Navigate on the deck, then Lantern's three session
+   plots, in this order: emissions, transport costs, fuel consumed. Run both with
+   the notebook's own Python (`{sys.executable} -m navigate`, `-m lantern`), as
+   a `navigate` on the path may be another copy. Copy
    `docs/notebooks/notebook_1/copper_trade/plots.yaml` into the deck's folder and
    rename its runs. When the case has several decks, run each one and show them
    side by side.
