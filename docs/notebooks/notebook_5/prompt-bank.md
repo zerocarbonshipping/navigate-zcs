@@ -612,7 +612,7 @@ Run the deck three ways, one after the other, by changing its policy Include lin
 ### Session 2's global case: the world fleet from the library's modules
 <!-- bank:world-fleet -->
 <!-- tested-prompt: pending -->
-**The global case of Session 2, rebuilt from scratch.** The whole international
+**The global case of Session 2, rebuilt from scratch.** The world
 fleet, as the data library describes it, from 2026 to 2050 on Session 2's coarse
 grid, under EU ETS, FuelEU and a moderate global fuel standard: Session 2's
 `basecase_mid_regulation` deck.
@@ -628,12 +628,12 @@ THE DECK
 A new folder, simulations/user/my_simulation/, with my_simulation.nav and its includes/.
 
 THE CASE
-The whole international shipping fleet, 2026 to 2050, as the data library describes it, under EU ETS, FuelEU Maritime and a moderate global fuel standard.
-1. DEFINE: one Load line for each library module: the model definition, the fleets (DefaultFleet: international shipping only), the ports, emissions, feedstocks, fuels, producers, plants, regions, sources, transport and regulations (DefaultRegulation: EU ETS and FuelEU); then your includes/regulation.inc; then DefaultCalibration. Do not restate any of their nodes.
+The world fleet, 2026 to 2050, as the data library describes it, under EU ETS, FuelEU Maritime and a moderate global fuel standard.
+1. DEFINE: one Load line for each library module: the model definition, the fleets (Load DefaultFleet, the library's world fleet; not the DefaultFleetInternational and DefaultFleetDomestic pair, and no voyage module), the ports, emissions, feedstocks, fuels, producers, plants, regions, sources, transport and regulations (DefaultRegulation: EU ETS and FuelEU); then your includes/regulation.inc; then DefaultCalibration. Do not restate any of their nodes.
 2. includes/regulation.inc, the global fuel standard: Regulation "gfs" with Measure = INTENSITY, Scheme = FLEXIBLE, Scope = WTW, IncludeSlip = TRUE, every emission and fuel, Jurisdiction = Port("port_global") and Port("port_europe"), set_include_vessel("*", TRUE), set_vessel_threshold("*", Forecast("gfs_target_reduction")), RemedialCost = Forecast("gfs_remedial_unit"). Two Forecasts, Extrapolate = FLAT:
    gfs_target_reduction, a fraction of 93.3 gCO2eq/MJ (Multiplier = 93.3): 01-01-2025 1.00, 31-12-2027 1.00, 01-01-2028 0.96, 01-01-2029 0.94, 01-01-2030 0.95, 01-01-2035 0.75, 01-01-2050 0.30
    gfs_remedial_unit, USD per t of excess emission: 01-01-2025 0, 31-12-2027 0, 01-01-2028 300, 01-01-2050 300
-3. EVENTS: Load DefaultConverterAvailable, then includes/time_steps.inc, a coarse grid: Start, a Date on 01-01 of 2027, 2030, 2034, 2038, 2042, 2046 and 2050, and End. No DefaultTimeStepYearly.
+3. EVENTS: Load DefaultConverterAvailable, then includes/time_steps.inc, a coarse grid: Start, a Date on 01-01 of 2027, 2030, 2034, 2038, 2042, 2046 and 2050, and End. No DefaultTimeStepYearly. This is Session 2's grid: add no 2028 step, though the standard starts then.
 A run takes a few minutes; if it runs past thirty, stop it and tell me.
 
 BEFORE YOU TELL ME IT WORKS

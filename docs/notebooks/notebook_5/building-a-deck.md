@@ -91,9 +91,11 @@ commands for you.
 - The `.parquet` file holds every result, one row per series and date.
   `docs/reference_manual/results_file.md` lists every series, its unit and its
   keys, written `kind.attribute` (`global.total_equivalent_wtw`,
-  `fleet.consumed_energy` per fuel, `fleet.existing_vessels` per vessel). Read
-  numbers from it with polars, as that page shows; `lantern <deck>.parquet` opens
-  the charts in a browser.
+  `fleet.consumed_energy` per fuel, `fleet.existing_vessels` per vessel), in
+  tonnes, GJ and currency a year: convert to kt, Mt or PJ when you report. Read
+  numbers from it with polars, as that page shows (on Windows, set
+  `PYTHONUTF8=1` first, or printing a table can fail); `lantern <deck>.parquet`
+  opens the charts in a browser.
 
 ## Where the deck goes
 
@@ -104,6 +106,10 @@ the folder you actually use, and say which one it is. When the prompt names the
 decks itself (for example two decks to compare, each with its own name), use its
 names instead. Write nothing outside that folder: do not change, move or delete
 any file already in the repository.
+
+When the question is whether something makes a difference (a policy, a price, a
+technology), build the deck without it as well, differing in one Include line,
+and propose both in the case sheet.
 
 ## Numbers
 
@@ -212,7 +218,9 @@ and listed in the `.nav` header.
     a distance for every plant and port, as copper_trade's `fuel_delivery.inc`
     does, with the transport's cost set on the Region.
   - `Import Region` brings only the region's own lines (power prices and grid
-    emissions; for Europe also the used cooking oil cost and the FAME process); the
+    emissions; for Europe also the used cooking oil cost and the FAME process, so
+    a deck without FAME declares `Region "europe"` itself with the lines it needs,
+    as copper_trade's `regions.inc` does); the
     other process costs and most feedstocks are in the `Region "*"` block of
     `assumptions/modules/default_region.inc`, so restate the lines your plants use:
     every process in each plant's chain, the hydrogen and electrolyser stages
@@ -232,7 +240,9 @@ and listed in the `.nav` header.
     fleet: roughly its first-year energy divided by world shipping's, about
     13,000 PJ in 2026. A larger share hands a small fleet the world's biomass, and
     the answer follows the feedstock rather than the question. Never raise it to
-    make a fuel appear.
+    make a fuel appear. Estimate the first-year energy from the class's fuel use
+    before the first run; after it, check the estimate against the results and
+    say if it is off by more than a factor of two.
 - The library's biogenic CO2 pool (`carbon_dioxide_biogenic_availability`) grows to
   350 Mt a year by 2050. Use it as it is unless the prompt says otherwise:
   copper_trade holds it flat at its 2026 value by choice.
