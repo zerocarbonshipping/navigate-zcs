@@ -18,7 +18,7 @@ the state before the change and against a frozen baseline.
 |---|---|---|---|---|
 | `quick` | Every `quick/<deck>/<deck>.nav`; [quick/README.md](quick/README.md) lists them | `OIL_PRICE_FACTOR=1` | 5 min | about 30 s |
 | `probe` | The quick decks | `OIL_PRICE_FACTOR=1.01` | 5 min | about 30 s |
-| `large` | `business_as_usual`, `iswg_ghg_23_2_6` and `mepc_85_3_8` of `simulations/scenarios/`, run in place | none | 60 min | about 25 min |
+| `large` | `business_as_usual`, `iswg_ghg_23_2_6` and `mepc_85_3_8` of `simulations/scenarios/`, run in place | none | 60 min | about 15 min |
 
 Every quick deck reads the fossil oil price through the `%OIL_PRICE_FACTOR%`
 placeholder, so the probe shows how smoothly each deck follows a 1 % higher
