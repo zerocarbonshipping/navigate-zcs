@@ -169,6 +169,11 @@ owners make it:
    to PyPI.
 4. Merge `main` back into `dev`.
 
+Steps 2 and 4 use "Create a merge commit", never a squash or a rebase. Each
+branch must hold the other's commits. Otherwise GitHub counts every commit on
+`dev` as unreleased, and the next release conflicts wherever a line has
+changed since.
+
 ## Questions
 
 Issues are the preferred way to ask. Whether you are unsure if a change needs
