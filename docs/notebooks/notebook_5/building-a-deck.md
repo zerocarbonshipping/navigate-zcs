@@ -186,7 +186,9 @@ and listed in the `.nav` header.
 - A deck on a trade of its own imports the library's Fleet for its class and
   restates what makes it this trade: `InitialVessels`, and `Orderbooks` at 0 (one
   per vessel), as copper_trade's `fleet.inc` does: the library's are sized for the
-  whole world. A vessel's engine power sits in the Converters it names
+  whole world. When the case renames its fleets or vessels, or leaves out a design
+  the library Fleet holds, `Copy Vessel` the designs it keeps and write the Fleet
+  block from the library's Fleet file instead. A vessel's engine power sits in the Converters it names
   (`PropulsionConverter`, ...): to resize a copied vessel, copy its Converters too
   and point the copy at them.
 - The library's operational profiles are world-average patterns between two
@@ -225,9 +227,12 @@ and listed in the `.nav` header.
     `assumptions/modules/default_region.inc`, so restate the lines your plants use:
     every process in each plant's chain, the hydrogen and electrolyser stages
     included, not only the step the plant is named after. A process left out costs
-    nothing and uses no power, and nothing warns. A region's power-price lines name
-    both `Source "grid"` and `Source "renewable"`: import both, even if no plant
-    uses one.
+    nothing and uses no power, and nothing warns. Navigate drops every node no plant,
+    fleet or policy reaches, and a line naming a dropped node stops the parse: a
+    region may name only the Sources its plants use. An imported region's lines
+    name both `Source "grid"` and `Source "renewable"`, so when your plants use
+    only one, declare the region yourself with the lines you need, as
+    copper_trade's `regions.inc` declares `europe`.
   - A plant you Import or Copy brings no Region, Source or CostOfCapital: the
     library sets those in `assumptions/modules/default_plant.inc` by wildcards on
     its own plant names. Set all three on every plant, as copper_trade's
@@ -251,7 +256,9 @@ and listed in the `.nav` header.
   marked INVENTED. The library makes FAME in Europe only: elsewhere it is a
   European import, or a copy of Europe's lines marked INVENTED.
 - A Regulation or Levy you write covers no ship unless it says
-  `set_include_vessel("*", TRUE)` (or names the vessels). The simplest national
+  `set_include_vessel("*", TRUE)` (or names the vessels). The library's `eu_ets` and
+  `fuel_eu` already cover every ship: to cover only some, write
+  `set_include_vessel("*", FALSE)` first, then the vessels it covers. The simplest national
   carbon price is a copy of the library's `eu_ets` Regulation with its Jurisdiction
   and RemedialCost changed. A copied or imported library node brings every
   reference it makes: copying `eu_ets` needs all the fuels it names to exist, so
@@ -280,7 +287,8 @@ and listed in the `.nav` header.
   `DefaultCalibration` (last) in DEFINE, and in EVENTS `DefaultTimeStepYearly`,
   or the time grid the prompt names.
   `DefaultCalibration` sets the decision behaviour with wildcards that only match
-  nodes already declared, so it goes after your own includes. It fails on a deck
+  nodes already declared, so it goes after your own includes; a deck that sets its
+  own sensitivities, as examples 1 to 3 do, leaves it out. It fails on a deck
   with no Producer (every fuel bought at a set price): restate its `Port` and
   `Fleet` blocks in an `.inc` of your own instead.
 - Load `DefaultConverterAvailable` only on a deck with the library's

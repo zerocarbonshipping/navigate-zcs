@@ -460,7 +460,7 @@ You are helping me build and run a simulation deck for Navigate, the shipping de
 
 Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
 
-This case rebuilds simulations/examples/example_1 file by file: read that deck, take its structure, and take every number in it that does not come from the library as mine, marked GIVEN. The fleets are a few ships on purpose.
+This case rebuilds simulations/examples/example_1 file by file: read that deck, take its structure, and take every number in it that does not come from the library as mine, marked GIVEN. Reproduce it exactly: where it departs from the guide (a missing fuel delivery or cost of capital, its own calibration), keep the example's choice and list it in the .nav header. The fleets are a few ships on purpose.
 
 THE DECK
 A new folder, simulations/user/mainline_feeders/, with mainline_feeders.nav and its includes/.
@@ -500,7 +500,7 @@ You are helping me build and run a simulation deck for Navigate, the shipping de
 
 Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
 
-This case rebuilds simulations/examples/example_2 file by file: read that deck, take its structure, and take every number in it that does not come from the library as mine, marked GIVEN. The fleet is six ships on purpose.
+This case rebuilds simulations/examples/example_2 file by file: read that deck, take its structure, and take every number in it that does not come from the library as mine, marked GIVEN. Reproduce it exactly: where it departs from the guide (a missing fuel delivery or cost of capital, its own calibration), keep the example's choice and list it in the .nav header. The fleet is six ships on purpose.
 
 THE DECK
 A new folder, simulations/user/south_pacific/, with south_pacific.nav and its includes/.
@@ -542,7 +542,7 @@ You are helping me build and run a simulation deck for Navigate, the shipping de
 
 Find the Navigate repository on my machine, then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. This prompt gives the case.
 
-This case rebuilds simulations/examples/example_3 file by file: read that deck, take its structure, and take every number in it that does not come from the library as mine, marked GIVEN. The fleets are a few ships on purpose.
+This case rebuilds simulations/examples/example_3 file by file: read that deck, take its structure, and take every number in it that does not come from the library as mine, marked GIVEN. Reproduce it exactly: where it departs from the guide (a missing fuel delivery or cost of capital, its own calibration), keep the example's choice and list it in the .nav header. The fleets are a few ships on purpose.
 
 THE DECK
 A new folder, simulations/user/baltic_tankers/, with baltic_tankers.nav and its includes/.
