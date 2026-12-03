@@ -31,9 +31,11 @@ def read_log(path: Path) -> None:
         print(f"no log at {path}")
         return
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    print("completed:", any("Simulation completed successfully" in line for line in lines[-40:]))
+    print("completed:", any("Simulation completed successfully" in line for line in lines))
+    # the summary's table follows its last "Log summary" line; a list of the distinct warnings may follow the table
+    start = max((i for i, line in enumerate(lines) if "Log summary" in line), default=len(lines))
     for level in ("WARNING", "ERROR"):
-        count = next((line.split("|")[2].strip() for line in lines[-12:] if re.match(rf"\|\s*{level}\s*\|", line)), "?")
+        count = next((line.split("|")[2].strip() for line in lines[start:] if re.match(rf"\|\s*{level}\s*\|", line)), "?")
         print(f"{level.lower()}s: {count}")
     warnings = dict.fromkeys(re.sub(r"^\S+ \[WARNING\] ", "", line) for line in lines if "[WARNING]" in line)
     for warning in list(warnings)[:10]:
