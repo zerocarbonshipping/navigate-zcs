@@ -440,8 +440,8 @@ this deck. Read a notebook with
 `python docs/notebooks/notebook_5/_cells.py <notebook>.ipynb` (`--code` for its
 code cells alone), never the raw `.ipynb`: images and saved outputs make Session
 1's 325 KB, its cells 19 KB. Copy its cells rather than writing new machinery or new kinds of figures.
-Every chart is drawn by Lantern from the command line, with the  in
-the deck's folder ( and the like): write no plotting or
+Every chart is drawn by Lantern from the command line, with the `plots.yaml` in
+the deck's folder (`--plot session_emissions` and the like): write no plotting or
 analysis code of your own, with pandas, polars or matplotlib. Keep to this
 deck's facts: every number it quotes comes from the deck or from your run. Keep its
 prose to the minimum: short lists rather than paragraphs, at most one sentence
