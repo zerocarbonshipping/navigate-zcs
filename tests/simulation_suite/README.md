@@ -100,7 +100,7 @@ writes into it the results file and the log of each deck and `manifest.json`
 | Key | Content |
 |---|---|
 | `started` | The time the run started, UTC |
-| `start`, `end` | The checkout at the start and at the end of the run: its `HEAD` as `commit`, and whether it had uncommitted changes as `dirty` |
+| `start`, `end` | The checkout at the start and at the end of the run: its `HEAD` as `commit`, whether it had uncommitted changes as `dirty`, and as `changes` a SHA-256 of the files changed since `HEAD`, by name and content, empty where there are none |
 | `branch` | The checkout's branch |
 | `assumptions_hash` | SHA-256 of the files of `assumptions/` |
 | `versions` | Versions of navigate, highspy and Python |
@@ -109,7 +109,8 @@ writes into it the results file and the log of each deck and `manifest.json`
 | `decks` | Per deck: `input_hash`, `wall_time` in s, `exit_code` (none for a run that passed its time limit), and for a run that did not exit with 0, `log_tail` |
 
 A manifest that an older suite wrote, without these keys, is not read: the
-report and `keep` say so, and the tier is to be run again.
+report and `keep` say so, and the tier is to be run again. One without
+`changes` is read, and its checkout differs from any that has it.
 
 A deck's `input_hash` covers the files it reads outside the library: the deck
 itself and each file its `Include`s name. Editing a feature's include so flags
@@ -128,7 +129,8 @@ dates both runs have:
   differ.
 - **Runs**: the commit, machine and versions of each side, and each deck's
   status on each side, its inputs flagged where they differ. A tier run at
-  another commit than the side's newest run is flagged as possibly stale.
+  another commit, or with other uncommitted changes, than the side's newest run
+  is flagged as possibly stale.
 - **Indicators**: the largest change of each indicator and the largest relative
   to its peak, with where each happened. `indicators.py` defines the indicators
   and the results they are summed from.

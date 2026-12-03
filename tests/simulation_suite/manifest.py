@@ -19,10 +19,13 @@ type Status = Literal["ok", "failed", "timeout"]
 
 
 class Checkout(TypedDict):
-    """The checkout's HEAD and whether it had uncommitted changes."""
+    """The checkout's HEAD and its uncommitted changes."""
 
     commit: str
     dirty: bool
+    # SHA-256 of the files changed since HEAD, by name and content; empty where
+    # there are none
+    changes: str
 
 
 class DeckRecord(TypedDict):
@@ -78,7 +81,7 @@ def is_clean(manifest: Manifest) -> bool:
 
 
 def same_checkout(a: Manifest, b: Manifest) -> bool:
-    """Whether two runs were made on the same checkout, at their start and end."""
+    """Whether two runs were made on the same code, at their start and end."""
     return a["start"] == b["start"] and a["end"] == b["end"]
 
 
