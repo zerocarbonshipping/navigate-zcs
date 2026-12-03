@@ -480,27 +480,44 @@ its outputs cleared, and change only what ties it to Session 3's two cases:
   install or copy; `%cd` into the deck's folder; the grammar read from the
   repository by its absolute path. Add `PY`, as the explanation notebook's
   setup does, and write every `!navigate` and `!lantern` as `!{PY} -m navigate`
-  and `!{PY} -m lantern`.
+  and `!{PY} -m lantern`. Quote the folder in `%cd "..."`: its path may hold
+  spaces.
 - **plots.yaml**: Lantern reads one `plots.yaml`, in the deck's folder. Append to
   it the groups of `docs/notebooks/notebook_3/plots.yaml` it does not have; keep
   the ones it has.
 - **STEP 2**: `CASE` is the deck's name and `CASES` holds only this deck: its
   `.nav`, no options, and the log and results file next to it. Show the case's
   picture, `figures/case_map.png`, in place of the map that the cell takes from
-  another notebook, or nothing if there is none.
+  another notebook, or nothing if there is none. The cell lists the files the
+  run read from its log: match the path as `(.+\.inc)$` after the keyword, not
+  `\S+`, or a path with a space (a OneDrive folder) matches nothing and every
+  later cell fails.
 - **The deck's tabs**: `DECK_TABS` for this deck, in Session 3's groups (Fleet,
   Route, Fuel, Regulation, Behavioural traits, Events): each file of `includes/`
   and each library module the deck loads (`assumptions/modules/<name>.inc`),
   in the group its nodes belong to. A group the deck does not have is left out.
-- **The fleet**: `FLEET` is the case's fleet, or the library class it imports or
-  copies. Replace the `!cd ... && grep` line, which does not run on Windows,
-  with the same search in Python.
-- **Fuel production costs**: the cell filters the plants in Europe; filter the
-  plants of the case's region instead, and rename `europe` and
-  `plants_europe` after it.
+- **The fleet**: `FLEET` is the library class the case imports or copies, for
+  the library's files. Replace the `!cd ... && grep` line, which does not run on
+  Windows, with the same search in Python, for `Fleet "<FLEET>"` and, for a deck
+  that copies the class's ships, `Vessel "<FLEET>`. The results name the deck's
+  own fleets: filter the technologies cell on those.
+- **Fuel production costs**: the cell keeps the plants whose name ends in
+  `_europe`. A plant's name carries a region only when the deck writes one, so
+  take the deck's plants by their names (`plant_<fuel>_<route>`, with the
+  region's suffix if they have one) and rename `europe` and `plants_europe`
+  after the case.
+- **Emission factors**: a regulation that sets no warming potentials (CII
+  counts CO2 alone) has none to look up: read them with
+  `regulation["gwp"].get(gas, 1)`.
+- **Behavioural traits**: the cell reads DefaultCalibration's sensitivities.
+  When the deck sets its own instead, read those from its files (a node's name
+  may hold any character: `"[^"]*"`), and leave out the panel of a sensitivity
+  it does not set.
 - **Prose**: keep Session 3's markdown; change only the sentences that name its
   two cases. A cell that has nothing to show for this deck (no policy, no
-  feedstock cap) gets one markdown line saying so, in place of the cell.
+  feedstock cap) gets one markdown line saying so, in place of the cell. Drop
+  the Colab badge and the list of workshop sessions: they open Session 3, not
+  this deck.
 
 Execute it as the explanation notebook, and check that every cell drew its plot
 or its tabs.
