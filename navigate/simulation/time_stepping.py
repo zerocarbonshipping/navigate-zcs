@@ -53,8 +53,6 @@ from navigate.simulation.fleet import (
     verify_speed_limits,
 )
 from navigate.simulation.fuel import (
-    calculate_development_potential,
-    calculate_entry_demand_shares,
     calculate_export_expectations,
     calculate_feed_availability,
     calculate_fuel_markets,
@@ -752,14 +750,12 @@ class Simulation:
     @timed(TimingID.PRODUCER_EVOLUTION)
     def _perform_producer_evolution(self) -> None:
         """
-        Progress each producer in time and plan its pipeline on the entry demand.
+        Progress each producer in time and plan its pipeline on its entry demand.
 
-        Each producer first decommissions its retired plants, takes delivery from its
-        pipeline, and updates its feed gap and development potential. The producers
-        able to make a fuel then share its entry demand, what the expected bunkering
-        took from the plants they could still order, by their development potential,
-        and each plans new plants into its pipeline on its share. The fuel markets
-        then follow the plants just planned.
+        Each producer decommissions its retired plants, takes delivery from its
+        pipeline and updates its feed gap, then plans new plants into its pipeline on
+        its entry demand: what the expected bunkering took from the plants it could
+        still order. The fuel markets then follow the plants just planned.
         """
         time = self.timeline[self._idx]
 
@@ -769,13 +765,6 @@ class Simulation:
             calculate_feed_availability(
                 producer, self.timeline, self._idx, decommissioning_pending=False
             )
-            calculate_development_potential(producer, self._time_step, self._idx)
-
-        calculate_entry_demand_shares(
-            self.nodes.producers, self._produced_fuels, self._idx
-        )
-
-        for producer in self.nodes.producers.values():
             perform_pipeline_planning(
                 producer, self.timeline, self._time_step, self._idx
             )

@@ -56,7 +56,7 @@ class PlantExpectation(_Expectation):
 
         # uptake decision
         self.demand_newbuilds = 0.0  # plants, exact zero without demand
-        self.inter_fuel_metric = 0.0  # GJ/year of the producer's share of entry demand
+        self.inter_fuel_metric = 0.0  # GJ/year of the producer's entry demand
         self.intra_fuel_metric = 0.0  # currency/t
 
     def reset_feed_conversion(self, idx: int) -> None:

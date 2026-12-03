@@ -78,10 +78,11 @@ def perform_pipeline_planning(
     producer: Producer, timeline: FloatArray, time_step: float, idx: int
 ) -> None:
     """
-    Plan new plants into the pipeline on the producer's share of the entry demand.
+    Plan new plants into the pipeline on the producer's entry demand.
 
-    The plant types share the development limit and the feed by their uptake metrics.
-    The plant types of a fuel share the producer's share of its entry demand, so
+    The producer's entry demand for a fuel is what the expected bunkering took from
+    its entry offers of the fuel. The plant types share the development limit and the
+    feed by their uptake metrics. The plant types of a fuel share its entry demand, so
     together they build no more than it.
 
     Parameters
@@ -100,10 +101,9 @@ def perform_pipeline_planning(
     offtake_duration = producer.minimum_offtake_duration.get()
 
     for plant in producer.plants:
-        fuel = plant.fuel
-        share = expectation.entry_demand_share[fuel.name]
-        demand = share * fuel.expectation.entry_demand
-        export_shares = expectation.export_share[fuel.name].at[idx]
+        fuel_name = plant.fuel.name
+        demand = expectation.entry_demand[fuel_name]
+        export_shares = expectation.export_share[fuel_name].at[idx]
 
         _calculate_demand_newbuilds(plant, demand, offtake_duration, timeline, idx)
         _calculate_inter_fuel_metric(plant, demand, timeline, idx)
@@ -267,15 +267,15 @@ def _calculate_demand_newbuilds(
     idx: int,
 ) -> None:
     """
-    Calculate the number of plants the producer's share of the entry demand supports.
+    Calculate the number of plants the producer's entry demand supports.
 
     Parameters
     ----------
     plant
         Plant for which the newbuilds are being calculated.
     demand
-        The producer's share of the entry demand for the plant's fuel at each time
-        step, in tons/year.
+        The producer's entry demand for the plant's fuel at each time step, in
+        tons/year.
     offtake_duration
         The minimum duration of offtake to justify building a plant, in years.
     timeline
@@ -306,17 +306,17 @@ def _calculate_inter_fuel_metric(
     """
     Calculate the business-case metric used to choose a fuel pathway.
 
-    The metric is the producer's share of the entry demand for the plant's fuel, as
-    energy, per discounted operating year of the plant: levelized on the same years
-    and weights as the plant's levelized production cost.
+    The metric is the producer's entry demand for the plant's fuel, as energy, per
+    discounted operating year of the plant: levelized on the same years and weights
+    as the plant's levelized production cost.
 
     Parameters
     ----------
     plant
         Plant for which inter uptake metric is being calculated.
     demand
-        The producer's share of the entry demand for the plant's fuel at each time
-        step, in tons/year.
+        The producer's entry demand for the plant's fuel at each time step, in
+        tons/year.
     timeline
         Simulation timeline, in years.
     idx

@@ -6,10 +6,6 @@
 from __future__ import annotations
 
 from navigate.simulation.fuel.decommission import perform_decommissioning
-from navigate.simulation.fuel.entry_demand import (
-    calculate_development_potential,
-    calculate_entry_demand_shares,
-)
 from navigate.simulation.fuel.expectation import (
     calculate_export_expectations,
     calculate_port_expectations,

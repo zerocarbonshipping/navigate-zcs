@@ -42,14 +42,12 @@ change.
 - A finite `set_bunkering_limit` holds all vessels at the port together; where
   it binds, it adds its value per ton to `port.bunker_price` and the fuel
   expenses there, and fuel it keeps out is left for the other ports.
-- Producers plan plants on a fuel's demand for new plants: what its market
-  would buy, at a price that pays for one, beyond the plants in service and in
+- A producer plans plants on what a fuel's market would buy from its own new
+  plants, at a price that pays for them, beyond the plants in service and in
   the pipeline; not on each port's expected bunkering beyond its supply.
 - A fleet converts vessels to a fuel only within its share of the fuel left
   spare the time step before, in the fuel's market and under the bunkering
   limits of the ports it calls at.
-- `producer.fair_share_fuel_fraction` is renamed `producer.entry_demand_share`:
-  the producer's share of a fuel's demand for new plants.
 - `set_fuel_price` on a fuel from producers is an error: mark the fuel
   `LiquidMarket = TRUE` to price it at the port, or remove the price.
 - `computational_time` books the fuel markets to `PRODUCER_EVOLUTION`.
@@ -66,6 +64,9 @@ change.
 - The results `bunker_supply_mass` and `bunker_supply_energy`, of `port` and
   `global`, are removed: a fuel from producers has one supply for all the ports
   selling it, not one per port.
+- The result `producer.fair_share_fuel_fraction` is removed: a fuel's market
+  decides by their cost which producers' new plants its demand goes to, within
+  each producer's development and feed limits.
 
 ## [1.1.0] - 2026-12-02
 

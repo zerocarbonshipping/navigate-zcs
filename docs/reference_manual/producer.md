@@ -19,11 +19,12 @@ limits ([set\_feed\_limit](#set_feed_limit)) can supply.
 
 What the vessels would buy from those new plants is the fuel's demand for new plants. It is there only where the
 vessels would pay what a new plant costs and the plants in service and in the pipeline cannot supply them; where the
-vessels would pay less, the producers order no plant of the fuel. The producers able to make the fuel share its
-demand in proportion to the production each could add in the time step, within its `MaximumDevelopment` and feed
-limits. Each orders the plants its share keeps busy ([MinimumOfftakeDuration](#minimumofftakeduration)), splitting
-its development between its fuels by [FuelSensitivity](#fuelsensitivity) and between the plants of a fuel by
-[VariantSensitivity](#variantsensitivity).
+vessels would pay less, the producers order no plant of the fuel. The market buys from the cheapest new plants first,
+so the demand goes to the producers whose new plants cost least, as far as their `MaximumDevelopment` and feed limits
+allow. Each producer plans on the demand for its own new plants of a fuel, whichever of its plant types the market
+bought from, and orders the plants that demand keeps busy ([MinimumOfftakeDuration](#minimumofftakeduration)),
+splitting its development between its fuels by [FuelSensitivity](#fuelsensitivity) and between the plants of a fuel
+by [VariantSensitivity](#variantsensitivity).
 
 As the market's plants still to be ordered stay within the producers' `MaximumDevelopment` and feed limits, these
 limits also bound the supply the fleets expect in the years ahead, and with it the fuel prices they plan their
@@ -56,7 +57,7 @@ All 'Plants' must be unique, i.e., a plant cannot be duplicated in the input lis
 
 ### MinimumOfftakeDuration
 
-This attribute sets the minimum offtake duration required for building new plants: the producer orders no more plants of a type than its share of the demand keeps busy in every year of this duration from their delivery. The duration is rounded up to whole years, so a duration under one year counts as one year.
+This attribute sets the minimum offtake duration required for building new plants: the producer orders no more plants of a type than the demand for its new plants of the fuel keeps busy in every year of this duration from their delivery. The duration is rounded up to whole years, so a duration under one year counts as one year.
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:
@@ -68,7 +69,7 @@ This attribute sets the minimum offtake duration required for building new plant
 
 ### FuelSensitivity
 
-Set how strongly the split between plants producing different fuel pathways responds to each fuel's demand for new plants (see the introduction): the producer's share of it, over the operating years of a plant ordered now.
+Set how strongly the split between plants producing different fuel pathways responds to the demand for the producer's new plants of each fuel (see the introduction), over the operating years of a plant ordered now.
 
 The value is an odds ratio against a 10% increase: a pathway whose demand is 10% higher receives this many times the odds of an otherwise identical pathway. For example `1.25` means a 10%-higher demand gives 1.25 times the odds, and `1` means no preference. Demand is higher-is-better, so use a value above `1`.
 

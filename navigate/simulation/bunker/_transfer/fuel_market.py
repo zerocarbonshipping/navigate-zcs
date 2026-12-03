@@ -16,12 +16,12 @@ if TYPE_CHECKING:
 
 def transfer_fuel_market(alg: BunkerAlgorithm) -> None:
     """
-    Transfer the solution of the fuel markets to the fuel and port expectations.
+    Transfer the fuel markets' solution to the producer, fuel and port expectations.
 
-    The expected scope hands on, per fuel from producers, the fuel its LP took from
-    the entry offers, for every time-step from the current one on, so no earlier
-    projection's is left. The existing scope hands on the supply and the limits its
-    vessels left spare.
+    The expected scope hands on, per producer and fuel it makes, the fuel its LP took
+    from the producer's entry offers, for every time-step from the current one on, so
+    no earlier projection's is left. The existing scope hands on the supply and the
+    limits its vessels left spare.
 
     Parameters
     ----------
@@ -37,11 +37,12 @@ def transfer_fuel_market(alg: BunkerAlgorithm) -> None:
 
 
 def _transfer_entry_demand(alg: BunkerAlgorithm) -> None:
-    """Write the fuel taken from the entry offers, per fuel from producers."""
+    """Write the fuel taken from each producer's entry offers, per fuel it makes."""
     tolerance = alg.options.solution_tolerance
-    demand = dict.fromkeys(alg.produced_fuels, 0.0)
 
     for producer in alg.producers.values():
+        demand = dict.fromkeys(producer.fuels, 0.0)
+
         for plant in producer.plants:
             key = (producer.name, plant.name)
             if key not in alg.entry:
@@ -53,8 +54,7 @@ def _transfer_entry_demand(alg: BunkerAlgorithm) -> None:
 
             demand[plant.fuel.name] += taken
 
-    for f, fuel in alg.produced_fuels.items():
-        fuel.expectation.entry_demand[alg.idx] = demand[f]
+        producer.expectation.entry_demand.at[alg.idx] = demand
 
 
 def _transfer_spare_supply(alg: BunkerAlgorithm) -> None:

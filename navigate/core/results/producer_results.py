@@ -28,8 +28,6 @@ class ProducerResults(_PlantAggregateResults):
     maximum_development: FloatArray = result(Unit.PLANTS_PER_YEAR)
     development: FloatArray = result(Unit.PLANTS_PER_YEAR, per_step=True)
 
-    entry_demand_share: dict[str, FloatArray] = result(Unit.DIMENSIONLESS)
-
     # the limit of one producer, so there is no total over producers
     feed_constraint: dict[str, FloatArray] = result(Unit.TON_PER_YEAR)
 
@@ -58,8 +56,6 @@ class ProducerResults(_PlantAggregateResults):
 
         self.maximum_development = self._default_array(default=np.nan)
         self.development = self._default_array()
-
-        self.entry_demand_share = self._default_dict(context.fuels)
 
         feed_names = [*feedstock_names, *process_names]
         self.feed_constraint = self._default_dict(feed_names, default=np.inf)

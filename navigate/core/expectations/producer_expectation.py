@@ -1,7 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""The expectation of a Producer node, read across the fuel domain."""
+"""
+The expectation of a Producer node: its export shares, feed and entry offers.
+
+The fuel domain writes every field but one: the bunkering LP, which clears the entry
+offers, writes what its solutions take from them.
+"""
 
 from __future__ import annotations
 
@@ -17,7 +22,7 @@ if TYPE_CHECKING:
 
 
 class ProducerExpectation(_Expectation):
-    """Export shares, feed, development and entry offers of a whole producer."""
+    """Export shares, feed, entry offers and entry demand of a whole producer."""
 
     def __init__(
         self,
@@ -39,11 +44,6 @@ class ProducerExpectation(_Expectation):
         self.plant_feed_consumption = self._values(plant_feeds)  # t/year, one plant
         self.feed_gap = self._paths(feed_names, default=np.inf)  # t/year
 
-        # the production the producer could add this step, and its share of each
-        # fuel's entry demand, which it plans its plants on
-        self.development_potential = self._values(fuel_names)  # t/year
-        self.entry_demand_share = self._values(fuel_names)  # -
-
         # the entry offer of each plant type at each step: the most plants of it that
         # can still be ordered and delivered by then, and the production, feed use
         # and cost of one plant of the vintage delivered then
@@ -56,3 +56,8 @@ class ProducerExpectation(_Expectation):
         # that can still be ordered and delivered by then, and the gap of each feed
         self.entry_development = self._path()  # plants
         self.entry_feed_gap = self._paths(feed_names, default=np.inf)  # t/year
+
+        # the fuel the expected bunkering of each step takes from the entry offers,
+        # summed over the plant types of each fuel, which the producer plans its
+        # plants on
+        self.entry_demand = self._paths(fuel_names)  # t/year
