@@ -264,11 +264,7 @@ def _checkout() -> Checkout:
     untracked = _git("ls-files", "-z", "--others", "--exclude-standard")
     names = sorted(set(changed.split("\0") + untracked.split("\0")) - {""})
 
-    return Checkout(
-        commit=_git("rev-parse", "HEAD"),
-        dirty=bool(names),
-        changes=_changes_hash(names),
-    )
+    return Checkout(commit=_git("rev-parse", "HEAD"), changes=_changes_hash(names))
 
 
 def _changes_hash(names: list[str]) -> str:

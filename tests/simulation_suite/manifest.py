@@ -22,7 +22,6 @@ class Checkout(TypedDict):
     """The checkout's HEAD and its uncommitted changes."""
 
     commit: str
-    dirty: bool
     # SHA-256 of the files changed since HEAD, by name and content; empty where
     # there are none
     changes: str
@@ -77,7 +76,7 @@ def deck_status(record: DeckRecord) -> Status:
 
 def is_clean(manifest: Manifest) -> bool:
     """Whether a run was made at one commit with no uncommitted change throughout."""
-    return manifest["start"] == manifest["end"] and not manifest["start"]["dirty"]
+    return manifest["start"] == manifest["end"] and not manifest["start"]["changes"]
 
 
 def same_checkout(a: Manifest, b: Manifest) -> bool:
@@ -91,6 +90,9 @@ def read_manifest(folder: Path) -> Manifest | None:
     manifest: Manifest = json.loads(text)
 
     if not Manifest.__required_keys__ <= manifest.keys():
+        return None
+
+    if not Checkout.__required_keys__ <= manifest["start"].keys():
         return None
 
     return manifest
