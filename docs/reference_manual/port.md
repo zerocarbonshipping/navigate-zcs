@@ -26,7 +26,7 @@ Port "asia" {
 
 A port sells a fuel it allows ([set\_allow\_bunkering](#set_allow_bunkering)): a liquid-market fuel ([LiquidMarket](fuel.md#liquidmarket)) at the price the port sets for it ([set\_fuel\_price](#set_fuel_price)), and a fuel from producers only where a producer delivers that fuel to the port, which its [export weights](producer.md#set_export_weight) decide.
 
-The vessels at every port selling a fuel from producers buy it from one market, which all the plants in service making the fuel supply, whichever ports the vessels call at. A plant in service offers its fuel at its operating cost: what a ton takes to make and deliver once the plant is built, its capital left out. The fuel's price in a year is:
+The vessels at every port selling a fuel from producers buy it from one market, which all the plants in service making the fuel supply, whichever ports the vessels call at. A plant in service offers its fuel at its operating cost: what a ton takes to make and deliver once the plant is built, its capital left out. The cost is the one expected when the plant was ordered, year by year for making the fuel and as the average over the plant's lifetime for delivering it: an event that changes a price afterwards reaches the plants ordered from then on. The fuel's price in a year is:
 
 - while some of the supply is left unsold, the operating cost of the dearest plants in use;
 - where the vessels use up the supply, what a ton would save the next vessel to buy it, on its other fuels and on the regulations, less the handling cost and the levies that vessel pays on the ton at its port; and no less than that operating cost. This can be far above any plant's cost;

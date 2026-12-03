@@ -364,9 +364,10 @@ def _write_entry_offers(producer: Producer, timeline: FloatArray, idx: int) -> N
     At each step from the current one on, the producer can order the plants its
     development limit allows over that step, shared by all its plant types.
     A plant type offers at a step the plants ordered from now on that are delivered by
-    then, at the levelized production and delivery cost of the last of them to be
-    ordered, as the latest vintage delivered; it offers nothing at a step no order
-    reaches, and nothing at all where the producer may not build it.
+    then and have not reached their lifetime, at the levelized production and delivery
+    cost of the last of them to be ordered, as the latest vintage delivered; it offers
+    nothing at a step no order reaches, and nothing at all where the producer may not
+    build it.
 
     Parameters
     ----------
@@ -389,6 +390,10 @@ def _write_entry_offers(producer: Producer, timeline: FloatArray, idx: int) -> N
     for plant in producer.plants:
         delivery = times + plant.expectation.lead_time[forward]
         orders = _calculate_orders(development, delivery, times)
+
+        # a plant as old at a step as the lifetime then is retired, as one in service
+        age = subtract(times, delivery[:, None], tolerance=1.0 / DAYS_PER_YEAR)
+        orders[age >= plant.expectation.lifetime[forward]] = 0.0
 
         # a plant type the producer may not build is ordered at no step
         if not producer.allow_plants[plant.name]:
