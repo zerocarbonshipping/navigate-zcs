@@ -770,7 +770,9 @@ def _probe_section(a: Side, b: Side) -> list[str]:
         "## Probe",
         "",
         "The change of each quick deck from the probe's params: the largest, and the "
-        "largest jump of that change from one date to the next.",
+        "largest jump of that change from one date to the next. A change below "
+        f"{PRECISION:.0e} of the series' peak, the precision of the results file, "
+        "is 0.",
         "",
         *params,
         "",
@@ -828,7 +830,9 @@ def _probe_rows(
             quick.indicators[indicator], probe.indicators[indicator], fill
         )
 
+        peak = np.fmax(aligned_quick.abs(), aligned_probe.abs()).max(axis=1)
         change = aligned_probe - aligned_quick
+        change = change.where(change.abs().ge(PRECISION * peak, axis=0), 0.0)
         jump = change.diff(axis=1)
 
         rows.append(
