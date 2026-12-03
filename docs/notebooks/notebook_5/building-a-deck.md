@@ -272,11 +272,13 @@ and listed in the `.nav` header.
 - Session 2's coarse grid (`time_steps_coarse.inc`: 2026, 2027, 2030, then every
   four years) has no step in 2028 or 2029, so a policy that starts or changes then
   is never simulated. Add a `Date` for that year to every deck you compare, and say
-  so. A sum over a coarse grid weights each step by the years until the next step,
+  so; when the prompt fixes the grid, keep it, and say which policy dates fall
+  between steps. A sum over a coarse grid weights each step by the years until the next step,
   and the last step by one year: say so next to the sum.
 - A deck built on the library's modules loads what every library deck needs, as
   the reference scenarios' `.nav` files do: `DefaultModelDefinition` and
-  `DefaultCalibration` (last) in DEFINE, and `DefaultTimeStepYearly` in EVENTS.
+  `DefaultCalibration` (last) in DEFINE, and in EVENTS `DefaultTimeStepYearly`,
+  or the time grid the prompt names.
   `DefaultCalibration` sets the decision behaviour with wildcards that only match
   nodes already declared, so it goes after your own includes. It fails on a deck
   with no Producer (every fuel bought at a set price): restate its `Port` and
