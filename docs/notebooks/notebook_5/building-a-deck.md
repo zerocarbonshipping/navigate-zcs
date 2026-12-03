@@ -388,13 +388,23 @@ under each figure, and no explanations of Navigate (the sessions give those).
    ```
 
    In `open_viewer()`, start Lantern as `[sys.executable, "-m", "lantern", ...]`.
-3. **STEP 2: Run the case**: Session 1's STEP 2 cell: `!{PY} -m navigate <deck>.nav`,
+   Add Session 2's `show_files()` helper with its imports, lexer and colours
+   (`docs/notebooks/notebook_2/notebook_2.ipynb`, setup cell), reading the
+   grammar from the repository's `syntax/vscode/syntaxes/navigate.tmLanguage.json`
+   by its absolute path.
+3. **The deck**, right after the setup cell, so the person sees the deck at once:
+   one markdown line, then a code cell calling `show_files()` with a tab per file,
+   coloured as in VS Code: each `.nav` first, then each file in `includes/` under
+   its own name, in the order the deck includes them. When the case has several
+   decks, pass `against=` the first one, so each tab marks what the others add.
+   Leave out `levers.inc` and the switch files; STEP 3 shows them in use.
+4. **STEP 2: Run the case**: Session 1's STEP 2 cell: `!{PY} -m navigate <deck>.nav`,
    `!{PY} -m lantern <deck>.parquet --scale 0.8` with its three plots in this order
    (emissions, transport costs, fuel consumed), `show(...)` and `open_viewer(...)`.
    Copy `docs/notebooks/notebook_1/copper_trade/plots.yaml` into the deck's folder
    and replace `example_4` in its `customize_runs` with the deck's name. When the
    case has several decks, run each one and show them side by side.
-4. **STEP 3: Local sensitivity analysis**: Session 1's lever cell: `SCENARIO`,
+5. **STEP 3: Local sensitivity analysis**: Session 1's lever cell: `SCENARIO`,
    `RESET`, one multiplier per lever under the header comment `suggested span  what
    1.0 means in the deck`, the switches under `the switches: 0 or 1`, then
    `!{PY} -m navigate <deck>.unc --name {SCENARIO}` with one `--set` per lever and switch,
@@ -407,7 +417,7 @@ under each figure, and no explanations of Navigate (the sessions give those).
    on or off, a jurisdiction) pick one of two files, `<switch>_0.inc` and
    `<switch>_1.inc`. Check that the `.unc` with every lever at 1.0 and every switch
    at 0 gives the `.nav`'s results.
-5. **STEP 4: Global sensitivity analysis with Horizon**: always included, as
+6. **STEP 4: Global sensitivity analysis with Horizon**: always included, as
    Session 1's two cells. The `%%writefile levers.hor` cell has one
    `ContinuousParameter` per STEP 3 lever, `TRIANGULAR(low, 1.0, high)` over its
    suggested span (`LOG-TRIANGULAR` when the span covers a factor of ten or more),
