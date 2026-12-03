@@ -51,3 +51,10 @@ path = "docs/notebooks/notebook_*/*.ipynb"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# Natural Earth basemap for Session 5's case maps; strict JSON cannot carry a
+# comment header, and the data are in the public domain.
+[[annotations]]
+path = "docs/notebooks/notebook_5/figures/ne_110m_countries.geojson"
+SPDX-FileCopyrightText = "Natural Earth (naturalearthdata.com)"
+SPDX-License-Identifier = "LicenseRef-NaturalEarth"

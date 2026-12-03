@@ -99,6 +99,9 @@ dmypy.json
 /simulations/debug/*
 !/simulations/debug/.gitkeep
 
+# Decks people build with an assistant (Session 5), kept on their machine
+/simulations/user/
+
 # Test outputs
 /tests/**/*.parquet
 

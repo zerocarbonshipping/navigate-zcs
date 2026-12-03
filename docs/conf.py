@@ -31,7 +31,10 @@ language = 'en'
 locale_dirs = []
 
 # AGENTS.md is guidance for coding agents working on docs/, not a page
-exclude_patterns = ['_build', '_generated', 'Thumbs.db', '.DS_Store', 'AGENTS.md']
+exclude_patterns = ['_build', '_generated', 'Thumbs.db', '.DS_Store', 'AGENTS.md',
+                    # Session 5's workbench: read by assistants, not a page of the site
+                    'notebooks/notebook_5/AGENTS.md', 'notebooks/notebook_5/prompt-bank.md',
+                    'notebooks/notebook_5/figures']
 
 extensions = [
     # MyST Markdown and notebooks; myst_nb sets up myst_parser itself, which
