@@ -448,7 +448,9 @@ The picture is drawn by a script you write in the deck's folder,
   `make_two_fleets_schematic.py` as the model, and show the fleets, the fuels and
   where the policy applies.
 
-If you cannot fit the map to the case's ports, draw the schematic instead.
+If the map's sea check fails at that scale (a narrow sea, such as the Gulf of
+Finland), or you cannot fit the map to the case's ports, draw the schematic
+instead, with the ports in sailing order.
 
 Rasterise the SVG with `render_map_png.py`, after setting `render_map_png.STATIC`
 and `render_map_png.HERE` to your `figures/` folder, so that nothing is written
