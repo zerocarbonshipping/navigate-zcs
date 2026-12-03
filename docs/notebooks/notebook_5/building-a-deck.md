@@ -126,9 +126,9 @@ commands for you.
   counts and distinct warnings, the years that failed to converge, then the
   emissions, the energy by fuel, the ships of each design and the conversions in
   the first year, 2030, 2040 and the last (other years: add them after the deck).
-  Do not read the whole `.log`, which runs to thousands of lines; read numbers
-  the script does not print from the `.parquet` with polars, as
-  `results_file.md` shows.
+  Report the numbers it prints rather than computing them again. Do not read the
+  whole `.log`, which runs to thousands of lines; read numbers the script does
+  not print from the `.parquet` with polars, as `results_file.md` shows.
 
 ## Where the deck goes
 
