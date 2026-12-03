@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import numpy as np
+
 from navigate.core.enum_ import SourceDependencyID
 from navigate.core.node_type import is_feedstock, is_process
 from navigate.simulation.economics import (
@@ -79,7 +81,7 @@ def calculate_plant_production_expectations(
             component.reset(time)
 
         _add_process_tree(component, plant, process, 1.0, t)
-        _calculate_unit_properties(component, plant, t)
+        _calculate_unit_properties(component, plant, timeline, t)
 
 
 def _calculate_plant_production(plant: Plant, timeline: FloatArray, idx: int) -> None:
@@ -425,12 +427,16 @@ def _add_transport_flows(
     add_variable_wtt(component, metric, wtt)
 
 
-def _calculate_unit_properties(component: Component, plant: Plant, idx: int) -> None:
+def _calculate_unit_properties(
+    component: Component, plant: Plant, timeline: FloatArray, idx: int
+) -> None:
     """
     Calculate the levelized and operating cost, tied capital and WTT per ton at a step.
 
-    The operating cost of a year is every cost but the CAPEX over the production of
-    that year, undiscounted.
+    The operating cost of a calendar year of the plant's flows is every cost but the
+    CAPEX over the production of that year, undiscounted. A plant decided at the step
+    costs at each step from it on what the year starting then does, and at a step
+    before its first operating year what that year does.
 
     Parameters
     ----------
@@ -438,6 +444,8 @@ def _calculate_unit_properties(component: Component, plant: Plant, idx: int) -> 
         Component holding the flows of the whole process tree.
     plant
         Plant whose expectation receives the properties.
+    timeline
+        Simulation timeline, in years.
     idx
         Current time-step index.
     """
@@ -456,9 +464,9 @@ def _calculate_unit_properties(component: Component, plant: Plant, idx: int) -> 
     tied_capital = component.tied_capital_flow[commence_idx:].copy()
     expectation.tied_capital[idx] = tied_capital
 
-    opex = component.opex_flow[commence_idx:]
-    output = production_flow[commence_idx:]
-    expectation.operating_cost[idx] = divide_nonzero(opex, output)
+    operating_cost = divide_nonzero(component.opex_flow, production_flow)
+    years = np.maximum(component.get_year_bins(timeline[idx:]), commence_idx)
+    expectation.operating_cost[idx][idx:] = operating_cost[years]
 
     # TODO: recertify the plant every year instead of at its first operating year,
     # which requires reworking the Producer node. Unlike the cost, which converts to a

@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.util import snap_to_whole, subtract
+from navigate.util import DAYS_PER_YEAR, snap_to_whole, subtract
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.region import Region
     from navigate.core.nodes.tank import Tank
     from navigate.core.nodes.technology import Technology
-    from navigate.util.types_ import FloatArray
+    from navigate.util.types_ import FloatArray, IntArray
 
 
 class Component:
@@ -137,6 +137,18 @@ class Component:
     def get_commence_index(self) -> int:
         """Return the calendar-year bin in which operation commences."""
         return _bin_index(self.time_commence, self.time_initial, self.size)
+
+    def get_year_bins(self, times: FloatArray) -> IntArray:
+        """
+        Return the calendar-year bin of the year starting at each of the times.
+
+        A time less than a day before a bin's start starts that bin's year, as whole
+        years from a date can end most of a day off its anniversary. The bins are
+        clamped to the horizon.
+        """
+        years = np.floor(times - self.time_initial + 1.0 / DAYS_PER_YEAR)
+        bins: IntArray = np.clip(years.astype(int), 0, self.size - 1)
+        return bins
 
     def get_cost_flow(self) -> FloatArray:
         """Return the total cost flow, OPEX plus CAPEX."""

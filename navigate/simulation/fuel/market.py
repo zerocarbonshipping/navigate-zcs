@@ -191,7 +191,7 @@ def _calculate_tiers(
     tiers = []
 
     for (p, origin), count in running.items():
-        tier = _build_tier(producer, plants[p], origin, count, timeline, idx)
+        tier = _build_tier(producer, plants[p], origin, count, idx)
         tiers.append(tier)
 
     return tiers
@@ -202,7 +202,6 @@ def _build_tier(
     plant: Plant,
     origin: int,
     count: FloatArray,
-    timeline: FloatArray,
     idx: int,
 ) -> _Tier:
     """
@@ -222,8 +221,6 @@ def _build_tier(
         Time-step index the plants were decided at.
     count
         Plants of the tier running at each step from the current one on.
-    timeline
-        Simulation timeline, in years.
     idx
         Current time-step index.
 
@@ -236,7 +233,7 @@ def _build_tier(
     shares = producer.expectation.export_share[plant.fuel.name].at[idx:]
 
     capacity = expectation.production[origin] * count
-    operating_cost = _calculate_operating_cost(plant, origin, timeline, idx)
+    operating_cost = expectation.operating_cost[origin][idx:]
     delivery_cost = calculate_export_delivery_cost(plant, shares, origin)
 
     wtt = calculate_export_delivery_wtt(plant, shares, idx)
@@ -244,41 +241,6 @@ def _build_tier(
         wtt[emission_name] += production_wtt[origin]
 
     return _Tier(plant, origin, capacity, operating_cost + delivery_cost, wtt)
-
-
-def _calculate_operating_cost(
-    plant: Plant, origin: int, timeline: FloatArray, idx: int
-) -> FloatArray:
-    """
-    Calculate the operating cost of a plant decided at a step, at each step from now on.
-
-    The plant's operating cost runs by its years since commissioning, so a step reads
-    it at its time less the plant's commissioning; a step before the commissioning
-    reads the first year's.
-
-    Parameters
-    ----------
-    plant
-        Plant type.
-    origin
-        Time-step index the plant was decided at.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    FloatArray
-        Operating cost at each step from the current one on, in currency/t.
-    """
-    expectation = plant.expectation
-    flow = expectation.operating_cost[origin]
-    commissioning = timeline[origin] + expectation.lead_time[origin]
-
-    years = np.arange(flow.size)
-    cost: FloatArray = np.interp(timeline[idx:] - commissioning, years, flow)
-    return cost
 
 
 def _write_plant_averages(producer: Producer, tiers: list[_Tier], idx: int) -> None:
