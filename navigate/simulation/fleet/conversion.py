@@ -97,12 +97,8 @@ class _ConversionSource:
     ----------
     name
         Name of the source vessel type.
-    fuel_type
-        Primary fuel type of the source vessel type.
     lifetime
         Lifetime of the source vessel type, in years.
-    energy_per_vessel
-        Energy demand of one source vessel, in GJ/year.
     fuel_cost_flow
         Expected yearly fuel cost flow of one source vessel in service from now, over
         the vessel type's lifetime, in currency/year.
@@ -114,9 +110,7 @@ class _ConversionSource:
     """
 
     name: str
-    fuel_type: FuelTypeID
     lifetime: float
-    energy_per_vessel: float
     fuel_cost_flow: FloatArray
     capex_npv: float
     targets: dict[str, _ConversionTarget]
@@ -271,7 +265,7 @@ def _propose_fuel_conversions(
             continue
 
         _choose_conversions(fleet, cohort, candidates)
-        _debit_spare_supply(spare_supply, cohort.source, candidates)
+        _debit_spare_supply(spare_supply, candidates)
 
         proposal = _ConversionProposal(cohort.source.name, cohort.increment, candidates)
         proposals.append(proposal)
@@ -468,9 +462,7 @@ def _extract_conversion_source(
 
     return _ConversionSource(
         vessel_from.name,
-        vessel_from.primary_fuel_type,
         vessel_from.lifetime.get(),
-        vessel_from.expectation.total_energy[idx],
         fuel_cost_flows[vessel_from.name],
         vessel_from.expectation.capex_npv[idx],
         targets,
@@ -666,34 +658,26 @@ def _choose_conversions(
 
 
 def _debit_spare_supply(
-    spare_supply: dict[FuelTypeID, float],
-    source: _ConversionSource,
-    candidates: dict[str, _ConversionCandidate],
+    spare_supply: dict[FuelTypeID, float], candidates: dict[str, _ConversionCandidate]
 ) -> None:
     """
     Debit the working spare supply with one cohort's proposed conversions.
 
-    A converting vessel takes its energy demand from the source fuel type to the
-    destination's, so later cohorts and source types see the supply it claims.
+    A converting vessel claims its energy demand of the destination's fuel type, so
+    later cohorts see what is left. The fuel it stops bunkering is not added: whether
+    that is left spare or bought by another vessel shows in the next existing
+    bunkering.
 
     Parameters
     ----------
     spare_supply
         Working spare supply per fuel type, in GJ/year; updated in place.
-    source
-        Invariants of the source vessel type.
     candidates
         Candidates of the cohort, with their proposed counts.
     """
     for candidate in candidates.values():
-        if not candidate.count:
-            continue
-
-        energy_from = candidate.count * source.energy_per_vessel
-        energy_to = candidate.count * candidate.target.energy_per_vessel
-
-        spare_supply[source.fuel_type] += energy_from
-        spare_supply[candidate.target.fuel_type] -= energy_to
+        target = candidate.target
+        spare_supply[target.fuel_type] -= candidate.count * target.energy_per_vessel
 
 
 def _proposed_conversions(
