@@ -17,6 +17,7 @@ from navigate.core.expectations._expectation import _Expectation
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
+    from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.route import Route
 
 
@@ -69,6 +70,10 @@ class VesselExpectation(_Expectation):
         self.speed_anchor_reference = np.nan  # knots
         self.speed_anchor_optimal = np.nan  # knots
         self.speeds_condition = self._path_list(conditions)  # knots
+
+        # the operating points at the mean speeds the vessel can move to in the
+        # time-step; None where its fleet does not manage its speed
+        self.speed_bins: SpeedBins | None = None
 
         self.time_sea_condition = self._path_list(conditions)  # days/year
         self.time_port = self._path_list(port_calls)  # days/year

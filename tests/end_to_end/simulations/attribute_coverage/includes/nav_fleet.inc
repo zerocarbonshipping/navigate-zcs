@@ -16,7 +16,7 @@
 #                InitialAgeDistribution, Orderbooks, Technologies,
 #                TechnologyCostOfCapital, FixedScrapRate, AllowSecondaryScrapping,
 #                Inertia, Memory, FuelSensitivity, VariantSensitivity,
-#                AllowSpeedManagement, MaximumSpeedChange, SpeedAlignment,
+#                AllowSpeedManagement, MaximumSpeedChange, SpeedBins,
 #                RouteSpeedOptimal, TechnologySensitivity, RetrofitInterval,
 #                ConversionSensitivity, MinimumConversionAge,
 #                AllowTechnologyApproximation
@@ -231,7 +231,7 @@ Fleet "fleet_a" {
 	VariantSensitivity = 0.01
 	AllowSpeedManagement = TRUE
 	MaximumSpeedChange = 0.3
-	SpeedAlignment = INDIVIDUAL
+	SpeedBins = 9
 	RouteSpeedOptimal = FALSE
 	TechnologySensitivity = 1
 	RetrofitInterval = 5

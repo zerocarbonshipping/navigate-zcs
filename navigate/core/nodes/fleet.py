@@ -19,6 +19,7 @@ from navigate.core import (
     assign_boolean,
     assign_fraction_list,
     assign_id,
+    assign_integer,
     assign_list,
     assign_member,
     assign_reference_list,
@@ -32,12 +33,7 @@ from navigate.core import (
     write_matching_key_pairs,
     write_matching_keys,
 )
-from navigate.core.enum_ import (
-    PORT_ENERGY_DEMANDS,
-    EnergyDemandID,
-    NodeTypeID,
-    SpeedAlignmentID,
-)
+from navigate.core.enum_ import PORT_ENERGY_DEMANDS, EnergyDemandID, NodeTypeID
 from navigate.core.expectations import FleetExpectation
 from navigate.core.node import Node
 from navigate.core.nodes.forecast import Forecast
@@ -92,7 +88,7 @@ class Fleet(Node):
         self.orderbooks: list[ForecastInput] = []
         self.allow_speed_management: bool = False
         self.maximum_speed_change: ForecastInput = Scalar(np.inf)
-        self.speed_alignment: SpeedAlignmentID = SpeedAlignmentID.INDIVIDUAL
+        self.speed_bins: int = 17
         self.route_speed_optimal: bool = False
         self.conversion_sensitivity: ForecastInput = Scalar(2.0)
         self.minimum_conversion_age: ForecastInput = Scalar(0.0)
@@ -293,9 +289,9 @@ class Fleet(Node):
         )
 
     @deck_attribute()
-    def set_speed_alignment(self, value: str) -> None:
-        """Set the method used to align speed across vessel types."""
-        self.speed_alignment = assign_id(value, SpeedAlignmentID)
+    def set_speed_bins(self, value: float) -> None:
+        """Set the number of mean speeds offered to each vessel type."""
+        self.speed_bins = assign_integer(value, lower=3)
 
     @deck_attribute()
     def set_route_speed_optimal(self, value: str) -> None:
@@ -490,6 +486,12 @@ class Fleet(Node):
         check_lengths_match(self, "Vessels", vessels, "InitialAgeDistribution", ages)
         check_tables_are_finite(self, "InitialAgeDistribution", ages)
         check_tables_are_nonnegative(self, "InitialAgeDistribution", ages)
+
+        # an odd number of bins keeps the speed a time-step starts at among them
+        if self.speed_bins % 2 == 0:
+            raise ValueError(
+                f"{self}: 'SpeedBins' must be odd, but is {self.speed_bins}."
+            )
 
         if not orderbooks:
             return

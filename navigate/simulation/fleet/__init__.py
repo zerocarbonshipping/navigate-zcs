@@ -39,6 +39,7 @@ from navigate.simulation.fleet.results import (
 from navigate.simulation.fleet.scrapping import perform_primary_scrapping
 from navigate.simulation.fleet.shore_power import calculate_vessel_shore_power_limits
 from navigate.simulation.fleet.speed import perform_speed_management
+from navigate.simulation.fleet.speed_bins import calculate_speed_bins
 from navigate.simulation.fleet.technology_adoption import (
     perform_technology_installation,
     transfer_technology_charter_rate,

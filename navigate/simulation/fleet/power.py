@@ -21,6 +21,8 @@ from navigate.util import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from navigate.core.nodes.converter import Converter
     from navigate.core.nodes.curve import Curve
     from navigate.core.nodes.route import Route
@@ -28,7 +30,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
     from navigate.core.types_ import SurfaceInput
     from navigate.simulation.fleet._trip import ReferenceTrip
-    from navigate.util.types_ import FloatArray, FloatLike
+    from navigate.util.types_ import BoolArray, FloatArray, FloatLike
 
 
 def calculate_mean_speed_bounds(
@@ -196,6 +198,56 @@ def _verify_vessel_power_capacity(vessel: Vessel, idx: int) -> None:
         raise PowerCapacityError(
             f"{vessel}: energy demand exceeds installed converter power:\n{details}"
         )
+
+
+def exceeds_power_capacity(
+    vessel: Vessel,
+    energies_sea: Mapping[EnergyDemandID, FloatArray],
+    energies_port: Mapping[EnergyDemandID, FloatArray],
+    times_sea: FloatArray,
+    times_port: FloatArray,
+) -> BoolArray:
+    """
+    Check whether operating points of a vessel demand more than its converters deliver.
+
+    The check ``verify_power_capacity`` makes, for operating points stacked on the
+    last axis of the demands and times.
+
+    Parameters
+    ----------
+    vessel
+        Vessel whose converters serve the demands.
+    energies_sea
+        Energy demand at sea per energy demand type, the condition axis first, in
+        GJ/year.
+    energies_port
+        Energy demand in port per energy demand type, the port axis first, in
+        GJ/year.
+    times_sea
+        Time at sea in each condition, the condition axis first, in days/year.
+    times_port
+        Time in each port, the port axis first, in days/year.
+
+    Returns
+    -------
+    BoolArray
+        Whether each operating point demands more than a converter delivers on a
+        condition or in a port.
+    """
+    domains = (
+        (energies_sea, times_sea, EnergyDemandID),
+        (energies_port, times_port, PORT_ENERGY_DEMANDS),
+    )
+
+    overloaded = np.zeros(times_sea.shape[1:], dtype=bool)
+
+    for energies, times, demand_types in domains:
+        for demand_type in demand_types:
+            converter = vessel.get_converter(demand_type)
+            exceeds = _exceeds_deliverable(converter, energies[demand_type], times)
+            overloaded |= np.any(exceeds, axis=0)
+
+    return overloaded
 
 
 def verify_speed_limits(vessels: list[Vessel]) -> None:
@@ -451,9 +503,7 @@ def _find_overloads(
     overloads = []
 
     for label, energy, time in zip(labels, energies, times, strict=True):
-        deliverable = power_to_energy(power_capacity, time)
-
-        if drop_negligible(energy - deliverable, deliverable) <= 0.0:
+        if not _exceeds_deliverable(converter, energy, time):
             continue
 
         implied_power = energy_to_power(energy, time) if time > 0.0 else np.inf
@@ -464,6 +514,31 @@ def _find_overloads(
         )
 
     return overloads
+
+
+def _exceeds_deliverable(
+    converter: Converter, energies: FloatLike, times: FloatLike
+) -> BoolArray:
+    """
+    Check whether energy demands exceed what a converter delivers over their times.
+
+    Parameters
+    ----------
+    converter
+        Converter serving the demands.
+    energies
+        Energy demand of each step, in GJ/year.
+    times
+        Time spent on each step, in days/year.
+
+    Returns
+    -------
+    BoolArray
+        Whether each demand exceeds the converter's power capacity over its time, in
+        the shape of the demands (0-d for a scalar demand).
+    """
+    deliverable = power_to_energy(converter.power_capacity.get(), times)
+    return drop_negligible(energies - deliverable, deliverable) > 0.0
 
 
 def _name_conditions(route: Route) -> list[str]:

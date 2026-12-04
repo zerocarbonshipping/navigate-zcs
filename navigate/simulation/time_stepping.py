@@ -32,6 +32,7 @@ from navigate.simulation.fleet import (
     calculate_fleet_evolution_expectation,
     calculate_fleet_expectations,
     calculate_fuel_type_spare,
+    calculate_speed_bins,
     calculate_vessel_shore_power_limits,
     check_fuel_options,
     close_trade_gap,
@@ -562,6 +563,10 @@ class Simulation:
         self._calculate_fleet_evolution_expectations()
         self._calculate_fuel_markets(planning_pending=True)
 
+        # the speed bins lie around the operating point the step starts at, which the
+        # speed management moves
+        self._calculate_speed_bins()
+
         self._prepare_bunkering(self._bunker_expected)
         self._perform_expected_bunkering()
 
@@ -579,6 +584,10 @@ class Simulation:
             calculate_fleet_evolution_expectation(
                 fleet, self.timeline, self._idx, scrapping_pending=True
             )
+
+    @timed(TimingID.SPEED_MANAGEMENT)
+    def _calculate_speed_bins(self) -> None:
+        calculate_speed_bins(self.nodes.fleets, self._time_step, self._idx)
 
     @timed(TimingID.PRODUCER_EVOLUTION)
     def _calculate_fuel_markets(self, *, planning_pending: bool) -> None:

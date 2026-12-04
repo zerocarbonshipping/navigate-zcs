@@ -18,6 +18,9 @@ change.
 ### Added
 - `--threads N` sets the number of threads of the LP solver, overriding the
   deck's `BunkerOptions` `Threads`.
+- The fleet attribute `SpeedBins` sets the number of mean speeds offered to
+  each vessel type under speed management: an odd number, at least 3, 17 by
+  default.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply
@@ -58,6 +61,9 @@ change.
   port the time step before. A deck calling it fails at that line; delete it.
 - `BunkerOptions` `FairShareMaximumIterations` and `FairShareTolerance` are
   removed with the fair-share iterations and their log line; delete them.
+- The fleet attribute `SpeedAlignment` is removed with its `SpeedAlignmentID`:
+  every vessel type of a fleet takes its own optimal speed, as `INDIVIDUAL`
+  did. A deck setting it fails at that line; delete it.
 - The `Producer` attribute `JumpStart` is removed with the producer's forecast
   of its own newbuilds: the fleets expect the plants its `MaximumDevelopment`
   and feed limits allow, at a new plant's cost. Delete it from a deck.

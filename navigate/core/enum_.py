@@ -146,15 +146,6 @@ class LevySchemeID(Enum):
     BOTH = auto()  # penalty above, subsidy below
 
 
-class SpeedAlignmentID(Enum):
-    """How the optimal speeds of the vessel types in a fleet are aligned."""
-
-    INDIVIDUAL = auto()  # keep each vessel type's own optimal speed
-    MINIMUM = auto()  # use the lowest optimal speed of the vessel types
-    MAXIMUM = auto()  # use the highest optimal speed of the vessel types
-    AVERAGE = auto()  # use the mean optimal speed, weighted by vessel count
-
-
 class SolverBackendID(Enum):
     """The solver backend the bunkering linear program is solved with."""
 

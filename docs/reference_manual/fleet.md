@@ -253,13 +253,14 @@ This attribute sets the maximum speed change permissible per year during dynamic
 * **Minimum value**: 0
 * **Default**: INF
 
-### SpeedAlignment
+### SpeedBins
 
-This attribute sets the method used to align speed across vessel types within the fleet. Speed alignment determines how the individually optimized speeds are reconciled across vessel types.
+This attribute sets the number of mean speeds offered to each vessel type of the fleet under speed management. The speeds lie between last year's speed less and plus [MaximumSpeedChange](#maximumspeedchange), within the vessel type's technical speed limits, and last year's speed is always one of them, so the number must be odd. More speeds resolve the speed more finely, at the cost of a larger bunkering problem. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
 
-* **Data type**: `ID`
-* **Legal values**: [SpeedAlignmentID](appendix_ids.md#speedalignmentid)
-* **Default**: INDIVIDUAL
+* **Data type**: `Integer`
+* **Example value**: `17`
+* **Minimum value**: 3
+* **Default**: 17
 
 ### RouteSpeedOptimal
 
