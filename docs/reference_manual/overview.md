@@ -191,7 +191,7 @@ Information is provided in four levels, namely:
 `WARNING` refers to information that has an impact on results. This could be if the code makes automated adjustments to the simulation deck or things that will impact the results in different ways:
 
 ```
-14:29:16 [WARNING] navigate.simulation.fleet.speed: Vessel("bulk_carrier_handysize"): Does not have convex load functions which may lead to suboptimal speed management results.
+14:29:16 [WARNING] navigate.core.assign: Producer("producer_global"): Pipeline (Forecast("fc_pipeline")) allows extrapolation and may therefore continue past the last date.
 ```
 
 `ERROR` means a problem was encountered which was detrimental to the continuation of the simulation. This will occur if there is a spurious formulation in the simulation deck which is not recognized by Navigate. Deck errors state the deck file, the include file, and the line at which the problem occurred:

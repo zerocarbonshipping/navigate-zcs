@@ -66,13 +66,17 @@ class VesselExpectation(_Expectation):
         self.cargo_miles_leg = self._path_list(legs)  # cargo-miles/year
         self.cargo_miles_leg_nominal = self._path_list(legs)  # cargo-miles/year
 
-        self.speed_mean = np.nan  # knots
-        self.speed_anchor_reference = np.nan  # knots
-        self.speed_anchor_optimal = np.nan  # knots
+        # under speed management, the nominal mean speed of the bins the realised
+        # bunkering sailed (SpeedBins), which sets the speeds the next step starts at;
+        # NaN where the vessel sails its route's speeds
+        self.speed_mean_nominal = np.nan  # knots
+
+        # the sea miles over the sea time in each condition
         self.speeds_condition = self._path_list(conditions)  # knots
 
         # the operating points at the mean speeds the vessel can move to in the
-        # time-step; None where its fleet does not manage its speed
+        # time-step, of which the operating point is a mix; None where its fleet does
+        # not manage its speed
         self.speed_bins: SpeedBins | None = None
 
         # per time step, the share of the work the operating point does in a year
@@ -133,9 +137,16 @@ class VesselExpectation(_Expectation):
         self.freight_rate = self._path()  # currency/cargo-mile
         self.technology_charter_rate = self._path()  # currency/year
 
-        # what one more vessel of the type costs a year where it carries work a lower
-        # speed leaves undone; written where the vessel has speed bins
+        # what the bunkering LP charges for a ship-year of the type, of which a slower
+        # speed bin takes more for the same work: the charter of one more vessel plus
+        # the offset below; written where the vessel has speed bins
         self.ship_year_cost = self._path()  # currency/year
+
+        # what a ship-year costs beyond the charter where the fleet takes the route's
+        # speed as optimal, calibrated once, at the first time-step the expected
+        # bunkering of the time-step's year holds the vessel; NaN until then, and where
+        # the fleet does not take the route's speed as optimal
+        self.ship_year_cost_offset = np.nan  # currency/year
 
         # per time step, the capital a vessel ordered then ties up each year in service
         self.tied_capital = [self._path() for _ in range(length)]  # currency

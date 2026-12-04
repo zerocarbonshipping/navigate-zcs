@@ -5,8 +5,9 @@
 # makes its fuel dearer, from the route's 16 knots, by at most half a knot a
 # year.
 # Partner speed_off differs only in switch.inc: AllowSpeedManagement FALSE.
-# Shows: fleet.actual_speed falls from 16 knots in 2029 to about 13.8 by 2036,
-# and fleet.total_consumed_energy with it; speed_off has no actual_speed.
+# Shows: fleet.actual_speed falls from 16 knots in 2027 to 15.5 in 2028, then
+# from 2032 to its technical minimum of about 13.3 by 2038, and
+# fleet.total_consumed_energy with it; speed_off has no actual_speed.
 
 DEFINE {
 	Load DefaultModelDefinition

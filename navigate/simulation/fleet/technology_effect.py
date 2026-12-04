@@ -70,8 +70,11 @@ def update_residual_energy_demand(fleet: Fleet, idx: int) -> None:
             times_port,
         )
 
+        condition_legs = bind_conditions_to_legs(vessel.route)
+        residual_leg = sum_energy_per_leg(condition_legs, residual_sea)
+
         _transfer_operational_energy(vessel, operational_sea, operational_port, idx)
-        _transfer_residual_energy(vessel, residual_sea, residual_port, idx)
+        transfer_residual_energy(vessel, residual_sea, residual_leg, residual_port, idx)
         expectation.shore_power_potential_port.at[idx:] = potential
 
 
@@ -186,6 +189,48 @@ def calculate_residual_energy(
     )
 
 
+def transfer_residual_energy(
+    vessel: Vessel,
+    sea: Mapping[EnergyDemandID, FloatArray],
+    sea_leg: Mapping[EnergyDemandID, FloatArray],
+    port: Mapping[EnergyDemandID, FloatArray],
+    idx: int,
+) -> None:
+    """
+    Store the vessel's residual energy demand on its expectation and results.
+
+    Parameters
+    ----------
+    vessel
+        Vessel to store the residual energy for.
+    sea
+        Residual energy at sea per energy demand type, one value per condition, in
+        GJ/year.
+    sea_leg
+        Residual energy at sea per energy demand type, one value per leg, in GJ/year.
+    port
+        Residual energy in port per energy demand type, one value per port call, in
+        GJ/year.
+    idx
+        Current time-step index.
+    """
+    expectation = vessel.expectation
+    results = vessel.results
+
+    expectation.energy_sea_condition.at[idx:] = sea
+    expectation.energy_sea_leg.at[idx:] = sea_leg
+    expectation.energy_port.at[idx:] = port
+
+    totals_sea = sum_per_key(sea)
+    totals_port = sum_per_key(port)
+
+    for key, value in totals_sea.items():
+        results.energy_sea[key][idx] = value
+
+    for key, value in totals_port.items():
+        results.energy_port[key][idx] = value
+
+
 def _transfer_operational_energy(
     vessel: Vessel,
     sea: Mapping[EnergyDemandID, FloatArray],
@@ -267,48 +312,6 @@ def _count_vessels_per_mix(
     return [mixes[key] for key in populated], [counts[key] for key in populated]
 
 
-def _transfer_residual_energy(
-    vessel: Vessel,
-    sea: Mapping[EnergyDemandID, FloatArray],
-    port: Mapping[EnergyDemandID, FloatArray],
-    idx: int,
-) -> None:
-    """
-    Store the vessel's residual energy demand on its expectation and results.
-
-    Parameters
-    ----------
-    vessel
-        Vessel to store the residual energy for.
-    sea
-        Residual energy at sea per energy demand type, one value per condition, in
-        GJ/year.
-    port
-        Residual energy in port per energy demand type, one value per port call, in
-        GJ/year.
-    idx
-        Current time-step index.
-    """
-    expectation = vessel.expectation
-    results = vessel.results
-
-    condition_legs = bind_conditions_to_legs(vessel.route)
-    sea_leg = sum_energy_per_leg(condition_legs, sea)
-
-    expectation.energy_sea_condition.at[idx:] = sea
-    expectation.energy_sea_leg.at[idx:] = sea_leg
-    expectation.energy_port.at[idx:] = port
-
-    totals_sea = sum_per_key(sea)
-    totals_port = sum_per_key(port)
-
-    for key, value in totals_sea.items():
-        results.energy_sea[key][idx] = value
-
-    for key, value in totals_port.items():
-        results.energy_port[key][idx] = value
-
-
 def approximate_missing_technology(fleets: dict[str, Fleet], idx: int) -> None:
     """
     Estimate the energy-efficiency savings of the fleets that cannot retrofit.
@@ -341,7 +344,11 @@ def approximate_missing_technology(fleets: dict[str, Fleet], idx: int) -> None:
             sea, port = approximate_residual_energy(
                 operational_sea, operational_port, ratio_sea, ratio_port
             )
-            _transfer_residual_energy(vessel, sea, port, idx)
+
+            condition_legs = bind_conditions_to_legs(vessel.route)
+            sea_leg = sum_energy_per_leg(condition_legs, sea)
+
+            transfer_residual_energy(vessel, sea, sea_leg, port, idx)
 
 
 def approximates_technology(fleet: Fleet) -> bool:

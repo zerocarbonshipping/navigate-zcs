@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.simulation.bunker._moved_work import get_moved_work
-from navigate.util import DAYS_PER_YEAR
+from navigate.util import DAYS_PER_YEAR, subtract
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
@@ -52,8 +52,12 @@ def _calculate_shares(alg: BunkerAlgorithm, vessel: Vessel) -> FloatArray:
     """
     Calculate the share of a vessel type's work the LP moved to each of its bins.
 
-    A value of the LP below the solver's tolerance is zero, and shares that add up
-    to more than the whole work, by the solver's tolerance, are scaled down to it.
+    A value of the LP below the solver's tolerance is zero, and so is the work left at
+    the operating point where it lies within that tolerance of none: the shares are
+    then scaled to the whole work, so that the fleet can take a choice of one bin
+    literally, as that bin exactly (``calculate_speed_mix`` in
+    navigate.simulation.fleet). Shares that add up to more than the whole work, by the
+    solver's tolerance, are scaled down to it.
 
     Parameters
     ----------
@@ -71,19 +75,24 @@ def _calculate_shares(alg: BunkerAlgorithm, vessel: Vessel) -> FloatArray:
     if bins is None:
         return np.zeros(0)
 
-    shares = np.zeros(bins.speed_mean.size)
-
     if vessel.name not in alg.vessels:
-        return shares
+        return np.zeros(bins.speed_mean.size)
 
     moved = get_moved_work(alg, vessel)
     if moved is None:
-        return shares
+        return np.zeros(bins.speed_mean.size)
 
     tolerance = alg.options.solution_tolerance
+    works = np.zeros(bins.speed_mean.size)
 
     for k, variable in moved.variables.items():
         work = alg.model.value(variable)
-        shares[k] = work / DAYS_PER_YEAR if work >= tolerance else 0.0
+        works[k] = work if work >= tolerance else 0.0
 
-    return shares / max(float(np.sum(shares)), 1.0)
+    total = float(np.sum(works))
+    work_left = subtract(DAYS_PER_YEAR, total, tolerance=tolerance)
+
+    if work_left > 0.0:
+        return works / DAYS_PER_YEAR
+
+    return works / total

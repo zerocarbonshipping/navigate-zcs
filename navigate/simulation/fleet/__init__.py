@@ -25,7 +25,6 @@ from navigate.simulation.fleet.initialization import (
     assign_vessels_to_fleets,
     initialize_existing_fleet,
 )
-from navigate.simulation.fleet.operation import update_operations
 from navigate.simulation.fleet.post_process import (
     complete_fleet_results,
     complete_global_fleet_results,
@@ -38,8 +37,16 @@ from navigate.simulation.fleet.results import (
 )
 from navigate.simulation.fleet.scrapping import perform_primary_scrapping
 from navigate.simulation.fleet.shore_power import calculate_vessel_shore_power_limits
-from navigate.simulation.fleet.speed import perform_speed_management
-from navigate.simulation.fleet.speed_bins import calculate_speed_bins
+from navigate.simulation.fleet.speed import (
+    apply_speed_decisions,
+    calibrate_ship_year_costs,
+    record_speed_decisions,
+    update_operations,
+)
+from navigate.simulation.fleet.speed_bins import (
+    calculate_speed_bins,
+    rebuild_speed_bins,
+)
 from navigate.simulation.fleet.technology_adoption import (
     perform_technology_installation,
     transfer_technology_charter_rate,

@@ -236,14 +236,14 @@ If the orderbook is a forecast, it must be non-strictly increasing (meaning that
 
 This attribute sets the flag for whether speed management is allowed.
 
-Speed management dynamically optimizes the speed profile of each vessel type based on a cost optimal approach between adding newbuilds to the model, at their charter and the fleet's average technology cost per vessel, versus the change in fuel expenses.
+Under speed management, the bunkering chooses each vessel type's speed for the year together with its fuel. It weighs the fuel, levy and regulation expenses a speed saves against the ship-years the work takes at that speed, each at the vessel type's charter and the fleet's average technology cost per vessel, and the fleet evolution sizes the fleet for the speed chosen.
 
 * **Data type**: `Boolean`
 * **Default**: FALSE
 
 ### MaximumSpeedChange
 
-This attribute sets the maximum speed change permissible per year during dynamic speed management. `INF` means no limit. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
+This attribute sets the largest change of a vessel type's mean speed per year under speed management: the bunkering is offered no speed further than this from last year's. `INF` means no limit within the vessel type's technical speed limits. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:
@@ -264,7 +264,7 @@ This attribute sets the number of mean speeds offered to each vessel type of the
 
 ### RouteSpeedOptimal
 
-This attribute sets the flag for whether the speeds of each vessel's route, set with [set\_speed](route.md#set_speed), are assumed to be the current market optimum. When enabled, the route's speeds are treated as the market optimum (accounting for effects not modelled) and speed changes only occur relative to shifts in the modelled optimal speed. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
+This attribute sets the flag for whether the speeds of each vessel's route, set with [set\_speed](route.md#set_speed), are assumed to be the current market optimum. When enabled, the route's speeds are treated as the market optimum (accounting for effects not modelled) at the prices of the first year the bunkering expects the vessel type in service under speed management, which it sails at the route's speeds: a ship-year then costs the vessel type's charter plus a constant set so that the route's speeds are optimal at those prices, and the speed moves only as prices move from there. When disabled, a ship-year costs the charter alone. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
 
 * **Data type**: `Boolean`
 * **Default**: FALSE

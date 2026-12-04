@@ -6,7 +6,8 @@ The speed bins of a vessel: its operating points at the mean speeds it can move 
 
 The fleet writes them on the vessel's expectation at each time-step it manages the
 vessel's speed, for the bunkering LP to choose between and for the fleet to write the
-chosen mix of them as the year's operation.
+chosen mix of them as the year's operation. The bunkering LP reads them in
+navigate.simulation.bunker.
 """
 
 from __future__ import annotations
@@ -27,16 +28,25 @@ class SpeedBins:
     A bin is the vessel's route sailed for a year at one set of speeds, one per
     sailing condition. Every array holds the bins on its last axis, in the order of
     their mean speeds, the slowest first; a value per sailing condition, leg or port
-    call has that axis first, in the order of the vessel's expectation.
+    call has that axis first, in the order of the vessel's expectation. The operating
+    point on the vessel's expectation is a mix of the bins: it sails each for a share
+    of its year.
 
     Attributes
     ----------
     reference_idx
-        Bin of the operating point the time-step starts at, the speeds of the
-        previous time-step.
+        Bin the operating point is, where it sails one bin the whole year; None where
+        it mixes several.
+    operating_shares
+        Share of the operating point's year sailed at each bin, fraction.
     speed_mean
         Mean speed of each bin, weighted by the share of the sea time in each
         condition at the route's reference speeds, in knots.
+    speed_mean_nominal
+        Mean speed each bin's speeds were set from, before the speed limits clipped
+        them, in knots: the bin's mean speed where no condition is clipped, and the
+        one that sets its speeds again (``mean_to_speeds`` in
+        navigate.simulation.fleet) where some are.
     speeds_condition
         Speed in each condition, in knots.
     voyages
@@ -55,17 +65,10 @@ class SpeedBins:
         Converter output at sea per energy demand type and condition, in GJ/year.
     raw_energy_port
         Converter output in port per energy demand type and port call, in GJ/year.
-    operational_energy_sea_condition
-        Raw energy at sea less the operational savings, per energy demand type and
-        condition, in GJ/year.
-    operational_energy_sea_leg
-        Operational energy at sea per energy demand type and leg, in GJ/year.
-    operational_energy_port
-        Raw energy in port less the operational savings, per energy demand type and
-        port call, in GJ/year.
     energy_sea_condition
-        Residual energy at sea, the operational energy less what the installed
-        technology saves, per energy demand type and condition, in GJ/year.
+        Residual energy at sea, the converter output less the operational savings and
+        what the installed technology saves, per energy demand type and condition, in
+        GJ/year.
     energy_sea_leg
         Residual energy at sea per energy demand type and leg, in GJ/year.
     energy_port
@@ -75,8 +78,10 @@ class SpeedBins:
         available the whole time there, in GJ/year.
     """
 
-    reference_idx: int
+    reference_idx: int | None
+    operating_shares: FloatArray
     speed_mean: FloatArray
+    speed_mean_nominal: FloatArray
     speeds_condition: FloatArray
 
     # trip
@@ -92,9 +97,6 @@ class SpeedBins:
     # energy
     raw_energy_sea_condition: dict[EnergyDemandID, FloatArray]
     raw_energy_port: dict[EnergyDemandID, FloatArray]
-    operational_energy_sea_condition: dict[EnergyDemandID, FloatArray]
-    operational_energy_sea_leg: dict[EnergyDemandID, FloatArray]
-    operational_energy_port: dict[EnergyDemandID, FloatArray]
     energy_sea_condition: dict[EnergyDemandID, FloatArray]
     energy_sea_leg: dict[EnergyDemandID, FloatArray]
     energy_port: dict[EnergyDemandID, FloatArray]

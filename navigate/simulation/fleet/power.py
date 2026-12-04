@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Power capacity checks, technical speed limits and load convexity of vessels."""
+"""Power capacity checks and technical speed limits of vessels."""
 
 from __future__ import annotations
 
@@ -28,7 +28,6 @@ if TYPE_CHECKING:
     from navigate.core.nodes.route import Route
     from navigate.core.nodes.surface import Surface
     from navigate.core.nodes.vessel import Vessel
-    from navigate.core.types_ import SurfaceInput
     from navigate.simulation.fleet._trip import ReferenceTrip
     from navigate.util.types_ import BoolArray, FloatArray, FloatLike
 
@@ -96,30 +95,6 @@ def calculate_speed_limits(
     speeds_lowest = np.minimum(np.min(trip.speeds[trip.sailed]), speeds_max)
 
     return np.where(speeds_min > 0.0, speeds_min, speeds_lowest), speeds_max
-
-
-def loads_are_convex(vessel: Vessel) -> bool:
-    """
-    Check whether every load at sea is convex.
-
-    The propulsion, electrical and heat loads at sea can all depend on the speed and
-    capacity utilization.
-
-    Parameters
-    ----------
-    vessel
-        Vessel whose loads are checked.
-
-    Returns
-    -------
-    bool
-        Whether every load at sea is convex.
-    """
-    propulsion = _load_is_convex(vessel.propulsion_load)
-    electrical = _load_is_convex(vessel.electrical_load_at_sea)
-    heat = _load_is_convex(vessel.heat_load_at_sea)
-
-    return propulsion and electrical and heat
 
 
 def verify_power_capacity(vessels: list[Vessel], idx: int) -> None:
@@ -442,32 +417,6 @@ def _expand_speed_to_conditions(trip: ReferenceTrip, speed: FloatLike) -> FloatA
         Speed per condition, in knots.
     """
     return np.full(len(trip.speeds), speed, dtype=float)
-
-
-def _load_is_convex(load: SurfaceInput) -> bool:
-    """
-    Check whether a propulsion, electrical or heat load is convex.
-
-    Parameters
-    ----------
-    load
-        Load of a vessel.
-
-    Returns
-    -------
-    bool
-        Whether the load is convex.
-    """
-    if isinstance(load, Expression):
-        # an expression can only be evaluated, not read as a table, so its
-        # convexity is unknown
-        return False
-
-    if isinstance(load, Scalar) or is_variable(load):
-        return True
-
-    # the load is a Curve or a Surface
-    return load.is_convex
 
 
 def _find_overloads(

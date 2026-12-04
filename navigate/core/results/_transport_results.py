@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 @dataclass(eq=False, repr=False)
 class _TransportResults(BaseResults):
-    """Transport work, speeds and freight rate of a vessel or a fleet."""
+    """Transport work, speeds, ship-years and freight rate of a vessel or a fleet."""
 
     cargo_miles: FloatArray = result(Unit.CARGO_MILES_PER_YEAR)
 
@@ -27,9 +27,11 @@ class _TransportResults(BaseResults):
     minimum_speed: FloatArray = result(Unit.KNOTS)
     maximum_speed: FloatArray = result(Unit.KNOTS)
     actual_speed: FloatArray = result(Unit.KNOTS)
-    optimal_speed: FloatArray = result(Unit.KNOTS)
     lowest_speed: FloatArray = result(Unit.KNOTS)
     highest_speed: FloatArray = result(Unit.KNOTS)
+
+    # under speed management, the ship-years a ship's work took at the speeds sailed
+    ship_years: FloatArray = result(Unit.DIMENSIONLESS)
 
     instantaneous_freight_rate: FloatArray = result(Unit.CURRENCY_PER_CARGO_MILE)
 
@@ -40,8 +42,9 @@ class _TransportResults(BaseResults):
         self.minimum_speed = self._default_array(default=np.nan)
         self.maximum_speed = self._default_array(default=np.nan)
         self.actual_speed = self._default_array(default=np.nan)
-        self.optimal_speed = self._default_array(default=np.nan)
         self.lowest_speed = self._default_array(default=np.nan)
         self.highest_speed = self._default_array(default=np.nan)
+
+        self.ship_years = self._default_array(default=np.nan)
 
         self.instantaneous_freight_rate = self._default_array(default=np.nan)

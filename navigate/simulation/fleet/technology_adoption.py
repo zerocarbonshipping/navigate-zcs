@@ -464,12 +464,12 @@ def transfer_technology_charter_rate(fleet: Fleet, idx: int) -> None:
     Transfer the fleet-average carried charge to each vessel's expectation and results.
 
     The average is the count-weighted mean of the per-increment carried charges,
-    currency/year per vessel. It feeds speed management and the investment freight
-    rate within the same time-step, as both run after technology installation, and
-    the results keeps it as the realized series the instantaneous freight rate is
-    post-processed from. The expectation holds it from the time-step on, so that
-    before the next time-step's installation it reads the last one known, as the
-    cost of a ship-year does (``calculate_ship_year_cost``).
+    currency/year per vessel. It feeds the investment freight rate within the same
+    time-step, as that runs after technology installation, and the charter of a
+    ship-year the bunkering charges (``calculate_ship_charter``); the results keep it
+    as the realized series the instantaneous freight rate is post-processed from. The
+    expectation holds it from the time-step on, so that before the next time-step's
+    installation it reads the last one known.
 
     Parameters
     ----------

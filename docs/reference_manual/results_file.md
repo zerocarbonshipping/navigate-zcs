@@ -259,7 +259,7 @@ The CO2-equivalents use the model's global warming potentials, which the
 
 ### Transport work, speeds and freight rate
 
-A fleet's speeds are its vessels' averaged by `existing_vessels`.
+A fleet's speeds and ship-years are its vessels' averaged by `existing_vessels`.
 
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
@@ -267,10 +267,10 @@ A fleet's speeds are its vessels' averaged by `existing_vessels`.
 | `fleet.reference_speed`<br>`vessel.reference_speed` | `knots` | | Speed the Route sets, weighted by the time at sea. | Always |
 | `fleet.minimum_speed`<br>`vessel.minimum_speed` | `knots` | | Lowest speed attainable on the route. | The fleet has AllowSpeedManagement; missing at the first date |
 | `fleet.maximum_speed`<br>`vessel.maximum_speed` | `knots` | | Highest speed attainable on the route. | As `minimum_speed` |
-| `fleet.actual_speed`<br>`vessel.actual_speed` | `knots` | | Speed sailed, averaged over the route. | As `minimum_speed` |
-| `fleet.optimal_speed`<br>`vessel.optimal_speed` | `knots` | | Speed that speed management aims for; `actual_speed` moves toward it by at most the MaximumSpeedChange. | As `minimum_speed` |
-| `fleet.lowest_speed`<br>`vessel.lowest_speed` | `knots` | | Lowest speed sailed on the route. | As `minimum_speed` |
-| `fleet.highest_speed`<br>`vessel.highest_speed` | `knots` | | Highest speed sailed on the route. | As `minimum_speed` |
+| `fleet.actual_speed`<br>`vessel.actual_speed` | `knots` | | Speed sailed, averaged over the route and the year. | As `minimum_speed` |
+| `fleet.lowest_speed`<br>`vessel.lowest_speed` | `knots` | | Lowest speed sailed on the route in the year. | As `minimum_speed` |
+| `fleet.highest_speed`<br>`vessel.highest_speed` | `knots` | | Highest speed sailed on the route in the year. | As `minimum_speed` |
+| `fleet.ship_years`<br>`vessel.ship_years` | `-` | | Ship-years the work of a ship took at the speeds sailed, per ship: above 1 where the bunkering sailed slower than the fleet evolution sized the fleet for, below 1 where faster. `cargo_miles` is the work of a ship, as the fleet evolution sized it. | As `minimum_speed` |
 | `fleet.instantaneous_freight_rate`<br>`vessel.instantaneous_freight_rate` | `currency/cargo-mile` | | For a vessel: the cost of a ship ordered at the date, levelized over the cargo-miles it carries. The cost is its asset charter plus the fuel, levy, regulation and technology expenses it actually has. For a fleet: the `cargo_charter_rate` of those vessels summed over the fleet, per cargo-mile they carry. | Missing where the vessel type leaves the fleet within the ship's lead time and lifetime; for a fleet, where none of its vessel types has a rate |
 
 ### Vessel

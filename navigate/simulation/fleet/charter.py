@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -17,12 +17,13 @@ from navigate.simulation.economics import (
     build_cargo_flow,
     calculate_net_present_value,
 )
+from navigate.simulation.fleet._speed_mix import calculate_speed_mix
 
 if TYPE_CHECKING:
     from navigate.core.nodes.converter import Converter
     from navigate.core.nodes.tank import Tank
     from navigate.core.nodes.vessel import Vessel
-    from navigate.util.types_ import FloatArray, FloatLike
+    from navigate.util.types_ import FloatArray
 
 
 def calculate_asset_charter(vessel: Vessel, timeline: FloatArray, idx: int) -> None:
@@ -84,6 +85,12 @@ def calculate_cargo_charter(vessel: Vessel, timeline: FloatArray, idx: int) -> N
     operating years. The freight rate, in currency/cargo-mile, levelizes it over the
     cargo-miles delivered.
 
+    The expected bunkering of a time-step may sail a ship's work at speeds that take
+    more or fewer ship-years than one (``_calculate_expected_ship_years``). A ship then
+    bears the expenses of one ship-year and carries the cargo-miles of one, so a
+    time-step costs the charter of the ship-years the work took, plus its expenses,
+    per cargo-mile of the work.
+
     Parameters
     ----------
     vessel
@@ -98,14 +105,15 @@ def calculate_cargo_charter(vessel: Vessel, timeline: FloatArray, idx: int) -> N
     component = build_fuel_component(vessel, lead_time, timeline, idx)
     discount_rate = vessel.cost_of_capital.get(component.time_initial)
 
+    forward = np.s_[idx:]
     expectation = vessel.expectation
     asset_charter_npv = expectation.asset_charter_npv[idx]
     technology_rate = expectation.technology_charter_rate[idx]
-    cargo_miles = expectation.cargo_miles
+    cargo_miles = _calculate_expected_cargo_miles(vessel, forward)
 
     fuel_cost_flow = component.get_cost_flow()
     operating_flow = component.operating_flow
-    cargo_flow = build_cargo_flow(component, cargo_miles, timeline)
+    cargo_flow = build_cargo_flow(component, cargo_miles, timeline[forward])
 
     fuel_npv = calculate_net_present_value(fuel_cost_flow, discount_rate)
     cargo_npv = calculate_net_present_value(cargo_flow, discount_rate)
@@ -126,37 +134,34 @@ def calculate_cargo_charter(vessel: Vessel, timeline: FloatArray, idx: int) -> N
     vessel.results.investment_freight_rate[idx] = freight_rate
 
 
-@overload
-def calculate_fuel_and_policy_expenses(vessel: Vessel, idx: int) -> float: ...
-
-
-@overload
-def calculate_fuel_and_policy_expenses(vessel: Vessel, idx: slice) -> FloatArray: ...
-
-
-def calculate_fuel_and_policy_expenses(vessel: Vessel, idx: int | slice) -> FloatLike:
+def calculate_fuel_and_policy_expenses(vessel: Vessel, idx: slice) -> FloatArray:
     """
     Calculate a vessel's expected fuel and policy expenses, the sum of their terms.
+
+    The expected bunkering of a time-step settles the expenses of a ship's work over
+    the ship-years it took for it (``_calculate_expected_ship_years``), of which a
+    ship bears one.
 
     Parameters
     ----------
     vessel
         Vessel whose expected expenses are summed.
     idx
-        Time-step index or slice of the expenses.
+        Time-steps of the expenses.
 
     Returns
     -------
-    FloatLike
-        Fuel and policy expenses, in currency/year.
+    FloatArray
+        Fuel and policy expenses of one ship at each of the time-steps, in
+        currency/year.
     """
-    expenses = vessel.expectation.expenses.at[idx]
-    return sum(expenses.values())
+    expenses = np.asarray(sum(vessel.expectation.expenses.at[idx].values()))
+    return expenses / _calculate_expected_ship_years(vessel, idx)
 
 
-def calculate_ship_year_cost(vessel: Vessel, idx: int) -> float:
+def calculate_ship_charter(vessel: Vessel, idx: int) -> float:
     """
-    Calculate what one more vessel of a type costs a year, chartered in for work.
+    Calculate what one more vessel of a type costs a year to charter.
 
     A vessel chartered in to carry the work a lower speed leaves undone costs its
     asset charter and the fleet-average carried technology charge, as in the cargo
@@ -173,14 +178,14 @@ def calculate_ship_year_cost(vessel: Vessel, idx: int) -> float:
     Returns
     -------
     float
-        Cost of a ship-year, in currency/year.
+        Charter of a ship-year, in currency/year.
     """
     expectation = vessel.expectation
     asset_rate = expectation.asset_charter_rate[idx]
     technology_rate = expectation.technology_charter_rate[idx]
 
-    cost: float = asset_rate + technology_rate
-    return cost
+    charter: float = asset_rate + technology_rate
+    return charter
 
 
 def build_fuel_component(
@@ -321,3 +326,65 @@ def _add_machinery_cost(
     add_capex(subcomponent, capex)
     add_fixed_opex(subcomponent, opex)
     component.add_component(subcomponent)
+
+
+def _calculate_expected_cargo_miles(vessel: Vessel, idx: slice) -> FloatArray:
+    """
+    Calculate the cargo-miles a ship carries in the expected bunkering.
+
+    A ship carries its share of the work: the cargo-miles of the speed bins it sails,
+    where the vessel type has speed bins, and the operating point's elsewhere.
+
+    Parameters
+    ----------
+    vessel
+        Vessel type of the ship.
+    idx
+        Time-steps of the expected bunkering.
+
+    Returns
+    -------
+    FloatArray
+        Cargo-miles at each of the time-steps, in cargo-miles/year.
+    """
+    expectation = vessel.expectation
+    bins = expectation.speed_bins
+
+    if bins is None:
+        return expectation.cargo_miles[idx]
+
+    shares = expectation.speed_bin_shares[idx]
+    mixes = [calculate_speed_mix(bins, a) for a in shares]
+
+    return np.array([bins.cargo_miles @ mix.time_shares for mix in mixes])
+
+
+def _calculate_expected_ship_years(vessel: Vessel, idx: slice) -> FloatArray:
+    """
+    Calculate the ship-years the expected bunkering takes for a ship's work.
+
+    The work is that of a ship-year at the operating point the expected bunkering
+    ran with. Where the vessel type has speed bins, the bunkering may sail part of it
+    at other speeds, which take more or fewer ship-years for it
+    (``calculate_speed_mix``); elsewhere it takes one.
+
+    Parameters
+    ----------
+    vessel
+        Vessel type of the work.
+    idx
+        Time-steps of the expected bunkering.
+
+    Returns
+    -------
+    FloatArray
+        Ship-years at each of the time-steps, in ship-years per ship-year.
+    """
+    expectation = vessel.expectation
+    bins = expectation.speed_bins
+
+    if bins is None:
+        return np.ones_like(expectation.cargo_miles[idx])
+
+    shares = expectation.speed_bin_shares[idx]
+    return np.array([calculate_speed_mix(bins, a).ship_years for a in shares])

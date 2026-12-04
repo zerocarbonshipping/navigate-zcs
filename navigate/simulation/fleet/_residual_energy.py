@@ -24,11 +24,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.simulation.fleet.shore_power import calculate_shore_power_potential
-from navigate.util import (
-    divide_nonzero,
-    energy_to_power,
-    power_to_energy,
-)
+from navigate.util import energy_to_power, power_to_energy
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -122,34 +118,6 @@ def calculate_mix_energy(
     return average_sea, average_port, average_potential
 
 
-def calculate_net_energy(
-    raw_energies: Mapping[EnergyDemandID, FloatArray],
-    savings: Mapping[EnergyDemandID, Sequence[FloatLike]],
-) -> dict[EnergyDemandID, list[FloatLike]]:
-    """
-    Apply per-step saving fractions to the raw energy demand of each energy type.
-
-    Parameters
-    ----------
-    raw_energies
-        Raw energy demand per energy demand type and step, in GJ/year.
-    savings
-        Saving per energy demand type and step, fraction.
-
-    Returns
-    -------
-    dict[EnergyDemandID, list[FloatLike]]
-        Net energy demand per energy demand type and step, in GJ/year.
-    """
-    net_energies: dict[EnergyDemandID, list[FloatLike]] = {}
-
-    for energy_id, raw_energy in raw_energies.items():
-        steps = zip(raw_energy, savings[energy_id], strict=True)
-        net_energies[energy_id] = [(1.0 - saving) * energy for energy, saving in steps]
-
-    return net_energies
-
-
 def scale_per_key(
     energies: Mapping[EnergyDemandID, Sequence[FloatLike] | FloatArray],
     factors: Mapping[EnergyDemandID, float],
@@ -177,41 +145,6 @@ def scale_per_key(
         scaled[energy_id] = np.asarray(energy, dtype=float) * factors[energy_id]
 
     return scaled
-
-
-def calculate_energy_savings(
-    net_energies: Mapping[EnergyDemandID, Sequence[FloatLike]],
-    raw_energies: Mapping[EnergyDemandID, Sequence[FloatLike]],
-    fallbacks: Mapping[EnergyDemandID, float],
-) -> dict[EnergyDemandID, list[float]]:
-    """
-    Calculate the saving fraction of each step's net energy against its raw energy.
-
-    A step without raw energy saves its energy demand type's fallback.
-
-    Parameters
-    ----------
-    net_energies
-        Net energy demand per energy demand type and step, in GJ/year.
-    raw_energies
-        Raw energy demand per energy demand type and step, in GJ/year.
-    fallbacks
-        Saving of a step without raw energy per energy demand type, fraction.
-
-    Returns
-    -------
-    dict[EnergyDemandID, list[float]]
-        Saving per energy demand type and step, fraction.
-    """
-    savings: dict[EnergyDemandID, list[float]] = {}
-
-    for energy_id, net_energy in net_energies.items():
-        default = 1.0 - fallbacks[energy_id]
-        steps = zip(net_energy, raw_energies[energy_id], strict=True)
-        remaining = [divide_nonzero(net, raw, default=default) for net, raw in steps]
-        savings[energy_id] = [1.0 - float(ratio) for ratio in remaining]
-
-    return savings
 
 
 def _iterate_combinations(
