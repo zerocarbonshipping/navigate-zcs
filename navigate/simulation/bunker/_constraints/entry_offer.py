@@ -27,13 +27,13 @@ def update_entry_offer_constraints(alg: BunkerAlgorithm) -> None:
         \sum_l y_{r,l} / P_{r,l} <= D_r                     (entry_development)
         \sum_l a_{r,l,e} y_{r,l} <= G_{r,e}                 (entry_feed_gap)
 
-    where N is the most plants of the type the producer can still order and have
-    delivered by the step, P the production of one, D the plants its development
-    limit lets it order for all its plant types together, a the feed e one ton of the
-    fuel takes and G the gap of the feed, for each feed with a finite gap. A plant
-    type the producer offers none of at the step has N P = 0 and no term in the
-    development row. Only the expected scope has entry variables, and none of the
-    constraints is priced.
+    where N is the most plants of the type the producer can still order and have in
+    service at the step, delivered and not yet retired, P the production of one, D
+    the plants its development limit lets it have in service for all its plant types
+    together, a the feed e one ton of the fuel takes and G the gap of the feed, for
+    each feed with a finite gap. A plant type the producer offers none of at the
+    step has N P = 0 and no term in the development row. Only the expected scope has
+    entry variables, and none of the constraints is priced.
 
     Parameters
     ----------

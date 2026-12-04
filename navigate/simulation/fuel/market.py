@@ -8,10 +8,11 @@ A port sells such a fuel where it allows it and a producer exports it there. The
 supply in place comes in tiers, one per producer, plant type and step its plants in
 service and in the pipeline were decided at, at what a ton of it costs to run and
 deliver then: the capital is spent, so only the operating cost counts. A plant that
-could still be ordered and delivered by a step enters at the full levelized cost of the
-vintage delivered then, up to the plants the producer's development limit and feed gaps
-let it order by then. A ton of the fuel carries the same WTT at every port selling it,
-the average of its tiers, unless the port sets its own.
+could still be ordered and be in service at a step, delivered and not yet retired,
+enters at the full levelized cost of the vintage delivered then, up to the plants the
+producer's development limit and feed gaps let it order by then. A ton of the fuel
+carries the same WTT at every port selling it, the average of its tiers, unless the
+port sets its own.
 """
 
 from __future__ import annotations
@@ -402,7 +403,7 @@ def _write_entry_offers(producer: Producer, timeline: FloatArray, idx: int) -> N
         _write_entry_offer(producer, plant, orders, idx)
 
         # every plant type orders from the same development, so a step counts once
-        # toward the shared count where any of them is delivered by the step
+        # toward the shared count where a plant of any of them is in service
         shared_orders = np.maximum(shared_orders, orders)
 
     expectation.entry_development[forward] = np.sum(shared_orders, axis=0)
@@ -440,18 +441,18 @@ def _calculate_orders(
 
 def _find_vintages(orders: FloatArray) -> IntArray:
     """
-    Find the last step ordering plants that are delivered by each step.
+    Find the last step ordering plants that each step counts.
 
     Parameters
     ----------
     orders
-        Plants orderable at each step (rows) that are delivered by each step (columns).
+        Plants orderable at each step (rows) that each step (columns) counts.
 
     Returns
     -------
     IntArray
-        Index of the last ordering step among the rows, per column; -1 where no step
-        orders a plant delivered by it.
+        Index of the last ordering step among the rows, per column; -1 where the
+        column counts no plant.
     """
     is_ordered = orders > 0.0
     last = is_ordered.shape[0] - 1 - np.argmax(is_ordered[::-1], axis=0)
@@ -472,7 +473,7 @@ def _write_entry_offer(
     plant
         Plant type offered.
     orders
-        Plants of the type orderable at each step (rows) that are delivered by each
+        Plants of the type orderable at each step (rows) that are in service at each
         step (columns).
     idx
         Current time-step index.

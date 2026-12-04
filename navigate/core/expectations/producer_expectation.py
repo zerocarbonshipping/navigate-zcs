@@ -45,7 +45,7 @@ class ProducerExpectation(_Expectation):
         self.feed_gap = self._paths(feed_names, default=np.inf)  # t/year
 
         # the entry offer of each plant type at each step: the most plants of it that
-        # can still be ordered and delivered by then, and the production, feed use
+        # can still be ordered and are in service then, and the production, feed use
         # and cost of one plant of the vintage delivered then
         self.entry_count = self._paths(plant_names)  # plants
         self.entry_production = self._paths(plant_names)  # t/year, one plant
@@ -53,7 +53,7 @@ class ProducerExpectation(_Expectation):
         self.entry_cost = self._paths(plant_names, default=np.inf)  # currency/t
 
         # what the entry offers of all plant types share at each step: the plants
-        # that can still be ordered and delivered by then, and the gap of each feed
+        # that can still be ordered and are in service then, and the gap of each feed
         self.entry_development = self._path()  # plants
         self.entry_feed_gap = self._paths(feed_names, default=np.inf)  # t/year
 

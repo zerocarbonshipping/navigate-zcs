@@ -13,7 +13,7 @@ A producer develops plants for the fuel its market would buy from new plants. Ea
 fleets' bunkering up to the end of the simulation, with the vessels at every port selling a fuel from producers
 buying it from one market ([Port](port.md#fuels-on-sale-and-their-prices)). In each year ahead, that market offers the
 fuel of the plants in service and in the pipeline, at what they take to run, and of the plants the producers could
-still order and have delivered by that year, at the full cost of a new plant, its capital included. The plants a
+still order and have in service that year, at the full cost of a new plant, its capital included. The plants a
 producer could still order are those its `MaximumDevelopment` allows, over all its plant types together, and its feed
 limits ([set\_feed\_limit](#set_feed_limit)) can supply.
 

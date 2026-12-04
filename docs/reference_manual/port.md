@@ -34,7 +34,7 @@ The vessels at every port selling a fuel from producers buy it from one market, 
 
 A vessel pays the fuel's price plus the port's [handling cost](#set_handling_cost) and, where the port's [bunkering limit](#set_bunkering_limit) on the fuel binds, the limit's premium: the most a ton more of the limit would be worth to the vessels bunkering there. The levies come on top. The same holds for a liquid-market fuel, whose price is the port's own. The results file records this bunker price, levies excluded, as `port.bunker_price`.
 
-The fleets and the producers decide on the prices they expect in the years ahead. In those years, the market of a fuel from producers also holds the plants the producers could still order and have delivered by then, within their [MaximumDevelopment](producer.md#maximumdevelopment) and [feed limits](producer.md#set_feed_limit), offering their fuel at what a new plant costs, its capital included. An expected price can therefore also be set by the cost of a new plant, and it rises above that cost only where the producers could not add plants fast enough or lack the feed for them.
+The fleets and the producers decide on the prices they expect in the years ahead. In those years, the market of a fuel from producers also holds the plants the producers could still order and have in service then, within their [MaximumDevelopment](producer.md#maximumdevelopment) and [feed limits](producer.md#set_feed_limit), offering their fuel at what a new plant costs, its capital included. An expected price can therefore also be set by the cost of a new plant, and it rises above that cost only where the producers could not add plants fast enough or lack the feed for them.
 
 ## Attributes
 
