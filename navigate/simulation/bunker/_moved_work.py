@@ -21,12 +21,12 @@ of in a year, and bin k Q_k, so becomes
 
     Q_op + \sum_k (t_k Q_k - Q_op) w_k / D
 
-The energy each demand needs, the shore-power limit of each port and the volume each
-tank holds per voyage are such quantities, and so are the ship-years the work takes.
-Their rows keep Q_op on the right-hand side and take the terms on the left
-(``set_moved_work_coefficients``), and the work moved is at most the year's
-(moved_work_within_year). With no work moved, the LP is the operating point's; a bin
-the operating point sails the whole year has no variable.
+The energy each demand needs and the shore-power limit of each port are such
+quantities, and so are the ship-years the work takes. Their rows keep Q_op on the
+right-hand side and take the terms on the left (``set_moved_work_coefficients``), and
+the work moved is at most the year's (moved_work_within_year). With no work moved, the
+LP is the operating point's; a bin the operating point sails the whole year has no
+variable.
 """
 
 from __future__ import annotations

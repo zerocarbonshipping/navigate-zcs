@@ -166,10 +166,10 @@ as zero, and the selection may move the column at that cost.
 The share of a variable keeps a margin of ten over the rounding for a variable in
 up to about 8 constraints at the top of the band and 15 at its bottom; a column of
 the bunkering LP of that global deck stands in at most 6. A moved-work column stands
-in every energy-conservation row of its vessel type, and in its shore-power limits
-and tank rows: 56 in example 2, 17 at most in the scenarios. Its share there is a
-median 1,200 to 2,000 times the rounding, at least 1.72, 0.14 and 0.02 times, below
-it in 0, 3 and 2 of 325 selections. Below it, a dual zero but for rounding counts
+in every energy-conservation row of its vessel type and in its shore-power limits:
+51 rows in example 2, 17 at most in the scenarios. Its share there is a median
+1,200 to 2,000 times the rounding, at least 1.72, 0.14 and 0.02 times, below it in
+0, 3 and 2 of 325 selections. Below it, a dual zero but for rounding counts
 as non-zero and its row is held tight: the minimizing rules choose among the
 optimal solutions that hold it tight, and where none does, their runs do not end
 optimal and the values are those of the last run that did.

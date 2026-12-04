@@ -247,6 +247,7 @@ Speed management has these limits:
 - The ship-years beyond the vessels in service have no vessels behind them in that year: their charter counts in the choice of speed and shows in `ship_years`, but not in the expense results.
 - An `ABSOLUTE` [Regulation](regulation.md) holds a vessel type to the threshold of its vessels in service, however many ship-years the speed chosen takes.
 - A `TRANSPORT` or `TRANSPORT_NOMINAL` [Regulation](regulation.md) counts a vessel type's transport work as it is at the speed the year starts at. On a `TRAMP` route whose sailing conditions differ in utilization, the same work counts up to a few percent differently at the speed chosen; on a `LINER` route it counts the same.
+- On a `LINER` route, a [Tank](tank.md) is held to the fuel of the year's average voyage. Where the year is sailed at a mix of two speeds, a voyage at the faster of them carries more than that average.
 - [Technologies](#technologies) are chosen on the energy they save at the speed the year starts at, not at the speed then chosen.
 
 * **Data type**: `Boolean`
