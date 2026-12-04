@@ -15,7 +15,10 @@ from navigate.simulation.bunker._constraints.regulation_threshold_flexibility im
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     can_draw_shore_power,
 )
-from navigate.simulation.bunker._moved_work import get_moved_bins
+from navigate.simulation.bunker._moved_work import (
+    get_moved_bins,
+    remove_moved_work_row,
+)
 from navigate.simulation.bunker._variables import can_bunker
 
 if TYPE_CHECKING:
@@ -119,7 +122,7 @@ def remove_redundant_shore_power(alg: BunkerAlgorithm) -> None:
     for v, p in list(alg.shore_power):
         if not can_draw_shore_power(alg.vessels[v], p, alg.idx):
             alg.model.remove_variable(alg.shore_power.pop((v, p)))
-            alg.model.remove_constraint(alg.shore_power_limit.pop((v, p)))
+            remove_moved_work_row(alg, alg.shore_power_limit.pop((v, p)))
 
 
 def remove_redundant_moved_work(alg: BunkerAlgorithm) -> None:
@@ -127,11 +130,12 @@ def remove_redundant_moved_work(alg: BunkerAlgorithm) -> None:
     Remove the moved work to bins a vessel type no longer has, with its coefficients.
 
     A bin is gone where the type has fewer bins, its operating point moved to the
-    bin, or its fleet no longer manages its speed. The variable leaves every row it
-    was set in at zero before it is removed (``set_moved_work_coefficient``), as the
-    removed column stays in the model and a coefficient left on it would still count
-    in the selection's test of which rows bind (_selection.py, Precision). A vessel
-    type left without moved work loses its row of the year's work.
+    bin, or its fleet no longer manages its speed. The variable leaves every row in
+    the model it was set in at zero before it is removed
+    (``set_moved_work_coefficient``), as the removed column stays in the model and a
+    coefficient left on it would still count in the selection's test of which rows
+    bind (_selection.py, Precision). A vessel type left without moved work loses its
+    row of the year's work.
 
     Parameters
     ----------

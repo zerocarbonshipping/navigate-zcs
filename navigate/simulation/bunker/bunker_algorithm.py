@@ -243,8 +243,8 @@ class BunkerAlgorithm:
         self.shore_power: dict[tuple[str, int], Variable] = {}
         self.moved_work: dict[tuple[str, int], Variable] = {}
 
-        # every row a moved-work variable has had a coefficient set in, so that its
-        # removal can clear them
+        # every row in the model a moved-work variable has had a coefficient set in,
+        # so that its removal can clear them
         self.moved_work_rows: dict[Variable, set[Constraint]] = {}
 
         # fuel-market variables: the supply of each tier of a fuel, and the fuel taken

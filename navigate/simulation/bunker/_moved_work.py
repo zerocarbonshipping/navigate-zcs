@@ -155,7 +155,8 @@ def set_moved_work_coefficient(
     Set a moved-work variable's coefficient in a row, noting the row as one it is in.
 
     The rows noted are those whose coefficients the variable's removal clears
-    (``remove_redundant_moved_work``).
+    (``remove_redundant_moved_work``); a row removed before the variable leaves
+    them (``remove_moved_work_row``).
 
     Parameters
     ----------
@@ -170,3 +171,24 @@ def set_moved_work_coefficient(
     """
     alg.model.set_coefficient(constraint, variable, coefficient)
     alg.moved_work_rows.setdefault(variable, set()).add(constraint)
+
+
+def remove_moved_work_row(alg: BunkerAlgorithm, constraint: Constraint) -> None:
+    """
+    Remove a row that holds moved-work terms while the moved work stays.
+
+    The row leaves the rows noted for each variable, so that a variable removed
+    later clears its coefficients only in rows still in the model: Gurobi rejects
+    a coefficient set in a removed row.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    constraint
+        Row removed.
+    """
+    for rows in alg.moved_work_rows.values():
+        rows.discard(constraint)
+
+    alg.model.remove_constraint(constraint)
