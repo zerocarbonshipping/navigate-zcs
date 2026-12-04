@@ -60,9 +60,10 @@ change.
 - Under speed management, the bunkering chooses each vessel type's speed for the
   year with its fuel, among `SpeedBins` speeds within `MaximumSpeedChange` of
   last year's, and the fleet is sized for the speed chosen. Such decks move.
-  - `RouteSpeedOptimal = TRUE` has a vessel type sail its route's speeds in the
-    first year it is expected in service under speed management, takes them as
-    optimal at that year's prices, and moves the speed only as prices move.
+  - `RouteSpeedOptimal = TRUE` has a vessel type sail its route's speeds through
+    the first year it is expected in service under speed management with a
+    `MaximumSpeedChange` above 0, takes them as optimal at that year's prices,
+    and moves the speed only as prices move.
   - `cargo_charter_rate` and `investment_freight_rate` of such a vessel type
     count the charter of the ship-years its expected speeds take.
 

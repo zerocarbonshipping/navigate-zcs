@@ -9,7 +9,8 @@ and a faster one fewer (``_speed_mix``). Each costs K = H + F, the charter H of 
 more vessel of the type (``calculate_ship_charter``) plus an offset F. F is zero
 unless the fleet takes the route's speed as optimal: then F is calibrated once per
 vessel type, at the first time-step the expected bunkering of the time-step's own
-year holds it, so that its route's speed is optimal at that bunkering's prices
+year holds it and its calibration table has a bin beside the operating point, so
+that its route's speed is optimal at that bunkering's prices
 (``calibrate_ship_year_costs``), and held for the rest of the run. Until then, the
 type awaits its calibration (``awaits_calibration``) and sails its route's speed.
 
@@ -147,7 +148,10 @@ def calibrate_ship_year_costs(
     A vessel type is held where the expected bunkering of the time-step's own year
     holds it. It sails its route's speed at this time-step, as neither bunkering
     offered it bins, and its offset is calibrated at the bins next to that speed,
-    at the technology the bunkering ran with.
+    at the technology the bunkering ran with. Where no bin lies beside that speed,
+    as where no speed change is allowed, the type keeps awaiting its calibration:
+    it is offered no bins, which leaves it the route's speed it could only sail
+    anyway, and is calibrated at the first time-step that has such a bin.
 
     Parameters
     ----------
@@ -185,10 +189,11 @@ def calibrate_ship_year_costs(
             )
             offset = _calibrate_offset(vessel, bins, idx)
 
-            vessel.expectation.ship_year_cost_offset = offset
+            if offset is not None:
+                vessel.expectation.ship_year_cost_offset = offset
 
 
-def _calibrate_offset(vessel: Vessel, bins: SpeedBins, idx: int) -> float:
+def _calibrate_offset(vessel: Vessel, bins: SpeedBins, idx: int) -> float | None:
     """
     Calibrate the offset F at which the operating point's speed is optimal.
 
@@ -204,7 +209,8 @@ def _calibrate_offset(vessel: Vessel, bins: SpeedBins, idx: int) -> float:
     Where the operating point is at a technical limit, only the bin on the other
     side bounds F, and F is zero held to that bound: the speed cannot move past the
     limit, so it takes no offset beyond what keeps it from moving away. Without a
-    bin to either side, F is zero.
+    bin to either side, as where no speed change is allowed, nothing bounds F, and
+    it is not calibrated.
 
     Parameters
     ----------
@@ -217,18 +223,21 @@ def _calibrate_offset(vessel: Vessel, bins: SpeedBins, idx: int) -> float:
 
     Returns
     -------
-    float
-        Offset F, in currency/year.
+    float | None
+        Offset F, in currency/year; None where no bin bounds it.
     """
-    c = _price_bins(vessel, bins, idx) + calculate_ship_charter(vessel, idx)
-    c_op = c @ bins.operating_shares
     t = calculate_ship_years_per_work(bins)
-
-    excess = t * c - c_op
     saved = 1.0 - t
 
     faster = saved > 0.0
     slower = saved < 0.0
+
+    if not (faster.any() or slower.any()):
+        return None
+
+    c = _price_bins(vessel, bins, idx) + calculate_ship_charter(vessel, idx)
+    c_op = c @ bins.operating_shares
+    excess = t * c - c_op
 
     upper = float(np.min(excess[faster] / saved[faster], initial=np.inf))
     lower = float(np.max(excess[slower] / saved[slower], initial=-np.inf))

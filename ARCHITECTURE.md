@@ -104,8 +104,8 @@ evolution, which sizes the fleet to it. The fleet then rebuilds the bins at the
 technology the step left, around that choice, for the existing scope, which
 may choose again; its mean speed is where the next step starts. Where the fleet
 takes the route's speed as optimal, a vessel type is offered no bins until a
-step's expected scope holds it in its own year, whose prices calibrate the
-cost of a ship-year once.
+step's expected scope holds it in its own year with a speed beside the route's
+within reach, whose prices calibrate the cost of a ship-year once.
 
 ## Package map
 
