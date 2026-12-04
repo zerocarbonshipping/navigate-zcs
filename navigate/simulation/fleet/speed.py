@@ -13,8 +13,9 @@ A time-step's speeds pass through these steps, in order:
    work to them at the cost of the ship-years they take (``ship_year_cost``).
 3. The choice of the time-step's own year becomes the year's operation
    (``apply_speed_decisions``), which the fleet evolution sizes the fleet to.
-4. The bins are rebuilt at the technology the evolution left, around that choice
-   (``rebuild_speed_bins``), and the existing bunkering may move the work again.
+4. The energy demand and the bins are rebuilt at the technology the evolution left,
+   the bins around that choice (``rebuild_energy_demand``), and the existing
+   bunkering may move the work again.
 5. The mean speed it sailed is where the next time-step starts
    (``record_speed_decisions``).
 """
@@ -46,6 +47,7 @@ from navigate.simulation.fleet.technology_effect import (
     calculate_retrofit_ratios,
     derive_fleet_technology,
     transfer_residual_energy,
+    update_fleet_energy_demand,
 )
 from navigate.util import HOUR_TO_DAY, divide_nonzero
 
@@ -148,17 +150,19 @@ def apply_speed_decisions(fleets: dict[str, Fleet], idx: int) -> None:
             transfer_operations(vessel, trip, operations, idx)
 
 
-def rebuild_speed_bins(fleets: dict[str, Fleet], idx: int) -> None:
+def rebuild_energy_demand(fleets: dict[str, Fleet], idx: int) -> None:
     """
-    Rebuild every vessel's speed bins at the technology the time-step's decisions left.
+    Rebuild every vessel's energy demand at the technology the time-step left.
 
-    The bins keep their speeds, with the operating point the mix the expected
-    bunkering chose (``apply_speed_decisions``). Its residual energy and shore-power
-    potential become the same mix of the rebuilt bins', so that the existing
-    bunkering takes it as exactly a mix of its bins: where a technology saturates,
-    the residual of a mix differs from the mix of residuals. The fleets that
-    approximate their technology follow the others, whose rebuilt operating points
-    set the retrofit ratios.
+    A fleet's energy demand is updated at its operating points
+    (``update_fleet_energy_demand``), and its speed bins are rebuilt. The bins keep
+    their speeds, with the operating point the mix the expected bunkering chose
+    (``apply_speed_decisions``). Its residual energy and shore-power potential become
+    the same mix of the rebuilt bins', so that the existing bunkering takes it as
+    exactly a mix of its bins: where a technology saturates, the residual of a mix
+    differs from the mix of residuals. The fleets that approximate their technology
+    follow the others, whose rebuilt operating points set the retrofit ratios that
+    each of their vessels takes, with bins or without.
 
     Parameters
     ----------
@@ -170,6 +174,7 @@ def rebuild_speed_bins(fleets: dict[str, Fleet], idx: int) -> None:
     for fleet in fleets.values():
         if not approximates_technology(fleet):
             technology = derive_fleet_technology(fleet, None)
+            update_fleet_energy_demand(fleet, technology, idx)
             _rebuild_fleet_bins(fleet, technology, idx)
 
     ratios = calculate_retrofit_ratios(fleets, idx)
@@ -177,6 +182,7 @@ def rebuild_speed_bins(fleets: dict[str, Fleet], idx: int) -> None:
     for fleet in fleets.values():
         if approximates_technology(fleet):
             technology = derive_fleet_technology(fleet, ratios)
+            update_fleet_energy_demand(fleet, technology, idx)
             _rebuild_fleet_bins(fleet, technology, idx)
 
 

@@ -45,7 +45,7 @@ from navigate.simulation.fleet import (
     perform_fuel_conversions,
     perform_primary_scrapping,
     perform_technology_installation,
-    rebuild_speed_bins,
+    rebuild_energy_demand,
     record_fleet_results,
     record_speed_decisions,
     record_vessel_results,
@@ -375,12 +375,11 @@ class Simulation:
         if not is_first_step:
             self._perform_evolution()
 
-            # the evolution rewrote the speeds and fleet the energy demand follows,
-            # the speed bins follow the technology it left and overwrite the energy
-            # of the operating points they mix, and the cost of a ship-year follows
-            # the technology charge it left
-            self._update_energy_demand()
-            self._rebuild_speed_bins()
+            # the evolution rewrote the speeds, technology and fleet the energy
+            # demand follows, which is rebuilt with the speed bins around the speeds
+            # chosen, and the cost of a ship-year follows the technology charge it
+            # left
+            self._rebuild_energy_demand()
             self._update_ship_year_costs()
 
         self._prepare_bunkering(self._bunker_existing)
@@ -608,8 +607,8 @@ class Simulation:
         apply_speed_decisions(self.nodes.fleets, self._idx)
 
     @timed(TimingID.SPEED_MANAGEMENT)
-    def _rebuild_speed_bins(self) -> None:
-        rebuild_speed_bins(self.nodes.fleets, self._idx)
+    def _rebuild_energy_demand(self) -> None:
+        rebuild_energy_demand(self.nodes.fleets, self._idx)
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _record_speed_decisions(self) -> None:

@@ -75,14 +75,14 @@ def update_energy_demand(fleets: dict[str, Fleet], idx: int) -> None:
     for fleet in fleets.values():
         if not approximates_technology(fleet):
             technology = derive_fleet_technology(fleet, None)
-            _update_fleet_energy_demand(fleet, technology, idx)
+            update_fleet_energy_demand(fleet, technology, idx)
 
     ratios = calculate_retrofit_ratios(fleets, idx)
 
     for fleet in fleets.values():
         if approximates_technology(fleet):
             technology = derive_fleet_technology(fleet, ratios)
-            _update_fleet_energy_demand(fleet, technology, idx)
+            update_fleet_energy_demand(fleet, technology, idx)
 
 
 def derive_fleet_technology(
@@ -184,7 +184,7 @@ def calculate_energy_demand(
     )
 
 
-def _update_fleet_energy_demand(
+def update_fleet_energy_demand(
     fleet: Fleet, technology: FleetTechnology, idx: int
 ) -> None:
     """

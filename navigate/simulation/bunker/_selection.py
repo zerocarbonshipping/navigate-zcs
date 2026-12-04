@@ -158,21 +158,21 @@ solves; moving the band by a power of two doubles one of the two margins and hal
 the other. At the default tolerance, a real reduced cost below 3e-11 to 6e-11 of
 the largest cost, by where in the band the scale puts it, counts as zero. The work a
 speed-managed vessel type moves to a speed bin (``_moved_work``) has the smallest
-real reduced cost where two bins cost it nearly alike: 7e-10 of the largest cost in
-the attribute-coverage deck, 17 times the tolerance at the scale of its solve, where
-the rounding stays below 6e-15 of the largest cost.
+real reduced cost where two bins cost it nearly alike. In the reference scenarios
+business_as_usual, iswg_ghg_23_2_6 and mepc_85_3_8 it falls to 0.7, 2.0 and 1.6
+times the tolerance at the scale of its solve; below it, as in the first, it counts
+as zero, and the selection may move the column at that cost.
 
 The share of a variable keeps a margin of ten over the rounding for a variable in
 up to about 8 constraints at the top of the band and 15 at its bottom; a column of
-the bunkering LP of that scenario stands in at most 6. A moved-work column stands in
-every energy-conservation row of its vessel type, and in its shore-power limits and
-tank rows: 56 in example 2, where its share keeps a margin of at least 160 over the
-rounding of the deck. Over that of the scenario it would keep only about 1.4 to 2.7,
-short of ten, so that the rounding in a dual's part of its reduced cost could exceed
-its share. A dual zero but for rounding would then count as non-zero and its row be
-held tight: the minimizing rules would choose among the optimal solutions that hold
-the row tight, and where none does, their runs would not end optimal and the values
-would be those of the last run that did.
+the bunkering LP of that global deck stands in at most 6. A moved-work column stands
+in every energy-conservation row of its vessel type, and in its shore-power limits
+and tank rows: 56 in example 2, 17 at most in the scenarios. Its share there is a
+median 1,200 to 2,000 times the rounding, at least 1.72, 0.14 and 0.02 times, below
+it in 0, 3 and 2 of 325 selections. Below it, a dual zero but for rounding counts
+as non-zero and its row is held tight: the minimizing rules choose among the
+optimal solutions that hold it tight, and where none does, their runs do not end
+optimal and the values are those of the last run that did.
 
 A run of a minimizing rule that does not end optimal ends the rules: the values
 are those of the last run that ended optimal. Where neither direction run ends

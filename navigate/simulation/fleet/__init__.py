@@ -44,7 +44,7 @@ from navigate.simulation.fleet.shore_power import calculate_vessel_shore_power_l
 from navigate.simulation.fleet.speed import (
     apply_speed_decisions,
     calculate_speed_bins,
-    rebuild_speed_bins,
+    rebuild_energy_demand,
     record_speed_decisions,
     update_operations,
 )
