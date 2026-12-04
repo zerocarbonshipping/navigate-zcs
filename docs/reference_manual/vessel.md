@@ -48,7 +48,7 @@ A Curve or Surface sets the vessel's technical speed limit in each sailing condi
 
 The load also sets the lowest speed to which [speed management](fleet.md#allowspeedmanagement) slows the vessel: the speed at which the load falls to the `MinimumLoad` of the `PropulsionConverter`, or otherwise the table's lowest speed. A float, Variable or expression sets no such speed. Where the load sets none above 0 knots, speed management slows no sailing condition below the lowest speed the vessel's route sets, or below the technical speed limit where that is lower.
 
-An expression assigned to this attribute is evaluated for the load, but it sets no technical speed limit and counts as non-convex, so the vessel's speed optimization logs a warning.
+An expression assigned to this attribute is evaluated for the load, but it sets no technical speed limit.
 
 * **Data type**: `Float`, `Curve`, `Surface`, `Variable`
 * **Example values**:
@@ -66,7 +66,7 @@ An expression assigned to this attribute is evaluated for the load, but it sets 
 
 This attribute defines the electrical load level at sea in MW. This is the power required to run auxiliary systems on the vessel at sea at a given speed and cargo utilization. If a float is assigned the load level is independent of speed and draft, if a Curve is assigned the load level is only a function of speed and if a Surface is assigned it is both a function of speed and draft.
 
-An expression assigned to this attribute is evaluated for the load, but it sets no technical speed limit and counts as non-convex, so the vessel's speed optimization logs a warning.
+An expression assigned to this attribute is evaluated for the load, but it sets no technical speed limit.
 
 * **Data type**: `Float`, `Curve`, `Surface`, `Variable`
 * **Example values**:
@@ -94,7 +94,7 @@ This attribute sets the electrical load level in port in MW. This is the power r
 
 This attribute defines the heat load level at sea in MW. This is the power required to produce heat on the vessel at sea at a given speed and cargo utilization. If a float is assigned the load level is independent of speed and draft, if a Curve is assigned the load level is only a function of speed and if a Surface is assigned it is both a function of speed and draft.
 
-An expression assigned to this attribute is evaluated for the load, but it sets no technical speed limit and counts as non-convex, so the vessel's speed optimization logs a warning.
+An expression assigned to this attribute is evaluated for the load, but it sets no technical speed limit.
 
 * **Data type**: `Float`, `Curve`, `Surface`, `Variable`
 * **Example values**:

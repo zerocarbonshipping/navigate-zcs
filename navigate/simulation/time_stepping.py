@@ -25,14 +25,16 @@ from navigate.core.results import GlobalResults, ResultsContext
 from navigate.exceptions import DeckError
 from navigate.simulation.bunker import BunkerAlgorithm, select_backend
 from navigate.simulation.fleet import (
-    approximate_missing_technology,
+    apply_speed_decisions,
     assign_vessels_to_fleets,
     calculate_asset_charter,
     calculate_cargo_charter,
     calculate_fleet_evolution_expectation,
     calculate_fleet_expectations,
     calculate_fuel_type_spare,
+    calculate_speed_bins,
     calculate_vessel_shore_power_limits,
+    calibrate_ship_year_costs,
     check_fuel_options,
     close_trade_gap,
     complete_fleet_results,
@@ -42,13 +44,15 @@ from navigate.simulation.fleet import (
     initialize_existing_fleet,
     perform_fuel_conversions,
     perform_primary_scrapping,
-    perform_speed_management,
     perform_technology_installation,
+    rebuild_energy_demand,
     record_fleet_results,
+    record_speed_decisions,
     record_vessel_results,
     transfer_technology_charter_rate,
+    update_energy_demand,
     update_operations,
-    update_residual_energy_demand,
+    update_ship_year_costs,
     verify_power_capacity,
     verify_speed_limits,
 )
@@ -371,11 +375,18 @@ class Simulation:
         if not is_first_step:
             self._perform_evolution()
 
-            # the evolution rewrote the speeds and fleet the energy demand follows
-            self._update_energy_demand()
+            # the evolution rewrote the speeds, technology and fleet the energy
+            # demand follows, which is rebuilt with the speed bins around the speeds
+            # chosen, and the cost of a ship-year follows the technology charge it
+            # left
+            self._rebuild_energy_demand()
+            self._update_ship_year_costs()
 
         self._prepare_bunkering(self._bunker_existing)
         self._perform_existing_bunkering()
+
+        if not is_first_step:
+            self._record_speed_decisions()
 
         # the fuel this step's existing bunkering left spare is what the next step's
         # fuel conversions may convert to
@@ -414,19 +425,10 @@ class Simulation:
     def _update_vessel_operations(self) -> None:
         for fleet in self.nodes.fleets.values():
             for vessel in fleet.vessels:
-                update_operations(vessel, fleet.allow_speed_management, self._idx)
+                update_operations(fleet, vessel, self._idx)
 
     def _update_energy_demand(self) -> None:
-        """
-        Update every vessel's energy demand to its current operations and fleet.
-
-        The fleets that cannot retrofit approximate their technology from the residual
-        energy of those that can, so they follow once every fleet is updated.
-        """
-        for fleet in self.nodes.fleets.values():
-            update_residual_energy_demand(fleet, self._idx)
-
-        approximate_missing_technology(self.nodes.fleets, self._idx)
+        update_energy_demand(self.nodes.fleets, self._idx)
 
     def _recalculate_derived_expectations(self) -> None:
         """
@@ -551,9 +553,10 @@ class Simulation:
         """
         Evolve the fleets and producers by one time step on the expected bunkering.
 
-        The expected bunkering runs from this step to the end of the horizon first;
-        the fleets' technology, speeds and composition and the producers' pipelines
-        then evolve on the fuel demand and prices it foresees.
+        The expected bunkering runs from this step to the end of the horizon first,
+        choosing the speeds of the speed-managed vessels with their fuel; the fleets'
+        technology, speeds and composition and the producers' pipelines then evolve
+        on the fuel demand and prices it foresees.
         """
         # the fleets' expectations and the fuel markets are calculated before the
         # expected bunkering, so that vessels allowed in the current time step have a
@@ -562,11 +565,18 @@ class Simulation:
         self._calculate_fleet_evolution_expectations()
         self._calculate_fuel_markets(planning_pending=True)
 
+        # the speed bins lie around the operating point the step starts at
+        self._calculate_speed_bins()
+        self._update_ship_year_costs()
+
         self._prepare_bunkering(self._bunker_expected)
         self._perform_expected_bunkering()
 
+        # the calibration prices the bins at the technology the bunkering ran with,
+        # and the speeds chosen are applied at the technology installed
+        self._calibrate_ship_year_costs()
         self._perform_fleet_technology_installation()
-        self._perform_fleet_speed_management()
+        self._apply_speed_decisions()
 
         # the freight costs determine the uptake of the vessel types in the
         # fleet evolution
@@ -579,6 +589,30 @@ class Simulation:
             calculate_fleet_evolution_expectation(
                 fleet, self.timeline, self._idx, scrapping_pending=True
             )
+
+    @timed(TimingID.SPEED_MANAGEMENT)
+    def _calculate_speed_bins(self) -> None:
+        calculate_speed_bins(self.nodes.fleets, self._time_step, self._idx)
+
+    @timed(TimingID.SPEED_MANAGEMENT)
+    def _update_ship_year_costs(self) -> None:
+        update_ship_year_costs(self.nodes.fleets, self._idx)
+
+    @timed(TimingID.SPEED_MANAGEMENT)
+    def _calibrate_ship_year_costs(self) -> None:
+        calibrate_ship_year_costs(self.nodes.fleets, self._time_step, self._idx)
+
+    @timed(TimingID.SPEED_MANAGEMENT)
+    def _apply_speed_decisions(self) -> None:
+        apply_speed_decisions(self.nodes.fleets, self._idx)
+
+    @timed(TimingID.SPEED_MANAGEMENT)
+    def _rebuild_energy_demand(self) -> None:
+        rebuild_energy_demand(self.nodes.fleets, self._idx)
+
+    @timed(TimingID.SPEED_MANAGEMENT)
+    def _record_speed_decisions(self) -> None:
+        record_speed_decisions(self.nodes.fleets, self._idx)
 
     @timed(TimingID.PRODUCER_EVOLUTION)
     def _calculate_fuel_markets(self, *, planning_pending: bool) -> None:
@@ -711,11 +745,6 @@ class Simulation:
                 fleet, self.timeline, self._time_step, self._idx
             )
 
-    @timed(TimingID.SPEED_MANAGEMENT)
-    def _perform_fleet_speed_management(self) -> None:
-        for fleet in self.nodes.fleets.values():
-            perform_speed_management(fleet, self._time_step, self._idx)
-
     def _calculate_cargo_charter(self) -> None:
         for fleet in self.nodes.fleets.values():
             for vessel in fleet.vessels:
@@ -739,8 +768,7 @@ class Simulation:
 
             # refresh the fleet-average carried technology charge after evolution, so
             # it reflects this time step's scrapping, conversions and newbuilds (the
-            # pre-evolution transfer already served speed management and the cargo
-            # charter)
+            # pre-evolution transfer already served the cargo charter)
             transfer_technology_charter_rate(fleet, self._idx)
 
             calculate_fleet_evolution_expectation(

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Marginal cost saving of a technology or a speed change."""
+"""Marginal cost saving of a technology."""
 
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ def _calculate_lp_inputs(
     mix: FloatArray,
     idx: slice,
 ) -> tuple[
-    dict[EnergyDemandID, list[FloatLike]],
+    dict[EnergyDemandID, FloatArray],
     dict[EnergyDemandID, FloatArray],
     list[FloatArray],
 ]:
@@ -125,15 +125,33 @@ def _calculate_lp_inputs(
 
     Returns
     -------
-    dict[EnergyDemandID, list[FloatLike]]
-        Residual energy at sea per energy demand type and leg, in GJ/year.
+    dict[EnergyDemandID, FloatArray]
+        Residual energy at sea per energy demand type, the leg axis first, in
+        GJ/year.
     dict[EnergyDemandID, FloatArray]
         Residual energy in port per energy demand type, the port axis first, in
         GJ/year.
     list[FloatArray]
         Shore-power limit per port, in GJ/year.
     """
-    sea, port, potential = calculate_mix_energy(vessel, effects, [mix], [1.0], idx)
+    expectation = vessel.expectation
+
+    demand_sea = _stack_steps(expectation.operational_energy_sea_condition.at[idx])
+    demand_port = _stack_steps(expectation.operational_energy_port.at[idx])
+
+    times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
+    times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
+
+    sea, port, potential = calculate_mix_energy(
+        vessel,
+        effects,
+        [mix],
+        [1.0],
+        demand_sea,
+        demand_port,
+        times_sea,
+        times_port,
+    )
 
     sea_leg = sum_energy_per_leg(condition_legs, sea)
     limit = calculate_shore_power_limit(vessel, potential, idx)
@@ -141,53 +159,11 @@ def _calculate_lp_inputs(
     return sea_leg, port, limit
 
 
-def calculate_marginal_speed_saving(
-    vessel: Vessel,
-    condition_legs: ConditionLegs,
-    residual_sea: Mapping[EnergyDemandID, Sequence[FloatLike]],
-    residual_port: Mapping[EnergyDemandID, Sequence[FloatLike]],
-    idx: int,
-) -> float:
-    """
-    Calculate the marginal cost saving of a speed change.
-
-    The change from the energy of the expected bunkering solve, the optimal
-    polytope's reference, to the residual energy at the new speed is valued at that
-    solve's energy shadow prices, summed at sea and in port. The residual energies
-    must include the effect of the current technology uptake to match the reference.
-
-    Parameters
-    ----------
-    vessel
-        Vessel whose speed changes.
-    condition_legs
-        Leg of each sailing condition of the vessel's route.
-    residual_sea
-        Residual energy at sea per energy demand type and condition, in GJ/year.
-    residual_port
-        Residual energy in port per energy demand type and port, in GJ/year.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    float
-        Marginal cost saving, in currency/year.
-    """
-    expectation = vessel.expectation
-
-    residual_sea_leg = sum_energy_per_leg(condition_legs, residual_sea)
-
-    baseline_sea = expectation.energy_conservation_rhs_sea.at[idx]
-    baseline_port = expectation.energy_conservation_rhs_port.at[idx]
-
-    price_sea = expectation.energy_conservation_pi_sea.at[idx]
-    price_port = expectation.energy_conservation_pi_port.at[idx]
-
-    saving_sea = _sum_energy_savings(residual_sea_leg, baseline_sea, price_sea)
-    saving_port = _sum_energy_savings(residual_port, baseline_port, price_port)
-
-    return float(saving_sea + saving_port)
+def _stack_steps(
+    energies: Mapping[EnergyDemandID, Sequence[FloatArray]],
+) -> dict[EnergyDemandID, FloatArray]:
+    """Stack the energy of each step into one array per type, the step axis first."""
+    return {key: np.asarray(value, dtype=float) for key, value in energies.items()}
 
 
 def _sum_energy_savings(

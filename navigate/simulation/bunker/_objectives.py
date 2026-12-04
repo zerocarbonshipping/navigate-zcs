@@ -16,6 +16,8 @@ from navigate.simulation.bunker._costs import (
     calculate_port_charge,
     calculate_shore_power_costs,
 )
+from navigate.simulation.bunker._moved_work import get_moved_work
+from navigate.util import DAYS_PER_YEAR, subtract
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
@@ -37,6 +39,7 @@ def update_vessel_objectives(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     """
     _update_bunker_costs(alg, vessel)
     _update_shore_power_costs(alg, vessel)
+    _update_moved_work_costs(alg, vessel)
 
 
 def update_market_objectives(alg: BunkerAlgorithm) -> None:
@@ -131,3 +134,23 @@ def _update_shore_power_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
         total_cost = sum(costs.values())
 
         alg.model.set_cost(alg.shore_power[v, p], count * total_cost)
+
+
+def _update_moved_work_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+    """
+    Set each moved-work variable's cost: the count times the ship-years it adds.
+
+    A day of work moved to bin k takes (t_k - 1) / D ship-years more than at the
+    operating point (_moved_work), each at the vessel type's cost of a ship-year; a
+    faster bin takes fewer and saves their cost.
+    """
+    moved = get_moved_work(alg, vessel)
+    if moved is None:
+        return
+
+    count = alg.counts[vessel.name]
+    cost = vessel.expectation.ship_year_cost[alg.idx]
+    ship_years_added = subtract(moved.ship_years, 1.0) / DAYS_PER_YEAR
+
+    for k, variable in moved.variables.items():
+        alg.model.set_cost(variable, float(count * cost * ship_years_added[k]))

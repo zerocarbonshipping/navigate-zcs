@@ -42,7 +42,6 @@ class _Table1D(_Calculator):
         # internal variables -----------------------------------------------------------
         self.x: FloatArray
         self.y: FloatArray
-        self.is_convex: bool
         self._table: interp1d
         self._fill_values: tuple[NumberInput, NumberInput] | None
         self._signs: FloatArray | None
@@ -239,7 +238,6 @@ class _Table1D(_Calculator):
         self.x = x
         self.y = y
 
-        self.is_convex = self._test_convexity(x, y)
         self._fill_values = self._flat_fill_values()
 
         # a step interpolation takes a point's value, an infinite one included

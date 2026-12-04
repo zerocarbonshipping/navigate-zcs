@@ -134,17 +134,6 @@ These IDs select the LP solution method used by the solver backend. The values m
 | DETERMINISTIC | Deterministic concurrent solve: several methods run at once, in a way that repeats exactly from run to run. |
 | NON\_DETERMINISTIC | Non-deterministic concurrent solve: several methods run at once and the first to finish ends the solve; may be faster, and which method finishes first can vary from run to run. |
 
-## SpeedAlignmentID
-
-This ID describes how the individually optimized speeds are aligned across vessel types in a fleet during speed management.
-
-| ID | Description |
-| --- | --- |
-| INDIVIDUAL | Each vessel type keeps its own optimal speed. |
-| MINIMUM | All vessel types use the minimum optimal speed across the fleet. |
-| MAXIMUM | All vessel types use the maximum optimal speed across the fleet. |
-| AVERAGE | All vessel types use the weighted arithmetic mean of the optimal speeds. |
-
 ## SourceDependencyID
 
 These IDs describe the type of dependency the electricity source has to the region

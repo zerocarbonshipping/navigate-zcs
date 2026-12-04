@@ -11,10 +11,16 @@ import numpy as np
 
 from navigate.core.enum_ import EnergyDemandID
 from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._moved_work import (
+    get_moved_work,
+    set_moved_work_coefficients,
+)
 
 if TYPE_CHECKING:
+    from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
+    from navigate.util.types_ import FloatArray
 
 
 def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
@@ -28,6 +34,9 @@ def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
 
     where s is the shore power in GJ/year and L the most the vessel can take there,
     by the port's availability and the vessel's shore-power capacity, in GJ/year.
+    A vessel type that can move work to speed bins takes the moved work's terms on
+    the left-hand side, so that the limit is that of the mix of its operating point
+    and its bins; L stays the operating point's (_moved_work).
     The constraint is priced: its dual, zero or negative, is the change of the cost
     per GJ more of limit, as the solve selects it (dual_solution). A vessel without
     capacity has the constraint too, at a limit of zero, so that the capacity it
@@ -43,6 +52,7 @@ def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
     v = vessel.name
     route = vessel.route
     limits = vessel.expectation.shore_power_limit_port.at[alg.idx]
+    moved = get_moved_work(alg, vessel)
 
     rows = alg.shore_power_limit
     shore_power = alg.shore_power
@@ -58,6 +68,45 @@ def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
         )
         model.set_rhs(constraint, limit)
         model.set_coefficient(constraint, shore_power[key], 1.0)
+
+        if moved is not None:
+            limit_bins = _calculate_limit_bins(vessel, moved.bins, p, alg.idx)
+            set_moved_work_coefficients(alg, constraint, moved, limit_bins, limit)
+
+
+def _calculate_limit_bins(
+    vessel: Vessel, bins: SpeedBins, p: int, idx: int
+) -> FloatArray:
+    """
+    Calculate the shore-power limit of each speed bin of a vessel at a stop.
+
+    The limit is the port's availability times the bin's shore-power potential, as
+    the fleet forms the operating point's (``calculate_shore_power_limit`` in
+    navigate.simulation.fleet). The fleet stores the bins' potentials and not
+    their limits, so the bunker, which reads them, derives the limits
+    (ARCHITECTURE.md, Data-flow invariants).
+
+    Parameters
+    ----------
+    vessel
+        Vessel calling at the port.
+    bins
+        Speed bins of the vessel.
+    p
+        Stop index of the port on the vessel's route.
+    idx
+        Time-step index the availability is read at.
+
+    Returns
+    -------
+    FloatArray
+        Shore-power limit of each bin, in GJ/year.
+    """
+    port = vessel.route.ports[p]
+    availability = port.expectation.shore_power_availability[idx]
+
+    limits: FloatArray = availability * bins.shore_power_potential_port[p]
+    return limits
 
 
 def can_draw_shore_power(vessel: Vessel, p: int, idx: int) -> bool:

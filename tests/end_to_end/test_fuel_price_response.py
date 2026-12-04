@@ -66,9 +66,10 @@ def test_dearer_lng_lowers_the_conversions_to_methane(run_combination):
 def test_dearer_lng_slows_the_methane_vessels(run_combination):
     def speed(results):
         (vessel,) = (v for v in _fleet(results).vessels if v.name == METHANE_VESSEL)
-        return vessel.results.optimal_speed[1:]
+        return vessel.results.actual_speed[1:]
 
     base = speed(_run(run_combination, dearer=False, conversion=False))
     dearer = speed(_run(run_combination, dearer=True, conversion=False))
 
-    assert np.all(dearer < base)
+    assert np.all(dearer <= base)
+    assert np.any(dearer < base)

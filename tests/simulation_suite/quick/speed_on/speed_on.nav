@@ -1,12 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: CC-BY-4.0
 
-# SPEED ON - speed management: the fleet slows as the intensity standard
-# makes its fuel dearer, from the route's 16 knots, by at most half a knot a
-# year.
+# SPEED ON - speed management from the route's 16 knots, by at most half a
+# knot a year. The route's speed lies between two speeds of the load table, so
+# the calibrated cost of a ship-year leaves it no slack: the fleet moves to the
+# table's 15.5 knots as soon as its energy price moves, before the intensity
+# standard binds, and slows further once the standard makes its fuel dearer.
 # Partner speed_off differs only in switch.inc: AllowSpeedManagement FALSE.
-# Shows: fleet.actual_speed falls from 16 knots in 2029 to about 13.8 by 2036,
-# and fleet.total_consumed_energy with it; speed_off has no actual_speed.
+# Shows: fleet.actual_speed falls from 16 knots in 2027 to 15.5 in 2028, then
+# from 2032 to its technical minimum of about 13.3 by 2038, and
+# fleet.total_consumed_energy with it; speed_off has no actual_speed.
 
 DEFINE {
 	Load DefaultModelDefinition
