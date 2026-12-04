@@ -246,7 +246,10 @@ and listed in the `.nav` header.
   copy of Session 1's `copper_trade/`, only the bio-methanol plant uses grid power
   and the truck: a case without it deletes the `set_transport_wtt("truck", ...)`
   line, both of those `Load` lines in the `.nav`, and puts
-  `Import Source "renewable"` in an `.inc` file (the `.nav` takes no `Import`). Run it
+  `Import Source "renewable"` in an `.inc` file (the `.nav` takes no `Import`). The
+  same goes for a library region you add (`middle_east`, `americas`): `Import
+  Region` brings its grid lines too, so when your plants run on renewable power,
+  declare the region yourself with its renewable lines only. Run it
   once before your first change if you are unsure of its syntax. The folders and
   their decks:
 
