@@ -6,8 +6,8 @@ Print what a deck-building assistant reports about a run, from its log and resul
 
     python docs/notebooks/notebook_5/_report.py DECK.nav [YEAR ...]
 
-Reads DECK.log and DECK.parquet next to the deck (or the .log and .parquet
-paths themselves), and prints: whether the run completed, the warning and error
+Reads DECK.log and DECK.parquet next to the deck, or in the logs/ and parquets/
+folders beside it, where a run with --set writes them, and prints: whether the run completed, the warning and error
 counts of the log summary and its distinct warnings, the years whose bunkering
 did not converge; then, for the first year, 2030, 2040 and the last (or the
 YEARs given), the fleet's well-to-wake emissions, the energy by fuel and the
@@ -102,9 +102,15 @@ def main() -> int:
         return 2
     deck = Path(sys.argv[1])
     years = [int(year) for year in sys.argv[2:]]
-    read_log(deck.with_suffix(".log"))
-    read_results(deck.with_suffix(".parquet"), years)
+    read_log(run_file(deck, ".log", "logs"))
+    read_results(run_file(deck, ".parquet", "parquets"), years)
     return 0
+
+
+def run_file(deck: Path, suffix: str, folder: str) -> Path:
+    """The run's log or results file: next to the deck, or, for a run with --set, in logs/ or parquets/ beside it."""
+    beside = deck.with_suffix(suffix)
+    return beside if beside.exists() else deck.parent / folder / (deck.stem + suffix)
 
 
 if __name__ == "__main__":
