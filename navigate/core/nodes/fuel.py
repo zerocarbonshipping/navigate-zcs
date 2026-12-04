@@ -19,6 +19,7 @@ from navigate.core import (
     write_matching_keys,
 )
 from navigate.core.enum_ import FuelTypeID, NodeTypeID
+from navigate.core.expectations import FuelExpectation
 from navigate.core.node import Node
 
 if TYPE_CHECKING:
@@ -48,6 +49,8 @@ class Fuel(Node):
         self.ttw: dict[str, ScalarInput] = {}
 
         # internal variables -----------------------------------------------------------
+        self.expectation: FuelExpectation
+
         # node maps
         self.plants: list[Plant]
 
@@ -104,3 +107,6 @@ class Fuel(Node):
         """
         for emission_name in emissions:
             self.ttw.setdefault(emission_name, Scalar(0.0))
+
+    def initialize_expectation(self, length: int) -> None:
+        self.expectation = FuelExpectation(length)

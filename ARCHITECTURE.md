@@ -98,13 +98,16 @@ scopes of every step until then.
 ## Package map
 
 - `simulation/`: the model; `Simulation` orchestrates and does no model work.
-  - `fleet/` owns `Fleet` and `Vessel`, `fuel/` owns `Producer`, `Plant` and
-    `Port`, `policy/` owns `Regulation` and `Levy`. Each such
-    `core/nodes/x.py` has `core/expectations/x_expectation.py` and
-    `core/results/x_results.py`. The node's calculations live in its owning
-    domain.
+  - `fleet/` owns `Fleet` and `Vessel`, `fuel/` owns `Fuel`, `Producer`,
+    `Plant` and `Port`, `policy/` owns `Regulation` and `Levy`. Each such
+    `core/nodes/x.py` has `core/expectations/x_expectation.py` and, `Fuel`
+    aside, `core/results/x_results.py`. The node's calculations live in its
+    owning domain.
   - `bunker/` owns no node; its settings are the general node `BunkerOptions`.
-    It reads the LP's regulation inputs from the expectations `policy/` writes.
+    It reads the LP's regulation inputs from the expectations `policy/` writes
+    and each fuel's market from those `fuel/` writes on fuels and producers. It
+    writes back on a fuel's expectation what its solutions leave of the supply,
+    and on a producer's what they take from the plants it could still order.
   - `economics/` (valuation and choice) and `cohort.py` serve fleet and fuel.
 - `core/`: the model definition only.
   - Node classes, which hold state and, for the calculators, value semantics.
@@ -124,10 +127,14 @@ Fleet, fuel and policy share a file layout:
 - `initialization.py` (fleet and fuel only) sets up the first step's fleet or
   production.
 - `expectation.py` holds expectations from the deck's inputs at the start of
-  each step. In fleet and fuel it also holds the forecast of the fleet's or
-  producer's own evolution, which applies the rules the evolution step applies,
-  through the functions the step calls, so that a forecast one step ahead equals
-  what the step then does.
+  each step. In fleet it also holds the forecast of the fleet's own evolution,
+  which applies the rules the evolution step applies, through the functions the
+  step calls, so that a forecast one step ahead equals what the step then does.
+  In fuel, the markets (`market.py`) forecast the delivery and decommissioning
+  of the plants in service and in the pipeline, by the rules the evolution step
+  applies; the producers' planning has no forecast, as each plans on what the
+  expected bunkering takes from the plants it could still order, which the
+  markets offer it.
 - `results.py` records results at the end of each step.
 - `post_process.py` derives results from the time steps' results after the
   run.
@@ -216,8 +223,9 @@ the layering changed changes the table with the code.
 ## Data-flow invariants
 
 - A value computed during the time loop that one of fleet, fuel, policy and
-  bunker reads from another lives on the node's `expectation`: the computing
-  domain writes it, the others only read it. The one other route is
+  bunker reads from another lives on the `expectation` of the node it
+  describes, whichever domain owns the node: the computing domain writes it,
+  the others only read it. The one other route is
   `Simulation` handing a value on as a call argument, such as the counts a
   bunkering LP ran with to the policy functions settling it.
 - The plain node attributes another domain reads are:

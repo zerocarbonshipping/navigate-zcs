@@ -95,7 +95,6 @@ class Vessel(Node):
         self.converters_per_fuel: dict[str, dict[str, Converter]]
         self.fuels_per_port_converter: dict[str, dict[str, Fuel]]
         self.port_converters_per_fuel: dict[str, dict[str, Converter]]
-        self.bunkerable_fuels: list[dict[str, Fuel]]
 
     # external methods (DSL attributes) ------------------------------------------------
     @deck_attribute(SECTION_DEFINE)
@@ -239,12 +238,11 @@ class Vessel(Node):
             )
 
     def initialize_expectation(
-        self, length: int, fuels: dict[str, Fuel], emissions: dict[str, Emission]
+        self, length: int, emissions: dict[str, Emission]
     ) -> None:
         self.expectation = VesselExpectation(
             length,
             self.route,
-            fuels,
             self.usable_fuels,
             self.fuels_per_converter,
             emissions,

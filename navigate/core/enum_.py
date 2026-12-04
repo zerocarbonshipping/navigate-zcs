@@ -226,6 +226,6 @@ class TimingID(Enum):
     SPEED_MANAGEMENT = auto()  # speed management of the fleets
     TECHNOLOGY_INSTALLATION = auto()  # technology installation on the fleets
     PLANT_PRODUCTION = auto()  # production properties of the plants
-    PRODUCER_EVOLUTION = auto()  # decommissioning, delivery and planning of plants
+    PRODUCER_EVOLUTION = auto()  # producers' plants and their fuels' markets
     POLICY = auto()  # emission coefficients, regulation measures and compliance
     OTHER = auto()  # everything in a time step no other phase claims

@@ -19,10 +19,54 @@ change.
 - `--threads N` sets the number of threads of the LP solver, overriding the
   deck's `BunkerOptions` `Threads`.
 
+### Changed
+- A fuel from producers is one market, which all its plants in service supply
+  to the vessels at every port selling it. Its `port.bunker_price` is no longer
+  the levelized cost of the plants serving the port, but the port's handling
+  cost plus the market's price:
+  - the operating cost of the dearest plants in use, while supply is unsold;
+  - where the vessels use it up, what a ton would save the next buyer on its
+    other fuels and the regulations, less the handling cost and levies that
+    buyer pays on the ton, which can be far above any plant's cost;
+  - where none buys it, what a first ton would save a vessel, less the same,
+    below the cheapest plants' cost and at least 0.
+- A scarce fuel goes to the vessel types that value it most, not in proportion
+  to their needs. Where they value it alike, the rules of `BunkerOptions` decide
+  which bunkers it, and where those leave them alike, the deck's order can.
+- A port sells a fuel from producers only where a producer of the fuel exports
+  to it: to every port allowing the fuel alike, or by the export weights where
+  any is positive. The weights no longer split a producer's fuel among the
+  ports, but weigh the cost and WTT emissions of delivering it to each.
+- A ton of a fuel from producers carries the same `port.bunker_wtt` at every
+  port selling it, the average of its plants', unless the port sets its own.
+- A finite `set_bunkering_limit` holds all vessels at the port together; where
+  it binds, it adds its value per ton to `port.bunker_price` and the fuel
+  expenses there, and fuel it keeps out is left for the other ports.
+- A producer plans plants on what a fuel's market would buy from its own new
+  plants, at a price that pays for them, beyond the plants in service and in
+  the pipeline; not on each port's expected bunkering beyond its supply.
+- A fleet converts vessels to a fuel only within its share of the fuel left
+  spare the time step before, in the fuel's market and under the bunkering
+  limits of the ports it calls at.
+- `set_fuel_price` on a fuel from producers is an error: mark the fuel
+  `LiquidMarket = TRUE` to price it at the port, or remove the price.
+- `computational_time` books the fuel markets to `PRODUCER_EVOLUTION`.
+
 ### Removed
 - The port command `set_bunkering_inertia` is removed, with the floor it set on
   a vessel's bunkering of a fuel: a decayed share of what it bunkered at the
   port the time step before. A deck calling it fails at that line; delete it.
+- `BunkerOptions` `FairShareMaximumIterations` and `FairShareTolerance` are
+  removed with the fair-share iterations and their log line; delete them.
+- The `Producer` attribute `JumpStart` is removed with the producer's forecast
+  of its own newbuilds: the fleets expect the plants its `MaximumDevelopment`
+  and feed limits allow, at a new plant's cost. Delete it from a deck.
+- The results `bunker_supply_mass` and `bunker_supply_energy`, of `port` and
+  `global`, are removed: a fuel from producers has one supply for all the ports
+  selling it, not one per port.
+- The result `producer.fair_share_fuel_fraction` is removed: a fuel's market
+  decides by their cost which producers' new plants its demand goes to, within
+  each producer's development and feed limits.
 
 ## [1.1.0] - 2026-12-02
 

@@ -98,7 +98,6 @@ def calculate_constrained_uptakes(
     development: float,
     limits: FloatArray,
     idx: int,
-    additional_consumption: dict[str, float] | None = None,
 ) -> FloatArray:
     """
     Constrain uptake shares iteratively to respect feed availability.
@@ -115,9 +114,6 @@ def calculate_constrained_uptakes(
         Uptake limit of each plant.
     idx
         Current time-step index.
-    additional_consumption
-        Feed newbuilds left out of the feed gap take at the time step, per feed, in
-        tons/year; none where omitted.
 
     Returns
     -------
@@ -128,14 +124,11 @@ def calculate_constrained_uptakes(
     # TODO: make it assignable
     tolerance = 1e-3
 
-    if additional_consumption is None:
-        additional_consumption = {}
-
     current_uptakes = uptakes
 
     while True:
         feed_limits = _calculate_feed_limits(
-            producer, development, current_uptakes, idx, additional_consumption
+            producer, development, current_uptakes, idx
         )
 
         # the feed limits may not be looser than the demand-based limits
@@ -279,11 +272,7 @@ def _calculate_cohort_feed(
 
 
 def _calculate_feed_limits(
-    producer: Producer,
-    development: float,
-    uptakes: FloatArray,
-    idx: int,
-    additional_consumption: dict[str, float],
+    producer: Producer, development: float, uptakes: FloatArray, idx: int
 ) -> FloatArray:
     """
     Calculate feed-based uptake limits for a single iteration.
@@ -301,9 +290,6 @@ def _calculate_feed_limits(
         Uptake shares for the given iteration.
     idx
         Current time-step index.
-    additional_consumption
-        Feed newbuilds left out of the feed gap take at the time step, per feed, in
-        tons/year.
 
     Returns
     -------
@@ -319,9 +305,8 @@ def _calculate_feed_limits(
             continue
 
         gap = expectation.feed_gap[feed_name][idx]
-        additional = additional_consumption.get(feed_name, 0.0)
         spend = _calculate_feed_spend(producer, feed_name, newbuilds)
-        scaling = max((gap - additional) / spend, 0.0) if spend > 0.0 else 1.0
+        scaling = gap / spend if spend > 0.0 else 1.0
 
         # an unbounded feed limits no plant
         if scaling == np.inf:

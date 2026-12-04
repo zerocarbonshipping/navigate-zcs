@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Define the BunkerOptions general node, the solver and fair-share settings."""
+"""Define the BunkerOptions general node, the settings of the LP solver."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from navigate.core.general_nodes.general_node import GeneralNode
 
 
 class BunkerOptions(GeneralNode):
-    """Hold the settings of the LP solver and of the fair-share iteration."""
+    """Hold the settings of the LP solver."""
 
     type = NodeTypeID.BUNKER_OPTIONS
 
@@ -29,10 +29,6 @@ class BunkerOptions(GeneralNode):
         self.solver_method: SolverMethodID = SolverMethodID.DETERMINISTIC
         self.solution_tolerance: float = 1e-6
         self.threads: int = 0
-
-        # fair-share
-        self.fair_share_maximum_iterations: int = 50
-        self.fair_share_tolerance: float = 1e-1
 
     # external methods (DSL attributes) ------------------------------------------------
     @deck_attribute(SECTION_DEFINE)
@@ -56,15 +52,3 @@ class BunkerOptions(GeneralNode):
     def set_threads(self, value: float) -> None:
         """Set the number of threads of the LP solver."""
         self.threads = assign_integer(value, lower=0)
-
-    @deck_attribute(SECTION_DEFINE)
-    def set_fair_share_maximum_iterations(self, value: float) -> None:
-        """Set the maximum number of fair-share iterations."""
-        self.fair_share_maximum_iterations = assign_integer(value, lower=1)
-
-    @deck_attribute(SECTION_DEFINE)
-    def set_fair_share_tolerance(self, value: float) -> None:
-        """Set the fair-share tolerance."""
-        self.fair_share_tolerance = assign_value(
-            value, lower=0.0, inclusive_lower=False, allow_expression=False
-        )

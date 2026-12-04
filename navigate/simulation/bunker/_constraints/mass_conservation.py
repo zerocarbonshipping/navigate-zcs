@@ -75,8 +75,8 @@ def update_mass_conservation_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
 
             model.set_coefficient(constraint, mass_tank[v, p, f], voyages)
 
-            if f in vessel.bunkerable_fuels[p]:
-                model.set_coefficient(constraint, bunker[v, p, f], -1.0)
+            if key in bunker:
+                model.set_coefficient(constraint, bunker[key], -1.0)
 
             for c in port_converters:
                 model.set_coefficient(constraint, spend_port[v, c, f, p], 1.0)

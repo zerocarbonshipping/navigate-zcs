@@ -1,38 +1,45 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Transfer the bunkered fuel mass to the vessel, port and levy results."""
+"""Transfer the bunkered fuel and its prices to the vessel, port and levy results."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import BunkerScopeID, ExpenseID
-from navigate.simulation.bunker._costs import calculate_bunker_costs
+from navigate.simulation.bunker._costs import calculate_levy_cost
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_bunker(alg: BunkerAlgorithm) -> None:
+def transfer_bunker(alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]) -> None:
     """
     Transfer the bunker solution to the vessel expectations or results.
 
-    The existing fleet's solution goes to the vessel, port and levy results, any
-    other scope's to the vessel expectations.
+    The existing fleet's solution goes to the vessel, port and levy results, the
+    ports' with the price and WTT of each fuel they sell; any other scope's goes to
+    the vessel expectations.
 
     Parameters
     ----------
     alg
         The algorithm instance.
+    prices
+        Price of each fuel at each port selling it, by port and fuel name, in
+        currency/t (calculate_bunker_prices).
     """
     if alg.scope == BunkerScopeID.EXISTING:
-        _transfer_existing(alg)
+        _transfer_existing(alg, prices)
+        _record_fuels_on_sale(alg, prices)
     else:
-        _transfer_expected(alg)
+        _transfer_expected(alg, prices)
 
 
-def _transfer_existing(alg: BunkerAlgorithm) -> None:
+def _transfer_existing(
+    alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]
+) -> None:
     """Write the bunkered mass, expenses, WTT emissions and levies to the results."""
     idx = alg.idx
 
@@ -45,12 +52,14 @@ def _transfer_existing(alg: BunkerAlgorithm) -> None:
         port = vessel.route.ports[p]
         results = vessel.results
         count = alg.counts[v]
-        costs = calculate_bunker_costs(port, v, f, idx)
+
+        price = prices[port.name, f]
+        levy_cost = calculate_levy_cost(port, v, f, idx)
 
         results.consumed_mass[f][idx] += mass
         results.converter_mass[vessel.primary_fuel_type][f][idx] += mass
-        results.fuel_expenses[f][idx] += costs[ExpenseID.FUEL] * mass
-        results.levy_expenses[f][idx] += costs[ExpenseID.FUEL_LEVY] * mass
+        results.fuel_expenses[f][idx] += price * mass
+        results.levy_expenses[f][idx] += levy_cost * mass
         port.results.bunker_mass[f][idx] += count * mass
 
         for emission_name in alg.emissions:
@@ -68,8 +77,36 @@ def _transfer_existing(alg: BunkerAlgorithm) -> None:
                 results.levy_units[levy.name][idx] += collected / rate
 
 
-def _transfer_expected(alg: BunkerAlgorithm) -> None:
-    """Add the bunkered energy, mass and expenses to the expectations."""
+def _record_fuels_on_sale(
+    alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]
+) -> None:
+    """
+    Record the price and WTT of each fuel at each port selling it, where it has supply.
+
+    A liquid-market fuel always has; a fuel from producers where its market has a
+    tier of supply. Both stay 0 elsewhere.
+    """
+    idx = alg.idx
+
+    for (port_name, f), price in prices.items():
+        fuel = alg.fuels[f]
+        tiers = fuel.expectation.supply_capacity[idx]
+
+        if not fuel.liquid_market and tiers.size == 0:
+            continue
+
+        port = alg.ports[port_name]
+        port.results.bunker_price[f][idx] = price
+
+        for emission_name in alg.emissions:
+            key = (f, emission_name)
+            port.results.bunker_wtt[key][idx] = port.expectation.bunker_wtt[key][idx]
+
+
+def _transfer_expected(
+    alg: BunkerAlgorithm, prices: dict[tuple[str, str], float]
+) -> None:
+    """Add the bunkered energy and expenses to the expectations."""
     idx = alg.idx
 
     for (v, p, f), bunker in alg.bunker.items():
@@ -82,10 +119,9 @@ def _transfer_expected(alg: BunkerAlgorithm) -> None:
         expectation = vessel.expectation
 
         energy = alg.fuels[f].lower_heating_value.get() * mass
-        costs = calculate_bunker_costs(port, v, f, idx)
+        price = prices[port.name, f]
+        levy_cost = calculate_levy_cost(port, v, f, idx)
 
         expectation.total_energy[idx] += energy
-        expectation.bunker_mass_expected[port.name, f][idx] += mass
-
-        for expense, cost in costs.items():
-            expectation.expenses[expense][idx] += cost * mass
+        expectation.expenses[ExpenseID.FUEL][idx] += price * mass
+        expectation.expenses[ExpenseID.FUEL_LEVY][idx] += levy_cost * mass

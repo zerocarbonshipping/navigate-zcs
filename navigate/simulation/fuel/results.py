@@ -44,8 +44,8 @@ def record_producer_results(producer: Producer, timeline: FloatArray, idx: int) 
     """
     Write the producer's production, feed use, tied capital and limits to its results.
 
-    Its plants' results take the expected cost and WTT of the fuel they produce at
-    the step.
+    Its plants' results take the average cost and WTT of the fuel they produce at the
+    step.
 
     Parameters
     ----------
@@ -59,7 +59,7 @@ def record_producer_results(producer: Producer, timeline: FloatArray, idx: int) 
     _transfer_feed_constraints(producer, idx)
     _transfer_production_and_feed_mass(producer, idx)
     _transfer_plant_tied_capital(producer, timeline[idx], idx)
-    _transfer_instantaneous_production(producer, idx)
+    _transfer_instantaneous_production(producer.plants, idx)
 
     producer.results.maximum_development[idx] = producer.maximum_development.get()
 
@@ -170,29 +170,27 @@ def _transfer_plant_tied_capital(producer: Producer, time: float, idx: int) -> N
         results.plant_tied_capital[idx] += tied_capital * increment.count
 
 
-def _transfer_instantaneous_production(producer: Producer, idx: int) -> None:
+def _transfer_instantaneous_production(plants: list[Plant], idx: int) -> None:
     """
-    Transfer the expected cost and WTT of the fuel each plant produces at the step.
+    Transfer the average cost and WTT of the fuel each plant type produces at the step.
 
-    A plant the producer expects no production from at the step stays missing.
+    A plant type producing nothing at the step has no average and stays missing.
 
     Parameters
     ----------
-    producer
-        The producer.
+    plants
+        The producer's plant types.
     idx
         Current time-step index.
     """
-    for plant in producer.plants:
-        production = producer.expectation.expected_production[plant.name][idx]
+    for plant in plants:
         expectation = plant.expectation
         results = plant.results
 
-        if production > 0.0:
-            results.instantaneous_cost[idx] = expectation.expected_production_cost[idx]
+        results.instantaneous_cost[idx] = expectation.average_production_cost[idx]
 
-            for emission_name, wtt in expectation.expected_production_wtt.items():
-                results.instantaneous_wtt[emission_name][idx] = wtt[idx]
+        for key, value in expectation.average_production_wtt.items():
+            results.instantaneous_wtt[key][idx] = value[idx]
 
 
 def record_port_results(port: Port, idx: int) -> None:

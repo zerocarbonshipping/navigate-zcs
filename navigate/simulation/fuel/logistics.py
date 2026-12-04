@@ -13,12 +13,14 @@ from navigate.simulation.economics import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from navigate.core.nodes.emission import Emission
     from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.port import Port
     from navigate.core.nodes.transport import Transport
     from navigate.core.types_ import ForecastInput
-    from navigate.util.types_ import FloatArray
+    from navigate.util.types_ import FloatArray, FloatLike, Index
 
 
 def calculate_plant_logistics_expectations(
@@ -64,6 +66,67 @@ def calculate_plant_logistics_expectations(
 
         _calculate_delivery_cost(plant, deliveries, cost_rates, timeline, idx)
         _calculate_delivery_wtt(plant, deliveries, emissions, wtt_rates, timeline, idx)
+
+
+def calculate_export_delivery_cost(
+    plant: Plant, shares: Mapping[str, FloatLike], origin: Index
+) -> FloatLike:
+    """
+    Calculate the delivery cost of a plant's fuel, weighted by its export shares.
+
+    Parameters
+    ----------
+    plant
+        Plant delivering its fuel.
+    shares
+        Share of the plant's fuel exported to each port, at one time or several.
+    origin
+        Time-step index of the plant's decision, or one per time of the shares.
+
+    Returns
+    -------
+    FloatLike
+        Levelized delivery cost of a plant decided at the origin, averaged over the
+        ports by the shares, in currency/t.
+    """
+    delivery_cost = plant.expectation.levelized_delivery_cost
+    cost: FloatLike = 0.0
+
+    for port_name, share in shares.items():
+        cost += share * delivery_cost[port_name][origin]
+
+    return cost
+
+
+def calculate_export_delivery_wtt(
+    plant: Plant, shares: Mapping[str, FloatArray], idx: int
+) -> dict[str, FloatLike]:
+    """
+    Calculate the delivery WTT of a plant's fuel, weighted by its export shares.
+
+    Parameters
+    ----------
+    plant
+        Plant delivering its fuel.
+    shares
+        Share of the plant's fuel exported to each port, at each time-step from the
+        current one on.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    dict[str, FloatLike]
+        WTT of delivering a ton at each time-step from the current one on, averaged
+        over the ports by the shares, per emission, in t/t.
+    """
+    wtts: dict[str, FloatLike] = {}
+
+    for (port_name, emission_name), wtt in plant.expectation.delivery_wtt.items():
+        delivered = shares[port_name] * wtt[idx:]
+        wtts[emission_name] = wtts.get(emission_name, 0.0) + delivered
+
+    return wtts
 
 
 def _find_deliveries(

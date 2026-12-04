@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Plants moving through the pipeline: delivery, and planning from the supply gap."""
+"""Plants moving through the pipeline: delivery, and planning on the entry demand."""
 
 from __future__ import annotations
 
@@ -23,7 +23,8 @@ from navigate.simulation.economics import (
     calculate_two_axis_uptake,
 )
 from navigate.simulation.fuel.feed import calculate_constrained_uptakes
-from navigate.util import divide_nonzero, drop_negligible
+from navigate.simulation.fuel.logistics import calculate_export_delivery_cost
+from navigate.util import drop_negligible
 
 if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
@@ -77,11 +78,12 @@ def perform_pipeline_planning(
     producer: Producer, timeline: FloatArray, time_step: float, idx: int
 ) -> None:
     """
-    Plan new plant additions to the pipeline based on supply/demand gap.
+    Plan new plants into the pipeline on the producer's entry demand.
 
-    The plant types share the development limit and the feed by their uptake metrics.
-    The plant types of a fuel share its supply gap, so together they build no more
-    than the gap.
+    The producer's entry demand for a fuel is what the expected bunkering took from
+    its entry offers of the fuel. The plant types share the development limit and the
+    feed by their uptake metrics. The plant types of a fuel share its entry demand, so
+    together they build no more than it.
 
     Parameters
     ----------
@@ -100,13 +102,12 @@ def perform_pipeline_planning(
 
     for plant in producer.plants:
         fuel_name = plant.fuel.name
-        required = expectation.fair_share_production[fuel_name]
-        demand = expectation.fair_share_demand[fuel_name]
-        shares = expectation.export_share[fuel_name].at[idx]
+        demand = expectation.entry_demand[fuel_name]
+        export_shares = expectation.export_share[fuel_name].at[idx]
 
-        _calculate_demand_newbuilds(plant, required, offtake_duration, timeline, idx)
+        _calculate_demand_newbuilds(plant, demand, offtake_duration, timeline, idx)
         _calculate_inter_fuel_metric(plant, demand, timeline, idx)
-        _calculate_intra_fuel_metric(plant, shares, idx)
+        _calculate_intra_fuel_metric(plant, export_shares, idx)
 
     newbuilds = _calculate_newbuilds(producer, development, idx)
 
@@ -125,18 +126,14 @@ def perform_pipeline_planning(
         if count == 0.0:
             continue
 
-        increment = build_pipeline_increment(plant, count, time, time_step, idx)
+        increment = _build_pipeline_increment(plant, count, time, time_step, idx)
         index = find_insertion_index(pipeline, increment.entered)
         pipeline.insert(index, increment)
 
-    total = np.sum(newbuilds)
-    even_share = 1.0 / newbuilds.size
-
-    producer.current_uptake = divide_nonzero(newbuilds, total, default=even_share)
-    producer.results.development[idx] = total
+    producer.results.development[idx] = np.sum(newbuilds)
 
 
-def build_pipeline_increment(
+def _build_pipeline_increment(
     plant: Plant, count: float, time: float, time_step: float, origin: int
 ) -> PlantIncrement:
     """
@@ -177,7 +174,7 @@ def _calculate_newbuilds(
     """
     Calculate the plants built from the uptake metrics.
 
-    They share the development within their fuels' gaps and the feed.
+    They share the development within their fuels' demand and the feed.
 
     Parameters
     ----------
@@ -206,11 +203,11 @@ def _calculate_demand_limits(
     producer: Producer, uptakes: FloatArray, development: float
 ) -> FloatArray:
     """
-    Calculate each plant type's uptake limit from its fuel's gap, shared by its plants.
+    Calculate each plant type's uptake limit from the demand its fuel's plants share.
 
-    A plant type's demand newbuilds state its fuel's gap as a number of its plants, so
-    its uptake fills the fraction development * uptake / newbuilds of the gap. The
-    plant types of a fuel share the gap in proportion to their uptakes, or evenly
+    A plant type's demand newbuilds state its fuel's demand as a number of its plants,
+    so its uptake fills the fraction development * uptake / newbuilds of it. The
+    plant types of a fuel share the demand in proportion to their uptakes, or evenly
     where none of them has uptake, and their limits fill it unless one of them reaches
     the whole development.
 
@@ -250,7 +247,7 @@ def _calculate_demand_limits(
         fuel_name = plant.fuel.name
 
         if spends[fuel_name] > 0.0:
-            # one factor per fuel scales its uptakes up to the gap, which keeps the
+            # one factor per fuel scales its uptakes up to the demand, which keeps the
             # split between its plant types that the intra-fuel choice made
             limit = uptakes[p] / spends[fuel_name]
         else:
@@ -264,21 +261,21 @@ def _calculate_demand_limits(
 
 def _calculate_demand_newbuilds(
     plant: Plant,
-    required: FloatArray,
+    demand: FloatArray,
     offtake_duration: float,
     timeline: FloatArray,
     idx: int,
 ) -> None:
     """
-    Calculate the number of plants the producer's fair-share production supports.
+    Calculate the number of plants the producer's entry demand supports.
 
     Parameters
     ----------
     plant
         Plant for which the newbuilds are being calculated.
-    required
-        The production of the plant's fuel the producer is expected to add to its
-        guaranteed production, in tons/year.
+    demand
+        The producer's entry demand for the plant's fuel at each time step, in
+        tons/year.
     offtake_duration
         The minimum duration of offtake to justify building a plant, in years.
     timeline
@@ -291,14 +288,14 @@ def _calculate_demand_newbuilds(
     output = plant.expectation.production[idx]
 
     year_starts, _ = build_operating_flows(lead_time, lifetime, timeline[idx])
-    yearly_required = np.interp(year_starts, timeline, required, left=0.0)
+    yearly_demand = np.interp(year_starts, timeline, demand, left=0.0)
 
-    # the lowest plant count the production supports within the sufficient offtake
+    # the lowest plant count the demand supports within the sufficient offtake
     # duration is the most plants it makes sense to sanction, among the years from
     # commissioning
-    operating_required = yearly_required[ceil(lead_time) :]
-    horizon = min(ceil(offtake_duration), ceil(lifetime), operating_required.size)
-    counts = operating_required[:horizon] / output
+    operating_demand = yearly_demand[ceil(lead_time) :]
+    horizon = min(ceil(offtake_duration), ceil(lifetime), operating_demand.size)
+    counts = operating_demand[:horizon] / output
 
     plant.expectation.demand_newbuilds = max(np.amin(counts), 0.0)
 
@@ -309,17 +306,17 @@ def _calculate_inter_fuel_metric(
     """
     Calculate the business-case metric used to choose a fuel pathway.
 
-    The metric is the expected unmet demand for the plant's fuel, as energy, per
-    discounted operating year of the plant: levelized on the same years and weights as
-    the plant's levelized production cost.
+    The metric is the producer's entry demand for the plant's fuel, as energy, per
+    discounted operating year of the plant: levelized on the same years and weights
+    as the plant's levelized production cost.
 
     Parameters
     ----------
     plant
         Plant for which inter uptake metric is being calculated.
     demand
-        The producer's fair share of the demand for the plant's fuel that guaranteed
-        supply leaves unmet at the ports, in tons/year.
+        The producer's entry demand for the plant's fuel at each time step, in
+        tons/year.
     timeline
         Simulation timeline, in years.
     idx
@@ -330,8 +327,8 @@ def _calculate_inter_fuel_metric(
     lhv = plant.fuel.lower_heating_value.get()
     discount_rate = plant.cost_of_capital.get()
 
-    # the fair-share demand is re-sampled onto the calendar-year grid of the plant's
-    # cash flows, the one its levelized production cost is built on
+    # the demand is re-sampled onto the calendar-year grid of the plant's cash flows,
+    # the one its levelized production cost is built on
     year_starts, operating = build_operating_flows(lead_time, lifetime, timeline[idx])
     yearly_demand = np.interp(year_starts, timeline, demand, left=0.0)
 
@@ -364,13 +361,10 @@ def _calculate_intra_fuel_metric(
         Current time-step index.
     """
     expectation = plant.expectation
-    metric = expectation.levelized_production_cost[idx]
+    production_cost = expectation.levelized_production_cost[idx]
+    delivery_cost = calculate_export_delivery_cost(plant, shares, idx)
 
-    for port_name, share in shares.items():
-        delivery_cost = expectation.levelized_delivery_cost[port_name][idx]
-        metric += share * delivery_cost
-
-    expectation.intra_fuel_metric = metric
+    expectation.intra_fuel_metric = float(production_cost + delivery_cost)
 
 
 def _calculate_uptakes(producer: Producer) -> FloatArray:

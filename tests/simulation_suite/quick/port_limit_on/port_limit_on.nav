@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# PORT LIMIT ON - a port's bunkering limit binds: port_europe may bunker
+# 500,000 t of e-diesel a year, which the fleet's e-diesel under the
+# tightening intensity standard exceeds from 2034. E-diesel is plentiful and
+# costs 200 USD/t more to bunker at port_global.
+# Partner port_limit_off differs only in switch.inc: no limit.
+# Shows: from 2034 port.bunker_mass of diesel_electro at port_europe stays at
+# the limit and port_global takes the rest, and port_europe's
+# port.bunker_price of diesel_electro rises from the plants' 2,041 USD/t by
+# the limit's premium, 200, to port_global's 2,241.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_supply.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/fixed_green_supply.inc"
+	Include "../0_includes/port_limit.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

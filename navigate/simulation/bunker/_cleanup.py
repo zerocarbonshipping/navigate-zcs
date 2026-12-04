@@ -1,21 +1,21 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Remove the LP elements of vessels, fuels, shore power and regulations gone."""
+"""Remove LP elements of vessels, fuels, shore power, limits and regulations gone."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from navigate.simulation.bunker._constraints.fair_share_fuel import (
-    is_fair_share_constrained,
-)
+from navigate.simulation.bunker._constraints.bunkering_limit import is_limited
+from navigate.simulation.bunker._constraints.entry_offer import is_feed_limited
 from navigate.simulation.bunker._constraints.regulation_threshold_flexibility import (
     is_pooled,
 )
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     can_draw_shore_power,
 )
+from navigate.simulation.bunker._variables import can_bunker
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -58,12 +58,11 @@ def remove_redundant_vessel(alg: BunkerAlgorithm, v: str) -> None:
     _remove_vessel_elements(v, alg.tank_capacity, model.remove_constraint)
     _remove_vessel_elements(v, alg.bunkered_equals_spent, model.remove_constraint)
     _remove_vessel_elements(v, alg.bunker_below_peak, model.remove_constraint)
-    _remove_vessel_elements(v, alg.fair_share_fuel, model.remove_constraint)
 
 
 def remove_redundant_fuels_from_ports(alg: BunkerAlgorithm) -> None:
     """
-    Remove the LP elements of fuels ports stop bunkering, and caps on unlimited supply.
+    Remove the LP elements of fuels ports stop selling, and of limits gone.
 
     Parameters
     ----------
@@ -71,7 +70,7 @@ def remove_redundant_fuels_from_ports(alg: BunkerAlgorithm) -> None:
         The algorithm instance.
     """
     for v, p, f in list(alg.bunker):
-        if f not in alg.vessels[v].bunkerable_fuels[p]:
+        if not can_bunker(alg.vessels[v], p, f, alg.idx):
             alg.model.remove_variable(alg.bunker.pop((v, p, f)))
             alg.model.remove_constraint(alg.bunker_below_peak.pop((v, p, f)))
 
@@ -81,11 +80,23 @@ def remove_redundant_fuels_from_ports(alg: BunkerAlgorithm) -> None:
         if key not in still_bunkerable:
             alg.model.remove_variable(alg.bunker_peak.pop(key))
 
-    for v, port_name, f in list(alg.fair_share_fuel):
-        port = alg.ports[port_name]
+    for port_name, f in list(alg.bunkering_limit):
+        if not is_limited(alg.ports[port_name], f, alg.idx):
+            alg.model.remove_constraint(alg.bunkering_limit.pop((port_name, f)))
 
-        if not is_fair_share_constrained(port, f, alg.idx):
-            alg.model.remove_constraint(alg.fair_share_fuel.pop((v, port_name, f)))
+
+def remove_redundant_feed_gaps(alg: BunkerAlgorithm) -> None:
+    """
+    Remove the feed-gap constraints of entry offers whose feed gap is unlimited.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    for key in list(alg.entry_feed_gap):
+        if not is_feed_limited(alg, *key):
+            alg.model.remove_constraint(alg.entry_feed_gap.pop(key))
 
 
 def remove_redundant_shore_power(alg: BunkerAlgorithm) -> None:

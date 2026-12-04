@@ -16,20 +16,14 @@ if TYPE_CHECKING:
 
 @dataclass(eq=False, repr=False)
 class _FuelInfrastructureResults(BaseResults):
-    """Fuel bunkered and supplied at a bunkering location."""
+    """Fuel bunkered at a bunkering location."""
 
-    # each mass is written, its energy computed from it
+    # the mass is written, its energy computed from it
     bunker_mass: dict[str, FloatArray] = result(Unit.TON_PER_YEAR)
-    bunker_supply_mass: dict[str, FloatArray] = result(Unit.TON_PER_YEAR)
-
     bunker_energy: dict[str, FloatArray] = result(Unit.GJ_PER_YEAR)
-    bunker_supply_energy: dict[str, FloatArray] = result(Unit.GJ_PER_YEAR)
 
     def _initialize_fuel_infrastructure(self) -> None:
-        fuels = self.context.fuels
-
-        self.bunker_mass = self._default_dict(fuels)
-        self.bunker_supply_mass = self._default_dict(fuels)
+        self.bunker_mass = self._default_dict(self.context.fuels)
 
     def add_fuel_infrastructure_results(
         self, results: _FuelInfrastructureResults
@@ -43,4 +37,3 @@ class _FuelInfrastructureResults(BaseResults):
             Infrastructure results from another node.
         """
         accumulate(self.bunker_mass, results.bunker_mass)
-        accumulate(self.bunker_supply_mass, results.bunker_supply_mass)

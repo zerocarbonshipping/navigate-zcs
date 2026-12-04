@@ -26,10 +26,9 @@ if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
 
 # relative margin on the adjusted thresholds, which keeps their constraints
-# non-binding in the re-solve: without it, fair-share redistribution or solver
-# numerics can push emissions fractionally above an exact-match threshold and
-# reactivate the remedial factor. 1e-4 (0.01 %) absorbs these perturbations and is
-# economically negligible.
+# non-binding in the re-solve: without it, solver numerics can push emissions
+# fractionally above an exact-match threshold and reactivate the remedial factor.
+# 1e-4 (0.01 %) absorbs these perturbations and is economically negligible.
 _THRESHOLD_TOLERANCE = 1e-4
 
 

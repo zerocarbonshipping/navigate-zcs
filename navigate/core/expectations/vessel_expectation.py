@@ -11,12 +11,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.core.enum_ import (
-    PORT_ENERGY_DEMANDS,
-    EnergyDemandID,
-    ExpenseID,
-    FuelTypeID,
-)
+from navigate.core.enum_ import PORT_ENERGY_DEMANDS, EnergyDemandID, ExpenseID
 from navigate.core.expectations._expectation import _Expectation
 
 if TYPE_CHECKING:
@@ -32,7 +27,6 @@ class VesselExpectation(_Expectation):
         self,
         length: int,
         route: Route,
-        fuel_names: Collection[str],
         usable_fuel_names: Collection[str],
         fuels_per_converter: Mapping[str, Collection[str]],
         emission_names: Collection[str],
@@ -51,9 +45,6 @@ class VesselExpectation(_Expectation):
         # NaN until the first step sets them
         unset = partial(self._values, default=np.nan)
 
-        port_names = [port.name for port in route.distinct_ports]
-        port_fuels = list(product(port_names, fuel_names))
-        port_fuel_types = list(product(port_names, FuelTypeID))
         usable_fuel_emissions = list(product(usable_fuel_names, emission_names))
 
         # each converter with each fuel it burns, and for the TTW each emission too
@@ -115,16 +106,7 @@ class VesselExpectation(_Expectation):
         self.mean_ttw_consumption = unset(usable_fuel_emissions)  # t/t
         self.mean_ttw_slip = unset(usable_fuel_emissions)  # t/t
 
-        self.bunker_mass_expected = self._paths(port_fuels)  # t/year
         self.spend_energy = self._values(fuels_per_converter)  # GJ/year of fuel
-
-        # potential fuel-type demand at each port of the route
-        self.potential_fuel_type_demand = self._paths(port_fuel_types)  # GJ/year
-
-        # fair-share fuel supply, and the existing bunkering's allocation of it
-        self.fair_share_fuel_existing = self._values(port_fuels)  # -
-        self.fair_share_fuel_expected = self._paths(port_fuels)  # -
-        self.allocation_fuel_existing = self._values(port_fuels)  # t/year
 
         # what the expected bunkering supplies, and its fuel and policy expenses
         self.total_energy = self._path()  # GJ/year of fuel and shore power
@@ -155,8 +137,6 @@ class VesselExpectation(_Expectation):
         per_leg = partial(self._path_lists, EnergyDemandID, legs)
         per_port_call = partial(self._path_lists, PORT_ENERGY_DEMANDS, port_calls)
 
-        self.bunker_mass_expected = self._paths(self.bunker_mass_expected)
-
         self.total_energy = self._path()
         self.expenses = self._paths(ExpenseID)
 
@@ -169,7 +149,3 @@ class VesselExpectation(_Expectation):
     def reset_spend_energy(self) -> None:
         """Zero the energy each converter spent."""
         self.spend_energy = self._values(self.spend_energy)
-
-    def reset_allocation_fuel_existing(self) -> None:
-        """Zero the existing bunkering's allocation of the fair-share fuel supply."""
-        self.allocation_fuel_existing = self._values(self.allocation_fuel_existing)

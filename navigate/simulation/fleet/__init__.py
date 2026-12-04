@@ -10,11 +10,10 @@ from navigate.simulation.fleet.charter import (
     calculate_cargo_charter,
 )
 from navigate.simulation.fleet.conversion import (
-    calculate_fuel_type_balance,
+    calculate_fuel_type_spare,
     perform_fuel_conversions,
 )
 from navigate.simulation.fleet.expectation import (
-    calculate_fleet_bunker_demand,
     calculate_fleet_evolution_expectation,
     calculate_fleet_expectations,
 )
@@ -27,7 +26,6 @@ from navigate.simulation.fleet.initialization import (
     initialize_existing_fleet,
 )
 from navigate.simulation.fleet.operation import update_operations
-from navigate.simulation.fleet.port_demand import calculate_potential_fuel_type_demand
 from navigate.simulation.fleet.post_process import (
     complete_fleet_results,
     complete_global_fleet_results,

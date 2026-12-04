@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.core.enum_ import FuelTypeID
-from navigate.simulation.fleet._composition import get_count
+from navigate.simulation.fleet._composition import get_count, iterate_in_service
 from navigate.simulation.fleet._technology_mix import calculate_average_mix
 from navigate.simulation.fleet.power import get_total_power_capacity
 from navigate.util import average_yearly_flow
@@ -130,7 +129,11 @@ def _transfer_weighted_age(fleet: Fleet, time: float, idx: int) -> None:
 
 def _transfer_fuel_type_capacity(fleet: Fleet, idx: int) -> None:
     """
-    Transfer the fleet's fuel-type capacity totals to the output results.
+    Transfer the energy the fleet's vessels could burn of each fuel type.
+
+    The capacity is the energy the fleet's converters spent in the step's existing
+    bunkering, counted towards each main fuel type less a dual-fuel converter's
+    minimum pilot share, and towards each pilot fuel type at that minimum share.
 
     Parameters
     ----------
@@ -139,9 +142,29 @@ def _transfer_fuel_type_capacity(fleet: Fleet, idx: int) -> None:
     idx
         Current time-step index.
     """
-    for fuel_type in FuelTypeID:
-        capacity = fleet.expectation.fuel_type_capacity[fuel_type]
-        fleet.results.fuel_type_capacity[fuel_type][idx] += capacity
+    capacities = fleet.results.fuel_type_capacity
+
+    for vessel, count in iterate_in_service(fleet):
+        for converter in vessel.get_converters():
+            converter_energy = vessel.expectation.spend_energy[converter.name]
+            fleet_energy = converter_energy * count
+
+            # pilot fuel counts at its minimum share only: the figure tracks main
+            # fuel, and counting all the energy a converter could burn as pilot
+            # fuel would inflate the pilot fuel type, usually OIL
+            if converter.is_dual_fuel():
+                pilot_fuel_share = converter.minimum_pilot_fuel.get()
+            else:
+                pilot_fuel_share = 0.0
+
+            main_capacity = (1.0 - pilot_fuel_share) * fleet_energy
+            pilot_capacity = pilot_fuel_share * fleet_energy
+
+            for fuel_type in converter.main_fuel_types:
+                capacities[fuel_type][idx] += main_capacity
+
+            for fuel_type in converter.pilot_fuel_types:
+                capacities[fuel_type][idx] += pilot_capacity
 
 
 def _transfer_existing_vessels(fleet: Fleet, idx: int) -> None:

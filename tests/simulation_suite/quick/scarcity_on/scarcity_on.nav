@@ -3,7 +3,7 @@
 
 # SCARCITY ON - finite supply rationed between vessels: two fleets need
 # more e-diesel under the tightening intensity standard than the producer's
-# fixed plants make, and the ports' fair-share allocation splits the supply.
+# fixed plants make, and the fuel's market rations the supply between them.
 # Partner scarcity_off differs only in switch.inc: 50 times the capacity.
 # Shows: e-diesel consumed stops at the supply from 2033 (fleet and vessel
 # consumed_energy) and regulation.remedial_units rise; scarcity_off has none.

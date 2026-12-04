@@ -48,7 +48,6 @@ if TYPE_CHECKING:
         ScalarArgument,
         ScalarInput,
     )
-    from navigate.util.types_ import FloatArray
 
 
 class Producer(Node):
@@ -73,7 +72,6 @@ class Producer(Node):
 
         # constraints
         self.maximum_development: ForecastInput
-        self.jump_start: ScalarInput = Scalar(0.1)
 
         # per plant, keyed by its name
         self.existing_pipelines: dict[str, Forecast | None] = {}
@@ -95,9 +93,6 @@ class Producer(Node):
 
         # node maps
         self.fuels: dict[str, Fuel]
-
-        # dynamic variables
-        self.current_uptake: FloatArray
 
     # external methods (DSL attributes) ------------------------------------------------
     @deck_attribute(SECTION_DEFINE, required=True)
@@ -169,13 +164,6 @@ class Producer(Node):
             as_scalar(value),
             type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
             lower=0.0,
-        )
-
-    @deck_attribute()
-    def set_jump_start(self, value: ScalarArgument) -> None:
-        """Set the jump start of the split between the plant types of a fuel."""
-        self.jump_start = assign_value(
-            as_scalar(value), type_=NodeTypeID.VARIABLE, lower=0.0, upper=1.0
         )
 
     # external methods (DSL commands) --------------------------------------------------

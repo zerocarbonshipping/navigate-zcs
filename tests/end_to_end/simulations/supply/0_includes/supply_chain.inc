@@ -53,7 +53,6 @@ Producer "epc_ammonia" {
 	VariantSensitivity = 0.5
 	InitialCapacity = [5000, 5000]                # ton/day
 	MaximumDevelopment = 1e6
-	JumpStart = 1.0
 
 	set_export_weight("port_global", 1.)
 }

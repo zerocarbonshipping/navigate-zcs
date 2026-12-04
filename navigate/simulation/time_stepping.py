@@ -18,27 +18,20 @@ from navigate.core import (
     define_producer_fuels,
     define_vessel_fuel_maps,
     define_vessels_in_jurisdiction,
-    update_bunkerable_fuels,
     update_imposed_levies,
 )
 from navigate.core.enum_ import BunkerScopeID, TimingID
 from navigate.core.results import GlobalResults, ResultsContext
 from navigate.exceptions import DeckError
-from navigate.simulation.bunker import (
-    BunkerAlgorithm,
-    calculate_fair_share_fuel_supply,
-    select_backend,
-)
+from navigate.simulation.bunker import BunkerAlgorithm, select_backend
 from navigate.simulation.fleet import (
     approximate_missing_technology,
     assign_vessels_to_fleets,
     calculate_asset_charter,
     calculate_cargo_charter,
-    calculate_fleet_bunker_demand,
     calculate_fleet_evolution_expectation,
     calculate_fleet_expectations,
-    calculate_fuel_type_balance,
-    calculate_potential_fuel_type_demand,
+    calculate_fuel_type_spare,
     calculate_vessel_shore_power_limits,
     check_fuel_options,
     close_trade_gap,
@@ -60,15 +53,13 @@ from navigate.simulation.fleet import (
     verify_speed_limits,
 )
 from navigate.simulation.fuel import (
-    calculate_development_potential,
     calculate_export_expectations,
-    calculate_fair_shares,
     calculate_feed_availability,
-    calculate_fuel_import_to_ports,
+    calculate_fuel_markets,
+    calculate_fuels_on_sale,
     calculate_plant_logistics_expectations,
     calculate_plant_production_expectations,
     calculate_port_expectations,
-    calculate_producer_evolution_expectation,
     complete_global_fuel_results,
     complete_plant_results,
     complete_port_results,
@@ -254,7 +245,10 @@ class Simulation:
         length = self.timeline.size
 
         for fleet in nodes.fleets.values():
-            fleet.initialize_expectation(length, nodes.ports, nodes.fuels)
+            fleet.initialize_expectation(length)
+
+        for fuel in nodes.fuels.values():
+            fuel.initialize_expectation(length)
 
         for levy in nodes.levies.values():
             levy.initialize_expectation(length, nodes.vessels)
@@ -276,7 +270,7 @@ class Simulation:
             regulation.initialize_expectation(length, nodes.routes, nodes.vessels)
 
         for vessel in nodes.vessels.values():
-            vessel.initialize_expectation(length, nodes.fuels, nodes.emissions)
+            vessel.initialize_expectation(length, nodes.emissions)
 
     def _initialize_results(self) -> None:
         nodes = self.nodes
@@ -332,7 +326,9 @@ class Simulation:
             self.nodes.emissions,
             self.nodes.fleets,
             self.nodes.fuels,
+            self._produced_fuels,
             self.nodes.ports,
+            self.nodes.producers,
             self.nodes.regulations,
             self.general_nodes.bunker_options,
             backend,
@@ -381,10 +377,9 @@ class Simulation:
         self._prepare_bunkering(self._bunker_existing)
         self._perform_existing_bunkering()
 
-        # the fuel-type balance weighs this step's existing bunkering; the results
-        # recorded below transfer the capacity just calculated, and the next step's
-        # fuel conversion reads both totals
-        self._calculate_fuel_type_balance()
+        # the fuel this step's existing bunkering left spare is what the next step's
+        # fuel conversions may convert to
+        self._calculate_fuel_type_spare()
         self._record_results()
 
     def _check_dynamic_consistency(self) -> None:
@@ -400,7 +395,6 @@ class Simulation:
 
     def _update_node_maps(self) -> None:
         """Rewrite the node maps that events can change."""
-        update_bunkerable_fuels(self.nodes.vessels)
         update_imposed_levies(self.nodes.ports, self.nodes.levies)
 
     def _pre_assign_temporal(self) -> None:
@@ -447,6 +441,7 @@ class Simulation:
         self._calculate_fleet_expectations()
         self._calculate_port_expectations()
         self._calculate_export_expectations()
+        self._calculate_fuels_on_sale()
 
         # the logistics read the lead times and lifetimes the production writes
         self._calculate_plant_production_expectations()
@@ -480,6 +475,11 @@ class Simulation:
     def _calculate_export_expectations(self) -> None:
         calculate_export_expectations(
             self.nodes.producers, self.nodes.ports, self.timeline, self._idx
+        )
+
+    def _calculate_fuels_on_sale(self) -> None:
+        calculate_fuels_on_sale(
+            self.nodes.ports, self.nodes.producers, self.nodes.fuels, self._idx
         )
 
     @timed(TimingID.PLANT_PRODUCTION)
@@ -526,8 +526,15 @@ class Simulation:
             initialize_existing_fleet(fleet, self.timeline)
 
     def _initialize_existing_production(self) -> None:
+        # the first step plans nothing: its feed gaps only flag plants in place using
+        # more feed than is available, and its markets hold the plants in place
         for producer in self.nodes.producers.values():
             initialize_existing_producer(producer, self.timeline)
+            calculate_feed_availability(
+                producer, self.timeline, self._idx, decommissioning_pending=False
+            )
+
+        self._calculate_fuel_markets(planning_pending=False)
 
     def _calculate_asset_charter(self) -> None:
         """
@@ -548,18 +555,15 @@ class Simulation:
         the fleets' technology, speeds and composition and the producers' pipelines
         then evolve on the fuel demand and prices it foresees.
         """
-        # the evolution expectations are calculated before the expected bunkering,
-        # so that vessels allowed in the current time step have a non-zero count
-        # and the producers' supply follows the step's events
+        # the fleets' expectations and the fuel markets are calculated before the
+        # expected bunkering, so that vessels allowed in the current time step have a
+        # non-zero count, and the markets offer the plants the producers could still
+        # order from this step on, beside those the step's events leave in place
         self._calculate_fleet_evolution_expectations()
-        self._calculate_producer_evolution_expectations()
+        self._calculate_fuel_markets(planning_pending=True)
 
         self._prepare_bunkering(self._bunker_expected)
         self._perform_expected_bunkering()
-
-        # the bunker demand weights the expected bunkering with the expected counts
-        # the LPs ran with, which the fleet evolution below rewrites
-        self._calculate_fleet_bunker_demand()
 
         self._perform_fleet_technology_installation()
         self._perform_fleet_speed_management()
@@ -576,57 +580,51 @@ class Simulation:
                 fleet, self.timeline, self._idx, scrapping_pending=True
             )
 
-    def _calculate_producer_evolution_expectations(self) -> None:
+    @timed(TimingID.PRODUCER_EVOLUTION)
+    def _calculate_fuel_markets(self, *, planning_pending: bool) -> None:
         """
-        Calculate each producer's evolution expectation with its planning pending.
+        Calculate the markets of the fuels from producers.
 
-        The feed availability is recalculated first, so the feed consumption of the
-        plants follows the step's events.
+        With the step's planning pending, the supply in place is what the plants in
+        service and in the pipeline produce once the step's decommissioning has run,
+        and the producers can still order plants from this step on: the expected
+        bunkering clears these markets. The entry offers read the producers' feed
+        gaps, so these are recalculated first, in the same state. Once the planning
+        has run, the supply holds the plants just planned: the existing bunkering
+        clears these markets.
         """
-        for producer in self.nodes.producers.values():
-            calculate_feed_availability(
-                producer, self.timeline, self._idx, decommissioning_pending=True
-            )
-            calculate_producer_evolution_expectation(
-                producer, self.timeline, self._idx, planning_pending=True
-            )
+        if planning_pending:
+            for producer in self.nodes.producers.values():
+                calculate_feed_availability(
+                    producer, self.timeline, self._idx, decommissioning_pending=True
+                )
+
+        calculate_fuel_markets(
+            self._produced_fuels,
+            self.nodes.producers,
+            self.nodes.ports,
+            self.nodes.emissions,
+            self.timeline,
+            self._idx,
+            planning_pending=planning_pending,
+        )
 
     def _prepare_bunkering(self, bunker: BunkerAlgorithm) -> None:
         """
         Calculate the inputs of a bunkering run and verify the vessels it admits.
 
-        The ports' bunker price, supply and WTT follow the step's events and the
-        producers' expected production, recalculated before the expected run and again
-        after the producer evolution. The shore-power potentials and cargo miles are
-        rewritten during the step, and the threshold adjustment of each bunkering LP
-        rewrites the regulation inputs of its own time step. All these inputs are
-        therefore recalculated before each run. The LP takes energy demands as given,
-        so the demands must fit the installed converter power for it to be feasible.
+        The shore-power potentials and cargo miles are rewritten during the step, and
+        the threshold adjustment of each bunkering LP rewrites the regulation inputs of
+        its own time step, so they are recalculated before each run. The fuel markets
+        the run clears are not: they change only where the producers do. The LP
+        takes energy demands as given, so the demands must fit the installed converter
+        power for it to be feasible.
         """
-        self._calculate_fuel_import()
-        self._calculate_potential_fuel_type_demand()
-        self._calculate_fair_share_fuel_supply(bunker.scope)
         self._calculate_vessel_shore_power_limits()
         self._calculate_regulation_measures()
         self._calculate_regulation_bunkering_inputs()
 
         self._verify_power_capacity(bunker)
-
-    def _calculate_fuel_import(self) -> None:
-        calculate_fuel_import_to_ports(
-            self.nodes.ports,
-            self.nodes.producers,
-            self.nodes.emissions,
-            self.nodes.fuels,
-            self.timeline,
-            self._idx,
-        )
-
-    def _calculate_potential_fuel_type_demand(self) -> None:
-        calculate_potential_fuel_type_demand(self.nodes.fleets, self._idx)
-
-    def _calculate_fair_share_fuel_supply(self, scope: BunkerScopeID) -> None:
-        calculate_fair_share_fuel_supply(self.nodes.fleets, self._idx, scope)
 
     def _calculate_vessel_shore_power_limits(self) -> None:
         calculate_vessel_shore_power_limits(self.nodes.fleets, self._idx)
@@ -706,10 +704,6 @@ class Simulation:
             bunker.idx,
         )
 
-    def _calculate_fleet_bunker_demand(self) -> None:
-        for fleet in self.nodes.fleets.values():
-            calculate_fleet_bunker_demand(fleet, self._idx)
-
     @timed(TimingID.TECHNOLOGY_INSTALLATION)
     def _perform_fleet_technology_installation(self) -> None:
         for fleet in self.nodes.fleets.values():
@@ -756,13 +750,12 @@ class Simulation:
     @timed(TimingID.PRODUCER_EVOLUTION)
     def _perform_producer_evolution(self) -> None:
         """
-        Progress each producer in time and plan its pipeline from its share of the gap.
+        Progress each producer in time and plan its pipeline on its entry demand.
 
-        Each producer first decommissions its retired plants, takes delivery from its
-        pipeline, and updates its feed gap and development potential. The expected gap
-        of each fuel is then shared out among the producers, and each plans new plants
-        into its pipeline, updates its feed gap again and recalculates its evolution
-        expectation with the planning done.
+        Each producer decommissions its retired plants, takes delivery from its
+        pipeline and updates its feed gap, then plans new plants into its pipeline on
+        its entry demand: what the expected bunkering took from the plants it could
+        still order. The fuel markets then follow the plants just planned.
         """
         time = self.timeline[self._idx]
 
@@ -772,30 +765,11 @@ class Simulation:
             calculate_feed_availability(
                 producer, self.timeline, self._idx, decommissioning_pending=False
             )
-            calculate_development_potential(producer, self._time_step, self._idx)
-
-        calculate_fair_shares(
-            self.nodes.producers,
-            self.nodes.fleets,
-            self.nodes.ports,
-            self._produced_fuels,
-            self.timeline,
-            self._idx,
-        )
-
-        for producer in self.nodes.producers.values():
             perform_pipeline_planning(
                 producer, self.timeline, self._time_step, self._idx
             )
 
-            # the feed gap is updated again before the evolution expectation, to
-            # account for the plants just added to the pipeline
-            calculate_feed_availability(
-                producer, self.timeline, self._idx, decommissioning_pending=False
-            )
-            calculate_producer_evolution_expectation(
-                producer, self.timeline, self._idx, planning_pending=False
-            )
+        self._calculate_fuel_markets(planning_pending=False)
 
     def _perform_existing_bunkering(self) -> None:
         """Run the existing bunkering of this step and settle its regulations."""
@@ -813,9 +787,8 @@ class Simulation:
             self.nodes.regulations, bunker.counts, bunker.idx
         )
 
-    def _calculate_fuel_type_balance(self) -> None:
-        for fleet in self.nodes.fleets.values():
-            calculate_fuel_type_balance(fleet, self.nodes.fuels, self._idx)
+    def _calculate_fuel_type_spare(self) -> None:
+        calculate_fuel_type_spare(self.nodes.fleets, self.nodes.fuels, self._idx)
 
     def _record_results(self) -> None:
         for fleet in self.nodes.fleets.values():

@@ -14,6 +14,7 @@ through ``at``, for all its paths at once.
 from __future__ import annotations
 
 from navigate.core.expectations.fleet_expectation import FleetExpectation
+from navigate.core.expectations.fuel_expectation import FuelExpectation
 from navigate.core.expectations.levy_expectation import LevyExpectation
 from navigate.core.expectations.plant_expectation import PlantExpectation
 from navigate.core.expectations.port_expectation import PortExpectation

@@ -156,7 +156,7 @@ This command sets the distance a given feedstock or process output is transporte
 
 ### set\_fuel\_transport
 
-This command sets the transport mode used for delivering the produced fuel to a given port. The cost and WTT emissions of the delivery are given by the transport rates of the plant's region, see `set_transport_cost` and `set_transport_wtt` on the [Region](region.md) node.
+This command sets the transport mode used for delivering the produced fuel to a given port. The cost and WTT emissions of the delivery are given by the transport rates of the plant's region, see `set_transport_cost` and `set_transport_wtt` on the [Region](region.md) node. Weighted by the producer's [export weights](producer.md#set_export_weight), they count in the cost of the plant's fuel in its market and in the fuel's WTT emissions.
 
 * **Primary key type**: String (Name of port; supports wildcards)
 * **Data type**: `Transport` node

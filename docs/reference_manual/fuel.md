@@ -34,7 +34,7 @@ This attribute specifies the type of the fuel.
 
 ### LiquidMarket
 
-This attribute specifies whether the fuel belongs to a liquid market. Fuels which belong to a liquid market cannot be modelled bottom-up via `Plant` and `Producer` nodes but require manual assignment of supply, price, and WTT emissions at `Port` level (see [set\_fuel\_price](port.md#set_fuel_price) and [set\_fuel\_wtt](port.md#set_fuel_wtt) on the `Port` node).
+This attribute specifies whether the fuel belongs to a liquid market. A fuel which does not is made by the plants of `Producer` nodes, and the vessels at every port selling it buy from one market, at the price it settles ([Port](port.md#fuels-on-sale-and-their-prices)) and with the same WTT emissions at every port unless a port sets its own. A fuel which belongs to a liquid market has no plants: each port sets its price and WTT emissions (see [set\_fuel\_price](port.md#set_fuel_price) and [set\_fuel\_wtt](port.md#set_fuel_wtt) on the `Port` node), and only the port's bunkering limit bounds its supply.
 
 * **Data type**: `Boolean`
 * **Example value**: `TRUE`

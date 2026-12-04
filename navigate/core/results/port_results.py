@@ -52,11 +52,6 @@ class PortResults(_FuelInfrastructureResults):
 
         self._initialize_fuel_infrastructure()
 
-        # a liquid-market supply stays NaN where the fuel is allowed without a finite
-        # bunkering limit, as nothing bounds it
-        for fuel_name in context.liquid_market_fuels:
-            self.bunker_supply_mass[fuel_name] = self._default_array(default=np.nan)
-
         self.bunkering_allowed = self._default_bool_dict(fuels)
         self.bunker_price = self._default_dict(fuels)
         self.bunkering_limit_mass = self._default_dict(fuels, default=np.nan)

@@ -10,13 +10,13 @@ the other modules of the package build, solve and transfer through it.
 
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING
 
 import numpy as np
 
 from navigate.core.enum_ import BunkerScopeID, TimingID
 from navigate.simulation.bunker._cleanup import (
+    remove_redundant_feed_gaps,
     remove_redundant_fuels_from_ports,
     remove_redundant_regulations,
     remove_redundant_shore_power,
@@ -28,8 +28,17 @@ from navigate.simulation.bunker._constraints.bunker_below_peak import (
 from navigate.simulation.bunker._constraints.bunkered_equals_spent import (
     update_bunkered_equals_spent_constraints,
 )
+from navigate.simulation.bunker._constraints.bunkering_limit import (
+    update_bunkering_limit_constraints,
+)
 from navigate.simulation.bunker._constraints.energy_conservation import (
     update_energy_conservation_constraints,
+)
+from navigate.simulation.bunker._constraints.entry_offer import (
+    update_entry_offer_constraints,
+)
+from navigate.simulation.bunker._constraints.fuel_balance import (
+    update_fuel_balance_constraints,
 )
 from navigate.simulation.bunker._constraints.mass_conservation import (
     update_mass_conservation_constraints,
@@ -51,27 +60,31 @@ from navigate.simulation.bunker._constraints.regulation_threshold_individual imp
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     update_shore_power_limit_constraints,
 )
+from navigate.simulation.bunker._constraints.supply_capacity import (
+    update_supply_capacity_constraints,
+)
 from navigate.simulation.bunker._constraints.tank_capacity import (
     update_tank_capacity_constraints,
 )
-from navigate.simulation.bunker._fair_share import run_fair_share_solve
+from navigate.simulation.bunker._costs import calculate_bunker_prices
 from navigate.simulation.bunker._indices import get_scope_steps
 from navigate.simulation.bunker._objectives import (
+    update_market_objectives,
     update_regulation_objectives,
     update_vessel_objectives,
 )
+from navigate.simulation.bunker._optimize import optimize
 from navigate.simulation.bunker._rules import update_selection_rules
-from navigate.simulation.bunker._transfer.allocation_fuel import (
-    transfer_allocation_fuel,
-)
 from navigate.simulation.bunker._transfer.bunker import transfer_bunker
 from navigate.simulation.bunker._transfer.dual_solution import transfer_dual_solution
+from navigate.simulation.bunker._transfer.fuel_market import transfer_fuel_market
 from navigate.simulation.bunker._transfer.regulation_solution import (
     transfer_regulation_solution,
 )
 from navigate.simulation.bunker._transfer.shore_power import transfer_shore_power
 from navigate.simulation.bunker._transfer.spend import transfer_spend
 from navigate.simulation.bunker._variables import (
+    update_market_variables,
     update_regulation_variables,
     update_vessel_variables,
 )
@@ -88,14 +101,13 @@ if TYPE_CHECKING:
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.port import Port
+    from navigate.core.nodes.producer import Producer
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._indices import ScopeSteps
     from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
     from navigate.util import Timings
     from navigate.util.types_ import FloatLike
-
-logger = logging.getLogger(__name__)
 
 
 def _is_admitted(count: FloatLike) -> bool:
@@ -135,8 +147,12 @@ class BunkerAlgorithm:
         All fleets in the simulation.
     fuels
         All fuels in the simulation.
+    produced_fuels
+        All fuels in the simulation not traded on a liquid market.
     ports
         All ports in the simulation.
+    producers
+        All producers in the simulation.
     regulations
         All regulations in the simulation.
     options
@@ -157,7 +173,9 @@ class BunkerAlgorithm:
         emissions: dict[str, Emission],
         fleets: dict[str, Fleet],
         fuels: dict[str, Fuel],
+        produced_fuels: dict[str, Fuel],
         ports: dict[str, Port],
+        producers: dict[str, Producer],
         regulations: dict[str, Regulation],
         options: BunkerOptions,
         backend: SolverBackendID,
@@ -181,7 +199,9 @@ class BunkerAlgorithm:
         self.emissions: dict[str, Emission] = emissions
         self.fleets: dict[str, Fleet] = fleets
         self.fuels: dict[str, Fuel] = fuels
+        self.produced_fuels: dict[str, Fuel] = produced_fuels
         self.ports: dict[str, Port] = ports
+        self.producers: dict[str, Producer] = producers
         self.regulations: dict[str, Regulation] = regulations
 
         # auxiliary
@@ -199,12 +219,6 @@ class BunkerAlgorithm:
         self.regulation_emission_terms: dict[tuple[str, str], Terms]
         self.regulation_energy_terms: dict[tuple[str, str], Terms]
 
-        # fair-share fuel properties ---------------------------------------------------
-
-        self.allocation_fuel: dict[tuple[str, str, str], float]
-        self.fair_share_convergence_statistics: dict[str, list[float]]
-        self.fair_share_converged: bool
-
         # primary model attributes -----------------------------------------------------
 
         self.model: Model = create_model(scope.name.lower(), backend, options)
@@ -216,6 +230,11 @@ class BunkerAlgorithm:
         self.spend_port: dict[tuple[str, str, str, int], Variable] = {}
         self.mass_tank: dict[tuple[str, int, str], Variable] = {}
         self.shore_power: dict[tuple[str, int], Variable] = {}
+
+        # fuel-market variables: the supply of each tier of a fuel, and the fuel taken
+        # from the entry offer of a producer's plant type
+        self.supply: dict[tuple[str, int], Variable] = {}
+        self.entry: dict[tuple[str, str], Variable] = {}
 
         # regulation variables
         self.remedial_factor_individual: dict[tuple[str, str], Variable] = {}
@@ -238,13 +257,18 @@ class BunkerAlgorithm:
         self.bunkered_equals_spent: dict[tuple[str, str], Constraint] = {}
         self.bunker_below_peak: dict[tuple[str, int, str], Constraint] = {}
 
+        # fuel-market constraints
+        self.fuel_balance: dict[str, Constraint] = {}
+        self.bunkering_limit: dict[tuple[str, str], Constraint] = {}
+        self.supply_capacity: dict[tuple[str, int], Constraint] = {}
+        self.entry_capacity: dict[tuple[str, str], Constraint] = {}
+        self.entry_development: dict[str, Constraint] = {}
+        self.entry_feed_gap: dict[tuple[str, str], Constraint] = {}
+
         # regulation constraints
         self.regulation_threshold_individual: dict[tuple[str, str], Constraint] = {}
         self.regulation_threshold_flexibility: dict[str, Constraint] = {}
         self.pooled_term_definition: dict[tuple[str, str], Constraint] = {}
-
-        # fair-share constraints
-        self.fair_share_fuel: dict[tuple[str, str, str], Constraint] = {}
 
     @timed(TimingID.LP_BUILD)
     def build(self, idx: int) -> None:
@@ -252,8 +276,8 @@ class BunkerAlgorithm:
         Build the LP model for a time-step.
 
         The first call adds every variable and constraint; later calls update them and
-        add or remove those whose vessels, fuels, shore power or regulations came or
-        went.
+        add or remove those whose vessels, fuels, shore power, limits or regulations
+        came or went.
 
         Parameters
         ----------
@@ -265,9 +289,17 @@ class BunkerAlgorithm:
         self._reset_dynamic_properties()
         remove_redundant_fuels_from_ports(self)
         remove_redundant_shore_power(self)
+        remove_redundant_feed_gaps(self)
 
         for vessel, count in self._vessel_counts(self.idx):
             self._update_vessel(vessel, count)
+
+        update_market_variables(self)
+        update_market_objectives(self)
+        update_fuel_balance_constraints(self)
+        update_bunkering_limit_constraints(self)
+        update_supply_capacity_constraints(self)
+        update_entry_offer_constraints(self)
 
         update_regulation_rhs_individual(self)
         update_regulation_rhs_flexibility(self)
@@ -289,14 +321,12 @@ class BunkerAlgorithm:
     @timed(TimingID.LP_BUILD)
     def solve(self) -> None:
         """
-        Solve the LP with fair-share iterations.
+        Solve the LP by the selection rules set on the model as it is built.
 
-        The selection rules are set first, on the model as it is built, for every
-        solve of the iterations. Setting them and the constraint rebuilds between
-        the iterations count as build time; optimize books the solves themselves.
+        Setting the rules counts as build time; optimize books the solve itself.
         """
         update_selection_rules(self)
-        self.fair_share_converged = run_fair_share_solve(self)
+        optimize(self)
 
     @timed(TimingID.LP_TRANSFER)
     def transfer_regulation_solution(self) -> None:
@@ -306,14 +336,12 @@ class BunkerAlgorithm:
     @timed(TimingID.LP_TRANSFER)
     def transfer(self) -> None:
         """Transfer the LP solution to the expectations and results of the nodes."""
-        # logged once per LP, for the solve its solution comes from
-        if self.scope == BunkerScopeID.EXISTING:
-            self._log_fair_share_convergence()
+        prices = calculate_bunker_prices(self)
 
-        transfer_bunker(self)
+        transfer_bunker(self, prices)
+        transfer_fuel_market(self)
         transfer_spend(self)
         transfer_shore_power(self)
-        transfer_allocation_fuel(self)
         transfer_dual_solution(self)
         transfer_regulation_solution(self)
 
@@ -423,21 +451,3 @@ class BunkerAlgorithm:
 
         update_bunkered_equals_spent_constraints(self, vessel)
         update_bunker_below_peak_constraints(self, vessel)
-
-    def _log_fair_share_convergence(self) -> None:
-        """Log the outcome of the last fair-share iterations, with their statistics."""
-        statistics = self.fair_share_convergence_statistics
-        iterations = len(statistics["Norm"])
-        table = {"Iter.": range(1, iterations + 1), **statistics}
-
-        if self.fair_share_converged:
-            logger.info("Fair-share bunkering convergence status: Successful.")
-            logger.debug(
-                "Fair-share bunkering convergence statistics:", extra={"table": table}
-            )
-        else:
-            logger.info(
-                "Fair-share bunkering convergence status: Failure.\n"
-                "Fair-share bunkering convergence statistics:",
-                extra={"table": table},
-            )

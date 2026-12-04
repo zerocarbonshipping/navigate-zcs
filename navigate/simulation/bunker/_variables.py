@@ -1,12 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Add the vessel and regulation variables of the LP."""
+"""Add the vessel, fuel-market and regulation variables of the LP."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import numpy as np
+
+from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.bunker._build import add_variable
 from navigate.simulation.bunker._constraints.regulation_threshold_flexibility import (
     is_pooled,
@@ -37,10 +40,11 @@ def update_vessel_variables(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     stops = route.get_stops()
     fuels_per_converter = vessel.fuels_per_converter
 
-    for p, fuels in enumerate(vessel.bunkerable_fuels):
-        for f in fuels:
-            add_variable(alg, alg.bunker, (v, p, f), "bunker", route)
-            add_variable(alg, alg.bunker_peak, (v, f), "bunker_peak")
+    for p in stops:
+        for f in vessel.usable_fuels:
+            if can_bunker(vessel, p, f, alg.idx):
+                add_variable(alg, alg.bunker, (v, p, f), "bunker", route)
+                add_variable(alg, alg.bunker_peak, (v, f), "bunker_peak")
 
     for c, fuels in fuels_per_converter.items():
         for f in fuels:
@@ -60,6 +64,42 @@ def update_vessel_variables(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     for p in stops:
         if can_draw_shore_power(vessel, p, alg.idx):
             add_variable(alg, alg.shore_power, (v, p), "shore_power", route)
+
+
+def update_market_variables(alg: BunkerAlgorithm) -> None:
+    """
+    Add the supply variables of the fuel markets that do not exist yet.
+
+    A fuel from producers has a supply variable per tier of its supply, and in the
+    expected scope an entry variable per plant type of a producer that offers it.
+    The existing scope has no entry variables: a time-step being realised is
+    supplied by the plants that exist.
+
+    The variables stay once added, as the number of tiers and the entry offers
+    change from one time-step to the next; a tier or offer missing at a time-step
+    has a capacity of zero there (supply_capacity, entry_offer).
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    for f, fuel in alg.produced_fuels.items():
+        tiers = fuel.expectation.supply_capacity[alg.idx].size
+
+        for k in range(tiers):
+            add_variable(alg, alg.supply, (f, k), "supply")
+
+    if alg.scope != BunkerScopeID.EXPECTED:
+        return
+
+    for producer in alg.producers.values():
+        costs = producer.expectation.entry_cost
+
+        for plant in producer.plants:
+            if np.isfinite(costs[plant.name][alg.idx]):
+                key = (producer.name, plant.name)
+                add_variable(alg, alg.entry, key, "entry")
 
 
 def update_regulation_variables(alg: BunkerAlgorithm) -> None:
@@ -90,3 +130,32 @@ def update_regulation_variables(alg: BunkerAlgorithm) -> None:
         for v in alg.vessels:
             if is_pooled(alg, r, v):
                 add_variable(alg, pooled_terms, (r, v), "pooled_term", free=True)
+
+
+def can_bunker(vessel: Vessel, p: int, f: str, idx: int) -> bool:
+    """
+    Check whether a vessel can bunker a fuel at a stop of its route.
+
+    It can where it can use the fuel and the port sells it at the time-step: it
+    allows bunkering of the fuel and, for a fuel from producers, a producer exports
+    it there.
+
+    Parameters
+    ----------
+    vessel
+        Vessel calling at the port.
+    p
+        Stop index of the port on the vessel's route.
+    f
+        Name of the fuel.
+    idx
+        Time-step index the port's sales are read at.
+
+    Returns
+    -------
+    bool
+        True if the vessel can use the fuel and the port sells it.
+    """
+    port = vessel.route.ports[p]
+
+    return f in vessel.usable_fuels and bool(port.expectation.on_sale[f][idx])

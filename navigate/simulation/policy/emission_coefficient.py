@@ -820,7 +820,7 @@ def _estimate_port_wtt(
     as the port fills in 0 where the deck sets none. Otherwise the estimate is the
     equal-weight mean, over every plant defined for the fuel, of the plant's
     production WTT at the time of investment plus its WTT of delivery to the port.
-    The estimate reads no bunker supply, so it is known before the fuel import of the
+    The estimate reads no fuel market, so it is known before the fuel markets of the
     time step.
 
     A fuel no plant produces has no estimate, and the result is NaN: no port has

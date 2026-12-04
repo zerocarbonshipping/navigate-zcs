@@ -83,13 +83,7 @@ def complete_global_fuel_results(results: GlobalResults) -> None:
 
 
 def _complete_fuel_infrastructure(results: PortResults | GlobalResults) -> None:
-    context = results.context
-
-    bunker = context.calculate_energy(results.bunker_mass)
-    supply = context.calculate_energy(results.bunker_supply_mass)
-
-    results.bunker_energy = bunker
-    results.bunker_supply_energy = supply
+    results.bunker_energy = results.context.calculate_energy(results.bunker_mass)
 
 
 def _complete_fuel_producer(results: ProducerResults | GlobalResults) -> None:

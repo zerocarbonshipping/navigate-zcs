@@ -17,7 +17,7 @@ from navigate.simulation.cohort import split_at_age
 from navigate.util import DAYS_PER_YEAR, is_negligible, subtract
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Iterator
 
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
@@ -156,6 +156,26 @@ def is_in_service(counts: FloatArray) -> BoolArray:
         Whether each vessel type is in service, in the shape of ``counts``.
     """
     return ~is_negligible(counts, np.sum(counts, axis=0))
+
+
+def iterate_in_service(fleet: Fleet) -> Iterator[tuple[Vessel, float]]:
+    """
+    Yield each vessel type of the fleet in service, with its vessel count.
+
+    Parameters
+    ----------
+    fleet
+        Fleet holding the vessel types.
+
+    Yields
+    ------
+    tuple[Vessel, float]
+        The vessel type and its number of vessels.
+    """
+    counts = np.array(get_counts(fleet))
+
+    for v in np.flatnonzero(is_in_service(counts)):
+        yield fleet.vessels[v], float(counts[v])
 
 
 def extract_cargo_miles(vessels: list[Vessel], idx: int | slice) -> FloatArray:

@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class PortExpectation(_Expectation):
-    """Bunker supply, price and emission paths a single port offers each fuel."""
+    """The fuels a port sells, their limits, costs and emissions, and shore power."""
 
     def __init__(
         self, length: int, fuel_names: Collection[str], emission_names: Collection[str]
@@ -26,14 +26,22 @@ class PortExpectation(_Expectation):
 
         fuel_emissions = list(product(fuel_names, emission_names))
 
+        # whether the port sells each fuel: it allows bunkering it and, for a fuel
+        # from producers, a producer exports it there
+        self.on_sale = self._flag_paths(fuel_names)
+
         self.handling_cost = self._paths(fuel_names)  # currency/t
         self.bunkering_limit = self._paths(fuel_names, default=np.inf)  # t/year
+
+        # what of the limit the vessels left in the existing bunkering, written where
+        # the limit is finite
+        self.spare_bunkering_limit = self._paths(fuel_names, default=np.inf)  # t/year
 
         self.fuel_price = self._paths(fuel_names, default=np.nan)  # currency/t
         self.fuel_wtt = self._paths(fuel_emissions, default=np.nan)  # t/t
 
-        self.bunker_supply = self._paths(fuel_names)  # t/year
-        self.bunker_price = self._paths(fuel_names)  # currency/t
+        # the WTT of a ton bunkered: the port's own where it sets one, else that of
+        # the fuel's market
         self.bunker_wtt = self._paths(fuel_emissions)  # t/t
 
         self.shore_power_price = self._path()  # currency/GJ

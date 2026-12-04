@@ -12,16 +12,7 @@ import numpy as np
 
 from navigate.core.increment import PlantIncrement
 from navigate.simulation.cohort import split_by_age
-from navigate.simulation.fuel.expectation import (
-    calculate_producer_evolution_expectation,
-)
-from navigate.simulation.fuel.feed import calculate_feed_availability
-from navigate.util import (
-    divide_nonzero,
-    find_nearest_index,
-    is_negligible,
-    step_lengths,
-)
+from navigate.util import find_nearest_index, is_negligible, step_lengths
 
 if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
@@ -42,16 +33,10 @@ def initialize_existing_producer(producer: Producer, timeline: FloatArray) -> No
     timeline
         Simulation timeline, in years.
     """
-    idx = 0
-
     producer.increments = _build_initial_increments(producer, timeline)
     producer.pipeline = _build_existing_pipeline(producer, timeline)
-    _define_initial_development(producer)
 
-    calculate_feed_availability(producer, timeline, idx, decommissioning_pending=False)
-    calculate_producer_evolution_expectation(
-        producer, timeline, idx, planning_pending=False
-    )
+    _record_initial_development(producer)
 
 
 def _build_initial_increments(
@@ -272,25 +257,20 @@ def _build_initial_increment(
     )
 
 
-def _define_initial_development(producer: Producer) -> None:
+def _record_initial_development(producer: Producer) -> None:
     """
-    Define the initial uptake and development from the pipeline.
+    Record the plants in the producer's pipeline at the start as its development.
 
-    A plant type's uptake is its share of all the producer's pipelined plants, those
-    under construction at the start included, and the development counts them all.
+    The pipeline holds the plants under construction at the start too.
 
     Parameters
     ----------
     producer
         Producer whose pipeline is read.
     """
-    counts = np.zeros(len(producer.plants))
+    total = 0.0
 
-    for p, increments in enumerate(producer.pipeline):
-        counts[p] = sum(increment.count for increment in increments)
+    for increments in producer.pipeline:
+        total += sum(increment.count for increment in increments)
 
-    total = np.sum(counts)
-    even_share = 1.0 / counts.size
-
-    producer.current_uptake = divide_nonzero(counts, total, default=even_share)
     producer.results.development[0] = total

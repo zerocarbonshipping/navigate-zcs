@@ -414,6 +414,8 @@ This command caps the number of newbuilds of a given vessel type per year, as a 
 
 This command sets the cap on fuel conversions from one vessel type to another, as the fraction of the total fleet allowed to convert on that pair per year. For example, in a fleet of 100 vessels, a limit of 0.05 allows at most 5 vessels per year to convert from `vessel_name_from` to `vessel_name_to`.
 
+Beside this cap, a fleet converts vessels to a fuel type only as far as the fuels of that type were left spare in the time step before, and only its share of them: its share of the energy all fleets spent then. A fuel counts at the ports the fleet's vessels call at that sell it, as far as their [bunkering limits](port.md#set_bunkering_limit) and, for a fuel from producers, its market's supply were left unbunkered. A liquid-market fuel sold at a port without a bunkering limit is spare without bound.
+
 * **Primary key type**: String (Vessel name being converted from; supports wildcards)
 * **Secondary key type**: String (Vessel name being converted to; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`

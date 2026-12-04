@@ -41,19 +41,22 @@ class PlantExpectation(_Expectation):
         self.levelized_production_cost = self._path()  # currency/t
         self.levelized_delivery_cost = self._paths(port_names)  # currency/t
 
-        # per time step, the capital a plant decided then ties up each year in service
+        # per time step, the capital a plant decided then ties up each year in service,
+        # and what each ton it produces costs beyond the capital at each step from then
         self.tied_capital = [self._path() for _ in range(length)]  # currency
+        self.operating_cost = [self._path() for _ in range(length)]  # currency/t
 
         self.production_wtt = self._paths(emission_names)  # t/t
         self.delivery_wtt = self._paths(product(port_names, emission_names))  # t/t
 
-        # production-weighted properties across plants
-        self.expected_production_cost = self._path()  # currency/t
-        self.expected_production_wtt = self._paths(emission_names)  # t/t
+        # the averages over the plants of the type in service at each step, weighted
+        # by what they produce; NaN where none produces
+        self.average_production_cost = self._path()  # currency/t
+        self.average_production_wtt = self._paths(emission_names)  # t/t
 
         # uptake decision
         self.demand_newbuilds = 0.0  # plants, exact zero without demand
-        self.inter_fuel_metric = 0.0  # GJ/year of unmet demand for the fuel
+        self.inter_fuel_metric = 0.0  # GJ/year of the producer's entry demand
         self.intra_fuel_metric = 0.0  # currency/t
 
     def reset_feed_conversion(self, idx: int) -> None:
