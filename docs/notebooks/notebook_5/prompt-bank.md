@@ -737,16 +737,16 @@ sail and are covered differently, under the EU ETS and FuelEU only.
 **Build it from the full prompt of "Session 2's global case", with these differences:**
 - Do not rebuild the world: copy Session 2's
   `docs/notebooks/notebook_2/global_case/basecase_mid_regulation.nav` and the
-  files it includes into `simulations/user/my_global_study/` as `reference.nav`,
+  files it includes into `simulations/user/my_simulation/` as `reference.nav`,
   and as `delayed.nav`, which includes your own copy of
   `includes/mid_regulation.inc`, `includes/gfs_delayed.inc`. The two decks differ
   in that one line only. Run both with `--set GRID=coarse`.
-- In that copy, move every date of `gfs_target_reduction` and `gfs_remedial_unit`
-  that falls before 2050 by [THE DELAY, e.g. five years], and leave the 2050 rows
-  where they are. Mark each moved row with a comment giving its reference date.
-  The delay is the only INVENTED value.
-- A start moved to 2028 or 2029 falls between two steps of the coarse grid:
-  building-a-deck.md says what to do.
+- In that copy, move the rows of `gfs_target_reduction` and `gfs_remedial_unit`
+  from the standard's first change on by [THE DELAY, e.g. five years]; leave the
+  2025 starting row and the 2050 rows where they are. Mark each moved row with a
+  comment giving its reference date. The delay is the only INVENTED value.
+- Keep the coarse grid and add no step for the new start date: a Date added to one
+  deck changes the other run too. Say which policy dates fall between steps.
 - Report, side by side: the well-to-wake emissions at every time step; their sum
   over 2026-2050, weighting each step by the years it stands for (say how), and the
   extra Mt CO2e the delay costs; the share of energy by fuel in 2030, 2038 and
@@ -757,8 +757,12 @@ sail and are covered differently, under the EU ETS and FuelEU only.
 1,560 Mt CO2e over 2026-2050 (+6 %). 2026-12-03 on 1.1.0, through Session 5's
 start-up prompt on Sonnet: it took this variant, showed the case sheet before
 writing any file, added a 2033 step to both decks, and both ran with only the
-library's expected warnings. The delay now adds about 658 Mt CO2e (+2.6 %), and the
-delayed run catches up by 2046.
+library's expected warnings. The delay then added about 658 Mt CO2e (+2.6 %), on a
+grid with that extra step, which also moves the on-time run (657 to 669 Mt in 2050).
+2026-12-04, through the start-up prompt on Haiku, on Session 2's coarse grid kept as
+it is: the on-time run gives Session 2's deck exactly (1,187 Mt in 2026, 657 Mt in
+2050); a five-year delay adds about 600 Mt CO2e (+2.4 %) over 2026-2050, and the
+delayed run is below the on-time one from 2046.
 <!-- /bank:cost-of-waiting -->
 
 ### The world fleet, simplified: the global picture at a size you can iterate on
