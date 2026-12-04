@@ -95,6 +95,18 @@ inputs alone, the emission coefficients among them, are recalculated only at
 the first step and at a step whose events change the inputs, and serve both
 scopes of every step until then.
 
+A speed-managed vessel type's speed is decided inside the expected scope, with
+its fuel, so the order around it follows from what each part reads. A step
+starts at the mean speed the existing scope sailed the step before. The fleet
+offers the expected scope speed bins around it, and the expected scope's
+choice for the step's own year becomes the year's operation before the fleet
+evolution, which sizes the fleet to it. The fleet then rebuilds the bins at the
+technology the step left, around that choice, for the existing scope, which
+may choose again; its mean speed is where the next step starts. Where the fleet
+takes the route's speed as optimal, a vessel type is offered no bins until a
+step's expected scope holds it in its own year, whose prices calibrate the
+cost of a ship-year once.
+
 ## Package map
 
 - `simulation/`: the model; `Simulation` orchestrates and does no model work.
@@ -104,10 +116,18 @@ scopes of every step until then.
     aside, `core/results/x_results.py`. The node's calculations live in its
     owning domain.
   - `bunker/` owns no node; its settings are the general node `BunkerOptions`.
-    It reads the LP's regulation inputs from the expectations `policy/` writes
-    and each fuel's market from those `fuel/` writes on fuels and producers. It
-    writes back on a fuel's expectation what its solutions leave of the supply,
-    and on a producer's what they take from the plants it could still order.
+    It reads the LP's regulation inputs from the expectations `policy/` writes,
+    each fuel's market from those `fuel/` writes on fuels and producers, and
+    each vessel type's operating point, speed bins and cost of a ship-year from
+    those `fleet/` writes on vessels. It writes back on a fuel's expectation
+    what its solutions leave of the supply, on a producer's what they take from
+    the plants it could still order, and on a vessel's the prices of its energy
+    and the work it moved to each speed bin.
+  - Speed management is split between the two sides of that boundary:
+    `fleet/speed_bins.py` builds the bins, `bunker/_moved_work.py` lets the LP
+    move a vessel type's work to them, and `fleet/speed.py` calibrates, applies
+    and records the choice, with the arithmetic of a mix of bins in
+    `fleet/_speed_mix.py`.
   - `economics/` (valuation and choice) and `cohort.py` serve fleet and fuel.
 - `core/`: the model definition only.
   - Node classes, which hold state and, for the calculators, value semantics.
@@ -228,6 +248,20 @@ the layering changed changes the table with the code.
   the others only read it. The one other route is
   `Simulation` handing a value on as a call argument, such as the counts a
   bunkering LP ran with to the policy functions settling it.
+- Speed management crosses between fleet and bunker on a vessel's expectation.
+  The fleet writes the operating point, the `speed_bins` and the
+  `ship_year_cost`; the bunkering writes back the `speed_bin_shares` of the
+  work it moved, the energy prices and the `energy_delivered_*`. Across that
+  exchange:
+  - The operating point the LP's right-hand sides read is exactly the mix of
+    the bins it is offered, so an LP that moves no work keeps the operating
+    point, and a choice of one bin is that bin exactly.
+  - A vessel type without bins enters the LP with its operating point alone,
+    as with speed management off.
+  - The existing scope's choice does not rewrite the operations: a ship's
+    cargo-miles stay the work the fleet was sized for, and the ship-years that
+    work took are reported beside them.
+  - The next step starts at the mean speed the existing scope sailed.
 - The plain node attributes another domain reads are:
   - DSL inputs;
   - what the lifecycle hooks derive from them (`Route.distinct_ports`);

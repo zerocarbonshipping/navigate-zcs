@@ -236,7 +236,17 @@ If the orderbook is a forecast, it must be non-strictly increasing (meaning that
 
 This attribute sets the flag for whether speed management is allowed.
 
-Under speed management, the bunkering chooses each vessel type's speed for the year together with its fuel. It weighs the fuel, levy and regulation expenses a speed saves against the ship-years the work takes at that speed, each at the vessel type's charter and the fleet's average technology cost per vessel, and the fleet evolution sizes the fleet for the speed chosen.
+Under speed management, the bunkering chooses each vessel type's speed for the year together with its fuel, among [SpeedBins](#speedbins) mean speeds no further than [MaximumSpeedChange](#maximumspeedchange) from last year's. A slower speed saves fuel, levy and regulation expenses, but the same transport work takes more ship-years, each at the vessel type's asset charter plus the fleet's average technology cost per vessel. The fleet evolution then sizes the fleet for the speed chosen. Each sailing condition of the route keeps its difference from the route's mean speed, within the vessel's technical speed limits.
+
+The bunkering of the fleet as it stands may choose again around that speed, for example where a fuel turns out scarcer than expected. The vessels then do their work at the speed it chose, [`ship_years`](results_file.md#transport-work-speeds-and-freight-rate) reports the ship-years the work took, and next year's fleet evolution closes the difference. The next year starts from the speed sailed.
+
+The loads of a vessel are linear between the speeds of their tables, so the speed chosen tends to settle at or next to one of those speeds, or at a limit [MaximumSpeedChange](#maximumspeedchange) sets; where a fuel's supply runs short, the year may be sailed at a mix of two speeds. Load tables with more speeds, and more [SpeedBins](#speedbins), give finer speeds.
+
+Speed management has these limits:
+
+- The ship-years beyond the vessels in service have no vessels behind them in that year: their charter counts in the choice of speed and shows in `ship_years`, but not in the expense results.
+- An `ABSOLUTE` [Regulation](regulation.md) holds a vessel type to the threshold of its vessels in service, however many ship-years the speed chosen takes.
+- [Technologies](#technologies) are chosen on the energy they save at the speed the year starts at, not at the speed then chosen.
 
 * **Data type**: `Boolean`
 * **Default**: FALSE
@@ -255,7 +265,7 @@ This attribute sets the largest change of a vessel type's mean speed per year un
 
 ### SpeedBins
 
-This attribute sets the number of mean speeds offered to each vessel type of the fleet under speed management. The speeds lie between last year's speed less and plus [MaximumSpeedChange](#maximumspeedchange), within the vessel type's technical speed limits, and last year's speed is always one of them, so the number must be odd. More speeds resolve the speed more finely, at the cost of a larger bunkering problem. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
+This attribute sets the number of mean speeds offered to each vessel type of the fleet under speed management: last year's speed and as many on either side, evenly spaced up to [MaximumSpeedChange](#maximumspeedchange) from it, so the number must be odd. Where `MaximumSpeedChange` is `INF`, they are spaced up to the vessel type's technical speed limits instead, and in either case none lies beyond those limits. More speeds resolve the speed more finely, at the cost of a larger bunkering problem. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
 
 * **Data type**: `Integer`
 * **Example value**: `17`
@@ -264,7 +274,9 @@ This attribute sets the number of mean speeds offered to each vessel type of the
 
 ### RouteSpeedOptimal
 
-This attribute sets the flag for whether the speeds of each vessel's route, set with [set\_speed](route.md#set_speed), are assumed to be the current market optimum. When enabled, the route's speeds are treated as the market optimum (accounting for effects not modelled) at the prices of the first year the bunkering expects the vessel type in service under speed management, which it sails at the route's speeds: a ship-year then costs the vessel type's charter plus a constant set so that the route's speeds are optimal at those prices, and the speed moves only as prices move from there. When disabled, a ship-year costs the charter alone. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
+This attribute sets the flag for whether the speeds of each vessel's route, set with [set\_speed](route.md#set_speed), are taken as the market optimum, accounting for effects the model leaves out. When enabled, a vessel type sails its route's speeds in the first year the bunkering expects it in service under speed management. A ship-year then costs the vessel type's charter plus a constant, set once so that the route's speeds are optimal at that year's prices and held after, so the speed moves only as prices move from there. When disabled, a ship-year costs the charter alone, and the speed moves toward its cost optimum from the first year of speed management. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
+
+Where the route's speeds lie between two speeds of the vessel's load tables, every speed between those two costs the same at that year's prices, so the speed moves to one of them once a price changes. A warning names a vessel type whose loads leave no constant at which its route's speeds are optimal.
 
 * **Data type**: `Boolean`
 * **Default**: FALSE

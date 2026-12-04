@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# SPEED SUPPLY STEP OFF - the partner of speed_supply_step_on without speed
+# management: the base fleet sails the route's 16 knots throughout. Differs
+# only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_supply.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/scarcity.inc"
+	Include "../0_includes/scarce_supply.inc"
+	Include "../0_includes/speed.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

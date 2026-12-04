@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# SPEED UNCALIBRATED - speed management with neither the route's speed taken
+# as optimal nor a limit on its change: a ship-year costs the charter alone,
+# so the speed goes to its cost optimum in the first year of speed management
+# and follows it as the intensity standard makes the fuel dearer.
+# No partner. Shows: fleet.actual_speed 15.66 knots in 2027, the speed offered
+# next to the load table's 15.5, held to 2029, then down to 13.55 by 2033 and
+# to the technical minimum of about 13.3 from 2037; fleet.ship_years 1.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/speed_uncalibrated.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

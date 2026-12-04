@@ -22,7 +22,8 @@ change.
   each vessel type under speed management: an odd number, at least 3, 17 by
   default.
 - `fleet.ship_years` and `vessel.ship_years` give, under speed management, the
-  ship-years the work of a ship took at the speeds sailed.
+  ship-years the work of a ship took at the speeds sailed: 1 where it sailed at
+  the speed the fleet was sized for.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply
@@ -57,14 +58,13 @@ change.
   `LiquidMarket = TRUE` to price it at the port, or remove the price.
 - `computational_time` books the fuel markets to `PRODUCER_EVOLUTION`.
 - Under speed management, the bunkering chooses each vessel type's speed for the
-  year with its fuel, among speeds no further than `MaximumSpeedChange` from
-  last year's, and the fleet is sized for the speed chosen. Decks with speed
-  management move.
-- `RouteSpeedOptimal = TRUE` takes the route's speeds as optimal at the prices
-  of the first year a vessel type is expected in service under speed
-  management, a year it sails them, and moves the speed only as prices move.
-- `cargo_charter_rate` and `investment_freight_rate` of a vessel type under
-  speed management count the charter of the ship-years its expected speeds take.
+  year with its fuel, among `SpeedBins` speeds within `MaximumSpeedChange` of
+  last year's, and the fleet is sized for the speed chosen. Such decks move.
+  - `RouteSpeedOptimal = TRUE` has a vessel type sail its route's speeds in the
+    first year it is expected in service under speed management, takes them as
+    optimal at that year's prices, and moves the speed only as prices move.
+  - `cargo_charter_rate` and `investment_freight_rate` of such a vessel type
+    count the charter of the ship-years its expected speeds take.
 
 ### Removed
 - The port command `set_bunkering_inertia` is removed, with the floor it set on
@@ -86,9 +86,9 @@ change.
   each producer's development and feed limits.
 - The results `fleet.optimal_speed` and `vessel.optimal_speed` are removed: the
   bunkering chooses the speed sailed, `actual_speed`, itself.
-- The warning that a vessel does not have convex load functions is removed.
-  Under `RouteSpeedOptimal = TRUE`, a warning names a vessel whose loads leave
-  no cost of a ship-year at which the route's speeds are optimal.
+- The warning that a vessel does not have convex load functions is removed. A
+  warning names instead a vessel type whose loads leave no cost of a ship-year
+  at which its route's speeds are optimal, under `RouteSpeedOptimal = TRUE`.
 
 ## [1.1.0] - 2026-12-02
 
