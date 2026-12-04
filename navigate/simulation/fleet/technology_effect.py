@@ -4,13 +4,16 @@
 """
 Each vessel's energy demand after its installed technology.
 
-Fleets that cannot retrofit take the ratio of residual to operational energy of those
-that can.
+The converter output of an operating point, or of a stack of them such as a vessel's
+speed bins, becomes its energy demand in one sequence (``calculate_energy_demand``):
+the operational savings, then the technology the vessel type's cohorts carry or,
+for a fleet that cannot retrofit, the ratio of residual to operational energy of the
+fleets that can, and the residual energy at sea summed per leg.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
@@ -34,20 +37,169 @@ if TYPE_CHECKING:
     from navigate.simulation.fleet._technology_mix import TechnologyEffects
     from navigate.util.types_ import FloatArray, FloatLike
 
+type RetrofitRatios = tuple[dict[EnergyDemandID, float], dict[EnergyDemandID, float]]
 
-def update_residual_energy_demand(fleet: Fleet, idx: int) -> None:
+
+class FleetTechnology(NamedTuple):
+    """How a fleet's technology acts on the energy of its vessels."""
+
+    effects: TechnologyEffects
+    ratios: RetrofitRatios | None
+
+
+class EnergyDemand(NamedTuple):
+    """A vessel's operational and residual energy and its shore-power potential."""
+
+    operational_sea: dict[EnergyDemandID, FloatArray]
+    operational_port: dict[EnergyDemandID, FloatArray]
+    sea: dict[EnergyDemandID, FloatArray]
+    sea_leg: dict[EnergyDemandID, FloatArray]
+    port: dict[EnergyDemandID, FloatArray]
+    potential: FloatArray
+
+
+def update_energy_demand(fleets: dict[str, Fleet], idx: int) -> None:
     """
-    Update every vessel's residual energy demand to its operations and technology.
+    Update every vessel's energy demand to its operations and fleet.
+
+    The fleets that approximate their technology take the retrofit ratios of those
+    that can retrofit, so they follow once the others are updated.
+
+    Parameters
+    ----------
+    fleets
+        All fleets in the simulation.
+    idx
+        Current time-step index.
+    """
+    for fleet in fleets.values():
+        if not approximates_technology(fleet):
+            technology = derive_fleet_technology(fleet, None)
+            _update_fleet_energy_demand(fleet, technology, idx)
+
+    ratios = calculate_retrofit_ratios(fleets, idx)
+
+    for fleet in fleets.values():
+        if approximates_technology(fleet):
+            technology = derive_fleet_technology(fleet, ratios)
+            _update_fleet_energy_demand(fleet, technology, idx)
+
+
+def derive_fleet_technology(
+    fleet: Fleet, ratios: RetrofitRatios | None
+) -> FleetTechnology:
+    """
+    Derive how a fleet's technology acts on the energy of its vessels.
+
+    Parameters
+    ----------
+    fleet
+        Fleet of the vessels.
+    ratios
+        Ratio of residual to operational energy over the retrofit fleets per energy
+        demand type, at sea and in port, fraction; read only where the fleet
+        approximates its technology.
+
+    Returns
+    -------
+    FleetTechnology
+        Effects of the fleet's technologies, and the retrofit ratios where the fleet
+        approximates its technology; None where it does not.
+    """
+    effects = build_technology_effects(fleet.technologies)
+    approximation = ratios if approximates_technology(fleet) else None
+
+    return FleetTechnology(effects, approximation)
+
+
+def calculate_energy_demand(
+    vessel: Vessel,
+    technology: FleetTechnology,
+    increments: Sequence[VesselIncrement],
+    raw_sea: Mapping[EnergyDemandID, Sequence[FloatLike] | FloatArray],
+    raw_port: Mapping[EnergyDemandID, Sequence[FloatLike] | FloatArray],
+    times_sea: FloatArray,
+    times_port: FloatArray,
+) -> EnergyDemand:
+    """
+    Calculate a vessel type's energy demand from its converter output.
+
+    The operational savings reduce the converter output to the operational energy,
+    and the technology of the type's cohorts reduces that to the residual energy
+    (``calculate_residual_energy``), or the retrofit ratios do where the fleet
+    approximates its technology (``approximate_residual_energy``), which leaves the
+    shore-power potential as the cohorts' technology sets it. The demands and times
+    hold one operating point, or a stack of them on trailing axes.
+
+    Parameters
+    ----------
+    vessel
+        Vessel type whose energy demand is calculated.
+    technology
+        How the fleet's technology acts on the vessel type's energy.
+    increments
+        Age cohorts of the vessel type.
+    raw_sea
+        Converter output at sea per energy demand type, the condition axis first, in
+        GJ/year.
+    raw_port
+        Converter output in port per energy demand type, the port axis first, in
+        GJ/year.
+    times_sea
+        Time at sea in each condition, the condition axis first, in days/year.
+    times_port
+        Time in each port, the port axis first, in days/year.
+
+    Returns
+    -------
+    EnergyDemand
+        Operational and residual energy at sea per condition and in port, residual
+        energy at sea per leg, in GJ/year, and shore-power potential, the port axis
+        first, in GJ/year.
+    """
+    operational_sea, operational_port = calculate_operational_energy(
+        vessel, raw_sea, raw_port
+    )
+    sea, port, potential = calculate_residual_energy(
+        vessel,
+        technology.effects,
+        increments,
+        operational_sea,
+        operational_port,
+        times_sea,
+        times_port,
+    )
+
+    if technology.ratios is not None:
+        ratio_sea, ratio_port = technology.ratios
+        sea, port = approximate_residual_energy(
+            operational_sea, operational_port, ratio_sea, ratio_port
+        )
+
+    condition_legs = bind_conditions_to_legs(vessel.route)
+    sea_leg = sum_energy_per_leg(condition_legs, sea)
+
+    return EnergyDemand(
+        operational_sea, operational_port, sea, sea_leg, port, potential
+    )
+
+
+def _update_fleet_energy_demand(
+    fleet: Fleet, technology: FleetTechnology, idx: int
+) -> None:
+    """
+    Update the energy demand of every vessel of a fleet to its operations.
 
     Parameters
     ----------
     fleet
         Fleet whose vessels are updated.
+    technology
+        How the fleet's technology acts on the energy of its vessels.
     idx
         Current time-step index.
     """
     transfer_operational_savings(fleet)
-    effects = build_technology_effects(fleet.technologies)
 
     for vessel, increments in zip(fleet.vessels, fleet.increments, strict=True):
         expectation = vessel.expectation
@@ -57,25 +209,16 @@ def update_residual_energy_demand(fleet: Fleet, idx: int) -> None:
         times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
         times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
 
-        operational_sea, operational_port = calculate_operational_energy(
-            vessel, raw_sea, raw_port
-        )
-        residual_sea, residual_port, potential = calculate_residual_energy(
-            vessel,
-            effects,
-            increments,
-            operational_sea,
-            operational_port,
-            times_sea,
-            times_port,
+        demand = calculate_energy_demand(
+            vessel, technology, increments, raw_sea, raw_port, times_sea, times_port
         )
 
-        condition_legs = bind_conditions_to_legs(vessel.route)
-        residual_leg = sum_energy_per_leg(condition_legs, residual_sea)
+        operational_sea = demand.operational_sea
+        operational_port = demand.operational_port
 
         _transfer_operational_energy(vessel, operational_sea, operational_port, idx)
-        transfer_residual_energy(vessel, residual_sea, residual_leg, residual_port, idx)
-        expectation.shore_power_potential_port.at[idx:] = potential
+        transfer_residual_energy(vessel, demand.sea, demand.sea_leg, demand.port, idx)
+        expectation.shore_power_potential_port.at[idx:] = demand.potential
 
 
 def calculate_operational_energy(
@@ -312,45 +455,6 @@ def _count_vessels_per_mix(
     return [mixes[key] for key in populated], [counts[key] for key in populated]
 
 
-def approximate_missing_technology(fleets: dict[str, Fleet], idx: int) -> None:
-    """
-    Estimate the energy-efficiency savings of the fleets that cannot retrofit.
-
-    The fleet-wide ratio of residual to operational energy of the fleets that can
-    retrofit is their technology effect alone. It scales the operational energy of
-    every fleet allowing the approximation, which already carries that fleet's own
-    operational savings. The approximation carries no cost, so the cost of the
-    efficiency improvements is underestimated.
-
-    Parameters
-    ----------
-    fleets
-        All fleets in the simulation.
-    idx
-        Current time-step index.
-    """
-    ratio_sea, ratio_port = calculate_retrofit_ratios(fleets, idx)
-
-    for fleet in fleets.values():
-        if not approximates_technology(fleet):
-            continue
-
-        for vessel in fleet.vessels:
-            expectation = vessel.expectation
-
-            operational_sea = expectation.operational_energy_sea_condition.at[idx]
-            operational_port = expectation.operational_energy_port.at[idx]
-
-            sea, port = approximate_residual_energy(
-                operational_sea, operational_port, ratio_sea, ratio_port
-            )
-
-            condition_legs = bind_conditions_to_legs(vessel.route)
-            sea_leg = sum_energy_per_leg(condition_legs, sea)
-
-            transfer_residual_energy(vessel, sea, sea_leg, port, idx)
-
-
 def approximates_technology(fleet: Fleet) -> bool:
     """
     Check whether a fleet takes its technology effect from the fleets that can retrofit.
@@ -368,9 +472,7 @@ def approximates_technology(fleet: Fleet) -> bool:
     return not fleet.can_retrofit() and fleet.allow_technology_approximation
 
 
-def calculate_retrofit_ratios(
-    fleets: dict[str, Fleet], idx: int
-) -> tuple[dict[EnergyDemandID, float], dict[EnergyDemandID, float]]:
+def calculate_retrofit_ratios(fleets: dict[str, Fleet], idx: int) -> RetrofitRatios:
     """
     Calculate the ratio of residual to operational energy over the retrofit fleets.
 

@@ -123,11 +123,14 @@ cost of a ship-year once.
     what its solutions leave of the supply, on a producer's what they take from
     the plants it could still order, and on a vessel's the prices of its energy
     and the work it moved to each speed bin.
-  - Speed management is split between the two sides of that boundary:
-    `fleet/speed_bins.py` builds the bins, `bunker/_moved_work.py` lets the LP
-    move a vessel type's work to them, and `fleet/speed.py` calibrates, applies
-    and records the choice, with the arithmetic of a mix of bins in
-    `fleet/_speed_mix.py`.
+  - Speed management is split between the two sides of that boundary. In
+    `fleet/`, `speed.py` runs a step's speeds from start to record,
+    `speed_range.py` holds the speeds a vessel type can sail, `speed_bins.py`
+    builds the table of bins, `ship_year_cost.py` prices and calibrates a
+    ship-year, and `_speed_mix.py` holds the arithmetic of a mix of bins; the
+    energy of a bin and of the operating point alike comes from
+    `technology_effect.py`. In `bunker/`, `_moved_work.py` lets the LP move a
+    vessel type's work to the bins.
   - `economics/` (valuation and choice) and `cohort.py` serve fleet and fuel.
 - `core/`: the model definition only.
   - Node classes, which hold state and, for the calculators, value semantics.
@@ -250,7 +253,7 @@ the layering changed changes the table with the code.
   bunkering LP ran with to the policy functions settling it.
 - Speed management crosses between fleet and bunker on a vessel's expectation.
   The fleet writes the operating point, the `speed_bins` and the
-  `ship_year_cost`; the bunkering writes back the `speed_bin_shares` of the
+  `ship_year_cost`; the bunkering writes back the `moved_work_shares` of the
   work it moved, the energy prices and the `energy_delivered_*`. Across that
   exchange:
   - The operating point the LP's right-hand sides read is exactly the mix of

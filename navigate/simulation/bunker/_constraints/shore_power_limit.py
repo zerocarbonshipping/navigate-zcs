@@ -81,7 +81,10 @@ def _calculate_limit_bins(
     Calculate the shore-power limit of each speed bin of a vessel at a stop.
 
     The limit is the port's availability times the bin's shore-power potential, as
-    the fleet forms the operating point's.
+    the fleet forms the operating point's (``calculate_shore_power_limit`` in
+    navigate.simulation.fleet). The fleet stores the bins' potentials and not
+    their limits, so the bunker, which reads them, derives the limits
+    (ARCHITECTURE.md, Data-flow invariants).
 
     Parameters
     ----------

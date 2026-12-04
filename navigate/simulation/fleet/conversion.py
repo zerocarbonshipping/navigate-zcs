@@ -39,6 +39,7 @@ from navigate.simulation.fleet._composition import (
     rejoin_unchanged,
     split_at_cycle,
 )
+from navigate.simulation.fleet._speed_mix import calculate_ship_years
 from navigate.simulation.fleet.charter import build_fuel_component
 from navigate.util import divide_nonzero, subtract, unique_list
 
@@ -69,10 +70,12 @@ class _ConversionTarget:
     lifetime
         Lifetime of the destination vessel type, in years.
     energy_per_vessel
-        Energy demand of one destination vessel, in GJ/year.
+        Energy one destination vessel takes in the expected bunkering, its share of
+        the energy of its type's work, in GJ/year.
     fuel_cost_flow
         Expected yearly fuel cost flow of one destination vessel in service from now,
-        over the vessel type's lifetime, in currency/year.
+        its share of the expenses of its type's work, over the vessel type's
+        lifetime, in currency/year.
     discount_rate
         Discount rate of the destination vessel type, its cost of capital.
     cost
@@ -495,9 +498,12 @@ def _extract_conversion_target(
     _ConversionTarget
         The destination bundle.
     """
-    # a numpy scalar keeps the supply cap's division numpy division: a zero energy
-    # gives an unbounded vessel count, not a ZeroDivisionError
-    energy_per_vessel = np.float64(vessel_to.expectation.total_energy[idx])
+    # the expected bunkering's energy is that of a ship-year of work at the
+    # operating point, which may take more or fewer ship-years than one; a numpy
+    # scalar keeps the supply cap's division numpy division: a zero energy gives an
+    # unbounded vessel count, not a ZeroDivisionError
+    energy = vessel_to.expectation.total_energy[idx]
+    energy_per_vessel = np.float64(energy / calculate_ship_years(vessel_to, idx))
 
     return _ConversionTarget(
         vessel_to.name,

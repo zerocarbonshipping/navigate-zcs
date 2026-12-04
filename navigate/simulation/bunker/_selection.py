@@ -167,7 +167,12 @@ up to about 8 constraints at the top of the band and 15 at its bottom; a column 
 the bunkering LP of that scenario stands in at most 6. A moved-work column stands in
 every energy-conservation row of its vessel type, and in its shore-power limits and
 tank rows: 56 in example 2, where its share keeps a margin of at least 160 over the
-rounding of the deck, and would keep about 1.4 to 2.7 over that of the scenario.
+rounding of the deck. Over that of the scenario it would keep only about 1.4 to 2.7,
+short of ten, so that the rounding in a dual's part of its reduced cost could exceed
+its share. A dual zero but for rounding would then count as non-zero and its row be
+held tight: the minimizing rules would choose among the optimal solutions that hold
+the row tight, and where none does, their runs would not end optimal and the values
+would be those of the last run that did.
 
 A run of a minimizing rule that does not end optimal ends the rules: the values
 are those of the last run that ended optimal. Where neither direction run ends

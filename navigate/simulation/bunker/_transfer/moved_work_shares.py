@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Transfer the share of each vessel type's work the LP moved to its speed bins."""
+"""Transfer the share of each vessel type's work the LP moved to each speed bin."""
 
 from __future__ import annotations
 
@@ -18,14 +18,14 @@ if TYPE_CHECKING:
     from navigate.util.types_ import FloatArray
 
 
-def transfer_speed_bin_shares(alg: BunkerAlgorithm) -> None:
+def transfer_moved_work_shares(alg: BunkerAlgorithm) -> None:
     """
-    Transfer the share of each vessel type's work the LP moved to its speed bins.
+    Transfer the share of each vessel type's work the LP moved to each speed bin.
 
-    The share of bin k is w_k / D, the work moved to it in days over the days of a
-    year (``_moved_work``): the fraction of the work the operating point does in a
-    year that the solution does at bin k instead, taking t_k ship-years for each
-    ship-year of it. The rest of the work stays at the operating point.
+    The share of bin k is m_k = w_k / D, the work moved to it in days over the days
+    of a year (``_moved_work``): the fraction of the work the operating point does
+    in a year that the solution does at bin k instead, taking t_k ship-years for
+    each ship-year of it. The rest of the work stays at the operating point.
 
     Every vessel type of the fleets gets its shares at the LP's time-step, in both
     scopes: an array in the order of the bins the LP solved with, zero for a bin
@@ -45,7 +45,7 @@ def transfer_speed_bin_shares(alg: BunkerAlgorithm) -> None:
     for fleet in alg.fleets.values():
         for vessel in fleet.vessels:
             shares = _calculate_shares(alg, vessel)
-            vessel.expectation.speed_bin_shares[idx] = shares
+            vessel.expectation.moved_work_shares[idx] = shares
 
 
 def _calculate_shares(alg: BunkerAlgorithm, vessel: Vessel) -> FloatArray:
@@ -76,14 +76,14 @@ def _calculate_shares(alg: BunkerAlgorithm, vessel: Vessel) -> FloatArray:
         return np.zeros(0)
 
     if vessel.name not in alg.vessels:
-        return np.zeros(bins.speed_mean.size)
+        return np.zeros_like(bins.operating_shares)
 
     moved = get_moved_work(alg, vessel)
     if moved is None:
-        return np.zeros(bins.speed_mean.size)
+        return np.zeros_like(bins.operating_shares)
 
     tolerance = alg.options.solution_tolerance
-    works = np.zeros(bins.speed_mean.size)
+    works = np.zeros_like(bins.operating_shares)
 
     for k, variable in moved.variables.items():
         work = alg.model.value(variable)

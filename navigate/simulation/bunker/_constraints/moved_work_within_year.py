@@ -8,7 +8,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from navigate.simulation.bunker._build import get_constraint
-from navigate.simulation.bunker._moved_work import get_moved_work
+from navigate.simulation.bunker._moved_work import (
+    get_moved_work,
+    set_moved_work_coefficient,
+)
 from navigate.util import DAYS_PER_YEAR
 
 if TYPE_CHECKING:
@@ -26,8 +29,8 @@ def update_moved_work_within_year_constraints(
 
         \sum_k w_k <= D
 
-    where w is the work moved to bin k, in days of the operating point's year, and D
-    the days of a year (_moved_work). The work left at the operating point is what
+    where w_k is the work moved to bin k, in days of the operating point's year, and
+    D the days of a year (_moved_work). The work left at the operating point is what
     the constraint leaves. A type that cannot move work has no such constraint.
 
     Parameters
@@ -47,4 +50,4 @@ def update_moved_work_within_year_constraints(
     alg.model.set_rhs(constraint, DAYS_PER_YEAR)
 
     for variable in moved.variables.values():
-        alg.model.set_coefficient(constraint, variable, 1.0)
+        set_moved_work_coefficient(alg, constraint, variable, 1.0)

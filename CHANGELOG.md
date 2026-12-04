@@ -73,8 +73,9 @@ change.
 - `BunkerOptions` `FairShareMaximumIterations` and `FairShareTolerance` are
   removed with the fair-share iterations and their log line; delete them.
 - The fleet attribute `SpeedAlignment` is removed with its `SpeedAlignmentID`:
-  every vessel type of a fleet takes its own optimal speed, as `INDIVIDUAL`
-  did. A deck setting it fails at that line; delete it.
+  the bunkering chooses the speed of every vessel type of a fleet on its own,
+  as `INDIVIDUAL` had each keep its own. A deck setting it fails at that line;
+  delete it.
 - The `Producer` attribute `JumpStart` is removed with the producer's forecast
   of its own newbuilds: the fleets expect the plants its `MaximumDevelopment`
   and feed limits allow, at a new plant's cost. Delete it from a deck.

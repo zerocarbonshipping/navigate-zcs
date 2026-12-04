@@ -4,17 +4,17 @@
 r"""
 The mix of speed bins a vessel type's work takes, from the shares the bunkering moved.
 
-The operating point of a vessel type with speed bins (``SpeedBins``) sails bin k for a
-share o_k of its year, and a ship-year of it carries C_0 = \sum_k o_k C_k cargo-miles,
-with C_k those of a ship-year at bin k. The bunkering LP moves a share a_k of the work
-of a ship-year at the operating point to bin k, where it takes t_k = C_0 / C_k
-ship-years (navigate.simulation.bunker), and leaves a_0 = 1 - \sum_k a_k at the
-operating point. The work of one ship-year at the operating point so takes
+The bins (``SpeedBins``) are indexed by k from 0. The operating point sails bin k for
+a share o_k of its year, and a ship-year of it carries C_op = \sum_k o_k C_k
+cargo-miles, with C_k those of a ship-year at bin k. The bunkering LP moves a share
+m_k of the work of a ship-year at the operating point to bin k, where it takes
+t_k = C_op / C_k ship-years (navigate.simulation.bunker), and leaves r = 1 - \sum_k m_k
+at the operating point. The work of one ship-year at the operating point so takes
 
-    z_k = a_k t_k + a_0 o_k
+    z_k = m_k t_k + r o_k
 
 ship-years at bin k, s = \sum_k z_k in all, and a ship sailing the mix spends z_k / s
-of its year at bin k, carrying C_0 / s cargo-miles.
+of its year at bin k, carrying C_op / s cargo-miles.
 """
 
 from __future__ import annotations
@@ -30,48 +30,136 @@ if TYPE_CHECKING:
 
     from navigate.core.enum_ import EnergyDemandID
     from navigate.core.expectations.speed_bins import SpeedBins
+    from navigate.core.nodes.vessel import Vessel
     from navigate.util.types_ import FloatArray
 
 
 class SpeedMix(NamedTuple):
-    """The ship-years the work of a ship-year takes, and the bins a ship sails it at."""
+    """The bins a ship sails the work of a ship-year at, and the ship-years it takes."""
 
+    bins: SpeedBins
     ship_years: float
     time_shares: FloatArray
 
 
-def calculate_speed_mix(bins: SpeedBins, shares: FloatArray) -> SpeedMix:
+def calculate_vessel_mix(vessel: Vessel, idx: int) -> SpeedMix | None:
+    """
+    Calculate the mix of a vessel type's bins its work takes at a time-step.
+
+    The bins are those on the vessel's expectation, the shares those the latest
+    bunkering LP of the time-step moved to them.
+
+    Parameters
+    ----------
+    vessel
+        Vessel type of the work.
+    idx
+        Time-step of the bunkering LP.
+
+    Returns
+    -------
+    SpeedMix | None
+        The mix; None where the vessel type has no bins.
+    """
+    expectation = vessel.expectation
+    bins = expectation.speed_bins
+
+    if bins is None:
+        return None
+
+    return calculate_speed_mix(bins, expectation.moved_work_shares[idx])
+
+
+def calculate_speed_mix(bins: SpeedBins, m: FloatArray) -> SpeedMix:
     """
     Calculate the mix of bins the work of a ship-year at the operating point takes.
 
-    The shares are those the bunkering LP moved, which it leaves an exact zero below
-    its tolerance and adds up to an exact whole where it leaves none of the work at
-    the operating point; the work left is then an exact zero, so a choice of one bin
-    is that bin exactly.
+    The bunkering LP leaves a share an exact zero below its tolerance and the shares
+    an exact whole where it leaves none of the work at the operating point; r is
+    then an exact zero, so a choice of one bin is that bin exactly.
 
     Parameters
     ----------
     bins
         Speed bins the bunkering LP solved with.
-    shares
-        Share of the work moved to each bin, a, fraction.
+    m
+        Share of the work moved to each bin, fraction.
 
     Returns
     -------
     SpeedMix
-        Ship-years the work takes, s, and share of the year a ship sailing the mix
-        spends at each bin, z / s, fraction.
+        The bins, the ship-years the work takes, s, and the share of the year a ship
+        sailing the mix spends at each bin, z / s, fraction.
     """
     o = bins.operating_shares
-    cargo_miles = bins.cargo_miles
+    t = calculate_ship_years_per_work(bins)
+    r = float(subtract(1.0, np.sum(m)))
 
-    t = (cargo_miles @ o) / cargo_miles
-    a_0 = float(subtract(1.0, np.sum(shares)))
-
-    z = shares * t + a_0 * o
+    z = m * t + r * o
     s = float(np.sum(z))
 
-    return SpeedMix(s, z / s)
+    return SpeedMix(bins, s, z / s)
+
+
+def calculate_ship_years(vessel: Vessel, idx: int) -> float:
+    """
+    Calculate the ship-years the work of a ship-year at the operating point takes.
+
+    Parameters
+    ----------
+    vessel
+        Vessel type of the work.
+    idx
+        Time-step of the bunkering LP.
+
+    Returns
+    -------
+    float
+        Ship-years the work takes at the bins the latest bunkering LP of the
+        time-step moved it to, s; 1 where the vessel type has no bins.
+    """
+    mix = calculate_vessel_mix(vessel, idx)
+    return 1.0 if mix is None else mix.ship_years
+
+
+def calculate_ship_years_per_work(bins: SpeedBins) -> FloatArray:
+    """
+    Calculate the ship-years a bin takes per ship-year of the operating point's work.
+
+    Parameters
+    ----------
+    bins
+        Speed bins of the vessel type.
+
+    Returns
+    -------
+    FloatArray
+        t_k = C_op / C_k of each bin, in ship-years per ship-year.
+    """
+    cargo_miles_op = calculate_operating_cargo_miles(bins)
+
+    t: FloatArray = cargo_miles_op / bins.cargo_miles
+    return t
+
+
+def calculate_operating_cargo_miles(bins: SpeedBins) -> float:
+    r"""
+    Calculate the cargo-miles of a ship-year at the operating point of a vessel's bins.
+
+    The bunkering LP takes the operating point's cargo-miles by the same definition
+    (``_moved_work`` in navigate.simulation.bunker).
+
+    Parameters
+    ----------
+    bins
+        Speed bins of the vessel type.
+
+    Returns
+    -------
+    float
+        C_op = \sum_k o_k C_k, in cargo-miles/year.
+    """
+    return float(bins.cargo_miles @ bins.operating_shares)
 
 
 def mix_per_key(

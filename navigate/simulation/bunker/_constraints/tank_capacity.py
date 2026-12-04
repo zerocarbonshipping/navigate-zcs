@@ -31,12 +31,12 @@ def update_tank_capacity_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> No
     density, and fuels(t) the usable fuels matching the tank's fuel types. A tank
     stores every such fuel, so it is their combined volume that the tank bounds.
 
-    m is the stock per voyage of the n_0 voyages the operating point sails in a
+    m is the stock per voyage of the n_op voyages the operating point sails in a
     year (mass_conservation). A vessel type that can move work to speed bins sails
-    the same work in n_0 (1 - \sum_k w_k / D) + \sum_k t_k n_k w_k / D voyages, with
-    n_k the voyages a year of bin k, so a voyage carries a smaller or larger stock
-    than m: the moved work's terms on the left-hand side scale the size by those
-    voyages against n_0 (_moved_work).
+    the same work in n_op (1 - \sum_k w_k / D) + \sum_k t_k n_k w_k / D voyages,
+    with n_k the voyages a year of bin k, so a voyage carries a smaller or larger
+    stock than m: the moved work's terms on the left-hand side scale the size by
+    those voyages against n_op (_moved_work).
 
     Parameters
     ----------

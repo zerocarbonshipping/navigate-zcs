@@ -265,7 +265,7 @@ This attribute sets the largest change of a vessel type's mean speed per year un
 
 ### SpeedBins
 
-This attribute sets the number of mean speeds offered to each vessel type of the fleet under speed management: last year's speed and as many on either side, evenly spaced up to [MaximumSpeedChange](#maximumspeedchange) from it, so the number must be odd. Where `MaximumSpeedChange` is `INF`, they are spaced up to the vessel type's technical speed limits instead, and in either case none lies beyond those limits. More speeds resolve the speed more finely, at the cost of a larger bunkering problem. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
+This attribute sets the number of mean speeds offered to each vessel type of the fleet under speed management. They put last year's speed in the middle, with as many on either side, evenly spaced up to [MaximumSpeedChange](#maximumspeedchange) from it, so the number must be odd; the speeds last year sailed are offered whatever the number. Where `MaximumSpeedChange` is `INF`, they are spaced up to the vessel type's technical speed limits instead, and in either case none lies beyond those limits. More speeds resolve the speed more finely, at the cost of a larger bunkering problem. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
 
 * **Data type**: `Integer`
 * **Example value**: `17`

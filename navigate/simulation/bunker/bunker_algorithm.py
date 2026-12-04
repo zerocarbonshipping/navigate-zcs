@@ -82,13 +82,13 @@ from navigate.simulation.bunker._rules import update_selection_rules
 from navigate.simulation.bunker._transfer.bunker import transfer_bunker
 from navigate.simulation.bunker._transfer.dual_solution import transfer_dual_solution
 from navigate.simulation.bunker._transfer.fuel_market import transfer_fuel_market
+from navigate.simulation.bunker._transfer.moved_work_shares import (
+    transfer_moved_work_shares,
+)
 from navigate.simulation.bunker._transfer.regulation_solution import (
     transfer_regulation_solution,
 )
 from navigate.simulation.bunker._transfer.shore_power import transfer_shore_power
-from navigate.simulation.bunker._transfer.speed_bin_shares import (
-    transfer_speed_bin_shares,
-)
 from navigate.simulation.bunker._transfer.spend import transfer_spend
 from navigate.simulation.bunker._variables import (
     update_market_variables,
@@ -243,6 +243,10 @@ class BunkerAlgorithm:
         self.shore_power: dict[tuple[str, int], Variable] = {}
         self.moved_work: dict[tuple[str, int], Variable] = {}
 
+        # every row a moved-work variable has had a coefficient set in, so that its
+        # removal can clear them
+        self.moved_work_rows: dict[Variable, set[Constraint]] = {}
+
         # fuel-market variables: the supply of each tier of a fuel, and the fuel taken
         # from the entry offer of a producer's plant type
         self.supply: dict[tuple[str, int], Variable] = {}
@@ -357,7 +361,7 @@ class BunkerAlgorithm:
         transfer_spend(self)
         transfer_shore_power(self)
         transfer_dual_solution(self)
-        transfer_speed_bin_shares(self)
+        transfer_moved_work_shares(self)
         transfer_regulation_solution(self)
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:

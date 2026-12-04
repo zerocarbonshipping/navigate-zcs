@@ -66,25 +66,25 @@ class VesselExpectation(_Expectation):
         self.cargo_miles_leg = self._path_list(legs)  # cargo-miles/year
         self.cargo_miles_leg_nominal = self._path_list(legs)  # cargo-miles/year
 
-        # under speed management, the nominal mean speed of the bins the realised
+        # under speed management, the unclipped mean speed of the bins the existing
         # bunkering sailed (SpeedBins), which sets the speeds the next step starts at;
-        # NaN where the vessel sails its route's speeds
-        self.speed_mean_nominal = np.nan  # knots
+        # NaN where the vessel sailed no bins
+        self.speed_mean_unclipped = np.nan  # knots
 
         # the sea miles over the sea time in each condition
         self.speeds_condition = self._path_list(conditions)  # knots
 
         # the operating points at the mean speeds the vessel can move to in the
-        # time-step, of which the operating point is a mix; None where its fleet does
-        # not manage its speed
+        # time-step, of which the operating point is a mix; None where it has none
         self.speed_bins: SpeedBins | None = None
 
         # per time step, the share of the work the operating point does in a year
-        # that the bunkering LP of the step moved to each speed bin, in the order of
-        # the bins it solved with; the rest stays at the operating point. Zero for a
-        # bin it could not move work to, the operating point's, and empty where the
-        # vessel had no bins
-        self.speed_bin_shares = self._step_arrays()  # fraction
+        # that the latest bunkering LP of the step moved to each speed bin, in the
+        # order of the bins it solved with; the rest stays at the operating point.
+        # Zero for a bin it could not move work to, the operating point's, and empty
+        # where the vessel had no bins. The shares of a time-step before the current
+        # one pair with the bins of that time-step, which speed_bins no longer holds
+        self.moved_work_shares = self._step_arrays()  # fraction
 
         self.time_sea_condition = self._path_list(conditions)  # days/year
         self.time_port = self._path_list(port_calls)  # days/year

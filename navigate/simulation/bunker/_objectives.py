@@ -150,7 +150,7 @@ def _update_moved_work_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
 
     count = alg.counts[vessel.name]
     cost = vessel.expectation.ship_year_cost[alg.idx]
-    ship_years = subtract(moved.work_ratios, 1.0) / DAYS_PER_YEAR
+    ship_years_added = subtract(moved.ship_years, 1.0) / DAYS_PER_YEAR
 
     for k, variable in moved.variables.items():
-        alg.model.set_cost(variable, float(count * cost * ship_years[k]))
+        alg.model.set_cost(variable, float(count * cost * ship_years_added[k]))

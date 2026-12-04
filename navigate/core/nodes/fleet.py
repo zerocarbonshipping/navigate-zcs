@@ -291,7 +291,7 @@ class Fleet(Node):
     @deck_attribute()
     def set_speed_bins(self, value: float) -> None:
         """Set the number of mean speeds offered to each vessel type."""
-        self.speed_bins = assign_integer(value, lower=3)
+        self.speed_bins = assign_integer(value, lower=3, odd=True)
 
     @deck_attribute()
     def set_route_speed_optimal(self, value: str) -> None:
@@ -486,12 +486,6 @@ class Fleet(Node):
         check_lengths_match(self, "Vessels", vessels, "InitialAgeDistribution", ages)
         check_tables_are_finite(self, "InitialAgeDistribution", ages)
         check_tables_are_nonnegative(self, "InitialAgeDistribution", ages)
-
-        # an odd number of bins keeps the speed a time-step starts at among them
-        if self.speed_bins % 2 == 0:
-            raise ValueError(
-                f"{self}: 'SpeedBins' must be odd, but is {self.speed_bins}."
-            )
 
         if not orderbooks:
             return

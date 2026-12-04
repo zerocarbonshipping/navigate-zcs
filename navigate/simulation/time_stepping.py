@@ -26,7 +26,6 @@ from navigate.exceptions import DeckError
 from navigate.simulation.bunker import BunkerAlgorithm, select_backend
 from navigate.simulation.fleet import (
     apply_speed_decisions,
-    approximate_missing_technology,
     assign_vessels_to_fleets,
     calculate_asset_charter,
     calculate_cargo_charter,
@@ -51,8 +50,9 @@ from navigate.simulation.fleet import (
     record_speed_decisions,
     record_vessel_results,
     transfer_technology_charter_rate,
+    update_energy_demand,
     update_operations,
-    update_residual_energy_demand,
+    update_ship_year_costs,
     verify_power_capacity,
     verify_speed_limits,
 )
@@ -376,9 +376,12 @@ class Simulation:
             self._perform_evolution()
 
             # the evolution rewrote the speeds and fleet the energy demand follows,
-            # and the speed bins follow the technology it left
+            # the speed bins follow the technology it left and overwrite the energy
+            # of the operating points they mix, and the cost of a ship-year follows
+            # the technology charge it left
             self._update_energy_demand()
             self._rebuild_speed_bins()
+            self._update_ship_year_costs()
 
         self._prepare_bunkering(self._bunker_existing)
         self._perform_existing_bunkering()
@@ -426,16 +429,7 @@ class Simulation:
                 update_operations(fleet, vessel, self._idx)
 
     def _update_energy_demand(self) -> None:
-        """
-        Update every vessel's energy demand to its current operations and fleet.
-
-        The fleets that cannot retrofit approximate their technology from the residual
-        energy of those that can, so they follow once every fleet is updated.
-        """
-        for fleet in self.nodes.fleets.values():
-            update_residual_energy_demand(fleet, self._idx)
-
-        approximate_missing_technology(self.nodes.fleets, self._idx)
+        update_energy_demand(self.nodes.fleets, self._idx)
 
     def _recalculate_derived_expectations(self) -> None:
         """
@@ -574,6 +568,7 @@ class Simulation:
 
         # the speed bins lie around the operating point the step starts at
         self._calculate_speed_bins()
+        self._update_ship_year_costs()
 
         self._prepare_bunkering(self._bunker_expected)
         self._perform_expected_bunkering()
@@ -599,6 +594,10 @@ class Simulation:
     @timed(TimingID.SPEED_MANAGEMENT)
     def _calculate_speed_bins(self) -> None:
         calculate_speed_bins(self.nodes.fleets, self._time_step, self._idx)
+
+    @timed(TimingID.SPEED_MANAGEMENT)
+    def _update_ship_year_costs(self) -> None:
+        update_ship_year_costs(self.nodes.fleets, self._idx)
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _calibrate_ship_year_costs(self) -> None:

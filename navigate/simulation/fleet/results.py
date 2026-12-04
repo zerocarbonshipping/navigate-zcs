@@ -230,8 +230,9 @@ def _calculate_energy_shadow_price(expectation: VesselExpectation, idx: int) -> 
     Calculate a vessel's energy shadow price in the expected bunkering of a time step.
 
     The price averages the energy prices of the vessel's legs and ports, weighted by
-    the energy fuel and shore power delivered there. It summarises the prices at which
-    the technology and speed decisions value the energy of each leg and port.
+    the energy fuel and shore power delivered there. It summarises the prices at
+    which the technology installation, and the calibration of the cost of a
+    ship-year, value the energy of each leg and port.
 
     Parameters
     ----------
@@ -244,50 +245,51 @@ def _calculate_energy_shadow_price(expectation: VesselExpectation, idx: int) -> 
     Returns
     -------
     float
-        Energy shadow price, in currency/GJ, NaN where the vessel has no demand.
+        Energy shadow price, in currency/GJ, NaN where nothing was delivered.
     """
     prices_sea = expectation.energy_conservation_pi_sea.at[idx]
     prices_port = expectation.energy_conservation_pi_port.at[idx]
-    demands_sea = expectation.energy_delivered_sea.at[idx]
-    demands_port = expectation.energy_delivered_port.at[idx]
+    delivered_sea = expectation.energy_delivered_sea.at[idx]
+    delivered_port = expectation.energy_delivered_port.at[idx]
 
-    priced_sea = _pair_with_demands(prices_sea, demands_sea)
-    priced_port = _pair_with_demands(prices_port, demands_port)
+    priced_sea = _pair_with_delivered(prices_sea, delivered_sea)
+    priced_port = _pair_with_delivered(prices_port, delivered_port)
 
     return _average_price(chain(priced_sea, priced_port))
 
 
-def _pair_with_demands(
+def _pair_with_delivered(
     prices: Mapping[EnergyDemandID, Sequence[float]],
-    demands: Mapping[EnergyDemandID, Sequence[float]],
+    delivered: Mapping[EnergyDemandID, Sequence[float]],
 ) -> Iterator[tuple[float, float]]:
-    """Pair the price of each energy demand type and leg or port with its demand."""
+    """Pair the price of each energy demand type and leg or port with its delivery."""
     for energy_id, leg_prices in prices.items():
-        yield from zip(leg_prices, demands[energy_id], strict=True)
+        yield from zip(leg_prices, delivered[energy_id], strict=True)
 
 
-def _average_price(priced_demands: Iterable[tuple[float, float]]) -> float:
+def _average_price(priced_energies: Iterable[tuple[float, float]]) -> float:
     """
-    Average the prices of the energy demands, weighted by the demands.
+    Average the prices of the energy delivered, weighted by the energy.
 
     Parameters
     ----------
-    priced_demands
-        Price, in currency/GJ, and demand, in GJ/year, of each leg and port.
+    priced_energies
+        Price, in currency/GJ, and energy delivered, in GJ/year, of each leg and port.
 
     Returns
     -------
     float
-        Demand-weighted average price, in currency/GJ, NaN where there is no demand.
+        Energy-weighted average price, in currency/GJ, NaN where no energy was
+        delivered.
     """
     weighted_sum = 0.0
-    total_demand = 0.0
+    total_energy = 0.0
 
-    for price, demand in priced_demands:
-        weighted_sum += price * demand
-        total_demand += demand
+    for price, energy in priced_energies:
+        weighted_sum += price * energy
+        total_energy += energy
 
-    if total_demand == 0.0:
+    if total_energy == 0.0:
         return np.nan
 
-    return weighted_sum / total_demand
+    return weighted_sum / total_energy
