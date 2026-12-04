@@ -134,7 +134,7 @@ The maintainers then:
 
 ### Session 1's copper trade: one long trade under EU rules
 <!-- bank:copper -->
-<!-- tested-prompt: 1645240703f0 -->
+<!-- tested-prompt: 2d74967205d5 -->
 **The study.** 300 Panamax bulk carriers (about 80,000 DWT) carry copper
 concentrate from San Antonio, Chile, to Rotterdam via the Panama Canal, 2026 to
 2050. They can switch to LNG, methanol or ammonia ships, and fit efficiency
@@ -348,7 +348,7 @@ not checked. Not yet built on 1.1.0.
 
 ### Inland waterways in Germany: what e-fuel price and CO2 price make owners and operators switch
 <!-- bank:rhine -->
-<!-- tested-prompt: 4d70f3858624 -->
+<!-- tested-prompt: 49a209b85e3a -->
 **The study.** Dry-cargo motor vessels on the Rhine between Duisburg and
 Mannheim, 2026 to 2050, in one deck with a CO2 price on the fossil fuel they
 burn, standing for Germany's national CO2 price; setting the price to 0 gives
@@ -471,7 +471,7 @@ and methanol ships and took up no biofuel. Not yet built on 1.1.0.
 
 ### A mainline and its feeders: two ship sizes on connected routes
 <!-- bank:mainline-feeders -->
-<!-- tested-prompt: bfb3969d6bdb -->
+<!-- tested-prompt: a5d2037227c6 -->
 **The study.** The deck `simulations/examples/example_1`, rebuilt from a prompt:
 5 container ships of 15,000 TEU on a Singapore - Rotterdam mainline, and 50
 feeders of 1,500 TEU on a Rotterdam - Hamburg - Aalborg loop, 2026 to 2050,
@@ -516,7 +516,7 @@ Report as the guide says, then give, from the results file: the well-to-wake emi
 
 ### Island trade in the South Pacific: biodiesel sold at two ports only
 <!-- bank:south-pacific -->
-<!-- tested-prompt: cfed0c83053f -->
+<!-- tested-prompt: 8104c2b91d57 -->
 **The study.** A regional bulk trade between Australia, New Zealand, Fiji, Samoa
 and Tonga, 2026 to 2050, yearly steps, in one run. Six Handysize bulk carriers
 call at the five ports in no fixed order. They can burn biodiesel (FAME) in their
@@ -561,7 +561,7 @@ Report as the guide says, then give, from the results file, for 2026, 2035 and 2
 
 ### Two fleets in the Baltic: what the owners' efficiency choices are worth
 <!-- bank:baltic-tankers -->
-<!-- tested-prompt: e99e4cffcac9 -->
+<!-- tested-prompt: 464eb67c7a0c -->
 **The study.** Product tankers in the Baltic, 2026 to 2050, owned by two groups
 of owners with the same ships on the same trades: mid-range tankers (47,000 DWT)
 and coastal tankers (7,500 DWT) between Helsinki, Stockholm, Tallinn and Gdansk.
@@ -605,7 +605,7 @@ Report as the guide says, then give, from the results file, for each group and b
 
 ### Caribbean shipping under global and EU rules
 <!-- bank:caribbean -->
-<!-- tested-prompt: c9b5ce665cfa -->
+<!-- tested-prompt: 8c78f9c7f3e6 -->
 **A region's own ships, and rules that do not reach them yet.** 330 domestic and intra-Caribbean ships (tugs, ferries, general cargo ships and small tankers), nearly all under 5,000 GT, and 40 container feeders on a Miami - Jamaica - Trinidad - Martinique loop, 2026 to 2050. New fuels are made in Trinidad, on the US Gulf Coast or in Chile, and shipped in. One deck, run three ways: no policy; today's rules, a global fuel standard as drafted at the IMO plus the EU ETS and FuelEU with Martinique as the EU port, which cover the feeders only; and the same rules extended to the regional ships. The question is how the region's own ships are affected, today and if the rules reached them.
 
 **Built on public data, with gaps.** The fleet counts come from the IMO CARES report on domestic shipping (2024). The split of the cargo ships, the distances, speeds, delivery costs and the region's share of plant building are INVENTED, and the prompt marks each one. The regional fleet is not calibrated: with the library's world-average ships it burns more fuel than CARES reports, so compare the decks with each other, not with the region's real totals.
@@ -661,7 +661,7 @@ Run the deck three ways, one after the other, by changing its policy Include lin
 
 ### Session 2's global case: the world fleet from the library's modules
 <!-- bank:world-fleet -->
-<!-- tested-prompt: ef1df61aad23 -->
+<!-- tested-prompt: 8408606c5bbd -->
 **The global case of Session 2, rebuilt from scratch.** The world
 fleet, as the data library describes it, from 2026 to 2050 on Session 2's coarse
 grid, under EU ETS, FuelEU and a moderate global fuel standard: Session 2's

@@ -242,7 +242,11 @@ and listed in the `.nav` header.
   remove a plant or a region, remove what only it used too: a Region line naming a
   Source no plant uses (`grid`), a Transport no plant reaches (`truck`), and
   `Load DefaultSource` or `Load DefaultTransport` when the deck then uses neither;
-  Navigate drops what nothing reaches, and a line naming it stops the parse. Run it
+  Navigate drops what nothing reaches, and a line naming it stops the parse. In a
+  copy of Session 1's `copper_trade/`, only the bio-methanol plant uses grid power
+  and the truck: a case without it deletes the `set_transport_wtt("truck", ...)`
+  line, both of those `Load` lines in the `.nav`, and puts
+  `Import Source "renewable"` in an `.inc` file (the `.nav` takes no `Import`). Run it
   once before your first change if you are unsure of its syntax. The folders and
   their decks:
 
