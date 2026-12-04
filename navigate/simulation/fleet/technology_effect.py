@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.fleet._technology_mix import TechnologyEffects
     from navigate.util.types_ import FloatArray, FloatLike
 
 
@@ -49,49 +50,63 @@ def update_residual_energy_demand(fleet: Fleet, idx: int) -> None:
     effects = build_technology_effects(fleet.technologies)
 
     for vessel, increments in zip(fleet.vessels, fleet.increments, strict=True):
-        sea, port = _calculate_operational_energy(vessel, idx)
-        _transfer_operational_energy(vessel, sea, port, idx)
+        expectation = vessel.expectation
 
-        # a vessel type without vessels keeps its operational energy and has no
-        # shore-power potential
-        mixes, counts = _count_vessels_per_mix(increments)
-        potential = np.zeros(len(vessel.route.ports))
-        if mixes:
-            energy = calculate_mix_energy(vessel, effects, mixes, counts, idx)
-            sea, port, potential = energy
+        raw_sea = expectation.raw_energy_sea_condition.at[idx]
+        raw_port = expectation.raw_energy_port.at[idx]
+        times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
+        times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
 
-        _transfer_residual_energy(vessel, sea, port, idx)
-        vessel.expectation.shore_power_potential_port.at[idx:] = potential
+        operational_sea, operational_port = calculate_operational_energy(
+            vessel, raw_sea, raw_port
+        )
+        residual_sea, residual_port, potential = calculate_residual_energy(
+            vessel,
+            effects,
+            increments,
+            operational_sea,
+            operational_port,
+            times_sea,
+            times_port,
+        )
+
+        _transfer_operational_energy(vessel, operational_sea, operational_port, idx)
+        _transfer_residual_energy(vessel, residual_sea, residual_port, idx)
+        expectation.shore_power_potential_port.at[idx:] = potential
 
 
-def _calculate_operational_energy(
-    vessel: Vessel, idx: int
+def calculate_operational_energy(
+    vessel: Vessel,
+    raw_sea: Mapping[EnergyDemandID, Sequence[FloatLike] | FloatArray],
+    raw_port: Mapping[EnergyDemandID, Sequence[FloatLike] | FloatArray],
 ) -> tuple[dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray]]:
     """
-    Calculate the vessel's raw energy demand less its operational savings.
+    Calculate a vessel's raw energy demand less its operational savings.
 
     The operational savings are zero-cost reductions such as JIT and weather routing.
+    The demands hold one operating point, or a stack of them on trailing axes.
 
     Parameters
     ----------
     vessel
-        Vessel to calculate the operational energy for.
-    idx
-        Current time-step index.
+        Vessel whose operational savings apply.
+    raw_sea
+        Raw energy demand at sea per energy demand type, the condition axis first, in
+        GJ/year.
+    raw_port
+        Raw energy demand in port per energy demand type, the port axis first, in
+        GJ/year.
 
     Returns
     -------
     dict[EnergyDemandID, FloatArray]
-        Operational energy at sea per energy demand type, one value per condition, in
-        GJ/year.
+        Operational energy at sea per energy demand type, the condition axis first,
+        in GJ/year.
     dict[EnergyDemandID, FloatArray]
-        Operational energy in port per energy demand type, one value per port call, in
+        Operational energy in port per energy demand type, the port axis first, in
         GJ/year.
     """
     expectation = vessel.expectation
-
-    raw_sea = expectation.raw_energy_sea_condition.at[idx]
-    raw_port = expectation.raw_energy_port.at[idx]
 
     saving_sea = expectation.operational_saving_fraction_sea
     saving_port = expectation.operational_saving_fraction_port
@@ -103,6 +118,72 @@ def _calculate_operational_energy(
     port = scale_per_key(raw_port, remaining_port)
 
     return sea, port
+
+
+def calculate_residual_energy(
+    vessel: Vessel,
+    effects: TechnologyEffects,
+    increments: Sequence[VesselIncrement],
+    operational_sea: Mapping[EnergyDemandID, FloatArray],
+    operational_port: Mapping[EnergyDemandID, FloatArray],
+    times_sea: FloatArray,
+    times_port: FloatArray,
+) -> tuple[
+    dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray], FloatArray
+]:
+    """
+    Calculate a vessel type's residual energy and shore-power potential.
+
+    The energy is the average over the technology mixes its cohorts carry
+    (``calculate_mix_energy``). A vessel type without vessels keeps its operational
+    energy and has no shore-power potential. The demands and times hold one operating
+    point, or a stack of them on trailing axes.
+
+    Parameters
+    ----------
+    vessel
+        Vessel type whose converters set the loads.
+    effects
+        Effects of the fleet's technologies.
+    increments
+        Age cohorts of the vessel type.
+    operational_sea
+        Operational energy at sea per energy demand type, the condition axis first,
+        in GJ/year.
+    operational_port
+        Operational energy in port per energy demand type, the port axis first, in
+        GJ/year.
+    times_sea
+        Time at sea in each condition, the condition axis first, in days/year.
+    times_port
+        Time in each port, the port axis first, in days/year.
+
+    Returns
+    -------
+    dict[EnergyDemandID, FloatArray]
+        Residual energy at sea per energy demand type, the condition axis first, in
+        GJ/year.
+    dict[EnergyDemandID, FloatArray]
+        Residual energy in port per energy demand type, the port axis first, in
+        GJ/year.
+    FloatArray
+        Shore-power potential, the port axis first, in GJ/year.
+    """
+    mixes, counts = _count_vessels_per_mix(increments)
+
+    if not mixes:
+        return dict(operational_sea), dict(operational_port), np.zeros_like(times_port)
+
+    return calculate_mix_energy(
+        vessel,
+        effects,
+        mixes,
+        counts,
+        operational_sea,
+        operational_port,
+        times_sea,
+        times_port,
+    )
 
 
 def _transfer_operational_energy(
@@ -245,18 +326,42 @@ def approximate_missing_technology(fleets: dict[str, Fleet], idx: int) -> None:
     idx
         Current time-step index.
     """
-    ratio_sea, ratio_port = _calculate_retrofit_ratios(fleets, idx)
+    ratio_sea, ratio_port = calculate_retrofit_ratios(fleets, idx)
 
     for fleet in fleets.values():
-        if fleet.can_retrofit() or not fleet.allow_technology_approximation:
+        if not approximates_technology(fleet):
             continue
 
         for vessel in fleet.vessels:
-            sea, port = _calculate_approximation(vessel, ratio_sea, ratio_port, idx)
+            expectation = vessel.expectation
+
+            operational_sea = expectation.operational_energy_sea_condition.at[idx]
+            operational_port = expectation.operational_energy_port.at[idx]
+
+            sea, port = approximate_residual_energy(
+                operational_sea, operational_port, ratio_sea, ratio_port
+            )
             _transfer_residual_energy(vessel, sea, port, idx)
 
 
-def _calculate_retrofit_ratios(
+def approximates_technology(fleet: Fleet) -> bool:
+    """
+    Check whether a fleet takes its technology effect from the fleets that can retrofit.
+
+    Parameters
+    ----------
+    fleet
+        Fleet to check.
+
+    Returns
+    -------
+    bool
+        Whether the fleet cannot retrofit and allows the approximation.
+    """
+    return not fleet.can_retrofit() and fleet.allow_technology_approximation
+
+
+def calculate_retrofit_ratios(
     fleets: dict[str, Fleet], idx: int
 ) -> tuple[dict[EnergyDemandID, float], dict[EnergyDemandID, float]]:
     """
@@ -308,6 +413,47 @@ def _calculate_retrofit_ratios(
     return ratio_sea, ratio_port
 
 
+def approximate_residual_energy(
+    operational_sea: Mapping[EnergyDemandID, Sequence[FloatLike] | FloatArray],
+    operational_port: Mapping[EnergyDemandID, Sequence[FloatLike] | FloatArray],
+    ratio_sea: Mapping[EnergyDemandID, float],
+    ratio_port: Mapping[EnergyDemandID, float],
+) -> tuple[dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray]]:
+    """
+    Scale a vessel's operational energy demand by the retrofit ratios.
+
+    The demands hold one operating point, or a stack of them on trailing axes.
+
+    Parameters
+    ----------
+    operational_sea
+        Operational energy at sea per energy demand type, the condition axis first,
+        in GJ/year.
+    operational_port
+        Operational energy in port per energy demand type, the port axis first, in
+        GJ/year.
+    ratio_sea
+        Ratio of residual to operational energy at sea per energy demand type,
+        fraction.
+    ratio_port
+        Ratio of residual to operational energy in port per energy demand type,
+        fraction.
+
+    Returns
+    -------
+    dict[EnergyDemandID, FloatArray]
+        Approximated residual energy at sea per energy demand type, the condition
+        axis first, in GJ/year.
+    dict[EnergyDemandID, FloatArray]
+        Approximated residual energy in port per energy demand type, the port axis
+        first, in GJ/year.
+    """
+    sea = scale_per_key(operational_sea, ratio_sea)
+    port = scale_per_key(operational_port, ratio_port)
+
+    return sea, port
+
+
 def _accumulate_weighted(
     totals: dict[EnergyDemandID, float],
     energies: Mapping[EnergyDemandID, Sequence[FloatLike]],
@@ -357,45 +503,3 @@ def _divide_per_key(
         ratios[energy_id] = float(divide_nonzero(residual, operational, default=1.0))
 
     return ratios
-
-
-def _calculate_approximation(
-    vessel: Vessel,
-    ratio_sea: Mapping[EnergyDemandID, float],
-    ratio_port: Mapping[EnergyDemandID, float],
-    idx: int,
-) -> tuple[dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray]]:
-    """
-    Scale the vessel's operational energy demand by the retrofit ratios.
-
-    Parameters
-    ----------
-    vessel
-        Vessel to approximate the residual energy for.
-    ratio_sea
-        Ratio of residual to operational energy at sea per energy demand type,
-        fraction.
-    ratio_port
-        Ratio of residual to operational energy in port per energy demand type,
-        fraction.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    dict[EnergyDemandID, FloatArray]
-        Approximated residual energy at sea per energy demand type, one value per
-        condition, in GJ/year.
-    dict[EnergyDemandID, FloatArray]
-        Approximated residual energy in port per energy demand type, one value per
-        port call, in GJ/year.
-    """
-    expectation = vessel.expectation
-
-    operational_sea = expectation.operational_energy_sea_condition.at[idx]
-    operational_port = expectation.operational_energy_port.at[idx]
-
-    sea = scale_per_key(operational_sea, ratio_sea)
-    port = scale_per_key(operational_port, ratio_port)
-
-    return sea, port

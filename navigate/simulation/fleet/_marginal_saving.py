@@ -103,7 +103,7 @@ def _calculate_lp_inputs(
     mix: FloatArray,
     idx: slice,
 ) -> tuple[
-    dict[EnergyDemandID, list[FloatLike]],
+    dict[EnergyDemandID, FloatArray],
     dict[EnergyDemandID, FloatArray],
     list[FloatArray],
 ]:
@@ -125,20 +125,45 @@ def _calculate_lp_inputs(
 
     Returns
     -------
-    dict[EnergyDemandID, list[FloatLike]]
-        Residual energy at sea per energy demand type and leg, in GJ/year.
+    dict[EnergyDemandID, FloatArray]
+        Residual energy at sea per energy demand type, the leg axis first, in
+        GJ/year.
     dict[EnergyDemandID, FloatArray]
         Residual energy in port per energy demand type, the port axis first, in
         GJ/year.
     list[FloatArray]
         Shore-power limit per port, in GJ/year.
     """
-    sea, port, potential = calculate_mix_energy(vessel, effects, [mix], [1.0], idx)
+    expectation = vessel.expectation
+
+    demand_sea = _stack_steps(expectation.operational_energy_sea_condition.at[idx])
+    demand_port = _stack_steps(expectation.operational_energy_port.at[idx])
+
+    times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
+    times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
+
+    sea, port, potential = calculate_mix_energy(
+        vessel,
+        effects,
+        [mix],
+        [1.0],
+        demand_sea,
+        demand_port,
+        times_sea,
+        times_port,
+    )
 
     sea_leg = sum_energy_per_leg(condition_legs, sea)
     limit = calculate_shore_power_limit(vessel, potential, idx)
 
     return sea_leg, port, limit
+
+
+def _stack_steps(
+    energies: Mapping[EnergyDemandID, Sequence[FloatArray]],
+) -> dict[EnergyDemandID, FloatArray]:
+    """Stack the energy of each step into one array per type, the step axis first."""
+    return {key: np.asarray(value, dtype=float) for key, value in energies.items()}
 
 
 def calculate_marginal_speed_saving(
