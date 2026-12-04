@@ -156,11 +156,18 @@ the default tolerance of 1e-6 lies about 100 times above that rounding and at le
 14 times below that real value, 123 and 25 times at the scales of the deck's
 solves; moving the band by a power of two doubles one of the two margins and halves
 the other. At the default tolerance, a real reduced cost below 3e-11 to 6e-11 of
-the largest cost, by where in the band the scale puts it, counts as zero.
+the largest cost, by where in the band the scale puts it, counts as zero. The work a
+speed-managed vessel type moves to a speed bin (``_moved_work``) has the smallest
+real reduced cost where two bins cost it nearly alike: 7e-10 of the largest cost in
+the attribute-coverage deck, 17 times the tolerance at the scale of its solve, where
+the rounding stays below 6e-15 of the largest cost.
 
 The share of a variable keeps a margin of ten over the rounding for a variable in
 up to about 8 constraints at the top of the band and 15 at its bottom; a column of
-the bunkering LP of that scenario stands in at most 6.
+the bunkering LP of that scenario stands in at most 6. A moved-work column stands in
+every energy-conservation row of its vessel type, and in its shore-power limits and
+tank rows: 56 in example 2, where its share keeps a margin of at least 160 over the
+rounding of the deck, and would keep about 1.4 to 2.7 over that of the scenario.
 
 A run of a minimizing rule that does not end optimal ends the rules: the values
 are those of the last run that ended optimal. Where neither direction run ends

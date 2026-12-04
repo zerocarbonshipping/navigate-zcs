@@ -467,7 +467,9 @@ def transfer_technology_charter_rate(fleet: Fleet, idx: int) -> None:
     currency/year per vessel. It feeds speed management and the investment freight
     rate within the same time-step, as both run after technology installation, and
     the results keeps it as the realized series the instantaneous freight rate is
-    post-processed from.
+    post-processed from. The expectation holds it from the time-step on, so that
+    before the next time-step's installation it reads the last one known, as the
+    cost of a ship-year does (``calculate_ship_year_cost``).
 
     Parameters
     ----------
@@ -485,5 +487,5 @@ def transfer_technology_charter_rate(fleet: Fleet, idx: int) -> None:
 
         average = float(divide_nonzero(total, weight))
 
-        vessel.expectation.technology_charter_rate[idx] = average
+        vessel.expectation.technology_charter_rate[idx:] = average
         vessel.results.technology_cost[idx] = average

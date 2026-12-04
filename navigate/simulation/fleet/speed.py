@@ -17,7 +17,10 @@ from navigate.simulation.fleet._residual_energy import (
     calculate_energy_savings,
     calculate_net_energy,
 )
-from navigate.simulation.fleet.charter import calculate_fuel_and_policy_expenses
+from navigate.simulation.fleet.charter import (
+    calculate_fuel_and_policy_expenses,
+    calculate_ship_year_cost,
+)
 from navigate.simulation.fleet.operation import (
     calculate_operations,
     transfer_operations,
@@ -112,12 +115,8 @@ def _optimize_vessel_speed(vessel: Vessel, idx: int) -> _SpeedResult:
     legs = trip.condition_legs
     expectation = vessel.expectation
 
-    # each vessel chartered in for a lower speed costs its asset charter and the
-    # fleet-average carried technology charge, as in the cargo charter
     fuel_ref = calculate_fuel_and_policy_expenses(vessel, idx)
-    charter_rate: float = (
-        expectation.asset_charter_rate[idx] + expectation.technology_charter_rate[idx]
-    )
+    charter_rate = calculate_ship_year_cost(vessel, idx)
 
     energy_sea_ref = expectation.energy_sea_condition.at[idx]
     energy_port_ref = expectation.energy_port.at[idx]

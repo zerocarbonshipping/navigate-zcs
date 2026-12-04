@@ -18,6 +18,7 @@ from navigate.core.enum_ import BunkerScopeID, TimingID
 from navigate.simulation.bunker._cleanup import (
     remove_redundant_feed_gaps,
     remove_redundant_fuels_from_ports,
+    remove_redundant_moved_work,
     remove_redundant_regulations,
     remove_redundant_shore_power,
     remove_redundant_vessel,
@@ -45,6 +46,9 @@ from navigate.simulation.bunker._constraints.mass_conservation import (
 )
 from navigate.simulation.bunker._constraints.mass_sufficient import (
     update_mass_sufficient_constraints,
+)
+from navigate.simulation.bunker._constraints.moved_work_within_year import (
+    update_moved_work_within_year_constraints,
 )
 from navigate.simulation.bunker._constraints.pilot_fuel import (
     update_pilot_fuel_constraints,
@@ -82,6 +86,9 @@ from navigate.simulation.bunker._transfer.regulation_solution import (
     transfer_regulation_solution,
 )
 from navigate.simulation.bunker._transfer.shore_power import transfer_shore_power
+from navigate.simulation.bunker._transfer.speed_bin_shares import (
+    transfer_speed_bin_shares,
+)
 from navigate.simulation.bunker._transfer.spend import transfer_spend
 from navigate.simulation.bunker._variables import (
     update_market_variables,
@@ -219,6 +226,10 @@ class BunkerAlgorithm:
         self.regulation_emission_terms: dict[tuple[str, str], Terms]
         self.regulation_energy_terms: dict[tuple[str, str], Terms]
 
+        # the moved-work terms of each energy-conservation row of a vessel type that
+        # can move work, for the energy the row delivered
+        self.moved_work_energy_terms: dict[Constraint, Terms]
+
         # primary model attributes -----------------------------------------------------
 
         self.model: Model = create_model(scope.name.lower(), backend, options)
@@ -230,6 +241,7 @@ class BunkerAlgorithm:
         self.spend_port: dict[tuple[str, str, str, int], Variable] = {}
         self.mass_tank: dict[tuple[str, int, str], Variable] = {}
         self.shore_power: dict[tuple[str, int], Variable] = {}
+        self.moved_work: dict[tuple[str, int], Variable] = {}
 
         # fuel-market variables: the supply of each tier of a fuel, and the fuel taken
         # from the entry offer of a producer's plant type
@@ -256,6 +268,7 @@ class BunkerAlgorithm:
         self.tank_capacity: dict[tuple[str, int, str], Constraint] = {}
         self.bunkered_equals_spent: dict[tuple[str, str], Constraint] = {}
         self.bunker_below_peak: dict[tuple[str, int, str], Constraint] = {}
+        self.moved_work_within_year: dict[str, Constraint] = {}
 
         # fuel-market constraints
         self.fuel_balance: dict[str, Constraint] = {}
@@ -289,6 +302,7 @@ class BunkerAlgorithm:
         self._reset_dynamic_properties()
         remove_redundant_fuels_from_ports(self)
         remove_redundant_shore_power(self)
+        remove_redundant_moved_work(self)
         remove_redundant_feed_gaps(self)
 
         for vessel, count in self._vessel_counts(self.idx):
@@ -343,6 +357,7 @@ class BunkerAlgorithm:
         transfer_spend(self)
         transfer_shore_power(self)
         transfer_dual_solution(self)
+        transfer_speed_bin_shares(self)
         transfer_regulation_solution(self)
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
@@ -398,6 +413,7 @@ class BunkerAlgorithm:
         self.regulation_rhs_flexibility = {}
         self.regulation_emission_terms = {}
         self.regulation_energy_terms = {}
+        self.moved_work_energy_terms = {}
 
         self.active_regulations = {}
 
@@ -451,3 +467,5 @@ class BunkerAlgorithm:
 
         update_bunkered_equals_spent_constraints(self, vessel)
         update_bunker_below_peak_constraints(self, vessel)
+
+        update_moved_work_within_year_constraints(self, vessel)

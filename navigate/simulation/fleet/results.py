@@ -230,14 +230,14 @@ def _calculate_energy_shadow_price(expectation: VesselExpectation, idx: int) -> 
     Calculate a vessel's energy shadow price in the expected bunkering of a time step.
 
     The price averages the energy prices of the vessel's legs and ports, weighted by
-    their energy demands. It summarises the prices at which the technology and speed
-    decisions value the energy of each leg and port.
+    the energy fuel and shore power delivered there. It summarises the prices at which
+    the technology and speed decisions value the energy of each leg and port.
 
     Parameters
     ----------
     expectation
         Expectation of the vessel, holding the expected bunkering's energy prices and
-        demands.
+        the energy delivered.
     idx
         Current time-step index.
 
@@ -248,8 +248,8 @@ def _calculate_energy_shadow_price(expectation: VesselExpectation, idx: int) -> 
     """
     prices_sea = expectation.energy_conservation_pi_sea.at[idx]
     prices_port = expectation.energy_conservation_pi_port.at[idx]
-    demands_sea = expectation.energy_conservation_rhs_sea.at[idx]
-    demands_port = expectation.energy_conservation_rhs_port.at[idx]
+    demands_sea = expectation.energy_delivered_sea.at[idx]
+    demands_port = expectation.energy_delivered_port.at[idx]
 
     priced_sea = _pair_with_demands(prices_sea, demands_sea)
     priced_port = _pair_with_demands(prices_port, demands_port)

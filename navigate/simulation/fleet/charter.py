@@ -154,6 +154,35 @@ def calculate_fuel_and_policy_expenses(vessel: Vessel, idx: int | slice) -> Floa
     return sum(expenses.values())
 
 
+def calculate_ship_year_cost(vessel: Vessel, idx: int) -> float:
+    """
+    Calculate what one more vessel of a type costs a year, chartered in for work.
+
+    A vessel chartered in to carry the work a lower speed leaves undone costs its
+    asset charter and the fleet-average carried technology charge, as in the cargo
+    charter. Before the time-step's technology installation, the charge is the one
+    the previous time-step left (``transfer_technology_charter_rate``).
+
+    Parameters
+    ----------
+    vessel
+        Vessel type chartered in.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    float
+        Cost of a ship-year, in currency/year.
+    """
+    expectation = vessel.expectation
+    asset_rate = expectation.asset_charter_rate[idx]
+    technology_rate = expectation.technology_charter_rate[idx]
+
+    cost: float = asset_rate + technology_rate
+    return cost
+
+
 def build_fuel_component(
     vessel: Vessel, lead_time: float, timeline: FloatArray, idx: int
 ) -> Component:

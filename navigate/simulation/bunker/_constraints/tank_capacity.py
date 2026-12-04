@@ -8,6 +8,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._moved_work import (
+    get_moved_work,
+    set_moved_work_coefficients,
+)
 
 if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
@@ -27,6 +31,13 @@ def update_tank_capacity_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> No
     density, and fuels(t) the usable fuels matching the tank's fuel types. A tank
     stores every such fuel, so it is their combined volume that the tank bounds.
 
+    m is the stock per voyage of the n_0 voyages the operating point sails in a
+    year (mass_conservation). A vessel type that can move work to speed bins sails
+    the same work in n_0 (1 - \sum_k w_k / D) + \sum_k t_k n_k w_k / D voyages, with
+    n_k the voyages a year of bin k, so a voyage carries a smaller or larger stock
+    than m: the moved work's terms on the left-hand side scale the size by those
+    voyages against n_0 (_moved_work).
+
     Parameters
     ----------
     alg
@@ -38,6 +49,9 @@ def update_tank_capacity_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> No
     tanks = vessel.tanks
     route = vessel.route
     tank_stops = route.get_tank_stops()
+
+    moved = get_moved_work(alg, vessel)
+    voyages = vessel.expectation.voyages[alg.idx]
 
     volume_per_ton: dict[str, dict[str, float]] = {}
 
@@ -53,10 +67,15 @@ def update_tank_capacity_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> No
             t = tank.name
             key = (v, p, t)
             constraint = get_constraint(alg, rows, key, "<=", "tank_capacity", route)
-            model.set_rhs(constraint, tank.volume.get())
+            size = tank.volume.get()
+            model.set_rhs(constraint, size)
 
             for f, coefficient in volume_per_ton[t].items():
                 model.set_coefficient(constraint, mass_tank[v, p, f], coefficient)
+
+            if moved is not None:
+                size_bins = size * moved.bins.voyages / voyages
+                set_moved_work_coefficients(alg, constraint, moved, size_bins, size)
 
 
 def _calculate_volume_per_ton(fuels: dict[str, Fuel]) -> dict[str, float]:

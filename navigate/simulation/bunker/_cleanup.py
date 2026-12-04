@@ -15,6 +15,7 @@ from navigate.simulation.bunker._constraints.regulation_threshold_flexibility im
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     can_draw_shore_power,
 )
+from navigate.simulation.bunker._moved_work import get_moved_bins
 from navigate.simulation.bunker._variables import can_bunker
 
 if TYPE_CHECKING:
@@ -47,6 +48,7 @@ def remove_redundant_vessel(alg: BunkerAlgorithm, v: str) -> None:
     _remove_vessel_elements(v, alg.spend_port, model.remove_variable)
     _remove_vessel_elements(v, alg.mass_tank, model.remove_variable)
     _remove_vessel_elements(v, alg.shore_power, model.remove_variable)
+    _remove_vessel_elements(v, alg.moved_work, model.remove_variable)
 
     _remove_vessel_elements(v, alg.energy_conservation_sea, model.remove_constraint)
     _remove_vessel_elements(v, alg.energy_conservation_port, model.remove_constraint)
@@ -58,6 +60,9 @@ def remove_redundant_vessel(alg: BunkerAlgorithm, v: str) -> None:
     _remove_vessel_elements(v, alg.tank_capacity, model.remove_constraint)
     _remove_vessel_elements(v, alg.bunkered_equals_spent, model.remove_constraint)
     _remove_vessel_elements(v, alg.bunker_below_peak, model.remove_constraint)
+
+    if v in alg.moved_work_within_year:
+        model.remove_constraint(alg.moved_work_within_year.pop(v))
 
 
 def remove_redundant_fuels_from_ports(alg: BunkerAlgorithm) -> None:
@@ -114,6 +119,56 @@ def remove_redundant_shore_power(alg: BunkerAlgorithm) -> None:
             alg.model.remove_constraint(alg.shore_power_limit.pop((v, p)))
 
 
+def remove_redundant_moved_work(alg: BunkerAlgorithm) -> None:
+    """
+    Remove the moved work to bins a vessel type no longer has, with its coefficients.
+
+    A bin is gone where the type has fewer bins, its operating point moved to the
+    bin, or its fleet no longer manages its speed. The variable leaves every row it
+    stood in at zero before it is removed, as the removed column stays in the model
+    and a coefficient left on it would still count in the selection's test of which
+    rows bind (_selection.py, Precision). A vessel type left without moved work
+    loses its row of the year's work.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    for v, k in list(alg.moved_work):
+        bins = alg.vessels[v].expectation.speed_bins
+        if bins is not None and k in get_moved_bins(bins):
+            continue
+
+        variable = alg.moved_work.pop((v, k))
+
+        for constraint in _get_moved_work_rows(alg, v):
+            alg.model.set_coefficient(constraint, variable, 0.0)
+
+        alg.model.remove_variable(variable)
+
+    still_moving = {v for v, _ in alg.moved_work}
+
+    for v in list(alg.moved_work_within_year):
+        if v not in still_moving:
+            alg.model.remove_constraint(alg.moved_work_within_year.pop(v))
+
+
+def _get_moved_work_rows(alg: BunkerAlgorithm, v: str) -> list[Constraint]:
+    """Return every row of a vessel type its moved work can stand in."""
+    rows = [
+        *_get_vessel_elements(v, alg.energy_conservation_sea),
+        *_get_vessel_elements(v, alg.energy_conservation_port),
+        *_get_vessel_elements(v, alg.shore_power_limit),
+        *_get_vessel_elements(v, alg.tank_capacity),
+    ]
+
+    if v in alg.moved_work_within_year:
+        rows.append(alg.moved_work_within_year[v])
+
+    return rows
+
+
 def remove_redundant_regulations(alg: BunkerAlgorithm) -> None:
     """
     Remove the variables and constraints of regulations and of pooled vessels gone.
@@ -157,3 +212,10 @@ def _remove_vessel_elements[K: VesselKey, E: (Variable, Constraint)](
     for key in list(container):
         if key[0] == v:
             remove(container.pop(key))
+
+
+def _get_vessel_elements[K: VesselKey, E: (Variable, Constraint)](
+    v: str, container: dict[K, E]
+) -> list[E]:
+    """Return a vessel's variables or constraints of one family."""
+    return [element for key, element in container.items() if key[0] == v]

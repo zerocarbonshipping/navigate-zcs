@@ -30,6 +30,7 @@ import numpy as np
 from navigate.core.expectations.speed_bins import SpeedBins
 from navigate.simulation.fleet._technology_mix import build_technology_effects
 from navigate.simulation.fleet._trip import derive_reference_trip, sum_energy_per_leg
+from navigate.simulation.fleet.charter import calculate_ship_year_cost
 from navigate.simulation.fleet.operation import calculate_operations
 from navigate.simulation.fleet.power import (
     calculate_mean_speed_bounds,
@@ -103,7 +104,10 @@ def calculate_speed_bins(fleets: dict[str, Fleet], time_step: float, idx: int) -
     """
     Calculate the speed bins of every vessel whose fleet manages its speed.
 
-    The vessels of a fleet without speed management have none.
+    A vessel with bins also gets the cost of a ship-year, at which the bunkering LP
+    charges the ship-years a bin needs beyond the operating point's for its work.
+    Neither of its rates is forecast, so it holds from the time-step on. The vessels
+    of a fleet without speed management have no bins.
 
     Parameters
     ----------
@@ -235,7 +239,10 @@ def _calculate_fleet_bins(
             speeds,
             reference_idx,
         )
-        vessel.expectation.speed_bins = _drop_overloaded_bins(vessel, bins)
+
+        expectation = vessel.expectation
+        expectation.speed_bins = _drop_overloaded_bins(vessel, bins)
+        expectation.ship_year_cost[idx:] = calculate_ship_year_cost(vessel, idx)
 
 
 def _calculate_mean_speeds(

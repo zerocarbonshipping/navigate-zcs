@@ -176,7 +176,7 @@ def calculate_marginal_speed_saving(
     """
     Calculate the marginal cost saving of a speed change.
 
-    The change from the energy of the expected bunkering solve, the optimal
+    The change from the energy the expected bunkering solve delivered, the optimal
     polytope's reference, to the residual energy at the new speed is valued at that
     solve's energy shadow prices, summed at sea and in port. The residual energies
     must include the effect of the current technology uptake to match the reference.
@@ -203,8 +203,8 @@ def calculate_marginal_speed_saving(
 
     residual_sea_leg = sum_energy_per_leg(condition_legs, residual_sea)
 
-    baseline_sea = expectation.energy_conservation_rhs_sea.at[idx]
-    baseline_port = expectation.energy_conservation_rhs_port.at[idx]
+    baseline_sea = expectation.energy_delivered_sea.at[idx]
+    baseline_port = expectation.energy_delivered_port.at[idx]
 
     price_sea = expectation.energy_conservation_pi_sea.at[idx]
     price_port = expectation.energy_conservation_pi_port.at[idx]
