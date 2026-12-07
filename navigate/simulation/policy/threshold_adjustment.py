@@ -244,19 +244,16 @@ def _calculate_adjusted_bunkering_inputs(
     regulation: Regulation, vessel: Vessel, idx: int
 ) -> None:
     """Calculate the bunkering input a vessel's adjusted threshold enters, at `idx`."""
-    vessel_name = vessel.name
-    expectation = regulation.expectation
+    # each vessel enters the re-solve at the threshold it is settled on, under a
+    # FLEXIBLE scheme the pool's shared one: the re-solved pool then holds the
+    # allowance it is settled on, and its constraint dual carries cross-vessel cost
+    # differentiation (dirty vessels are net payers, clean vessels net receivers)
+    threshold = get_adjusted_threshold(regulation, vessel.name, idx)
 
-    if regulation.measure != RegulationMeasureID.INTENSITY:
-        threshold = expectation.adjusted_vessel_threshold[vessel_name][idx]
+    if regulation.measure == RegulationMeasureID.INTENSITY:
+        calculate_vessel_spend_coefficients(regulation, vessel, threshold, idx)
+    else:
         calculate_vessel_allowance(regulation, vessel, threshold, idx)
-        return
-
-    # a FLEXIBLE scheme calibrates to the fleet-aggregate intensity, so the
-    # re-solved constraint dual carries cross-vessel cost differentiation (dirty
-    # vessels are net payers, clean vessels net receivers)
-    threshold = get_adjusted_threshold(regulation, vessel_name, idx)
-    calculate_vessel_spend_coefficients(regulation, vessel, threshold, idx)
 
 
 def _adjust_threshold(
