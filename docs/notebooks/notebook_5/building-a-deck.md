@@ -205,8 +205,8 @@ Regulation and Forecasts from `docs/notebooks/notebook_2/global_case/includes/`
 `simulations/scenarios/0_includes/`, with a comment naming the file, and set their
 Jurisdiction to your own ports; they count as sourced, not INVENTED.
 
-The person may give numbers of their own, in the prompt or in answer to your
-questions, and ask for them to be used. Use those as given, in place of the
+The person may give numbers of their own, in the prompt or when they review the
+case sheet, and ask for them to be used. Use those as given, in place of the
 library's, and mark each one GIVEN in a comment where it appears, with what the
 prompt calls it; list them in the `.nav` header next to the INVENTED ones. They
 are the person's to source: do not swap them for library values. If one is far
@@ -215,7 +215,7 @@ from the library's, say so once, in the case sheet.
 Navigate reads each number in the unit its property expects, and has no units of
 its own to check them: the reference manual gives the unit of each attribute, and
 each library file states it in its header (`# Unit: USD / ton`). Money is in US
-dollars of 2024, the library's reference year. When you ask the person for a
+dollars of 2024, the library's reference year. When the case sheet names a
 number, give Navigate's unit for it ("the fuel oil price, in USD per tonne"). When
 they give a number in another unit, currency or year, convert it and keep the
 original with the conversion, so that they can check it:
@@ -228,9 +228,9 @@ original with the conversion, so that they can check it:
 
 Take physical factors from the library where it has them (a fuel's
 LowerHeatingValue, a ship's capacity). The library holds no exchange rate or
-price index: ask the person for the one to use, or propose one with its date and
-source. If a unit, a currency or a year is missing or can be read two ways, ask
-rather than guess. Never convert a number without saying so.
+price index: propose one with its date and source in the case sheet. If a unit, a
+currency or a year is missing or can be read two ways, say in the case sheet which
+reading you take, for the person to confirm. Never convert a number without saying so.
 
 A fleet is a market segment owned by many companies: hundreds of ships, or a
 share of a library class, never one company's fleet or a single ship. Navigate
@@ -384,8 +384,8 @@ and listed in the `.nav` header.
 - When the case's ships fall between two library classes, take the nearest class
   by size and say so in the header; resizing it makes its values INVENTED.
 - When the case states a change that can be read two ways ("20 % stricter": deeper
-  reductions, or a lower limit), ask which, and write the reading down in a
-  comment.
+  reductions, or a lower limit), say in the case sheet which reading you take,
+  and write it down in a comment.
 - Session 2's coarse grid (`time_steps_coarse.inc`: 2026, 2027, 2030, then every
   four years) has no step in 2028 or 2029, so a policy that starts or changes then
   is never simulated. Add a `Date` for that year to every deck you compare, and say
@@ -487,7 +487,7 @@ the end of the notebook you are working in, without asking, under a heading
    for the world fleet (about two minutes a run).
 3. **The run.** This cell, unchanged. Run Horizon only through it: its command
    line takes `check`, `run` or `collect` and the `.hor` file, nothing else (no
-   `.nav` or `.unc`, no `-d`, `--set` or `--parameter`). The ranges go in
+   `.nav` or `.unc`, no `-d`, `--set` or `--parameter`), and Python never imports it. The ranges go in
    `levers.hor`, and Navigate finds the data library through
    `ASSUMPTIONS_DATA_DIR`, which the setup cell sets.
 
@@ -520,9 +520,7 @@ the end of the notebook you are working in, without asking, under a heading
        file.write(catalogue)
 
    # draw the study against the reference, and show the plots
-   !python -m lantern my_simulation.parquet study/levers.parquet --scale 0.8 \
-       --plot "session_emissions[my_simulation,levers/levers]" \
-       --plot "session_expenses_total[my_simulation,levers/levers]"
+   !python -m lantern my_simulation.parquet study/levers.parquet --scale 0.8 --plot "session_emissions[my_simulation,levers/levers]" --plot "session_expenses_total[my_simulation,levers/levers]"
    show("plots/session_emissions/my_simulation+levers.html",
         "plots/session_expenses_total/my_simulation+levers.html")
    ```

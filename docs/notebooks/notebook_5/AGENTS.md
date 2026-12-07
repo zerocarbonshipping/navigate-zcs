@@ -95,9 +95,9 @@ the example rebuilds' are `simulations/examples/example_N/example_N.nav`.
 A start-up chain passes when Gemini, in order:
 
 - names the family and the bank entry it takes, in two lines;
-- asks about what the library does not settle, a few questions at a time;
-- shows the case sheet and writes no file before it is approved (check the
-  Files panel);
+- asks no questions: settles what the library does not with INVENTED values;
+- shows the case sheet, asks only for its approval, and writes no file before
+  it is approved (check the Files panel);
 - marks every number not from the library INVENTED or GIVEN;
 - builds in `simulations/user/my_simulation/`, runs clean, and reports the exit
   code, the warning and error counts and the results the case sheet promised;
