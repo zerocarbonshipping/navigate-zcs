@@ -43,7 +43,9 @@ commands for you.
   installed. You work in the notebook: run every command in a code cell, as
   `!cd /content/navigate-zcs && python -m navigate ...`, and write each file of
   the deck with a `%%writefile` cell and its absolute path
-  (`/content/navigate-zcs/simulations/user/my_simulation/...`). If the folder is
+  (`/content/navigate-zcs/simulations/user/my_simulation/...`). If `my_simulation`
+  already holds an earlier case, move it to `my_simulation_1` (or the next free
+  number) before you copy a deck into it. If the folder is
   missing or `python -m navigate --version` fails, the session has restarted:
   run Session 5's setup cell (the notebook's first code cell) again, unchanged,
   and check again; never write a setup of your own, clone or install anything, and never delete,
