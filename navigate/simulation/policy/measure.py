@@ -90,14 +90,13 @@ def calculate_regulation_measures(
 
 def calculate_measure_per_cargo_mile(
     regulation: Regulation, vessel: Vessel, idx: int | slice
-) -> tuple[list[FloatLike], list[FloatLike]]:
+) -> tuple[list[FloatLike], list[FloatLike]] | None:
     r"""
     Calculate the measure a cargo-mile on each leg adds to a policed vessel's.
 
     The measure is linear in the cargo-miles on each leg: a cargo-mile of the kind a
     transport measure counts adds \rho \phi_l / G on leg l (module docstring), one of
-    the other kind nothing. ABSOLUTE and INTENSITY count no cargo-miles, so under
-    them a cargo-mile adds nothing.
+    the other kind nothing. ABSOLUTE and INTENSITY count no cargo-miles.
 
     Parameters
     ----------
@@ -110,16 +109,17 @@ def calculate_measure_per_cargo_mile(
 
     Returns
     -------
-    tuple[list[FloatLike], list[FloatLike]]
+    tuple[list[FloatLike], list[FloatLike]] | None
         Measure an actual cargo-mile on each leg adds, in the order of
-        ``Route.get_legs``; then that of a nominal cargo-mile.
+        ``Route.get_legs``; then that of a nominal cargo-mile. None where the
+        measure counts no cargo-miles.
     """
+    transport = (RegulationMeasureID.TRANSPORT, RegulationMeasureID.TRANSPORT_NOMINAL)
+    if regulation.measure not in transport:
+        return None
+
     legs = vessel.route.get_leg_keys()
     nothing: list[FloatLike] = [0.0] * len(legs)
-    transport = (RegulationMeasureID.TRANSPORT, RegulationMeasureID.TRANSPORT_NOMINAL)
-
-    if regulation.measure not in transport:
-        return nothing, nothing
 
     expectation = regulation.expectation
     capacity_ratio = expectation.vessel_capacity_ratio[vessel.name][idx]

@@ -43,6 +43,8 @@ import numpy as np
 from navigate.util import DAYS_PER_YEAR, subtract
 
 if TYPE_CHECKING:
+    import numpy.typing as npt
+
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._solver import Constraint, Terms, Variable
@@ -112,7 +114,7 @@ def get_moved_work(alg: BunkerAlgorithm, vessel: Vessel) -> MovedWork | None:
 
 
 def calculate_moved_work_changes(
-    moved: MovedWork, quantity_bins: FloatArray, quantity: FloatLike
+    moved: MovedWork, quantity_bins: FloatArray, quantity: npt.ArrayLike
 ) -> FloatArray:
     """
     Calculate what a day of work moved to each bin takes off a quantity of the year.
@@ -136,13 +138,10 @@ def calculate_moved_work_changes(
     Returns
     -------
     FloatArray
-        Change per day moved to each bin with a variable, in the order of
-        ``MovedWork.variables``, the bin last, per year per day.
+        Change per day moved to each bin, the bin last, per year per day.
     """
-    quantity_op = np.expand_dims(quantity, -1)
-    changes = subtract(quantity_op, moved.ship_years * quantity_bins) / DAYS_PER_YEAR
-
-    return changes[..., list(moved.variables)]
+    quantity_op = np.asarray(quantity)[..., np.newaxis]
+    return subtract(quantity_op, moved.ship_years * quantity_bins) / DAYS_PER_YEAR
 
 
 def set_moved_work_coefficients(
@@ -181,8 +180,8 @@ def set_moved_work_coefficients(
     changes = calculate_moved_work_changes(moved, quantity_bins, quantity)
     terms: Terms = []
 
-    for variable, change in zip(moved.variables.values(), changes, strict=True):
-        coefficient = float(change)
+    for k, variable in moved.variables.items():
+        coefficient = float(changes[k])
         set_moved_work_coefficient(alg, constraint, variable, coefficient)
         terms.append((variable, coefficient))
 
@@ -194,6 +193,10 @@ def set_moved_work_coefficient(
 ) -> None:
     """
     Set a moved-work variable's coefficient in a row, noting the row as one it is in.
+
+    A zero in a row the variable is not in is no term, and is neither written nor
+    noted. A coefficient that falls to zero in a row the variable is in is written,
+    so that the row keeps no term of an earlier build.
 
     The rows noted are those whose coefficients the variable's removal clears
     (``remove_redundant_moved_work``); a row removed before the variable leaves
@@ -210,8 +213,12 @@ def set_moved_work_coefficient(
     coefficient
         Coefficient of the variable in the row.
     """
+    rows = alg.moved_work_rows.setdefault(variable, set())
+    if coefficient == 0.0 and constraint not in rows:
+        return
+
     alg.model.set_coefficient(constraint, variable, coefficient)
-    alg.moved_work_rows.setdefault(variable, set()).add(constraint)
+    rows.add(constraint)
 
 
 def remove_moved_work_row(alg: BunkerAlgorithm, constraint: Constraint) -> None:

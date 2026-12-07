@@ -350,7 +350,7 @@ class BunkerAlgorithm:
     @timed(TimingID.LP_TRANSFER)
     def transfer_regulation_solution(self) -> None:
         """
-        Transfer what the threshold adjustment between the two solves reads.
+        Transfer what the regulations are adjusted and settled on, after each solve.
 
         On each vessel type, the cargo-miles on each leg of the work it sailed, of
         which a transport measure takes the vessel's achieved measure; on each
@@ -362,7 +362,12 @@ class BunkerAlgorithm:
 
     @timed(TimingID.LP_TRANSFER)
     def transfer(self) -> None:
-        """Transfer the LP solution to the expectations and results of the nodes."""
+        """
+        Transfer the rest of the LP solution to the expectations and results.
+
+        What the regulations are settled on is transferred after each solve
+        (``transfer_regulation_solution``), and so is not transferred again.
+        """
         prices = calculate_bunker_prices(self)
 
         transfer_bunker(self, prices)
@@ -371,8 +376,6 @@ class BunkerAlgorithm:
         transfer_shore_power(self)
         transfer_dual_solution(self)
         transfer_moved_work_shares(self)
-        transfer_cargo_miles(self)
-        transfer_regulation_solution(self)
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
         """

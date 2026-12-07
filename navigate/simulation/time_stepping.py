@@ -706,6 +706,7 @@ class Simulation:
         if self._calculate_adjusted_regulation_thresholds(bunker):
             bunker.update_regulation_constraints()
             bunker.solve()
+            bunker.transfer_regulation_solution()
 
         bunker.transfer()
 

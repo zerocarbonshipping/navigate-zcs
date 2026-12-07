@@ -69,7 +69,8 @@ def calculate_vessel_allowance(
     The allowance a cargo-mile on each leg earns, actual and nominal, is the
     threshold times the measure the cargo-mile adds: the bunkering LP derives from it
     the allowance of the work it moves to the vessel's speed bins. It is zero where
-    the measure counts no such cargo-mile.
+    the measure counts no such cargo-mile, and a measure that counts none, which a
+    regulation keeps for the whole run, leaves it at its default of zero.
 
     Parameters
     ----------
@@ -88,8 +89,11 @@ def calculate_vessel_allowance(
     measure = expectation.vessel_measure[vessel_name][idx]
     expectation.vessel_allowance[vessel_name][idx] = threshold * measure
 
-    legs = vessel.route.get_leg_keys()
     measures = calculate_measure_per_cargo_mile(regulation, vessel, idx)
+    if measures is None:
+        return
+
+    legs = vessel.route.get_leg_keys()
     measure_actual, measure_nominal = measures
 
     for leg, actual, nominal in zip(legs, measure_actual, measure_nominal, strict=True):

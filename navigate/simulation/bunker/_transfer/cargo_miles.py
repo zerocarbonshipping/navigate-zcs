@@ -46,8 +46,8 @@ def transfer_cargo_miles(alg: BunkerAlgorithm) -> None:
     for vessel in alg.vessels.values():
         expectation = vessel.expectation
 
-        actual = np.array(expectation.cargo_miles_leg.at[idx])
-        nominal = np.array(expectation.cargo_miles_leg_nominal.at[idx])
+        actual = expectation.cargo_miles_leg.at[idx]
+        nominal = expectation.cargo_miles_leg_nominal.at[idx]
         moved = get_moved_work(alg, vessel)
 
         if moved is not None:
@@ -55,8 +55,12 @@ def transfer_cargo_miles(alg: BunkerAlgorithm) -> None:
             variables = moved.variables.values()
             w = np.array([model.value(variable) for variable in variables])
 
-            actual = _calculate_sailed(moved, w, bins.cargo_miles_leg, actual)
-            nominal = _calculate_sailed(moved, w, bins.cargo_miles_leg_nominal, nominal)
+            # where no work moved, the operating point's are the cargo-miles sailed
+            if np.any(w):
+                actual = _calculate_sailed(moved, w, bins.cargo_miles_leg, actual)
+                nominal = _calculate_sailed(
+                    moved, w, bins.cargo_miles_leg_nominal, nominal
+                )
 
         expectation.cargo_miles_leg_sailed.at[idx] = actual
         expectation.cargo_miles_leg_nominal_sailed.at[idx] = nominal
@@ -66,8 +70,8 @@ def _calculate_sailed(
     moved: MovedWork,
     w: FloatArray,
     cargo_miles_bins: FloatArray,
-    cargo_miles: FloatArray,
-) -> FloatArray:
+    cargo_miles: list[float],
+) -> list[float]:
     """
     Calculate the cargo-miles of one kind on each leg of the work a type sailed.
 
@@ -85,8 +89,11 @@ def _calculate_sailed(
 
     Returns
     -------
-    FloatArray
+    list[float]
         Cargo-miles sailed on each leg, in cargo-miles/year.
     """
     changes = calculate_moved_work_changes(moved, cargo_miles_bins, cargo_miles)
-    return cargo_miles - changes @ w
+    moved_changes = changes[:, list(moved.variables)]
+
+    sailed: list[float] = (np.asarray(cargo_miles) - moved_changes @ w).tolist()
+    return sailed
