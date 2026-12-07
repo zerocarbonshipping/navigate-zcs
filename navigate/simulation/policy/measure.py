@@ -7,20 +7,23 @@ The measure of a policed vessel, which turns its threshold into its allowance.
 Under ABSOLUTE the measure is 1, and under INTENSITY the vessel's energy, which only
 the bunkering determines. Under TRANSPORT and TRANSPORT_NOMINAL it is the vessel's
 cargo-miles in the regulation's jurisdiction, actual or at full capacity
-utilization, scaled from the vessel's nominal capacity to the regulation's capacity
-of it:
+utilization:
 
     M = \rho \sum_l \phi_l C_l / G
 
 with C_l the cargo-miles on leg l, \phi_l the jurisdiction fraction of the leg,
-\rho the capacity ratio, and G the grams in a ton, which turn a threshold in grams
-per cargo-mile into tons. M is linear in the cargo-miles on each leg, which differ
-between the speeds a vessel can sail where its route's sailing conditions differ
-in utilization. One formula (``_calculate_measure``) gives the measure of the
-operating point, which the allowance the bunkering LP starts from holds; the
-measure a cargo-mile on each leg adds, from which the LP derives the allowance of
-the work it moves to a speed bin; and the measure of the work the LP sailed, on
-which the regulation is settled.
+\rho the vessel's capacity ratio (RegulationExpectation), and G the grams in a
+ton, which turn a threshold in grams per cargo-mile into tons. M is linear in the
+cargo-miles on each leg, which differ between the speeds a vessel can sail where
+its route's sailing conditions differ in utilization. M gives the measure of the
+operating point, which the allowance the bunkering LP starts from holds, and of the
+work the LP sailed, on which the regulation is settled (``_calculate_measure``).
+Beside it stands its derivative per cargo-mile on leg l,
+
+    \rho \phi_l / G
+
+from which the LP derives the allowance of the work it moves to a speed bin
+(``calculate_measure_per_cargo_mile``).
 """
 
 from __future__ import annotations
@@ -88,13 +91,13 @@ def calculate_regulation_measures(
 def calculate_measure_per_cargo_mile(
     regulation: Regulation, vessel: Vessel, idx: int | slice
 ) -> tuple[list[FloatLike], list[FloatLike]]:
-    """
+    r"""
     Calculate the measure a cargo-mile on each leg adds to a policed vessel's.
 
-    The measure is affine in the cargo-miles on the legs, so a cargo-mile on a leg
-    adds the measure of that cargo-mile alone less the measure of none. It adds
-    nothing of the kind a transport measure does not count, and nothing under
-    ABSOLUTE and INTENSITY, which count no cargo-miles.
+    The measure is linear in the cargo-miles on each leg: a cargo-mile of the kind a
+    transport measure counts adds \rho \phi_l / G on leg l (module docstring), one of
+    the other kind nothing. ABSOLUTE and INTENSITY count no cargo-miles, so under
+    them a cargo-mile adds nothing.
 
     Parameters
     ----------
@@ -111,24 +114,26 @@ def calculate_measure_per_cargo_mile(
         Measure an actual cargo-mile on each leg adds, in the order of
         ``Route.get_legs``; then that of a nominal cargo-mile.
     """
-    leg_count = len(vessel.route.get_legs())
-    none = [0.0] * leg_count
-    base = _calculate_measure(regulation, vessel, _CargoMiles(none, none), idx)
+    legs = vessel.route.get_leg_keys()
+    nothing: list[FloatLike] = [0.0] * len(legs)
+    transport = (RegulationMeasureID.TRANSPORT, RegulationMeasureID.TRANSPORT_NOMINAL)
 
-    actual: list[FloatLike] = []
-    nominal: list[FloatLike] = []
+    if regulation.measure not in transport:
+        return nothing, nothing
 
-    for leg in range(leg_count):
-        one = [0.0] * leg_count
-        one[leg] = 1.0
+    expectation = regulation.expectation
+    capacity_ratio = expectation.vessel_capacity_ratio[vessel.name][idx]
 
-        on_actual = _calculate_measure(regulation, vessel, _CargoMiles(one, none), idx)
-        on_nominal = _calculate_measure(regulation, vessel, _CargoMiles(none, one), idx)
+    counted: list[FloatLike] = []
 
-        actual.append(on_actual - base)
-        nominal.append(on_nominal - base)
+    for leg in legs:
+        fraction = expectation.leg_fraction[leg][idx]
+        counted.append(fraction * capacity_ratio / TON_TO_GRAM)
 
-    return actual, nominal
+    if regulation.measure == RegulationMeasureID.TRANSPORT:
+        return counted, nothing
+
+    return nothing, counted
 
 
 def calculate_achieved_measure(

@@ -67,10 +67,8 @@ class VesselExpectation(_Expectation):
         self.cargo_miles_leg_nominal = self._path_list(legs)  # cargo-miles/year
 
         # per time step, the cargo-miles on each leg of the work the latest bunkering
-        # LP of the step sailed: the operating point's changed by the work it moved
-        # to the speed bins, which a route whose sailing conditions differ in
-        # utilization spreads differently over its legs. Written for a vessel type
-        # in the LP only, after each of its solves
+        # LP of the step sailed (transfer_cargo_miles); written for a vessel type in
+        # the LP only
         self.cargo_miles_leg_sailed = self._path_list(legs)  # cargo-miles/year
         self.cargo_miles_leg_nominal_sailed = self._path_list(legs)  # cargo-miles/year
 

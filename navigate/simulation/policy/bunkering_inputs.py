@@ -89,12 +89,13 @@ def calculate_vessel_allowance(
     expectation.vessel_allowance[vessel_name][idx] = threshold * measure
 
     legs = vessel.route.get_leg_keys()
-    per_actual, per_nominal = calculate_measure_per_cargo_mile(regulation, vessel, idx)
+    measures = calculate_measure_per_cargo_mile(regulation, vessel, idx)
+    measure_actual, measure_nominal = measures
 
-    for leg, actual, nominal in zip(legs, per_actual, per_nominal, strict=True):
+    for leg, actual, nominal in zip(legs, measure_actual, measure_nominal, strict=True):
         key = (vessel_name, leg)
-        expectation.cargo_mile_allowance[key][idx] = threshold * actual
-        expectation.cargo_mile_allowance_nominal[key][idx] = threshold * nominal
+        expectation.allowance_per_cargo_mile[key][idx] = threshold * actual
+        expectation.allowance_per_cargo_mile_nominal[key][idx] = threshold * nominal
 
 
 def calculate_vessel_spend_coefficients(

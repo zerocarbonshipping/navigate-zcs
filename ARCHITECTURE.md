@@ -256,7 +256,7 @@ the layering changed changes the table with the code.
   and between policy and bunker on a regulation's. The fleet writes the
   operating point, the `speed_bins` and the `ship_year_cost`; policy writes,
   beside a vessel's allowance, the allowance a cargo-mile on each leg earns it
-  (`cargo_mile_allowance*`); the bunkering writes back the
+  (`allowance_per_cargo_mile*`); the bunkering writes back the
   `moved_work_shares` of the work it moved, the energy prices, the
   `energy_delivered_*` and, after each solve, the cargo-miles on each leg of
   the work it sailed (`cargo_miles_leg*_sailed`), on which policy settles the

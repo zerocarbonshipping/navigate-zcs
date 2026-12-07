@@ -79,8 +79,8 @@ def _calculate_regulation_forecasts(
     """
     Set the regulation's remedial cost and transport-measure capacity ratios.
 
-    A vessel's capacity ratio is the regulation's capacity of the vessel over its
-    nominal capacity: 1 where the regulation sets no capacity of its own.
+    The capacity ratio is defined on the regulation's expectation
+    (RegulationExpectation).
     """
     expectation = regulation.expectation
 

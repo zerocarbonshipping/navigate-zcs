@@ -350,10 +350,12 @@ class BunkerAlgorithm:
     @timed(TimingID.LP_TRANSFER)
     def transfer_regulation_solution(self) -> None:
         """
-        Transfer what the regulations of the LP solution are settled on.
+        Transfer what the threshold adjustment between the two solves reads.
 
-        These are the regulation results, on the regulations, and the cargo-miles
-        on each leg of the work each vessel type sailed, on the vessels.
+        On each vessel type, the cargo-miles on each leg of the work it sailed, of
+        which a transport measure takes the vessel's achieved measure; on each
+        regulation, the regulated emissions and energy and the remedial units. The
+        two transfers read nothing of each other's, so their order is free.
         """
         transfer_cargo_miles(self)
         transfer_regulation_solution(self)

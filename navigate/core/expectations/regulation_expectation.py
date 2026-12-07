@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -60,6 +61,8 @@ class RegulationExpectation(_Expectation):
                         key = (*fuel_key, emission_name)
                         vessel_converter_fuel_emissions.append(key)
 
+        per_vessel_leg = partial(self._paths, vessel_legs)
+
         self.gwp = self._values(emission_names)  # tCO2e/t emission
 
         self.wtt = self._paths(vessel_fuel_emissions)  # tCO2e/t
@@ -80,7 +83,8 @@ class RegulationExpectation(_Expectation):
         self.leg_fraction = self._paths(legs)  # -
 
         # a vessel's capacity ratio is the regulation's capacity of it over its nominal
-        # capacity, under a transport measure
+        # capacity, 1 where the regulation sets none; written under a transport
+        # measure only
         self.vessel_threshold = self._paths(vessels)  # measure
         self.vessel_capacity_ratio = self._paths(vessels)  # -
         self.vessel_measure = self._paths(vessels)  # tCO2e/year per measure
@@ -90,8 +94,8 @@ class RegulationExpectation(_Expectation):
         # derives that of its speed bins; the threshold adjustment rewrites them at its
         # LP's step
         self.vessel_allowance = self._paths(vessels)  # tCO2e/year
-        self.cargo_mile_allowance = self._paths(vessel_legs)  # tCO2e/cargo-mile
-        self.cargo_mile_allowance_nominal = self._paths(vessel_legs)  # tCO2e/cargo-mile
+        self.allowance_per_cargo_mile = per_vessel_leg()  # tCO2e/cargo-mile
+        self.allowance_per_cargo_mile_nominal = per_vessel_leg()  # tCO2e/cargo-mile
 
         # results of the bunkering LP of each time step
         self.vessel_emissions = self._paths(vessels)  # tCO2e/year

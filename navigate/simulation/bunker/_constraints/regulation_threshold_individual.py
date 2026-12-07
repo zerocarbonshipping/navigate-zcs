@@ -35,9 +35,9 @@ def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> 
     met; its objective cost prices non-compliance.
 
     A vessel type that can move work to speed bins takes the moved work's terms of
-    its allowance on the left-hand side, where the regulation's measure counts its
-    cargo-miles, so that it is held to the allowance of the work at the speeds it
-    sails (set_moved_allowance_coefficients).
+    its allowance on the left-hand side, zero unless the regulation's measure counts
+    its cargo-miles, so that it is held to the allowance of the work at the speeds
+    it sails (set_moved_allowance_coefficients).
 
     The row is rewritten in place each build: every variable it has ever held is
     written again, at weight 0 where its jurisdiction fraction is 0, but for a

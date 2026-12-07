@@ -22,19 +22,23 @@ of in a year, and bin k Q_k, so becomes
     Q_op + \sum_k (t_k Q_k - Q_op) w_k / D
 
 The energy each demand needs, the shore-power limit of each port and the allowance
-of each regulation that counts the vessel type's cargo-miles are such quantities,
-and so are the ship-years the work takes. Their rows keep Q_op on the right-hand
-side, or for the allowance of a pool in the pool's row, and take the terms on the
-left (``set_moved_work_coefficients``), and the work moved is at most the year's
+of each regulation are such quantities, and so are the ship-years the work takes.
+Their rows take the terms on the left-hand side (``set_moved_work_coefficients``).
+In the rows of the energy, the shore-power limits and a vessel's INDIVIDUAL threshold,
+Q_op stands on the right-hand side. A FLEXIBLE pool sums its members' allowances on
+the right-hand side of the pool's row, while each member's terms stand in the row
+that defines its pooled term. The work moved is at most the year's
 (moved_work_within_year). The cargo-miles on each leg are such quantities too, which
-no row holds: their terms are evaluated at the solution. With no work moved, the LP
-is the operating point's; a bin the operating point sails the whole year has no
-variable.
+no row holds: the bunkering evaluates their terms at the solution. With no work
+moved, the LP is the operating point's; a bin the operating point sails the whole
+year has no variable.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
+
+import numpy as np
 
 from navigate.util import DAYS_PER_YEAR, subtract
 
@@ -43,7 +47,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._solver import Constraint, Terms, Variable
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
-    from navigate.util.types_ import FloatArray
+    from navigate.util.types_ import FloatArray, FloatLike
 
 
 class MovedWork(NamedTuple):
@@ -107,34 +111,38 @@ def get_moved_work(alg: BunkerAlgorithm, vessel: Vessel) -> MovedWork | None:
     return MovedWork(bins, variables, cargo_miles_op / bins.cargo_miles)
 
 
-def calculate_moved_work_terms(
-    moved: MovedWork, quantity_bins: FloatArray, quantity: float
-) -> Terms:
+def calculate_moved_work_changes(
+    moved: MovedWork, quantity_bins: FloatArray, quantity: FloatLike
+) -> FloatArray:
     """
-    Calculate the moved work's terms of a quantity of the year.
+    Calculate what a day of work moved to each bin takes off a quantity of the year.
 
-    The coefficient of w_k is (Q_op - t_k Q_k) / D (module docstring), so that the
-    terms' value is what the moved work takes off the operating point's quantity
-    Q_op. A change equal to rounding is an exact zero: on a route of one sailing
-    condition per leg, the quantities in port and the cargo-miles on each leg per
-    unit of work are the same in every bin.
+    The change of bin k, (Q_op - t_k Q_k) / D, is the coefficient of w_k in a row
+    holding the quantity (module docstring). A change equal to rounding is an exact
+    zero, so that on a route of one sailing condition per leg, where the quantities
+    in port and the cargo-miles on each leg per unit of work are the same in every
+    bin, the moved work changes them by exactly nothing.
 
     Parameters
     ----------
     moved
         Moved work of the vessel type.
     quantity_bins
-        Quantity of each bin, per year.
+        Quantity of each bin, the bin last, per year.
     quantity
-        Quantity of the operating point, per year.
+        Quantity of the operating point, of the shape of `quantity_bins` without its
+        last axis, per year.
 
     Returns
     -------
-    Terms
-        Each variable of the moved work with its coefficient.
+    FloatArray
+        Change per day moved to each bin with a variable, in the order of
+        ``MovedWork.variables``, the bin last, per year per day.
     """
-    changes = subtract(quantity, moved.ship_years * quantity_bins) / DAYS_PER_YEAR
-    return [(variable, float(changes[k])) for k, variable in moved.variables.items()]
+    quantity_op = np.expand_dims(quantity, -1)
+    changes = subtract(quantity_op, moved.ship_years * quantity_bins) / DAYS_PER_YEAR
+
+    return changes[..., list(moved.variables)]
 
 
 def set_moved_work_coefficients(
@@ -142,13 +150,15 @@ def set_moved_work_coefficients(
     constraint: Constraint,
     moved: MovedWork,
     quantity_bins: FloatArray,
-    quantity: float,
+    quantity: FloatLike,
 ) -> Terms:
     """
     Set the moved work's coefficients in a row holding a quantity of the year.
 
-    The row holds the operating point's quantity Q_op, and the moved work's terms on
-    its left-hand side (``calculate_moved_work_terms``).
+    The coefficients stand on the left-hand side of the row
+    (``calculate_moved_work_changes``). The operating point's quantity stands on
+    the right-hand side of the row, or of the pool's row for the allowance of a
+    FLEXIBLE pool's member (module docstring).
 
     Parameters
     ----------
@@ -168,10 +178,13 @@ def set_moved_work_coefficients(
     Terms
         Each variable of the moved work with its coefficient.
     """
-    terms = calculate_moved_work_terms(moved, quantity_bins, quantity)
+    changes = calculate_moved_work_changes(moved, quantity_bins, quantity)
+    terms: Terms = []
 
-    for variable, coefficient in terms:
+    for variable, change in zip(moved.variables.values(), changes, strict=True):
+        coefficient = float(change)
         set_moved_work_coefficient(alg, constraint, variable, coefficient)
+        terms.append((variable, coefficient))
 
     return terms
 

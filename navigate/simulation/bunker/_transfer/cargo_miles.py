@@ -7,11 +7,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import numpy as np
+
 from navigate.simulation.bunker._moved_work import (
-    calculate_moved_work_terms,
+    calculate_moved_work_changes,
     get_moved_work,
 )
-from navigate.simulation.bunker._solver import evaluate
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._moved_work import MovedWork
@@ -25,8 +26,8 @@ def transfer_cargo_miles(alg: BunkerAlgorithm) -> None:
 
     The work a vessel type moves to its speed bins leaves its cargo-miles in all as
     they are, but not on each leg where the route's sailing conditions differ in
-    utilization. The cargo-miles sailed on a leg are the operating point's less the
-    value of the moved work's terms (``_moved_work``), as the energy delivered is
+    utilization. The cargo-miles sailed on a leg are the operating point's less what
+    the moved work takes off them (``_moved_work``), as the energy delivered is
     (dual_solution): the operating point's exactly where the type moved no work.
 
     Every vessel type in the LP gets them at the LP's time-step, in both scopes,
@@ -40,54 +41,52 @@ def transfer_cargo_miles(alg: BunkerAlgorithm) -> None:
         The algorithm instance.
     """
     idx = alg.idx
+    model = alg.model
 
     for vessel in alg.vessels.values():
         expectation = vessel.expectation
 
-        actual = expectation.cargo_miles_leg.at[idx]
-        nominal = expectation.cargo_miles_leg_nominal.at[idx]
+        actual = np.array(expectation.cargo_miles_leg.at[idx])
+        nominal = np.array(expectation.cargo_miles_leg_nominal.at[idx])
         moved = get_moved_work(alg, vessel)
 
         if moved is not None:
             bins = moved.bins
-            actual = _calculate_sailed(alg, moved, bins.cargo_miles_leg, actual)
-            nominal = _calculate_sailed(
-                alg, moved, bins.cargo_miles_leg_nominal, nominal
-            )
+            variables = moved.variables.values()
+            w = np.array([model.value(variable) for variable in variables])
+
+            actual = _calculate_sailed(moved, w, bins.cargo_miles_leg, actual)
+            nominal = _calculate_sailed(moved, w, bins.cargo_miles_leg_nominal, nominal)
 
         expectation.cargo_miles_leg_sailed.at[idx] = actual
         expectation.cargo_miles_leg_nominal_sailed.at[idx] = nominal
 
 
 def _calculate_sailed(
-    alg: BunkerAlgorithm,
     moved: MovedWork,
-    quantity_bins: FloatArray,
-    quantity: list[float],
-) -> list[float]:
+    w: FloatArray,
+    cargo_miles_bins: FloatArray,
+    cargo_miles: FloatArray,
+) -> FloatArray:
     """
     Calculate the cargo-miles of one kind on each leg of the work a type sailed.
 
     Parameters
     ----------
-    alg
-        The algorithm instance.
     moved
         Moved work of the vessel type.
-    quantity_bins
+    w
+        Work moved to each bin with a variable, in the order of
+        ``MovedWork.variables``, in days/year.
+    cargo_miles_bins
         Cargo-miles of each bin on each leg, the leg first, in cargo-miles/year.
-    quantity
+    cargo_miles
         Cargo-miles of the operating point on each leg, in cargo-miles/year.
 
     Returns
     -------
-    list[float]
+    FloatArray
         Cargo-miles sailed on each leg, in cargo-miles/year.
     """
-    sailed = []
-
-    for leg, operating_point in enumerate(quantity):
-        terms = calculate_moved_work_terms(moved, quantity_bins[leg], operating_point)
-        sailed.append(operating_point - evaluate(alg.model, terms))
-
-    return sailed
+    changes = calculate_moved_work_changes(moved, cargo_miles_bins, cargo_miles)
+    return cargo_miles - changes @ w
