@@ -265,6 +265,13 @@ the layering changed changes the table with the code.
     cargo-miles stay the work the fleet was sized for, and the ship-years that
     work took are reported beside them.
   - The next step starts at the mean speed the existing scope sailed.
+- A `BunkerAlgorithm` keeps its LP between solves: the first build adds every
+  row and column, later builds update them and remove those no longer needed
+  (`bunker/_cleanup.py`). A row leaves every record that could still write a
+  coefficient to it before it leaves the model (`remove_moved_work_row`). The
+  HiGHS model keeps a removed row in place, always holding, and takes a later
+  write to it without a word, where the Gurobi model stops the run, and CI
+  runs HiGHS alone.
 - The plain node attributes another domain reads are:
   - DSL inputs;
   - what the lifecycle hooks derive from them (`Route.distinct_ports`);

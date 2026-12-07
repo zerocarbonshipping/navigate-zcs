@@ -306,6 +306,12 @@ its section layout; the rules below cover the content.
   (`consolidate_increments` in `navigate/simulation/fleet/_composition.py`),
   and in a guard that only protects an operation undefined at zero, such as a
   division, against an assigned value (a default, a sentinel, a deck input).
+- Where a sum must come out the same bit for bit whether its terms are added
+  alone or as part of a stack of arrays, add them in order in a loop: a numpy
+  reduction (`np.sum`, `np.average`) adds in order or pairwise depending on
+  the shape it reduces. A speed bin that is the operating point equals it
+  exactly for that reason (`_average` in
+  `navigate/simulation/fleet/_residual_energy.py`).
 - A cut of a cohort's age span resolves days: a bound less than a day,
   `1 / DAYS_PER_YEAR` years, from another cuts no part of its own, as whole
   years from a date can end most of a day off its anniversary
