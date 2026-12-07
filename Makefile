@@ -129,10 +129,12 @@ test-all: test-unit test-e2e test-examples  ## Full test suite (pytest suites + 
 # (tests/compare_results.py). The base installs with the versions the head's
 # environment holds, so the two sides differ only in their code and
 # assumptions: the bunker LP has ties, and another solver version can settle
-# them differently. CI runs the same comparison on pull requests labelled
-# maintenance (.github/workflows/compare-results.yml). The head side
-# runs on the interpreter own-environment probes, without -P: the script needs
-# its own folder, tests/, on sys.path, and the checkout root is never on it.
+# them differently. CI runs the comparison on pull requests labelled
+# maintenance, each side on its own pinned versions, so there a numpy or
+# highspy bump is part of the difference
+# (.github/workflows/compare-results.yml). The head side runs on the
+# interpreter own-environment probes, without -P: the script needs its own
+# folder, tests/, on sys.path, and the checkout root is never on it.
 BASE ?= origin/dev
 COMPARE_DIR := $(CURDIR)/.compare
 
