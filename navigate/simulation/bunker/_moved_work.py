@@ -205,9 +205,11 @@ def remove_moved_work_row(alg: BunkerAlgorithm, constraint: Constraint) -> None:
     """
     Remove a row that holds moved-work terms while the moved work stays.
 
-    The row leaves the rows noted for each variable, so that a variable removed
-    later clears its coefficients only in rows still in the model: Gurobi rejects
-    a coefficient set in a removed row.
+    The moved work's coefficients in the row are cleared first: the HiGHS model
+    keeps a removed row's entries, which the selection would count among those of
+    a moved-work column (``_selection``). The row then leaves the rows noted for
+    each variable, so that a variable removed later clears its coefficients only
+    in rows still in the model: Gurobi rejects a coefficient set in a removed row.
 
     Parameters
     ----------
@@ -216,7 +218,9 @@ def remove_moved_work_row(alg: BunkerAlgorithm, constraint: Constraint) -> None:
     constraint
         Row removed.
     """
-    for rows in alg.moved_work_rows.values():
-        rows.discard(constraint)
+    for variable, rows in alg.moved_work_rows.items():
+        if constraint in rows:
+            alg.model.set_coefficient(constraint, variable, 0.0)
+            rows.discard(constraint)
 
     alg.model.remove_constraint(constraint)
