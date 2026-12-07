@@ -47,7 +47,22 @@ commands for you.
   missing or `python -m navigate --version` fails, the session has restarted:
   run Session 5's setup cell (the notebook's first code cell) again, unchanged,
   and check again; never write a setup of your own, clone or install anything, and never delete,
-  move or re-clone `/content/navigate-zcs`: the deck is in it. The session forgets its files when it ends: at the
+  move or re-clone `/content/navigate-zcs`: the deck is in it. After the first run
+  that succeeds, add this cell below it and run it, so the person can open the
+  results in Lantern; after each later run, run it again:
+
+  ```python
+  # @title Open your case's results in Lantern
+  import subprocess
+  from google.colab import output
+  if "lantern" in globals():  # stop the Lantern of an earlier run
+      lantern.terminate()
+      lantern.wait()
+  lantern = subprocess.Popen(["python", "-m", "lantern", "/content/navigate-zcs/simulations/user/my_simulation/my_simulation.parquet"])
+  output.serve_kernel_port_as_window(8050, anchor_text="Open Lantern")
+  ```
+
+  The session forgets its files when it ends: at the
   end of your report, remind the person to download
   `simulations/user/my_simulation/` and `simulations/user/my-notes.md`.
 
