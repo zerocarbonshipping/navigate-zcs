@@ -89,7 +89,8 @@ and the entry says so up front:
 
 ## Levers and Horizon studies
 
-Read this only when the person has said yes to levers and a Horizon study. Two
+Read this only for a Horizon study: on Colab, always; locally, when the person
+has said yes to levers and a Horizon study. Two
 decks carry a working set: copy the one your deck was copied from, then keep
 the levers whose nodes your deck has, drop the others, and rename a regional
 lever to your deck's region. A number written as a literal in an `.inc` file
@@ -109,7 +110,7 @@ lever at 1.0 gave the deck's results exactly, and a 3-sample Horizon study ran.
 
 A Horizon study runs Navigate once per sample: about half a minute per run for
 a specific trade, about two minutes for Session 2's world fleet on its coarse
-grid. On Colab, offer the world fleet its levers without a Horizon study.
+grid. On Colab, the world fleet's study takes 5 samples.
 
 ## Adding a case
 

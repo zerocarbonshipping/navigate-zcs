@@ -62,7 +62,8 @@ commands for you.
   output.serve_kernel_port_as_window(8050, anchor_text="Open Lantern")
   ```
 
-  The session forgets its files when it ends: at the
+  Once you have reported, add the Horizon study, as "On Colab: the Horizon
+  study" says, without asking. The session forgets its files when it ends: at the
   end of your report, remind the person to download
   `simulations/user/my_simulation/` and `simulations/user/my-notes.md`.
 
@@ -455,18 +456,80 @@ bank's full prompts.
 
 ## Then offer an explanation notebook
 
-Once the deck runs and you have reported, end your message with this question,
+On a local install, once the deck runs and you have reported, end your message with this question,
 as its last line, on its own: *"Your deck runs. Shall I draw its results as Session 1 does: the case, its emissions, transport costs and fuel mix in Lantern charts, a cell of levers to change your inputs, and a Horizon study?"* Build the notebook only if they say yes;
 the deck is finished either way.
 
-On Colab, Session 5's cell 'Draw your case's results with Lantern' draws the case's charts: ask the question the
-start-up prompt gives instead of the one below, draw no chart yourself, and on a
-yes add only Session 1's setup, lever and Horizon cells. Write no new notebook:
-add them at the end of the notebook you are working in, under a heading `## Explore my case`, with `ROOT` set to
-`/content/navigate-zcs/simulations/user`, and leave out the picture (it needs a
-browser the session does not have). When the cells have run, end with this line
-to the person: *"Your case is ready: scroll to **Explore my case** at the end of
-this notebook."* The rest of this section holds for both.
+On Colab, ask nothing and write no new notebook: the Lantern cell shows the
+case's charts, and you add the Horizon study below. Draw no chart yourself.
+
+### On Colab: the Horizon study
+
+Once the deck runs and you have reported, add Session 1's STEP 4 for the deck at
+the end of the notebook you are working in, without asking, under a heading
+`## Horizon study`, and run its cells:
+
+1. **The levers.** The study fills the `%NAME%` placeholders of
+   `my_simulation.unc`: the deck with `Include "includes/levers.inc"` last. A
+   copy of Session 1's or Session 2's deck brings its `.unc` and `levers.inc`:
+   rename the `.unc`, and drop the levers and switches whose nodes the case no
+   longer has, as the prompt bank's "Levers and Horizon studies" says. For
+   another deck, write both as point 5 below says, with three to six levers.
+   Check that the `.unc` with every lever at 1.0 and every switch at its default
+   gives the `.nav`'s results.
+2. **The study.** One markdown line, then the `%%writefile levers.hor` cell of
+   the session whose deck you copied (Session 1's; Session 2's for its world
+   fleet, which also sets the time grid; Session 1's for any other deck), read
+   with `_cells.py --code`. Write it to
+   `/content/navigate-zcs/simulations/user/my_simulation/levers.hor`, with
+   `UncFilePath = "my_simulation.unc"` and one parameter for each lever and switch
+   the `.unc` still has, as point 6 below says. Keep `NumberOfSamples = 15`, or 5
+   for the world fleet (about two minutes a run).
+3. **The run.** This cell, unchanged. Run Horizon only through it: its command
+   line takes `check`, `run` or `collect` and the `.hor` file, nothing else (no
+   `.nav` or `.unc`, no `-d`, `--set` or `--parameter`). The ranges go in
+   `levers.hor`, and Navigate finds the data library through
+   `ASSUMPTIONS_DATA_DIR`, which the setup cell sets.
+
+   ```python
+   # @title Run the Horizon study and draw it against your case
+   # check the study, run it, one solve per sample, and gather the runs into study/levers.parquet
+   %cd /content/navigate-zcs/simulations/user/my_simulation
+   !python -m horizon check levers.hor
+   !python -m horizon run levers.hor
+   !python -m horizon collect levers.hor
+
+   import html
+   import os
+
+   from IPython.display import HTML, display
+
+   def show(*pages):
+       # the pages side by side, each in a frame of its own
+       frames = ""
+       for page in pages:
+           with open(page, encoding="utf-8") as file:
+               frames += f'<iframe srcdoc="{html.escape(file.read())}" style="flex: 1 1 320px; height: 360px; border: 0"></iframe>'
+       display(HTML(f'<div style="display: flex; flex-wrap: wrap">{frames}</div>'))
+
+   # Lantern's plots: the plots.yaml of the copied deck, or Session 1's, with this deck as the reference
+   source = "plots.yaml" if os.path.exists("plots.yaml") else "/content/navigate-zcs/docs/notebooks/notebook_1/copper_trade/plots.yaml"
+   with open(source, encoding="utf-8") as file:
+       catalogue = file.read().replace("example_4:", "my_simulation:").replace("basecase_mid_regulation:", "my_simulation:")
+   with open("plots.yaml", "w", encoding="utf-8") as file:
+       file.write(catalogue)
+
+   # draw the study against the reference, and show the plots
+   !python -m lantern my_simulation.parquet study/levers.parquet --scale 0.8 \
+       --plot "session_emissions[my_simulation,levers/levers]" \
+       --plot "session_expenses_total[my_simulation,levers/levers]"
+   show("plots/session_emissions/my_simulation+levers.html",
+        "plots/session_expenses_total/my_simulation+levers.html")
+   ```
+
+Then list the study's levers and their ranges in a short list, and end with the
+line the start-up prompt gives. The rest of this section is for a local install;
+points 5 and 6 hold on Colab too.
 
 The notebook, `explore.ipynb` in the deck's folder, follows Session 1,
 `docs/notebooks/notebook_1/notebook_1.ipynb`: copy its cells and adapt them to
