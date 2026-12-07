@@ -483,21 +483,17 @@ the end of the notebook you are working in, without asking, under a heading
    another deck, write both as point 5 below says, with three to six levers.
    Check that the `.unc` with every lever at 1.0 and every switch at its default
    gives the `.nav`'s results.
-2. **The study.** One markdown line, then the `levers.hor` cell of the session
-   whose deck you copied (Session 1's; Session 2's for its world fleet, which
-   also sets the time grid; Session 1's for any other deck), printed with
-   `_cells.py <notebook> --id horizonstudy`. Copy it whole, its `Horizon { }`
-   block included (the `.hor` file takes only parameters and that block), and
-   change only three things: the first line, to `%%writefile
-   /content/navigate-zcs/simulations/user/my_simulation/levers.hor`;
-   `UncFilePath = "my_simulation.unc"`; and the parameters whose `%NAME%` no
-   longer appears in `my_simulation.unc` or its includes, which you delete.
-   Every `%NAME%` left needs its parameter, or Horizon stops ("token ... has no
-   matching parameter"); a lever you add to `levers.inc` gets one too, as point 6
-   below says. Keep `NumberOfSamples = 15`, or 5 for the world fleet (about two
-   minutes a run), and every `ScenarioParameter` at `active = FALSE`: an active
-   switch runs the whole study once per value, so four switches make 15 runs
-   240. Run it: it only writes the file.
+2. **The study.** One markdown line, then the study cell, which
+   `!cd /content/navigate-zcs && python docs/notebooks/notebook_5/_study_cell.py`
+   prints: the `levers.hor` cell of Session 1 (of Session 2 for its world fleet),
+   fitted to `my_simulation.unc`. It keeps the session's parameters whose `%NAME%`
+   the deck still uses, adds an inactive one for each lever of your own, and sets
+   15 samples (5 for the world fleet) with every switch inactive: 15 runs, since
+   an active switch runs the whole study once per value. Paste what it prints,
+   unchanged, as a code cell of its own, and run it: it only writes the file.
+   Never write `levers.hor` any other way: a cell that mixes `%%writefile` with
+   Python writes the Python into the file. Give a lever you added its range in
+   that cell afterwards, as point 6 below says.
 3. **The test.** This cell, unchanged: run it, and fix the levers or the study
    until it runs clean.
 
