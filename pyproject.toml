@@ -39,8 +39,8 @@ dev = [
     "ruff==0.17.6",
     "mypy==2.4.1",
     # numpy and highspy ship their own stubs, so the checked versions must not drift
-    "numpy==2.5.3",
-    "highspy==1.15.1",
+    "numpy==2.5.5",
+    "highspy==1.16.0",
     "reuse",
 ]
 gurobi = [
