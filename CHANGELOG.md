@@ -66,6 +66,9 @@ change.
     and moves the speed only as prices move.
   - `cargo_charter_rate` and `investment_freight_rate` of such a vessel type
     count the charter of the ship-years its expected speeds take.
+  - A `TRANSPORT` or `TRANSPORT_NOMINAL` regulation holds such a vessel type to
+    the allowance of its work at each speed the bunkering can choose, and its
+    allowance, compliance and flexibility results are those of the speed sailed.
 
 ### Removed
 - The port command `set_bunkering_inertia` is removed, with the floor it set on

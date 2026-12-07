@@ -14,7 +14,7 @@ from navigate.simulation.policy.emission_coefficient import (
 )
 from navigate.simulation.policy.expectation import calculate_policy_expectations
 from navigate.simulation.policy.flexibility_market import calculate_flexibility_markets
-from navigate.simulation.policy.jurisdiction import calculate_regulation_measures
+from navigate.simulation.policy.measure import calculate_regulation_measures
 from navigate.simulation.policy.post_process import complete_regulation_results
 from navigate.simulation.policy.remediation import (
     calculate_individual_remedial_expenses,

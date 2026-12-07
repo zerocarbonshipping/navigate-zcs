@@ -18,10 +18,14 @@ from navigate.simulation.policy._policed import (
 
 if TYPE_CHECKING:
     from navigate.core.nodes.regulation import Regulation
+    from navigate.core.nodes.vessel import Vessel
 
 
 def calculate_regulation_compliance(
-    regulations: dict[str, Regulation], counts: dict[str, float], idx: int
+    regulations: dict[str, Regulation],
+    vessels: dict[str, Vessel],
+    counts: dict[str, float],
+    idx: int,
 ) -> None:
     """
     Calculate the compliance, allowance and units of each active regulation.
@@ -33,6 +37,8 @@ def calculate_regulation_compliance(
     ----------
     regulations
         All regulations in the simulation.
+    vessels
+        All vessels in the simulation.
     counts
         Count of each vessel type in the existing bunkering LP, in the LP's order,
         which the sums over the vessels follow.
@@ -43,12 +49,15 @@ def calculate_regulation_compliance(
         if not regulation.active:
             continue
 
-        _record_compliance(regulation, counts, idx)
+        _record_compliance(regulation, vessels, counts, idx)
         _record_adjusted_thresholds(regulation, counts, idx)
 
 
 def _record_compliance(
-    regulation: Regulation, counts: dict[str, float], idx: int
+    regulation: Regulation,
+    vessels: dict[str, Vessel],
+    counts: dict[str, float],
+    idx: int,
 ) -> None:
     """Write the vessel and shared compliance, allowance and units to the results."""
     results = regulation.results
@@ -58,7 +67,7 @@ def _record_compliance(
     total_allowance = 0.0
 
     for vessel_name, count in select_policed(regulation, counts).items():
-        account = calculate_vessel_account(regulation, vessel_name, idx)
+        account = calculate_vessel_account(regulation, vessels[vessel_name], idx)
 
         total_emissions += count * account.emissions
         total_measure += count * account.measure

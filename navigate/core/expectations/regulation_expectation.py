@@ -34,6 +34,7 @@ class RegulationExpectation(_Expectation):
         legs = [leg for route in routes.values() for leg in route.get_leg_keys()]
 
         vessel_ports: list[tuple[str, str]] = []
+        vessel_legs: list[tuple[str, tuple[str, str]]] = []
         vessel_fuel_emissions: list[tuple[str, str, str]] = []
         vessel_converter_fuels: list[tuple[str, str, str]] = []
         vessel_converter_fuel_emissions: list[tuple[str, str, str, str]] = []
@@ -41,6 +42,9 @@ class RegulationExpectation(_Expectation):
         for vessel_name, vessel in vessels.items():
             for port in vessel.route.distinct_ports:
                 vessel_ports.append((vessel_name, port.name))
+
+            for leg in vessel.route.get_leg_keys():
+                vessel_legs.append((vessel_name, leg))
 
             for fuel_name in vessel.usable_fuels:
                 for emission_name in emission_names:
@@ -75,12 +79,19 @@ class RegulationExpectation(_Expectation):
         self.port_fraction = self._paths(port_names)  # -
         self.leg_fraction = self._paths(legs)  # -
 
+        # a vessel's capacity ratio is the regulation's capacity of it over its nominal
+        # capacity, under a transport measure
         self.vessel_threshold = self._paths(vessels)  # measure
-        self.vessel_capacity = self._paths(vessels)  # cargo units
+        self.vessel_capacity_ratio = self._paths(vessels)  # -
         self.vessel_measure = self._paths(vessels)  # tCO2e/year per measure
 
-        # the threshold adjustment rewrites the allowance at its LP's step
+        # a vessel's allowance at its operating point, and the allowance a cargo-mile
+        # on each of its legs earns it, actual and nominal, from which the bunkering LP
+        # derives that of its speed bins; the threshold adjustment rewrites them at its
+        # LP's step
         self.vessel_allowance = self._paths(vessels)  # tCO2e/year
+        self.cargo_mile_allowance = self._paths(vessel_legs)  # tCO2e/cargo-mile
+        self.cargo_mile_allowance_nominal = self._paths(vessel_legs)  # tCO2e/cargo-mile
 
         # results of the bunkering LP of each time step
         self.vessel_emissions = self._paths(vessels)  # tCO2e/year

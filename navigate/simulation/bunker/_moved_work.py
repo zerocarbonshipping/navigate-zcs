@@ -21,11 +21,14 @@ of in a year, and bin k Q_k, so becomes
 
     Q_op + \sum_k (t_k Q_k - Q_op) w_k / D
 
-The energy each demand needs and the shore-power limit of each port are such
-quantities, and so are the ship-years the work takes. Their rows keep Q_op on the
-right-hand side and take the terms on the left (``set_moved_work_coefficients``), and
-the work moved is at most the year's (moved_work_within_year). With no work moved, the
-LP is the operating point's; a bin the operating point sails the whole year has no
+The energy each demand needs, the shore-power limit of each port and the allowance
+of each regulation that counts the vessel type's cargo-miles are such quantities,
+and so are the ship-years the work takes. Their rows keep Q_op on the right-hand
+side, or for the allowance of a pool in the pool's row, and take the terms on the
+left (``set_moved_work_coefficients``), and the work moved is at most the year's
+(moved_work_within_year). The cargo-miles on each leg are such quantities too, which
+no row holds: their terms are evaluated at the solution. With no work moved, the LP
+is the operating point's; a bin the operating point sails the whole year has no
 variable.
 """
 
@@ -104,6 +107,36 @@ def get_moved_work(alg: BunkerAlgorithm, vessel: Vessel) -> MovedWork | None:
     return MovedWork(bins, variables, cargo_miles_op / bins.cargo_miles)
 
 
+def calculate_moved_work_terms(
+    moved: MovedWork, quantity_bins: FloatArray, quantity: float
+) -> Terms:
+    """
+    Calculate the moved work's terms of a quantity of the year.
+
+    The coefficient of w_k is (Q_op - t_k Q_k) / D (module docstring), so that the
+    terms' value is what the moved work takes off the operating point's quantity
+    Q_op. A change equal to rounding is an exact zero: on a route of one sailing
+    condition per leg, the quantities in port and the cargo-miles on each leg per
+    unit of work are the same in every bin.
+
+    Parameters
+    ----------
+    moved
+        Moved work of the vessel type.
+    quantity_bins
+        Quantity of each bin, per year.
+    quantity
+        Quantity of the operating point, per year.
+
+    Returns
+    -------
+    Terms
+        Each variable of the moved work with its coefficient.
+    """
+    changes = subtract(quantity, moved.ship_years * quantity_bins) / DAYS_PER_YEAR
+    return [(variable, float(changes[k])) for k, variable in moved.variables.items()]
+
+
 def set_moved_work_coefficients(
     alg: BunkerAlgorithm,
     constraint: Constraint,
@@ -114,10 +147,8 @@ def set_moved_work_coefficients(
     """
     Set the moved work's coefficients in a row holding a quantity of the year.
 
-    The row holds the operating point's quantity Q_op on its right-hand side, and
-    the coefficient of w_k is (Q_op - t_k Q_k) / D (module docstring). A change
-    equal to rounding is an exact zero: on a route of one sailing condition per leg,
-    the quantities in port per unit of work are the same in every bin.
+    The row holds the operating point's quantity Q_op, and the moved work's terms on
+    its left-hand side (``calculate_moved_work_terms``).
 
     Parameters
     ----------
@@ -137,13 +168,10 @@ def set_moved_work_coefficients(
     Terms
         Each variable of the moved work with its coefficient.
     """
-    changes = subtract(quantity, moved.ship_years * quantity_bins) / DAYS_PER_YEAR
-    terms: Terms = []
+    terms = calculate_moved_work_terms(moved, quantity_bins, quantity)
 
-    for k, variable in moved.variables.items():
-        coefficient = float(changes[k])
+    for variable, coefficient in terms:
         set_moved_work_coefficient(alg, constraint, variable, coefficient)
-        terms.append((variable, coefficient))
 
     return terms
 

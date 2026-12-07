@@ -165,6 +165,10 @@ def remove_redundant_regulations(alg: BunkerAlgorithm) -> None:
     """
     Remove the variables and constraints of regulations and of pooled vessels gone.
 
+    A vessel's threshold row and the definition of its pooled term may hold the
+    moved work's terms of its allowance, so they leave as such a row does
+    (``remove_moved_work_row``).
+
     Parameters
     ----------
     alg
@@ -173,7 +177,7 @@ def remove_redundant_regulations(alg: BunkerAlgorithm) -> None:
     for key in list(alg.remedial_factor_individual):
         if key not in alg.regulation_rhs_individual:
             alg.model.remove_variable(alg.remedial_factor_individual.pop(key))
-            alg.model.remove_constraint(alg.regulation_threshold_individual.pop(key))
+            remove_moved_work_row(alg, alg.regulation_threshold_individual.pop(key))
 
     for key in list(alg.remedial_factor_flexibility):
         if key not in alg.regulation_rhs_flexibility:
@@ -183,7 +187,7 @@ def remove_redundant_regulations(alg: BunkerAlgorithm) -> None:
     for r, v in list(alg.pooled_term):
         if not is_pooled(alg, r, v):
             alg.model.remove_variable(alg.pooled_term.pop((r, v)))
-            alg.model.remove_constraint(alg.pooled_term_definition.pop((r, v)))
+            remove_moved_work_row(alg, alg.pooled_term_definition.pop((r, v)))
 
 
 def _remove_vessel_elements[K: VesselKey, E: (Variable, Constraint)](

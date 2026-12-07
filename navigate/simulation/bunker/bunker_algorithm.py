@@ -80,6 +80,7 @@ from navigate.simulation.bunker._objectives import (
 from navigate.simulation.bunker._optimize import optimize
 from navigate.simulation.bunker._rules import update_selection_rules
 from navigate.simulation.bunker._transfer.bunker import transfer_bunker
+from navigate.simulation.bunker._transfer.cargo_miles import transfer_cargo_miles
 from navigate.simulation.bunker._transfer.dual_solution import transfer_dual_solution
 from navigate.simulation.bunker._transfer.fuel_market import transfer_fuel_market
 from navigate.simulation.bunker._transfer.moved_work_shares import (
@@ -348,7 +349,13 @@ class BunkerAlgorithm:
 
     @timed(TimingID.LP_TRANSFER)
     def transfer_regulation_solution(self) -> None:
-        """Transfer the regulation results of the LP solution to the regulations."""
+        """
+        Transfer what the regulations of the LP solution are settled on.
+
+        These are the regulation results, on the regulations, and the cargo-miles
+        on each leg of the work each vessel type sailed, on the vessels.
+        """
+        transfer_cargo_miles(self)
         transfer_regulation_solution(self)
 
     @timed(TimingID.LP_TRANSFER)
@@ -362,6 +369,7 @@ class BunkerAlgorithm:
         transfer_shore_power(self)
         transfer_dual_solution(self)
         transfer_moved_work_shares(self)
+        transfer_cargo_miles(self)
         transfer_regulation_solution(self)
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
