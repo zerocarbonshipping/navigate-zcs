@@ -51,13 +51,15 @@ jobs:
         with:
           python-version: '3.13'
 
-      # one venv per side, so neither imports the other's package
+      # one venv per side, so neither imports the other's package; with the dev
+      # extras, so each side runs on its own numpy and highspy pins and a pull
+      # request that bumps them is compared across the bump
       - name: Install both sides
         run: |
           python -m venv base-env
-          base-env/bin/pip install -q ./base
+          base-env/bin/pip install -q './base[dev]'
           python -m venv head-env
-          head-env/bin/pip install -q ./head
+          head-env/bin/pip install -q './head[dev]'
 
       # each side runs its own script and decks against its own package and
       # assumptions, so a change that migrates the decks to new DSL still
