@@ -48,6 +48,11 @@ def calculate_adjusted_regulation_thresholds(
     gets its adjusted thresholds written: the original where it is complied with,
     NaN where it allows no adjustment.
 
+    The second solve meets an adjusted threshold where the measure is the same at
+    whatever it chooses. Under a transport measure the threshold also scales the
+    allowance each speed bin earns, so the second solve may sail another mix of
+    speeds than the first, and exceed the threshold adjusted to the first's.
+
     Parameters
     ----------
     regulations
