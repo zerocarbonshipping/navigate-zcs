@@ -49,8 +49,8 @@ commands for you.
   missing or `python -m navigate --version` fails, the session has restarted:
   run Session 5's setup cell (the notebook's first code cell) again, unchanged,
   and check again; never write a setup of your own, clone or install anything, and never delete,
-  move or re-clone `/content/navigate-zcs`: the deck is in it. After the first run
-  that succeeds, add this cell below it and run it, so the person can open the
+  move or re-clone `/content/navigate-zcs`: the deck is in it. After the first clean
+  run (it completed, with no error), add this cell below it and run it, so the person can open the
   results in Lantern; after each later run, run it again:
 
   ```python
@@ -62,10 +62,14 @@ commands for you.
   if "lantern" in globals():  # stop the Lantern of an earlier run
       lantern.terminate()
       lantern.wait()
-  # the case, and its other cases in parquets/ when there are any
-  paths = [f"{CASE}/my_simulation.parquet"] + ([f"{CASE}/parquets"] if os.path.isdir(f"{CASE}/parquets") else [])
-  lantern = subprocess.Popen(["python", "-m", "lantern", *paths])
-  output.serve_kernel_port_as_window(8050, anchor_text="Open Lantern")
+  log = f"{CASE}/my_simulation.log"
+  if not (os.path.exists(log) and "Simulation completed successfully" in open(log, encoding="utf-8", errors="replace").read()):
+      print("my_simulation.nav has not run to the end: fix the deck and run it again first")
+  else:
+      # the case, and its other cases in parquets/ when there are any
+      paths = [f"{CASE}/my_simulation.parquet"] + ([f"{CASE}/parquets"] if os.path.isdir(f"{CASE}/parquets") else [])
+      lantern = subprocess.Popen(["python", "-m", "lantern", *paths])
+      output.serve_kernel_port_as_window(8050, anchor_text="Open Lantern")
   ```
 
   Once you have reported, add the Horizon study, as "On Colab: the Horizon
@@ -285,7 +289,9 @@ and listed in the `.nav` header.
   every file, so write those files as the prompt says, taking the syntax of each
   from Session 1's `copper_trade/`.
 - The `.nav` DEFINE and EVENTS blocks accept only `Include` and `Load`, and only
-  the `.nav` may hold them. Every node declaration, `Import` and `Copy` goes in an
+  the `.nav` may hold them: every line inside them is `Load <Name>` or
+  `Include "includes/<file>.inc"`, and a comment starts with `#`. No `Title`, no
+  `key: value` line, no variable: Navigate stops at the first such line. Every node declaration, `Import` and `Copy` goes in an
   `.inc` file it includes.
 - A node must exist before a block or a command refers to it, and a wildcard block
   (`Plant "*europe" {...}`) changes only the nodes the deck has declared above it,
@@ -492,9 +498,10 @@ Lantern cell again: it opens both cases.
 
 ### On Colab: the Horizon study
 
-Once the deck runs and you have reported, add Session 1's STEP 4 for the deck at
-the end of the notebook you are working in, without asking, under a heading
-`## Horizon study`:
+Once the deck runs clean (it completed, with no error) and you have reported, and
+never before, add Session 1's STEP 4 for the deck at the end of the notebook you
+are working in, without asking, under a heading
+`## Horizon study`, in this order (the test reads the file the study cell writes):
 
 1. **The levers.** The study fills the `%NAME%` placeholders of
    `my_simulation.unc`: the deck with `Include "includes/levers.inc"` last. A
@@ -512,7 +519,8 @@ the end of the notebook you are working in, without asking, under a heading
    15 samples (5 for the world fleet) with every switch inactive: 15 runs, since
    an active switch runs the whole study once per value. Paste what it prints,
    unchanged, as a code cell of its own, and run it: it only writes the file.
-   Never write `levers.hor` any other way: a cell that mixes `%%writefile` with
+   It prints nothing until the deck's last run is clean. Never write `levers.hor`
+   any other way: a cell that mixes `%%writefile` with
    Python writes the Python into the file. Give a lever you added its range in
    that cell afterwards, as point 6 below says.
 3. **The test.** This cell, unchanged: run it, and fix the levers or the study

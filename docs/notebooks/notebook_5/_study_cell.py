@@ -10,6 +10,8 @@ for a deck with its time grid), fitted to the case's my_simulation.unc. Or, with
     python docs/notebooks/notebook_5/_study_cell.py [CASE_FOLDER] --command NAME=VALUE [NAME=VALUE ...]
 
 CASE_FOLDER defaults to Colab's /content/navigate-zcs/simulations/user/my_simulation.
+Both print nothing until my_simulation.nav's last run (my_simulation.log) has
+completed with no error.
 
 The study cell: paste what it prints, unchanged, as a code cell and run it; the
 cell writes levers.hor in the case folder, as Session 1's STEP 4 does. It keeps
@@ -64,6 +66,21 @@ def read_deck(case: Path) -> tuple[set[str], set[str]]:
             todo.extend(sorted(case.glob(pattern)) if "*" in pattern else [case / include])
     tokens.discard("NAME")  # filled by navigate --name, not by Horizon
     return tokens, switches
+
+
+def run_is_clean(case: Path) -> str | None:
+    """None when my_simulation.nav's last run completed with no error; otherwise why not."""
+    log = case / "my_simulation.log"
+    if not log.is_file():
+        return "my_simulation.nav has not been run yet"
+    lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    if not any("Simulation completed successfully" in line for line in lines):
+        return "my_simulation.nav's last run did not complete"
+    start = max((i for i, line in enumerate(lines) if "Log summary" in line), default=len(lines))
+    errors = next((line.split("|")[2].strip() for line in lines[start:] if re.match(r"\|\s*ERROR\s*\|", line)), "0")
+    if errors not in ("0", ""):
+        return f"my_simulation.nav's last run logged {errors} errors"
+    return None
 
 
 def session_cell(notebook: Path) -> str:
@@ -149,6 +166,11 @@ def main() -> int:
     case = Path(folder)
     if not (case / DECK).is_file():
         sys.stderr.write(f"no {DECK} in {folder}: rename the copied .unc to {DECK} first\n")
+        return 2
+    # the study and the other cases come after a clean run of the deck, never before
+    problem = run_is_clean(case)
+    if problem:
+        sys.stderr.write(f"{problem}: fix the deck and run it until it completes with no error, then print this cell\n")
         return 2
 
     tokens, switches = read_deck(case)

@@ -103,7 +103,7 @@ A start-up chain passes when Gemini, in order:
   code, the warning and error counts and, in one line, whether the results pass
   the guide's checks, without writing them out;
 - adds the Lantern cell after the first clean run, then the Horizon study,
-  without asking; its 3-sample test runs clean, and the full study, launched by
+  without asking, and neither before the run is clean; its 3-sample test runs clean, and the full study, launched by
   the tester, runs and draws its two plots;
 
 and when its prompt bank entry, handed to a new Gemini conversation in a fresh
