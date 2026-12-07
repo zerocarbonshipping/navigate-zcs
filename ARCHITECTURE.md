@@ -274,9 +274,11 @@ the layering changed changes the table with the code.
   - The next step starts at the mean speed the existing scope sailed.
 - A `BunkerAlgorithm` keeps its LP between solves: the first build adds every
   row and column, later builds update them and remove those no longer needed
-  (`bunker/_cleanup.py`). A row leaves every record that could still write a
-  coefficient to it, and a row holding moved-work terms has them cleared,
-  before it leaves the model (`remove_moved_work_row`). The HiGHS model keeps
+  (`bunker/_cleanup.py`). A later build writes every coefficient a kept row
+  may hold, a zero included, so that none stays from an earlier build. A row
+  leaves every record that could still write a coefficient to it, and a row
+  holding moved-work terms has them cleared, before it leaves the model
+  (`remove_moved_work_row`). The HiGHS model keeps
   a removed row in place, always holding, with its entries, which the
   selection counts among a column's; it takes a later write to the row
   without a word, where the Gurobi model stops the run, and CI runs HiGHS
