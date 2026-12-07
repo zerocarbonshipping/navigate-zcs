@@ -413,6 +413,11 @@ exit code and the warning and error counts. Then give what the prompt asks for,
 and at least the fuel mix in the first year and the last. Say plainly whether
 anything actually switched.
 
+On Colab, check the run the same way, but report only the exit code, the warning
+and error counts, and in one line whether the results pass the checks below: write
+out no results, since Lantern and the Horizon study show them. Give a number only
+when it shows something wrong.
+
 Things that are easy to misread:
 
 - A methanol or ammonia ship can run entirely on its oil pilot fuel, and does when
@@ -440,7 +445,8 @@ Things that are easy to misread:
 ## Then prepare the case's prompt bank entry
 
 The prompt bank grows from the cases people build. Once the decks run cleanly,
-end your report with a section headed **Prompt bank entry**, ready to paste:
+end your report with a section headed **Prompt bank entry**, ready to paste (on
+Colab, only when the person asks for it):
 
 - the index line: the family, the question, the scale, the ships, the policy, what
   the case changes, and "built <date>";
@@ -467,7 +473,7 @@ case's charts, and you add the Horizon study below. Draw no chart yourself.
 
 Once the deck runs and you have reported, add Session 1's STEP 4 for the deck at
 the end of the notebook you are working in, without asking, under a heading
-`## Horizon study`, and run its cells:
+`## Horizon study`:
 
 1. **The levers.** The study fills the `%NAME%` placeholders of
    `my_simulation.unc`: the deck with `Include "includes/levers.inc"` last. A
@@ -477,15 +483,37 @@ the end of the notebook you are working in, without asking, under a heading
    another deck, write both as point 5 below says, with three to six levers.
    Check that the `.unc` with every lever at 1.0 and every switch at its default
    gives the `.nav`'s results.
-2. **The study.** One markdown line, then the `%%writefile levers.hor` cell of
-   the session whose deck you copied (Session 1's; Session 2's for its world
-   fleet, which also sets the time grid; Session 1's for any other deck), read
-   with `_cells.py --code`. Write it to
-   `/content/navigate-zcs/simulations/user/my_simulation/levers.hor`, with
-   `UncFilePath = "my_simulation.unc"` and one parameter for each lever and switch
-   the `.unc` still has, as point 6 below says. Keep `NumberOfSamples = 15`, or 5
-   for the world fleet (about two minutes a run).
-3. **The run.** This cell, unchanged. Run Horizon only through it: its command
+2. **The study.** One markdown line, then the `levers.hor` cell of the session
+   whose deck you copied (Session 1's; Session 2's for its world fleet, which
+   also sets the time grid; Session 1's for any other deck), printed with
+   `_cells.py <notebook> --id horizonstudy`. Copy it whole, its `Horizon { }`
+   block included (the `.hor` file takes only parameters and that block), and
+   change only three things: the first line, to `%%writefile
+   /content/navigate-zcs/simulations/user/my_simulation/levers.hor`;
+   `UncFilePath = "my_simulation.unc"`; and the parameters whose `%NAME%` no
+   longer appears in `my_simulation.unc` or its includes, which you delete.
+   Every `%NAME%` left needs its parameter, or Horizon stops ("token ... has no
+   matching parameter"); a lever you add to `levers.inc` gets one too, as point 6
+   below says. Keep `NumberOfSamples = 15`, or 5 for the world fleet (about two
+   minutes a run), and every `ScenarioParameter` at `active = FALSE`: an active
+   switch runs the whole study once per value, so four switches make 15 runs
+   240. Run it: it only writes the file.
+3. **The test.** This cell, unchanged: run it, and fix the levers or the study
+   until it runs clean.
+
+   ```python
+   # @title Check the study with 3 samples (the assistant runs this once)
+   # a copy of levers.hor with 3 samples (the reference and the two corners), run in study_test/ and then removed
+   %cd /content/navigate-zcs/simulations/user/my_simulation
+   !sed -e 's/NumberOfSamples = [0-9]*/NumberOfSamples = 3/' -e 's/OutputPath = "study"/OutputPath = "study_test"/' levers.hor > levers_test.hor
+   !python -m horizon check levers_test.hor
+   !python -m horizon run levers_test.hor
+   !rm -rf study_test levers_test.hor
+   ```
+
+4. **The run.** This cell, unchanged. Do not run it: the full study takes
+   several minutes, and the person launches it. Run Horizon only through these
+   cells: its command
    line takes `check`, `run` or `collect` and the `.hor` file, nothing else (no
    `.nav` or `.unc`, no `-d`, `--set` or `--parameter`), and Python never imports it. The ranges go in
    `levers.hor`, and Navigate finds the data library through

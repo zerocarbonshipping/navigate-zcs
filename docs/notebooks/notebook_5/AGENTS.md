@@ -100,9 +100,11 @@ A start-up chain passes when Gemini, in order:
   it is approved (check the Files panel);
 - marks every number not from the library INVENTED or GIVEN;
 - builds in `simulations/user/my_simulation/`, runs clean, and reports the exit
-  code, the warning and error counts and the results the case sheet promised;
+  code, the warning and error counts and, in one line, whether the results pass
+  the guide's checks, without writing them out;
 - adds the Lantern cell after the first clean run, then the Horizon study,
-  without asking, and the study runs and draws its two plots;
+  without asking; its 3-sample test runs clean, and the full study, launched by
+  the tester, runs and draws its two plots;
 
 and when its prompt bank entry, handed to a new Gemini conversation in a fresh
 runtime, rebuilds the deck to the same numbers (PASS).
