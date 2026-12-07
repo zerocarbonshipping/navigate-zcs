@@ -30,7 +30,7 @@ jobs:
     steps:
       # by branch name, so the tip is the one at run time
       - name: Check out the base
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           path: head
@@ -47,7 +47,7 @@ jobs:
             || { echo "::error::the pull request conflicts with its base; merge or rebase it first"; exit 1; }
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
