@@ -53,12 +53,16 @@ commands for you.
 
   ```python
   # @title Open your case's results in Lantern
+  import os
   import subprocess
   from google.colab import output
+  CASE = "/content/navigate-zcs/simulations/user/my_simulation"
   if "lantern" in globals():  # stop the Lantern of an earlier run
       lantern.terminate()
       lantern.wait()
-  lantern = subprocess.Popen(["python", "-m", "lantern", "/content/navigate-zcs/simulations/user/my_simulation/my_simulation.parquet"])
+  # the case, and its other cases in parquets/ when there are any
+  paths = [f"{CASE}/my_simulation.parquet"] + ([f"{CASE}/parquets"] if os.path.isdir(f"{CASE}/parquets") else [])
+  lantern = subprocess.Popen(["python", "-m", "lantern", *paths])
   output.serve_kernel_port_as_window(8050, anchor_text="Open Lantern")
   ```
 
@@ -468,6 +472,21 @@ the deck is finished either way.
 
 On Colab, ask nothing and write no new notebook: the Lantern cell shows the
 case's charts, and you add the Horizon study below. Draw no chart yourself.
+
+### On Colab: comparing cases
+
+When the question compares cases (with and without a policy, two levels of one,
+two places a fuel is made), build one deck, `my_simulation.nav`, for the first
+case, and make the other a switch of `my_simulation.unc`, as Session 1's switches
+are: a line `Include "includes/<switch>_%<SWITCH>%.inc"` that picks
+`<switch>_0.inc` (the first case) or `<switch>_1.inc` (the other). Name the
+switch in the case sheet. Once `my_simulation.unc` exists (point 1 of the
+Horizon study below), print the cell that runs the other case with
+`!cd /content/navigate-zcs && python docs/notebooks/notebook_5/_study_cell.py --command <SWITCH>=1`,
+paste it unchanged as a cell of its own, and run it: it runs the deck with every
+lever at 1.0 and that switch at 1, writes the results to `parquets/`, and reads
+the run with `_report.py`. Check it as you checked the first case, then run the
+Lantern cell again: it opens both cases.
 
 ### On Colab: the Horizon study
 
