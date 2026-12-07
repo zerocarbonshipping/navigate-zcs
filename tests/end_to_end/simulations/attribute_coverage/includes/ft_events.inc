@@ -4,9 +4,8 @@
 # EVENTS: timeline + SECTION_BOTH attribute updates grouped by theme
 #
 # Every SECTION_BOTH attribute and command is updated here at least once, so
-# its runtime update path runs too. Fleet SpeedAlignment steps through
-# AVERAGE, MINIMUM and MAXIMUM. The exception is a Surface: every attribute
-# taking one is DEFINE-only, so the parser pins it.
+# its runtime update path runs too. The exception is a Surface: every
+# attribute taking one is DEFINE-only, so the parser pins it.
 
 Start
 
@@ -101,7 +100,7 @@ Date "01-01-2030"
 Fleet "fleet_a" {
 	AllowSpeedManagement = TRUE
 	MaximumSpeedChange = INF
-	SpeedAlignment = AVERAGE
+	SpeedBins = 7
 	RouteSpeedOptimal = TRUE
 	set_operational_saving_sea(PROPULSION, 0.06)
 	set_operational_saving_port(ELECTRICAL, 0.04)
@@ -174,10 +173,6 @@ Levy "levy_penalty" {
 
 Levy "levy_both" {
 	Rate = 35
-}
-
-Fleet "fleet_a" {
-	SpeedAlignment = MINIMUM
 }
 
 # --- 2033: Supply chain changes ----------------------------------------------
@@ -301,7 +296,6 @@ Timetable "timetable_cost" {
 Fleet "fleet_a" {
 	FuelSensitivity = 0.4
 	ConversionSensitivity = 2.5
-	SpeedAlignment = MAXIMUM
 }
 
 End

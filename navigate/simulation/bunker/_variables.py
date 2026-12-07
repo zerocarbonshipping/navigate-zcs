@@ -17,6 +17,7 @@ from navigate.simulation.bunker._constraints.regulation_threshold_flexibility im
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     can_draw_shore_power,
 )
+from navigate.simulation.bunker._moved_work import get_moved_bins
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
@@ -64,6 +65,12 @@ def update_vessel_variables(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     for p in stops:
         if can_draw_shore_power(vessel, p, alg.idx):
             add_variable(alg, alg.shore_power, (v, p), "shore_power", route)
+
+    bins = vessel.expectation.speed_bins
+
+    if bins is not None:
+        for k in get_moved_bins(bins):
+            add_variable(alg, alg.moved_work, (v, k), "moved_work")
 
 
 def update_market_variables(alg: BunkerAlgorithm) -> None:

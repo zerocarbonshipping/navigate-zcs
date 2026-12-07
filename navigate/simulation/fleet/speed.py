@@ -1,364 +1,452 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Speed management: each vessel's cost-optimal mean speed and the fleet's alignment."""
+"""
+Speed management: the speeds a vessel sails, as the bunkering LP chooses them.
+
+A time-step's speeds pass through these steps, in order:
+
+1. The time-step starts at the speeds the existing bunkering sailed the time-step
+   before, or at the route's speeds (``update_operations``).
+2. Where its fleet manages its speed, the vessel type gets speed bins around them
+   (``calculate_speed_bins``), and the expected bunkering of each year may move its
+   work to them at the cost of the ship-years they take (``ship_year_cost``).
+3. The choice of the time-step's own year becomes the year's operation
+   (``apply_speed_decisions``), which the fleet evolution sizes the fleet to.
+4. The energy demand and the bins are rebuilt at the technology the evolution left,
+   the bins around that choice (``rebuild_energy_demand``), and the existing
+   bunkering may move the work again.
+5. The mean speed it sailed is where the next time-step starts
+   (``record_speed_decisions``).
+"""
 
 from __future__ import annotations
 
-import logging
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
-from scipy.optimize import minimize_scalar
 
-from navigate.core.enum_ import SpeedAlignmentID
-from navigate.simulation.fleet._composition import get_counts
-from navigate.simulation.fleet._marginal_saving import calculate_marginal_speed_saving
-from navigate.simulation.fleet._residual_energy import (
-    calculate_energy_savings,
-    calculate_net_energy,
-)
-from navigate.simulation.fleet._trip import ReferenceTrip, derive_reference_trip
-from navigate.simulation.fleet.charter import calculate_fuel_and_policy_expenses
+from navigate.simulation.fleet._speed_mix import calculate_vessel_mix, mix_per_key
+from navigate.simulation.fleet._trip import derive_reference_trip
 from navigate.simulation.fleet.operation import (
+    Operations,
     calculate_operations,
     transfer_operations,
 )
-from navigate.simulation.fleet.power import (
-    calculate_mean_speed_bounds,
-    calculate_speed_limits,
-    loads_are_convex,
+from navigate.simulation.fleet.power import calculate_speed_limits
+from navigate.simulation.fleet.ship_year_cost import awaits_calibration
+from navigate.simulation.fleet.speed_bins import build_speed_bins, rebuild_bins
+from navigate.simulation.fleet.speed_range import (
+    calculate_mean_speed,
+    derive_speed_range,
+    mean_to_speeds,
 )
+from navigate.simulation.fleet.technology_effect import (
+    FleetTechnology,
+    approximates_technology,
+    calculate_retrofit_ratios,
+    derive_fleet_technology,
+    transfer_residual_energy,
+    update_fleet_energy_demand,
+)
+from navigate.util import HOUR_TO_DAY, divide_nonzero
 
 if TYPE_CHECKING:
+    from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
-    from navigate.util.types_ import FloatArray
+    from navigate.simulation.fleet._speed_mix import SpeedMix
+    from navigate.simulation.fleet.technology_effect import RetrofitRatios
 
-logger = logging.getLogger(__name__)
 
-
-@dataclass
-class _SpeedResult:
+def update_operations(fleet: Fleet, vessel: Vessel, idx: int) -> None:
     """
-    One vessel's individually optimized speed, before the fleet aligns it.
+    Update a vessel's operational profile to the speeds its time-step starts at.
 
-    Parameters
-    ----------
-    vessel
-        Vessel whose speed is optimized.
-    trip
-        Reference trip of the vessel's route in this time-step.
-    mu_route
-        Mean of the route's reference speeds, in knots.
-    mu_ref
-        Mean speed the actual speed moves from, in knots.
-    mu_optimal
-        Optimal mean speed, in knots.
-    deltas_ref
-        Speed in each condition relative to the mean speed, in knots.
-    speeds_min
-        Technical minimum speed in each condition, in knots.
-    speeds_max
-        Technical maximum speed in each condition, in knots.
-    distribution
-        Share of the sea time in each condition, fraction.
-    """
-
-    vessel: Vessel
-    trip: ReferenceTrip
-    mu_route: float
-    mu_ref: float
-    mu_optimal: float
-    deltas_ref: FloatArray
-    speeds_min: FloatArray
-    speeds_max: FloatArray
-    distribution: FloatArray
-
-
-def perform_speed_management(fleet: Fleet, time_step: float, idx: int) -> None:
-    """
-    Dynamically update each vessel's speed in the fleet if speed management is allowed.
-
-    Vessel speeds are first individually optimized and then aligned across vessels
-    according to the fleet's speed alignment method.
+    A vessel starts at the speeds its carried-over mean speed sets
+    (``_find_start_mean``), or else at its route's speeds, held to its technical
+    limits, as a route's reference speed may exceed the propulsion converter's power
+    capacity or fall below its minimum load.
 
     Parameters
     ----------
     fleet
-        Fleet for which speed management is performed.
+        Fleet of the vessel.
+    vessel
+        Vessel whose operational profile is updated.
+    idx
+        Current time-step index.
+    """
+    trip = derive_reference_trip(vessel.route)
+    mu_start = _find_start_mean(fleet, vessel)
+
+    if mu_start is None:
+        speeds_min, speeds_max = calculate_speed_limits(vessel, trip)
+        speeds = np.clip(trip.speeds, speeds_min, speeds_max)
+
+    else:
+        speeds = mean_to_speeds(mu_start, derive_speed_range(vessel))
+
+    operations = calculate_operations(vessel, trip, speeds)
+    transfer_operations(vessel, trip, operations, idx)
+
+
+def calculate_speed_bins(fleets: dict[str, Fleet], time_step: float, idx: int) -> None:
+    """
+    Calculate the speed bins of every vessel for the expected bunkering.
+
+    A vessel whose fleet manages its speed gets bins around the operating point it
+    starts at, unless it awaits the calibration of its cost of a ship-year
+    (``awaits_calibration``). Every other vessel has none.
+
+    Parameters
+    ----------
+    fleets
+        All fleets in the simulation.
     time_step
         Current time-step size, in years.
     idx
         Current time-step index.
     """
-    if not fleet.allow_speed_management:
-        return
+    ratios = calculate_retrofit_ratios(fleets, idx)
 
-    results = [_optimize_vessel_speed(vessel, idx) for vessel in fleet.vessels]
+    for fleet in fleets.values():
+        if fleet.allow_speed_management:
+            _calculate_fleet_bins(fleet, ratios, time_step, idx)
+            continue
 
-    if fleet.route_speed_optimal:
-        for result in results:
-            result.mu_optimal = _anchor_speed(result)
-
-    mu_targets = _align_speeds(fleet, [result.mu_optimal for result in results])
-    maximum_change = fleet.maximum_speed_change.get() * time_step
-
-    for result, mu_target in zip(results, mu_targets, strict=True):
-        _finalize_vessel_speed(result, mu_target, maximum_change, idx)
+        for vessel in fleet.vessels:
+            vessel.expectation.speed_bins = None
 
 
-def _optimize_vessel_speed(vessel: Vessel, idx: int) -> _SpeedResult:
+def apply_speed_decisions(fleets: dict[str, Fleet], idx: int) -> None:
     """
-    Calculate a vessel's individually optimal mean speed.
+    Make the speeds the expected bunkering of the time-step chose the year's operation.
 
-    The optimum minimizes the freight cost per cargo-mile, on the assumption that the
-    trade lost to a lower speed is made up by chartering more vessels, so it is the
-    optimum across the fleet rather than for one vessel.
+    The operating point of a vessel type with speed bins becomes the mix of the bins
+    the expected bunkering of the time-step's own year moved its work to: each value
+    of its operations a ship-year has, its times, voyages, cargo-miles and converter
+    output, is the bins', each weighted by the share of the year a ship sails it. A
+    ship of the mix carries less work where the mix is slower, so the fleet evolution
+    sizes the fleet to carry its trade at the mix.
 
     Parameters
     ----------
-    vessel
-        Vessel whose optimal speed is calculated.
+    fleets
+        All fleets in the simulation.
     idx
         Current time-step index.
-
-    Returns
-    -------
-    _SpeedResult
-        Intermediate optimization result.
     """
-    trip = derive_reference_trip(vessel.route)
-    legs = trip.condition_legs
-    expectation = vessel.expectation
+    for fleet in fleets.values():
+        for vessel in fleet.vessels:
+            mix = calculate_vessel_mix(vessel, idx)
 
-    # the deltas come from the route's reference speeds, which reflect the user's
-    # assumptions, and not from the current speeds, which speed management has
-    # truncated to the speed limits
-    distribution = calculate_operations(vessel, trip, trip.speeds).distribution
-    mu_route = float(np.average(trip.speeds, weights=distribution))
-    deltas_ref = trip.speeds - mu_route
+            if mix is None:
+                continue
 
-    # the actual speed moves from the mean speed set at the previous time-step; before
-    # one is first set, the distribution-weighted current speed stands in
-    mu_ref = expectation.speed_mean
-    if np.isnan(mu_ref):
-        speeds_current = np.array(expectation.speeds_condition.at[idx], dtype=float)
-        mu_ref = float(np.average(speeds_current, weights=distribution))
+            trip = derive_reference_trip(vessel.route)
+            operations = _mix_operations(mix)
 
-    # the speed limits truncate each condition's speed, and those of the
-    # conditions that take sea time bound the mean speed
-    sailed = trip.sailed
-    speeds_min, speeds_max = calculate_speed_limits(vessel, trip)
-    mu_low, mu_high = calculate_mean_speed_bounds(
-        speeds_min[sailed], speeds_max[sailed], trip.speeds[sailed]
-    )
-
-    # each vessel chartered in for a lower speed costs its asset charter and the
-    # fleet-average carried technology charge, as in the cargo charter
-    fuel_ref = calculate_fuel_and_policy_expenses(vessel, idx)
-    charter_rate: float = (
-        expectation.asset_charter_rate[idx] + expectation.technology_charter_rate[idx]
-    )
-
-    energy_sea_ref = expectation.energy_sea_condition.at[idx]
-    energy_port_ref = expectation.energy_port.at[idx]
-    raw_energy_sea = expectation.raw_energy_sea_condition.at[idx]
-    raw_energy_port = expectation.raw_energy_port.at[idx]
-
-    # a load without raw energy at the current speed takes the operational savings
-    # alone, those the residual energy was built with
-    fractions_sea = expectation.operational_saving_fraction_sea
-    fractions_port = expectation.operational_saving_fraction_port
-
-    # the saving of the residual energy the expected bunkering ran with against the
-    # raw energy carries both the operational savings and the current technology
-    # uptake, so a candidate speed's raw energy takes them as the expected bunkering
-    # did; the proportional savings are an approximation, since external power has a
-    # larger share at lower speeds
-    savings_sea = calculate_energy_savings(
-        energy_sea_ref, raw_energy_sea, fractions_sea
-    )
-    savings_port = calculate_energy_savings(
-        energy_port_ref, raw_energy_port, fractions_port
-    )
-
-    def objective(mu: float) -> float:
-        speeds = _mean_to_speeds(mu, deltas_ref, speeds_min, speeds_max)
-        operations = calculate_operations(vessel, trip, speeds)
-
-        net_sea = calculate_net_energy(operations.energy_sea, savings_sea)
-        net_port = calculate_net_energy(operations.energy_port, savings_port)
-
-        saving = calculate_marginal_speed_saving(vessel, legs, net_sea, net_port, idx)
-
-        return (fuel_ref - saving + charter_rate) / operations.cargo_miles
-
-    # the absolute tolerance lies below scipy's relative one, about 1.5e-8 * mu, so the
-    # search narrows the optimum about as far as rounding of the objective allows:
-    # where it stops within a wider bracket depends on the path of its trial points,
-    # which a last-bit difference in an input can change
-    solution = minimize_scalar(
-        objective, bounds=(mu_low, mu_high), method="bounded", options={"xatol": 1e-9}
-    )
-
-    # minimize_scalar works best on a unimodal objective, which convex load
-    # functions make likely
-    if not loads_are_convex(vessel):
-        logger.warning(
-            "%s: Does not have convex load functions which may lead to suboptimal "
-            "speed management results.",
-            vessel,
-        )
-
-    return _SpeedResult(
-        vessel=vessel,
-        trip=trip,
-        mu_route=mu_route,
-        mu_ref=mu_ref,
-        mu_optimal=float(solution.x),
-        deltas_ref=deltas_ref,
-        speeds_min=speeds_min,
-        speeds_max=speeds_max,
-        distribution=distribution,
-    )
+            transfer_operations(vessel, trip, operations, idx)
 
 
-def _anchor_speed(result: _SpeedResult) -> float:
+def rebuild_energy_demand(fleets: dict[str, Fleet], idx: int) -> None:
     """
-    Anchor a vessel's optimal mean speed to the mean of its route's reference speeds.
+    Rebuild every vessel's energy demand at the technology the time-step left.
 
-    The route's reference speeds are assumed optimal when the anchors are first stored,
-    so the modelled optimum only moves the speed by how far it has shifted since then:
-    the anchored speed is anchor_ref + (mu_optimal - anchor_opt). The first call stores
-    the route's mean speed and the current optimum as the anchors, so it returns the
-    route's mean speed.
+    A fleet's energy demand is updated at its operating points
+    (``update_fleet_energy_demand``), and its speed bins are rebuilt. The bins keep
+    their speeds, with the operating point the mix the expected bunkering chose
+    (``apply_speed_decisions``). Its residual energy and shore-power potential become
+    the same mix of the rebuilt bins', so that the existing bunkering takes it as
+    exactly a mix of its bins: where a technology saturates, the residual of a mix
+    differs from the mix of residuals. The fleets that approximate their technology
+    follow the others, whose rebuilt operating points set the retrofit ratios that
+    each of their vessels takes, with bins or without.
 
     Parameters
     ----------
-    result
-        Intermediate optimization result of the vessel.
-
-    Returns
-    -------
-    float
-        Anchored optimal mean speed, in knots.
+    fleets
+        All fleets in the simulation.
+    idx
+        Current time-step index.
     """
-    expectation = result.vessel.expectation
+    for fleet in fleets.values():
+        if not approximates_technology(fleet):
+            technology = derive_fleet_technology(fleet, None)
+            update_fleet_energy_demand(fleet, technology, idx)
+            _rebuild_fleet_bins(fleet, technology, idx)
 
-    if np.isnan(expectation.speed_anchor_reference):
-        expectation.speed_anchor_reference = result.mu_route
-        expectation.speed_anchor_optimal = result.mu_optimal
+    ratios = calculate_retrofit_ratios(fleets, idx)
 
-    anchor_ref = expectation.speed_anchor_reference
-    anchor_opt = expectation.speed_anchor_optimal
+    for fleet in fleets.values():
+        if approximates_technology(fleet):
+            technology = derive_fleet_technology(fleet, ratios)
+            update_fleet_energy_demand(fleet, technology, idx)
+            _rebuild_fleet_bins(fleet, technology, idx)
 
-    return anchor_ref + (result.mu_optimal - anchor_opt)
 
-
-def _align_speeds(fleet: Fleet, mu_values: list[float]) -> list[float]:
+def record_speed_decisions(fleets: dict[str, Fleet], idx: int) -> None:
     """
-    Align the vessels' optimal mean speeds by the fleet's speed alignment method.
+    Record the speeds the existing bunkering sailed, and carry them to the next step.
+
+    The operations stay what was decided: the cargo-miles of a ship are the work it
+    carries, and the bunkering's energy, mass and emissions per ship include the
+    ship-years the work took.
+
+    Parameters
+    ----------
+    fleets
+        All fleets in the simulation.
+    idx
+        Current time-step index.
+    """
+    for fleet in fleets.values():
+        for vessel in fleet.vessels:
+            mix = calculate_vessel_mix(vessel, idx)
+
+            _carry_over_speed(vessel, mix)
+
+            if fleet.allow_speed_management:
+                _record_speed_results(vessel, mix, idx)
+
+
+def _find_start_mean(fleet: Fleet, vessel: Vessel) -> float | None:
+    """
+    Find the unclipped mean speed a vessel's time-step starts at.
+
+    Under speed management, a vessel starts at the unclipped mean speed of the bins
+    it sailed the time-step before (``_carry_over_speed``). It starts at its
+    route's speeds where its fleet does not manage its speed, where it sailed no
+    bins the time-step before, and while it awaits the calibration of its cost of a
+    ship-year, which takes the route's speeds as optimal (``awaits_calibration``).
 
     Parameters
     ----------
     fleet
-        Fleet whose vessels' speeds are aligned.
-    mu_values
-        Optimal mean speed of each vessel, in knots.
+        Fleet of the vessel.
+    vessel
+        Vessel whose start is found.
 
     Returns
     -------
-    list[float]
-        Target mean speed of each vessel, in knots.
+    float | None
+        Unclipped mean speed, in knots; None where the vessel starts at its route's
+        speeds.
     """
-    match fleet.speed_alignment:
-        case SpeedAlignmentID.INDIVIDUAL:
-            return mu_values
+    if not fleet.allow_speed_management or awaits_calibration(fleet, vessel):
+        return None
 
-        case SpeedAlignmentID.MINIMUM:
-            mu_aligned = min(mu_values)
-
-        case SpeedAlignmentID.MAXIMUM:
-            mu_aligned = max(mu_values)
-
-        case SpeedAlignmentID.AVERAGE:
-            mu_aligned = float(np.average(mu_values, weights=get_counts(fleet)))
-
-        case _:
-            raise ValueError(f"Unknown speed alignment method: {fleet.speed_alignment}")
-
-    return [mu_aligned] * len(mu_values)
+    mu_carried = vessel.expectation.speed_mean_unclipped
+    return None if np.isnan(mu_carried) else mu_carried
 
 
-def _finalize_vessel_speed(
-    result: _SpeedResult, mu_target: float, maximum_change: float, idx: int
+def _calculate_fleet_bins(
+    fleet: Fleet, ratios: RetrofitRatios, time_step: float, idx: int
 ) -> None:
     """
-    Move a vessel's mean speed towards the target, transfer its results, store results.
+    Calculate the speed bins of every vessel of a fleet that manages its speed.
+
+    The bins of a vessel starting at its route's speeds lie around the route's mean
+    speed.
 
     Parameters
     ----------
-    result
-        Intermediate optimization result of the vessel.
-    mu_target
-        Target mean speed, in knots; the fleet alignment may move it from the
-        individual optimum.
-    maximum_change
-        Largest change of the mean speed in this time-step, up or down, in knots.
+    fleet
+        Fleet whose vessels' bins are calculated.
+    ratios
+        Ratio of residual to operational energy over the retrofit fleets per energy
+        demand type, at sea and in port, fraction.
+    time_step
+        Current time-step size, in years.
     idx
         Current time-step index.
     """
-    vessel = result.vessel
-    trip = result.trip
-    sailed = trip.sailed
-    distribution = result.distribution
+    technology = derive_fleet_technology(fleet, ratios)
+    maximum_change = fleet.maximum_speed_change.get() * time_step
 
-    mu_ref = result.mu_ref
-    deltas_ref = result.deltas_ref
-    speeds_min = result.speeds_min
-    speeds_max = result.speeds_max
+    for vessel, increments in zip(fleet.vessels, fleet.increments, strict=True):
+        expectation = vessel.expectation
 
-    change = float(np.clip(mu_target - mu_ref, -maximum_change, maximum_change))
-    mu_actual = mu_ref + change
+        if awaits_calibration(fleet, vessel):
+            expectation.speed_bins = None
+            continue
 
-    speeds_actual = _mean_to_speeds(mu_actual, deltas_ref, speeds_min, speeds_max)
-    speeds_optimal = _mean_to_speeds(mu_target, deltas_ref, speeds_min, speeds_max)
+        speed_range = derive_speed_range(vessel)
+        mu_carried = _find_start_mean(fleet, vessel)
+        mu_start = speed_range.mu_route if mu_carried is None else mu_carried
 
-    operations_actual = calculate_operations(vessel, trip, speeds_actual)
-    transfer_operations(vessel, trip, operations_actual, idx)
-    vessel.expectation.speed_mean = mu_actual
-
-    results = vessel.results
-    results.minimum_speed[idx] = np.min(speeds_min[sailed])
-    results.maximum_speed[idx] = np.max(speeds_max[sailed])
-    results.actual_speed[idx] = np.average(speeds_actual, weights=distribution)
-    results.optimal_speed[idx] = np.average(speeds_optimal, weights=distribution)
-    results.lowest_speed[idx] = np.min(speeds_actual[sailed])
-    results.highest_speed[idx] = np.max(speeds_actual[sailed])
+        expectation.speed_bins = build_speed_bins(
+            vessel,
+            technology,
+            increments,
+            speed_range,
+            mu_start,
+            maximum_change,
+            fleet.speed_bins,
+            idx,
+        )
 
 
-def _mean_to_speeds(
-    mu: float, deltas_ref: FloatArray, speeds_min: FloatArray, speeds_max: FloatArray
-) -> FloatArray:
+def _rebuild_fleet_bins(fleet: Fleet, technology: FleetTechnology, idx: int) -> None:
     """
-    Convert a mean speed to a speed per condition, within the speed limits.
+    Rebuild the speed bins of every vessel of a fleet around the mix chosen.
 
     Parameters
     ----------
-    mu
-        Mean speed, in knots.
-    deltas_ref
-        Speed in each condition relative to the mean speed, in knots.
-    speeds_min
-        Minimum allowed speed in each condition, in knots.
-    speeds_max
-        Maximum allowed speed in each condition, in knots.
+    fleet
+        Fleet whose vessels' bins are rebuilt.
+    technology
+        How the fleet's technology acts on the energy of its vessels.
+    idx
+        Current time-step index.
+    """
+    for vessel, increments in zip(fleet.vessels, fleet.increments, strict=True):
+        mix = calculate_vessel_mix(vessel, idx)
+
+        if mix is None:
+            continue
+
+        speed_range = derive_speed_range(vessel)
+        bins = rebuild_bins(
+            vessel, technology, increments, speed_range, mix.bins, mix.time_shares
+        )
+
+        vessel.expectation.speed_bins = bins
+        _transfer_mixed_operating_energy(vessel, bins, idx)
+
+
+def _transfer_mixed_operating_energy(vessel: Vessel, bins: SpeedBins, idx: int) -> None:
+    """
+    Write the operating point's residual energy and potential as the mix of its bins'.
+
+    Parameters
+    ----------
+    vessel
+        Vessel whose operating point is written.
+    bins
+        Bins of the vessel, of which the operating point is a mix.
+    idx
+        Current time-step index.
+    """
+    shares = bins.operating_shares
+
+    sea = mix_per_key(bins.energy_sea_condition, shares)
+    sea_leg = mix_per_key(bins.energy_sea_leg, shares)
+    port = mix_per_key(bins.energy_port, shares)
+    potential = bins.shore_power_potential_port @ shares
+
+    transfer_residual_energy(vessel, sea, sea_leg, port, idx)
+    vessel.expectation.shore_power_potential_port.at[idx:] = potential
+
+
+def _mix_operations(mix: SpeedMix) -> Operations:
+    """
+    Calculate the operational profile of a ship sailing a mix of bins.
+
+    Each value a ship-year has is the bins' weighted by the share of the year a ship
+    sails each. The speed in a condition is the sea miles over the sea time sailed
+    in it, and the distribution the share of the sea time in each condition.
+
+    Parameters
+    ----------
+    mix
+        Mix of the vessel's bins.
 
     Returns
     -------
-    FloatArray
-        Speed in each condition, in knots.
+    Operations
+        Operational profile of the mix.
     """
-    return np.clip(mu + deltas_ref, speeds_min, speeds_max)
+    bins = mix.bins
+    time_shares = mix.time_shares
+
+    hours_sea = bins.time_sea_condition / HOUR_TO_DAY
+    sea_miles = (hours_sea * bins.speeds_condition) @ time_shares
+    times_sea = bins.time_sea_condition @ time_shares
+
+    operations = Operations()
+
+    operations.speeds = divide_nonzero(sea_miles, hours_sea @ time_shares)
+    operations.distribution = times_sea / np.sum(times_sea)
+    operations.distances = sea_miles
+    operations.times_sea = times_sea
+    operations.times_port = bins.time_port @ time_shares
+    operations.voyages = float(bins.voyages @ time_shares)
+
+    operations.cargo_miles = float(bins.cargo_miles @ time_shares)
+    operations.cargo_miles_leg = bins.cargo_miles_leg @ time_shares
+    operations.cargo_miles_leg_nominal = bins.cargo_miles_leg_nominal @ time_shares
+
+    operations.energy_sea = mix_per_key(bins.raw_energy_sea_condition, time_shares)
+    operations.energy_port = mix_per_key(bins.raw_energy_port, time_shares)
+
+    return operations
+
+
+def _carry_over_speed(vessel: Vessel, mix: SpeedMix | None) -> None:
+    """
+    Carry the unclipped mean speed a vessel sailed over to the next time-step.
+
+    The unclipped mean speed of a mix is its bins', each weighted by the share of
+    the year a ship sails it: a bin's own where it sailed one, whose mean speed
+    differs from its unclipped one where the speed limits clip a condition. A vessel
+    that sailed no bins carries none over, and the next time-step starts it at its
+    route's speeds (``_find_start_mean``).
+
+    Parameters
+    ----------
+    vessel
+        Vessel type whose speed is carried over.
+    mix
+        Mix of its bins the existing bunkering sailed; None where it had none.
+    """
+    if mix is None:
+        mu_sailed = np.nan
+    else:
+        mu_sailed = float(mix.bins.speed_mean_unclipped @ mix.time_shares)
+
+    vessel.expectation.speed_mean_unclipped = mu_sailed
+
+
+def _record_speed_results(vessel: Vessel, mix: SpeedMix | None, idx: int) -> None:
+    """
+    Record the speeds a vessel type sailed in the existing bunkering.
+
+    The mean speed of a mix is the bins' mean speeds, each weighted by the share of
+    the year a ship sails it. The lowest and highest speeds are those of the
+    conditions taking sea time in the bins sailed, and the minimum and maximum
+    speeds their technical limits.
+
+    Parameters
+    ----------
+    vessel
+        Vessel type recorded.
+    mix
+        Mix of its bins the existing bunkering sailed; None where it had none.
+    idx
+        Current time-step index.
+    """
+    speed_range = derive_speed_range(vessel)
+    sailed = speed_range.trip.sailed
+
+    if mix is None:
+        speeds = np.array(vessel.expectation.speeds_condition.at[idx], dtype=float)
+        speeds_sailed = speeds[:, np.newaxis]
+        speed_mean = calculate_mean_speed(speeds, speed_range)
+        ship_years = 1.0
+
+    else:
+        bins = mix.bins
+        speeds_sailed = bins.speeds_condition[:, mix.time_shares > 0.0]
+        speed_mean = float(bins.speed_mean @ mix.time_shares)
+        ship_years = mix.ship_years
+
+    results = vessel.results
+
+    results.minimum_speed[idx] = np.min(speed_range.speeds_min[sailed])
+    results.maximum_speed[idx] = np.max(speed_range.speeds_max[sailed])
+    results.actual_speed[idx] = speed_mean
+    results.lowest_speed[idx] = np.min(speeds_sailed[sailed])
+    results.highest_speed[idx] = np.max(speeds_sailed[sailed])
+    results.ship_years[idx] = ship_years

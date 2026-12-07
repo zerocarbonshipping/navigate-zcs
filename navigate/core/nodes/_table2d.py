@@ -41,7 +41,6 @@ class _Table2D(_Calculator):
         # internal variables -----------------------------------------------------------
         self.x: FloatArray
         self.y: FloatArray
-        self.is_convex: bool
         self._table: RegularGridInterpolator
         self._fill_value: NumberInput | None
         self._signs: RegularGridInterpolator | None
@@ -236,8 +235,6 @@ class _Table2D(_Calculator):
         self.x = x
         self.y = y
 
-        # the surface is convex in x when every slice of it at a fixed y is
-        self.is_convex = all(self._test_convexity(x, column) for column in z.T)
         self._fill_value = self._flat_fill_value()
 
         # the nearest interpolation takes a point's value, an infinite one included

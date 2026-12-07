@@ -10,6 +10,10 @@ the savings of a mix compound exactly. A saturating technology
 (``TechnologyEffects.saturating``) serves a demand no further than it reaches, on
 the vessels that carry it, so the energy of a mix is the average over the
 combinations of those technologies a vessel can carry (``calculate_mix_energy``).
+
+The demands and times of a calculation hold one operating point, or a stack of them
+on trailing axes, such as the time-steps of a horizon or the speed bins of a vessel.
+Every operating point is calculated on its own, to the same value alone as in a stack.
 """
 
 from __future__ import annotations
@@ -20,11 +24,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.simulation.fleet.shore_power import calculate_shore_power_potential
-from navigate.util import (
-    divide_nonzero,
-    energy_to_power,
-    power_to_energy,
-)
+from navigate.util import energy_to_power, power_to_energy
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -40,7 +40,10 @@ def calculate_mix_energy(
     effects: TechnologyEffects,
     mixes: Sequence[FloatArray],
     counts: Sequence[float],
-    idx: int | slice,
+    demand_sea: Mapping[EnergyDemandID, FloatArray],
+    demand_port: Mapping[EnergyDemandID, FloatArray],
+    times_sea: FloatArray,
+    times_port: FloatArray,
 ) -> tuple[
     dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray], FloatArray
 ]:
@@ -64,15 +67,23 @@ def calculate_mix_energy(
     Parameters
     ----------
     vessel
-        Vessel providing the operational energy demand and the converters.
+        Vessel whose converters set the loads.
     effects
         Effects of the fleet's technologies.
     mixes
         Share of the vessels of each group carrying each technology, fraction.
     counts
         Vessels in each group, at least one group with any.
-    idx
-        Time-step index or slice of the evaluation.
+    demand_sea
+        Operational energy demand at sea per energy demand type, the condition axis
+        first, in GJ/year.
+    demand_port
+        Operational energy demand in port per energy demand type, the port axis
+        first, in GJ/year.
+    times_sea
+        Time at sea in each condition, the condition axis first, in days/year.
+    times_port
+        Time in each port, the port axis first, in days/year.
 
     Returns
     -------
@@ -85,14 +96,6 @@ def calculate_mix_energy(
     FloatArray
         Shore-power potential, the port axis first, in GJ/year.
     """
-    expectation = vessel.expectation
-
-    demand_sea = _stack_steps(expectation.operational_energy_sea_condition.at[idx])
-    demand_port = _stack_steps(expectation.operational_energy_port.at[idx])
-
-    times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
-    times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
-
     weights = []
     residuals_sea = []
     residuals_port = []
@@ -110,37 +113,9 @@ def calculate_mix_energy(
 
     average_sea = _average_per_key(residuals_sea, weights)
     average_port = _average_per_key(residuals_port, weights)
-    average_potential = np.average(potentials, axis=0, weights=weights)
+    average_potential = _average(potentials, weights)
 
     return average_sea, average_port, average_potential
-
-
-def calculate_net_energy(
-    raw_energies: Mapping[EnergyDemandID, FloatArray],
-    savings: Mapping[EnergyDemandID, Sequence[FloatLike]],
-) -> dict[EnergyDemandID, list[FloatLike]]:
-    """
-    Apply per-step saving fractions to the raw energy demand of each energy type.
-
-    Parameters
-    ----------
-    raw_energies
-        Raw energy demand per energy demand type and step, in GJ/year.
-    savings
-        Saving per energy demand type and step, fraction.
-
-    Returns
-    -------
-    dict[EnergyDemandID, list[FloatLike]]
-        Net energy demand per energy demand type and step, in GJ/year.
-    """
-    net_energies: dict[EnergyDemandID, list[FloatLike]] = {}
-
-    for energy_id, raw_energy in raw_energies.items():
-        steps = zip(raw_energy, savings[energy_id], strict=True)
-        net_energies[energy_id] = [(1.0 - saving) * energy for energy, saving in steps]
-
-    return net_energies
 
 
 def scale_per_key(
@@ -170,48 +145,6 @@ def scale_per_key(
         scaled[energy_id] = np.asarray(energy, dtype=float) * factors[energy_id]
 
     return scaled
-
-
-def calculate_energy_savings(
-    net_energies: Mapping[EnergyDemandID, Sequence[FloatLike]],
-    raw_energies: Mapping[EnergyDemandID, Sequence[FloatLike]],
-    fallbacks: Mapping[EnergyDemandID, float],
-) -> dict[EnergyDemandID, list[float]]:
-    """
-    Calculate the saving fraction of each step's net energy against its raw energy.
-
-    A step without raw energy saves its energy demand type's fallback.
-
-    Parameters
-    ----------
-    net_energies
-        Net energy demand per energy demand type and step, in GJ/year.
-    raw_energies
-        Raw energy demand per energy demand type and step, in GJ/year.
-    fallbacks
-        Saving of a step without raw energy per energy demand type, fraction.
-
-    Returns
-    -------
-    dict[EnergyDemandID, list[float]]
-        Saving per energy demand type and step, fraction.
-    """
-    savings: dict[EnergyDemandID, list[float]] = {}
-
-    for energy_id, net_energy in net_energies.items():
-        default = 1.0 - fallbacks[energy_id]
-        steps = zip(net_energy, raw_energies[energy_id], strict=True)
-        remaining = [divide_nonzero(net, raw, default=default) for net, raw in steps]
-        savings[energy_id] = [1.0 - float(ratio) for ratio in remaining]
-
-    return savings
-
-
-def _stack_steps(
-    energies: Mapping[EnergyDemandID, Sequence[FloatLike]],
-) -> dict[EnergyDemandID, FloatArray]:
-    """Stack the energy of each step into one array per type, the step axis first."""
-    return {key: np.asarray(value, dtype=float) for key, value in energies.items()}
 
 
 def _iterate_combinations(
@@ -401,7 +334,35 @@ def _average_per_key(
     averages: dict[EnergyDemandID, FloatArray] = {}
 
     for energy_id in energies[0]:
-        stacked = [energy[energy_id] for energy in energies]
-        averages[energy_id] = np.average(stacked, axis=0, weights=weights)
+        values = [energy[energy_id] for energy in energies]
+        averages[energy_id] = _average(values, weights)
 
     return averages
+
+
+def _average(values: Sequence[FloatArray], weights: Sequence[float]) -> FloatArray:
+    """
+    Average arrays of equal shape by their weights, adding them in order.
+
+    A numpy reduction sums in order or pairwise depending on the shape it reduces,
+    so an operating point could average differently alone than in a stack; summing
+    in order averages it alike in both.
+
+    Parameters
+    ----------
+    values
+        Arrays to average.
+    weights
+        Weight of each array.
+
+    Returns
+    -------
+    FloatArray
+        Weighted average, in the shape of the arrays.
+    """
+    total = weights[0] * values[0]
+
+    for weight, value in zip(weights[1:], values[1:], strict=True):
+        total = total + weight * value
+
+    return total / float(np.sum(weights))

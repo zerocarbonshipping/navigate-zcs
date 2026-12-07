@@ -1,11 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Power capacity checks, technical speed limits and load convexity of vessels."""
+"""Power capacity checks and technical speed limits of vessels."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
@@ -21,14 +21,26 @@ from navigate.util import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
     from navigate.core.nodes.converter import Converter
     from navigate.core.nodes.curve import Curve
     from navigate.core.nodes.route import Route
     from navigate.core.nodes.surface import Surface
     from navigate.core.nodes.vessel import Vessel
-    from navigate.core.types_ import SurfaceInput
     from navigate.simulation.fleet._trip import ReferenceTrip
-    from navigate.util.types_ import FloatArray, FloatLike
+    from navigate.util.types_ import BoolArray, FloatArray, FloatLike
+
+
+class _SailedDemands(NamedTuple):
+    """The energy demands of an operating point, their times and their labels."""
+
+    energies_sea: Mapping[EnergyDemandID, Sequence[float] | FloatArray]
+    energies_port: Mapping[EnergyDemandID, Sequence[float] | FloatArray]
+    times_sea: Sequence[float] | FloatArray
+    times_port: Sequence[float] | FloatArray
+    labels_sea: list[str]
+    labels_port: list[str]
 
 
 def calculate_mean_speed_bounds(
@@ -96,30 +108,6 @@ def calculate_speed_limits(
     return np.where(speeds_min > 0.0, speeds_min, speeds_lowest), speeds_max
 
 
-def loads_are_convex(vessel: Vessel) -> bool:
-    """
-    Check whether every load at sea is convex.
-
-    The propulsion, electrical and heat loads at sea can all depend on the speed and
-    capacity utilization.
-
-    Parameters
-    ----------
-    vessel
-        Vessel whose loads are checked.
-
-    Returns
-    -------
-    bool
-        Whether every load at sea is convex.
-    """
-    propulsion = _load_is_convex(vessel.propulsion_load)
-    electrical = _load_is_convex(vessel.electrical_load_at_sea)
-    heat = _load_is_convex(vessel.heat_load_at_sea)
-
-    return propulsion and electrical and heat
-
-
 def verify_power_capacity(vessels: list[Vessel], idx: int) -> None:
     """
     Verify converter power capacity of each vessel at a time step.
@@ -156,6 +144,10 @@ def _verify_vessel_power_capacity(vessel: Vessel, idx: int) -> None:
     onboard converter alone; shore power gives no allowance. A route-wide condition
     overloaded alike on several legs is reported once.
 
+    A vessel with speed bins sails each bin its operating point holds a share of the
+    year at, and is verified at each: the operating point, a mix of them, may fit the
+    converters where one of them does not.
+
     Parameters
     ----------
     vessel
@@ -168,34 +160,164 @@ def _verify_vessel_power_capacity(vessel: Vessel, idx: int) -> None:
     PowerCapacityError
         If any energy demand exceeds what the serving converter can deliver.
     """
-    expectation = vessel.expectation
-
-    times_sea = expectation.time_sea_condition.at[idx]
-    times_port = expectation.time_port.at[idx]
-    energies_sea = expectation.energy_sea_condition.at[idx]
-    energies_port = expectation.energy_port.at[idx]
-
-    labels_sea = _name_conditions(vessel.route)
-    labels_port = [f"port {port}" for port in vessel.route.ports]
-
-    domains = (
-        (energies_sea, times_sea, labels_sea, EnergyDemandID),
-        (energies_port, times_port, labels_port, PORT_ENERGY_DEMANDS),
-    )
-
     overloads: list[str] = []
 
-    for energies, times, labels, demand_types in domains:
-        for demand_type in demand_types:
-            converter = vessel.get_converter(demand_type)
-            demands = energies[demand_type]
-            overloads += _find_overloads(converter, demand_type, demands, times, labels)
+    for demands in _list_sailed_demands(vessel, idx):
+        overloads += _find_demand_overloads(vessel, demands)
 
     if overloads:
         details = "\n".join(dict.fromkeys(overloads))
         raise PowerCapacityError(
             f"{vessel}: energy demand exceeds installed converter power:\n{details}"
         )
+
+
+def _list_sailed_demands(vessel: Vessel, idx: int) -> list[_SailedDemands]:
+    """
+    List the energy demands a vessel sails at a time-step, with their labels.
+
+    Parameters
+    ----------
+    vessel
+        Vessel whose demands are listed.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    list[_SailedDemands]
+        The demands of the operating point, or of each speed bin it sails.
+    """
+    expectation = vessel.expectation
+    bins = expectation.speed_bins
+
+    labels_sea = _name_conditions(vessel.route)
+    labels_port = [f"port {port}" for port in vessel.route.ports]
+
+    if bins is None:
+        operating_point = _SailedDemands(
+            expectation.energy_sea_condition.at[idx],
+            expectation.energy_port.at[idx],
+            expectation.time_sea_condition.at[idx],
+            expectation.time_port.at[idx],
+            labels_sea,
+            labels_port,
+        )
+        return [operating_point]
+
+    sailed = []
+
+    for k, share in enumerate(bins.operating_shares):
+        if share == 0.0:
+            continue
+
+        speed = f" at a mean speed of {bins.speed_mean[k]:.2f} knots"
+
+        bin_k = _SailedDemands(
+            _select_bin(bins.energy_sea_condition, k),
+            _select_bin(bins.energy_port, k),
+            bins.time_sea_condition[..., k],
+            bins.time_port[..., k],
+            [label + speed for label in labels_sea],
+            [label + speed for label in labels_port],
+        )
+        sailed.append(bin_k)
+
+    return sailed
+
+
+def _find_demand_overloads(vessel: Vessel, demands: _SailedDemands) -> list[str]:
+    """
+    Find the energy demands of an operating point that exceed a converter's power.
+
+    Parameters
+    ----------
+    vessel
+        Vessel whose converters serve the demands.
+    demands
+        Energy demands of the operating point, with their times and labels.
+
+    Returns
+    -------
+    list[str]
+        One message per overloaded step.
+    """
+    places = (
+        (demands.energies_sea, demands.times_sea, demands.labels_sea, EnergyDemandID),
+        (
+            demands.energies_port,
+            demands.times_port,
+            demands.labels_port,
+            PORT_ENERGY_DEMANDS,
+        ),
+    )
+
+    overloads: list[str] = []
+
+    for energies, times, labels, demand_types in places:
+        for demand_type in demand_types:
+            converter = vessel.get_converter(demand_type)
+            demand = energies[demand_type]
+            overloads += _find_overloads(converter, demand_type, demand, times, labels)
+
+    return overloads
+
+
+def _select_bin(
+    energies: Mapping[EnergyDemandID, FloatArray], k: int
+) -> dict[EnergyDemandID, FloatArray]:
+    """Select the energy of one speed bin per energy demand type."""
+    return {key: value[..., k] for key, value in energies.items()}
+
+
+def exceeds_power_capacity(
+    vessel: Vessel,
+    energies_sea: Mapping[EnergyDemandID, FloatArray],
+    energies_port: Mapping[EnergyDemandID, FloatArray],
+    times_sea: FloatArray,
+    times_port: FloatArray,
+) -> BoolArray:
+    """
+    Check whether operating points of a vessel demand more than its converters deliver.
+
+    The check ``verify_power_capacity`` makes, for operating points stacked on the
+    last axis of the demands and times.
+
+    Parameters
+    ----------
+    vessel
+        Vessel whose converters serve the demands.
+    energies_sea
+        Energy demand at sea per energy demand type, the condition axis first, in
+        GJ/year.
+    energies_port
+        Energy demand in port per energy demand type, the port axis first, in
+        GJ/year.
+    times_sea
+        Time at sea in each condition, the condition axis first, in days/year.
+    times_port
+        Time in each port, the port axis first, in days/year.
+
+    Returns
+    -------
+    BoolArray
+        Whether each operating point demands more than a converter delivers on a
+        condition or in a port.
+    """
+    places = (
+        (energies_sea, times_sea, EnergyDemandID),
+        (energies_port, times_port, PORT_ENERGY_DEMANDS),
+    )
+
+    overloaded = np.zeros(times_sea.shape[1:], dtype=bool)
+
+    for energies, times, demand_types in places:
+        for demand_type in demand_types:
+            converter = vessel.get_converter(demand_type)
+            exceeds = _exceeds_deliverable(converter, energies[demand_type], times)
+            overloaded |= np.any(exceeds, axis=0)
+
+    return overloaded
 
 
 def verify_speed_limits(vessels: list[Vessel]) -> None:
@@ -392,37 +514,11 @@ def _expand_speed_to_conditions(trip: ReferenceTrip, speed: FloatLike) -> FloatA
     return np.full(len(trip.speeds), speed, dtype=float)
 
 
-def _load_is_convex(load: SurfaceInput) -> bool:
-    """
-    Check whether a propulsion, electrical or heat load is convex.
-
-    Parameters
-    ----------
-    load
-        Load of a vessel.
-
-    Returns
-    -------
-    bool
-        Whether the load is convex.
-    """
-    if isinstance(load, Expression):
-        # an expression can only be evaluated, not read as a table, so its
-        # convexity is unknown
-        return False
-
-    if isinstance(load, Scalar) or is_variable(load):
-        return True
-
-    # the load is a Curve or a Surface
-    return load.is_convex
-
-
 def _find_overloads(
     converter: Converter,
     demand_type: EnergyDemandID,
-    energies: list[float],
-    times: list[float],
+    energies: Sequence[float] | FloatArray,
+    times: Sequence[float] | FloatArray,
     labels: list[str],
 ) -> list[str]:
     """
@@ -451,9 +547,7 @@ def _find_overloads(
     overloads = []
 
     for label, energy, time in zip(labels, energies, times, strict=True):
-        deliverable = power_to_energy(power_capacity, time)
-
-        if drop_negligible(energy - deliverable, deliverable) <= 0.0:
+        if not _exceeds_deliverable(converter, energy, time):
             continue
 
         implied_power = energy_to_power(energy, time) if time > 0.0 else np.inf
@@ -464,6 +558,31 @@ def _find_overloads(
         )
 
     return overloads
+
+
+def _exceeds_deliverable(
+    converter: Converter, energies: FloatLike, times: FloatLike
+) -> BoolArray:
+    """
+    Check whether energy demands exceed what a converter delivers over their times.
+
+    Parameters
+    ----------
+    converter
+        Converter serving the demands.
+    energies
+        Energy demand of each step, in GJ/year.
+    times
+        Time spent on each step, in days/year.
+
+    Returns
+    -------
+    BoolArray
+        Whether each demand exceeds the converter's power capacity over its time, in
+        the shape of the demands (0-d for a scalar demand).
+    """
+    deliverable = power_to_energy(converter.power_capacity.get(), times)
+    return drop_negligible(energies - deliverable, deliverable) > 0.0
 
 
 def _name_conditions(route: Route) -> list[str]:

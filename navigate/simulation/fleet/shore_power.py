@@ -88,7 +88,7 @@ def calculate_shore_power_potential(
 
 
 def calculate_shore_power_limit(
-    vessel: Vessel, potential: Sequence[FloatArray] | FloatArray, idx: slice
+    vessel: Vessel, potential: Sequence[FloatArray] | FloatArray, idx: int | slice
 ) -> list[FloatArray]:
     """
     Calculate the shore-power limit a potential gives in each port of a vessel.
@@ -101,15 +101,15 @@ def calculate_shore_power_limit(
     vessel
         Vessel calling at the ports.
     potential
-        Shore-power potential at each of the time-steps, the port axis first, in
-        GJ/year.
+        Shore-power potential at the time-step or at each of the time-steps, or of
+        each of a stack of operating points, the port axis first, in GJ/year.
     idx
-        Time-steps of the evaluation.
+        Time-step or time-steps of the evaluation.
 
     Returns
     -------
     list[FloatArray]
-        Shore-power limit at each of the time-steps, the port axis first, in
+        Shore-power limit in the shape of the potential, the port axis first, in
         GJ/year.
     """
     limit = []

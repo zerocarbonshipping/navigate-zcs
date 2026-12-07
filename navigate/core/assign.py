@@ -95,6 +95,7 @@ def assign_integer(
     *,
     inclusive_lower: bool = True,
     inclusive_upper: bool = True,
+    odd: bool = False,
 ) -> int:
     """
     Check whether an integer assignment satisfies its bounds, and return it as int.
@@ -113,6 +114,8 @@ def assign_integer(
         Whether the value may equal the lower bound.
     inclusive_upper
         Whether the value may equal the upper bound.
+    odd
+        Whether the value must be odd.
 
     Returns
     -------
@@ -129,6 +132,9 @@ def assign_integer(
 
     if value != assignment:
         raise ValueError(f"only allows assignment of integers, but got {assignment}")
+
+    if odd and value % 2 == 0:
+        raise ValueError(f"only allows assignment of odd integers, but got {value}")
 
     return value
 

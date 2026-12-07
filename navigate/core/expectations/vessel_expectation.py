@@ -17,6 +17,7 @@ from navigate.core.expectations._expectation import _Expectation
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
+    from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.route import Route
 
 
@@ -65,10 +66,25 @@ class VesselExpectation(_Expectation):
         self.cargo_miles_leg = self._path_list(legs)  # cargo-miles/year
         self.cargo_miles_leg_nominal = self._path_list(legs)  # cargo-miles/year
 
-        self.speed_mean = np.nan  # knots
-        self.speed_anchor_reference = np.nan  # knots
-        self.speed_anchor_optimal = np.nan  # knots
+        # under speed management, the unclipped mean speed of the bins the existing
+        # bunkering sailed (SpeedBins), which sets the speeds the next step starts at;
+        # NaN where the vessel sailed no bins
+        self.speed_mean_unclipped = np.nan  # knots
+
+        # the sea miles over the sea time in each condition
         self.speeds_condition = self._path_list(conditions)  # knots
+
+        # the operating points at the mean speeds the vessel can move to in the
+        # time-step, of which the operating point is a mix; None where it has none
+        self.speed_bins: SpeedBins | None = None
+
+        # per time step, the share of the work the operating point does in a year
+        # that the latest bunkering LP of the step moved to each speed bin, in the
+        # order of the bins it solved with; the rest stays at the operating point.
+        # Zero for a bin it could not move work to, the operating point's, and empty
+        # where the vessel had no bins. The shares of a time-step before the current
+        # one pair with the bins of that time-step, which speed_bins no longer holds
+        self.moved_work_shares = self._step_arrays()  # fraction
 
         self.time_sea_condition = self._path_list(conditions)  # days/year
         self.time_port = self._path_list(port_calls)  # days/year
@@ -88,13 +104,13 @@ class VesselExpectation(_Expectation):
         self.energy_sea_leg = per_leg()  # GJ/year
         self.energy_port = per_port_call()  # GJ/year
 
-        # energy conservation, at sea per leg, in port per port call, and the price of
-        # the shore-power limit per port call; zero where no solve held the vessel
-        # type at the date
+        # energy conservation, at sea per leg, in port per port call: its price and
+        # the energy fuel and shore power delivered, and the price of the shore-power
+        # limit per port call; zero where no solve held the vessel type at the date
         self.energy_conservation_pi_sea = per_leg()  # currency/GJ
         self.energy_conservation_pi_port = per_port_call()  # currency/GJ
-        self.energy_conservation_rhs_sea = per_leg()  # GJ/year
-        self.energy_conservation_rhs_port = per_port_call()  # GJ/year
+        self.energy_delivered_sea = per_leg()  # GJ/year
+        self.energy_delivered_port = per_port_call()  # GJ/year
         self.shore_power_limit_pi_port = self._path_list(port_calls)  # currency/GJ
 
         self.effective_lhv = unset(converter_fuels)  # GJ/t
@@ -121,6 +137,17 @@ class VesselExpectation(_Expectation):
         self.freight_rate = self._path()  # currency/cargo-mile
         self.technology_charter_rate = self._path()  # currency/year
 
+        # what the bunkering LP charges for a ship-year of the type, of which a slower
+        # speed bin takes more for the same work: the charter of one more vessel plus
+        # the offset below; written where the vessel has speed bins
+        self.ship_year_cost = self._path()  # currency/year
+
+        # what a ship-year costs beyond the charter where the fleet takes the route's
+        # speed as optimal, calibrated once, at the first time-step the expected
+        # bunkering of the time-step's year holds the vessel; NaN until then, and where
+        # the fleet does not take the route's speed as optimal
+        self.ship_year_cost_offset = np.nan  # currency/year
+
         # per time step, the capital a vessel ordered then ties up each year in service
         self.tied_capital = [self._path() for _ in range(length)]  # currency
 
@@ -128,8 +155,8 @@ class VesselExpectation(_Expectation):
         """
         Clear everything the expected bunkering writes, before each of its projections.
 
-        The prices and the energy demands return to zero, so that a vessel type outside
-        the LP of a date keeps nothing an earlier projection wrote there.
+        The prices and the energies delivered return to zero, so that a vessel type
+        outside the LP of a date keeps nothing an earlier projection wrote there.
         """
         legs = len(self.cargo_miles_leg)
         port_calls = len(self.time_port)
@@ -142,8 +169,8 @@ class VesselExpectation(_Expectation):
 
         self.energy_conservation_pi_sea = per_leg()
         self.energy_conservation_pi_port = per_port_call()
-        self.energy_conservation_rhs_sea = per_leg()
-        self.energy_conservation_rhs_port = per_port_call()
+        self.energy_delivered_sea = per_leg()
+        self.energy_delivered_port = per_port_call()
         self.shore_power_limit_pi_port = self._path_list(port_calls)
 
     def reset_spend_energy(self) -> None:

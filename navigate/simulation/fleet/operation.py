@@ -29,8 +29,7 @@ import numpy as np
 
 from navigate.core.enum_ import EnergyDemandID
 from navigate.core.wrap import to_floats
-from navigate.simulation.fleet._trip import derive_reference_trip, sum_per_leg
-from navigate.simulation.fleet.power import calculate_speed_limits
+from navigate.simulation.fleet._trip import sum_per_leg
 from navigate.util import (
     DAYS_PER_YEAR,
     HOUR_TO_DAY,
@@ -95,36 +94,6 @@ class Operations:
     # energy
     energy_sea: dict[EnergyDemandID, FloatArray]
     energy_port: dict[EnergyDemandID, FloatArray]
-
-
-def update_operations(vessel: Vessel, allow_speed_management: bool, idx: int) -> None:
-    """
-    Update a vessel's operational profile at its current speeds.
-
-    Parameters
-    ----------
-    vessel
-        Vessel whose operational profile is updated.
-    allow_speed_management
-        Whether the fleet the vessel belongs to allows speed management.
-    idx
-        Current time-step index.
-    """
-    trip = derive_reference_trip(vessel.route)
-
-    if idx > 0 and allow_speed_management:
-        # under speed management, the previous time-step's speed is the best proxy
-        speeds = np.array(vessel.expectation.speeds_condition.at[idx - 1], dtype=float)
-
-    else:
-        speeds_min, speeds_max = calculate_speed_limits(vessel, trip)
-
-        # the route's reference speed may exceed the propulsion converter's power
-        # capacity or fall below its minimum load
-        speeds = np.clip(trip.speeds, speeds_min, speeds_max)
-
-    operations = calculate_operations(vessel, trip, speeds)
-    transfer_operations(vessel, trip, operations, idx)
 
 
 def calculate_operations(

@@ -18,6 +18,12 @@ change.
 ### Added
 - `--threads N` sets the number of threads of the LP solver, overriding the
   deck's `BunkerOptions` `Threads`.
+- The fleet attribute `SpeedBins` sets the number of mean speeds offered to
+  each vessel type under speed management: an odd number, at least 3, 17 by
+  default.
+- `fleet.ship_years` and `vessel.ship_years` give, under speed management, the
+  ship-years the work of a ship took at the speeds sailed: 1 where it sailed at
+  the speed the fleet was sized for.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply
@@ -51,6 +57,15 @@ change.
 - `set_fuel_price` on a fuel from producers is an error: mark the fuel
   `LiquidMarket = TRUE` to price it at the port, or remove the price.
 - `computational_time` books the fuel markets to `PRODUCER_EVOLUTION`.
+- Under speed management, the bunkering chooses each vessel type's speed for the
+  year with its fuel, among `SpeedBins` speeds within `MaximumSpeedChange` of
+  last year's, and the fleet is sized for the speed chosen. Such decks move.
+  - `RouteSpeedOptimal = TRUE` has a vessel type sail its route's speeds through
+    the first year it is expected in service under speed management with a
+    `MaximumSpeedChange` above 0, takes them as optimal at that year's prices,
+    and moves the speed only as prices move.
+  - `cargo_charter_rate` and `investment_freight_rate` of such a vessel type
+    count the charter of the ship-years its expected speeds take.
 
 ### Removed
 - The port command `set_bunkering_inertia` is removed, with the floor it set on
@@ -58,6 +73,10 @@ change.
   port the time step before. A deck calling it fails at that line; delete it.
 - `BunkerOptions` `FairShareMaximumIterations` and `FairShareTolerance` are
   removed with the fair-share iterations and their log line; delete them.
+- The fleet attribute `SpeedAlignment` is removed with its `SpeedAlignmentID`:
+  the bunkering chooses the speed of every vessel type of a fleet on its own,
+  as `INDIVIDUAL` had each keep its own. A deck setting it fails at that line;
+  delete it.
 - The `Producer` attribute `JumpStart` is removed with the producer's forecast
   of its own newbuilds: the fleets expect the plants its `MaximumDevelopment`
   and feed limits allow, at a new plant's cost. Delete it from a deck.
@@ -67,6 +86,11 @@ change.
 - The result `producer.fair_share_fuel_fraction` is removed: a fuel's market
   decides by their cost which producers' new plants its demand goes to, within
   each producer's development and feed limits.
+- The results `fleet.optimal_speed` and `vessel.optimal_speed` are removed: the
+  bunkering chooses the speed sailed, `actual_speed`, itself.
+- The warning that a vessel does not have convex load functions is removed. A
+  warning names instead a vessel type whose loads leave no cost of a ship-year
+  at which its route's speeds are optimal, under `RouteSpeedOptimal = TRUE`.
 
 ## [1.1.0] - 2026-12-02
 

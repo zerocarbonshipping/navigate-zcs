@@ -27,6 +27,12 @@ def update_tank_capacity_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> No
     density, and fuels(t) the usable fuels matching the tank's fuel types. A tank
     stores every such fuel, so it is their combined volume that the tank bounds.
 
+    The work a vessel type moves to speed bins has no term here. Only a LINER has
+    tank stops, its voyage carries the same cargo at every speed and the work is
+    fixed, so every mix of bins sails the voyages of the operating point. m is then
+    the stock of the mix's average voyage: a year sailed at two bins is held to the
+    tank on their average, not at the faster of the two.
+
     Parameters
     ----------
     alg

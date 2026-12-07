@@ -259,7 +259,7 @@ The CO2-equivalents use the model's global warming potentials, which the
 
 ### Transport work, speeds and freight rate
 
-A fleet's speeds are its vessels' averaged by `existing_vessels`.
+A fleet's speeds and ship-years are its vessels' averaged by `existing_vessels`.
 
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
@@ -267,10 +267,10 @@ A fleet's speeds are its vessels' averaged by `existing_vessels`.
 | `fleet.reference_speed`<br>`vessel.reference_speed` | `knots` | | Speed the Route sets, weighted by the time at sea. | Always |
 | `fleet.minimum_speed`<br>`vessel.minimum_speed` | `knots` | | Lowest speed attainable on the route. | The fleet has AllowSpeedManagement; missing at the first date |
 | `fleet.maximum_speed`<br>`vessel.maximum_speed` | `knots` | | Highest speed attainable on the route. | As `minimum_speed` |
-| `fleet.actual_speed`<br>`vessel.actual_speed` | `knots` | | Speed sailed, averaged over the route. | As `minimum_speed` |
-| `fleet.optimal_speed`<br>`vessel.optimal_speed` | `knots` | | Speed that speed management aims for; `actual_speed` moves toward it by at most the MaximumSpeedChange. | As `minimum_speed` |
-| `fleet.lowest_speed`<br>`vessel.lowest_speed` | `knots` | | Lowest speed sailed on the route. | As `minimum_speed` |
-| `fleet.highest_speed`<br>`vessel.highest_speed` | `knots` | | Highest speed sailed on the route. | As `minimum_speed` |
+| `fleet.actual_speed`<br>`vessel.actual_speed` | `knots` | | Speed sailed: the speeds of the sailing conditions averaged by their time at sea at the route's speeds, and the speeds sailed in the year averaged by their shares of the year. | As `minimum_speed` |
+| `fleet.lowest_speed`<br>`vessel.lowest_speed` | `knots` | | Lowest speed sailed on the route in the year. | As `minimum_speed` |
+| `fleet.highest_speed`<br>`vessel.highest_speed` | `knots` | | Highest speed sailed on the route in the year. | As `minimum_speed` |
+| `fleet.ship_years`<br>`vessel.ship_years` | `-` | | Ship-years the work of a ship took at the speeds sailed: 1 where it sailed at the speed the fleet evolution sized the fleet for, above 1 where slower, below 1 where faster. `cargo_miles` and the energy demand results are those of one ship at the speed the fleet was sized for; the fuel bunkered and consumed and the emissions are those of its work as sailed. | As `minimum_speed` |
 | `fleet.instantaneous_freight_rate`<br>`vessel.instantaneous_freight_rate` | `currency/cargo-mile` | | For a vessel: the cost of a ship ordered at the date, levelized over the cargo-miles it carries. The cost is its asset charter plus the fuel, levy, regulation and technology expenses it actually has. For a fleet: the `cargo_charter_rate` of those vessels summed over the fleet, per cargo-mile they carry. | Missing where the vessel type leaves the fleet within the ship's lead time and lifetime; for a fleet, where none of its vessel types has a rate |
 
 ### Vessel
@@ -284,7 +284,7 @@ A fleet's speeds are its vessels' averaged by `existing_vessels`.
 | `vessel.cargo_charter_rate` | `currency/year` | | What a cargo owner pays the operator: the asset charter rate plus the fuel, levy, regulation and technology expenses, levelized over the operating years. They are the expenses the ship actually has where `instantaneous_freight_rate` is present, and the ones expected when ordering elsewhere. | Missing at the first date where `instantaneous_freight_rate` is |
 | `vessel.investment_freight_rate` | `currency/cargo-mile` | | Freight rate expected when ordering a ship at the date, which the newbuild choice weighs. | Missing at the first date |
 | `vessel.technology_cost` | `currency/year` | | Levelized cost of the installed technologies, averaged over the fleet's vessels of the type. | Technologies are installed |
-| `vessel.energy_shadow_price` | `currency/GJ` | | Value of a GJ less energy demand to a vessel of the type, at the prices of the bunkering expected at the date, averaged over its legs and ports by their energy demand. Technology installation and speed management value each leg and port at its own price. | Missing at the first date and where the type is not expected in service |
+| `vessel.energy_shadow_price` | `currency/GJ` | | Value of a GJ less energy demand to a vessel of the type, at the prices of the bunkering expected at the date, averaged over its legs and ports by the energy fuel and shore power deliver there. Technology installation, and the calibration of [RouteSpeedOptimal](fleet.md#routespeedoptimal), value each leg and port at its own price. | Missing at the first date and where the type is not expected in service |
 | `vessel.speed_energy_saving` | `-` | | 1 − `raw_energy` / `raw_energy` at the first date. | `raw_energy` changes |
 | `vessel.operational_energy_saving` | `-` | | 1 − `operational_energy` / `raw_energy` at the first date. | As above, or operational measures apply |
 | `vessel.technology_energy_saving` | `-` | | Equal to `technology_energy_intensity_saving`. | Technologies are installed |

@@ -121,7 +121,7 @@ def _fold_vessels(fleet: Fleet) -> None:
     _transfer_power_totals(fleet)
     _transfer_fuel_converted_power(fleet)
     _aggregate_reference_speed(fleet)
-    _aggregate_operating_speeds(fleet)
+    _aggregate_speed_management(fleet)
     _transfer_transport_work(fleet)
 
 
@@ -263,18 +263,18 @@ def _aggregate_reference_speed(fleet: Fleet) -> None:
     results.reference_speed[:] = divide_nonzero(reference_total, weight, default=np.nan)
 
 
-def _aggregate_operating_speeds(fleet: Fleet) -> None:
+def _aggregate_speed_management(fleet: Fleet) -> None:
     """
-    Average the vessels' operating speeds, weighted by their counts.
+    Average the vessels' speeds and ship-years under speed management, by their counts.
 
     A vessel is left out at a step where its minimum, maximum or actual speed is NaN.
-    A NaN optimal, lowest or highest speed on a vessel left in poisons only its own
-    average.
+    A NaN lowest or highest speed or ship-years on a vessel left in poisons only its
+    own average.
 
     Parameters
     ----------
     fleet
-        Fleet whose vessels' operating speeds are averaged.
+        Fleet whose vessels' speeds and ship-years are averaged.
     """
     results = fleet.results
     counts = results.existing_vessels
@@ -283,9 +283,9 @@ def _aggregate_operating_speeds(fleet: Fleet) -> None:
     minimum_total = np.zeros(size)
     maximum_total = np.zeros(size)
     actual_total = np.zeros(size)
-    optimal_total = np.zeros(size)
     lowest_total = np.zeros(size)
     highest_total = np.zeros(size)
+    ship_years_total = np.zeros(size)
     weight = np.zeros(size)
 
     for vessel in fleet.vessels:
@@ -295,26 +295,26 @@ def _aggregate_operating_speeds(fleet: Fleet) -> None:
         minimum = vessel_results.minimum_speed
         maximum = vessel_results.maximum_speed
         actual = vessel_results.actual_speed
-        optimal = vessel_results.optimal_speed
         lowest = vessel_results.lowest_speed
         highest = vessel_results.highest_speed
+        ship_years = vessel_results.ship_years
 
         defined = ~(np.isnan(minimum) | np.isnan(maximum) | np.isnan(actual))
 
         minimum_total += np.where(defined, count * minimum, 0.0)
         maximum_total += np.where(defined, count * maximum, 0.0)
         actual_total += np.where(defined, count * actual, 0.0)
-        optimal_total += np.where(defined, count * optimal, 0.0)
         lowest_total += np.where(defined, count * lowest, 0.0)
         highest_total += np.where(defined, count * highest, 0.0)
+        ship_years_total += np.where(defined, count * ship_years, 0.0)
         weight += np.where(defined, count, 0.0)
 
     results.minimum_speed[:] = divide_nonzero(minimum_total, weight, default=np.nan)
     results.maximum_speed[:] = divide_nonzero(maximum_total, weight, default=np.nan)
     results.actual_speed[:] = divide_nonzero(actual_total, weight, default=np.nan)
-    results.optimal_speed[:] = divide_nonzero(optimal_total, weight, default=np.nan)
     results.lowest_speed[:] = divide_nonzero(lowest_total, weight, default=np.nan)
     results.highest_speed[:] = divide_nonzero(highest_total, weight, default=np.nan)
+    results.ship_years[:] = divide_nonzero(ship_years_total, weight, default=np.nan)
 
 
 def _transfer_transport_work(fleet: Fleet) -> None:

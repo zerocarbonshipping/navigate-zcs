@@ -176,7 +176,7 @@ def sum_per_leg(
 def sum_energy_per_leg(
     condition_legs: ConditionLegs,
     energies: Mapping[EnergyDemandID, FloatArray | Sequence[FloatLike]],
-) -> dict[EnergyDemandID, list[FloatLike]]:
+) -> dict[EnergyDemandID, FloatArray]:
     """
     Sum an energy per condition over the conditions of each leg, per demand type.
 
@@ -185,17 +185,17 @@ def sum_energy_per_leg(
     condition_legs
         Leg of each condition.
     energies
-        Energy per energy demand type and condition, in GJ/year.
+        Energy per energy demand type, the condition axis first, in GJ/year.
 
     Returns
     -------
-    dict[EnergyDemandID, list[FloatLike]]
-        Energy per energy demand type and leg, in GJ/year.
+    dict[EnergyDemandID, FloatArray]
+        Energy per energy demand type, the leg axis first, in GJ/year.
     """
-    energies_leg: dict[EnergyDemandID, list[FloatLike]] = {}
+    energies_leg: dict[EnergyDemandID, FloatArray] = {}
 
     for energy_id, energy in energies.items():
-        energies_leg[energy_id] = list(sum_per_leg(condition_legs, energy))
+        energies_leg[energy_id] = sum_per_leg(condition_legs, energy)
 
     return energies_leg
 
