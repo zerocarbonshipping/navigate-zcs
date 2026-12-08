@@ -23,9 +23,6 @@ from navigate.simulation.bunker._cleanup import (
     remove_redundant_shore_power,
     remove_redundant_vessel,
 )
-from navigate.simulation.bunker._constraints.bunker_below_peak import (
-    update_bunker_below_peak_constraints,
-)
 from navigate.simulation.bunker._constraints.bunkered_equals_spent import (
     update_bunkered_equals_spent_constraints,
 )
@@ -241,7 +238,6 @@ class BunkerAlgorithm:
 
         # vessel variables
         self.bunker: dict[tuple[str, int, str], Variable] = {}
-        self.bunker_peak: dict[tuple[str, str], Variable] = {}
         self.spend_sea: dict[tuple[str, str, str, int, int], Variable] = {}
         self.spend_port: dict[tuple[str, str, str, int], Variable] = {}
         self.mass_tank: dict[tuple[str, int, str], Variable] = {}
@@ -276,7 +272,6 @@ class BunkerAlgorithm:
         self.mass_sufficient: dict[tuple[str, int, str], Constraint] = {}
         self.tank_capacity: dict[tuple[str, int, str], Constraint] = {}
         self.bunkered_equals_spent: dict[tuple[str, str], Constraint] = {}
-        self.bunker_below_peak: dict[tuple[str, int, str], Constraint] = {}
         self.moved_work_within_year: dict[str, Constraint] = {}
 
         # fuel-market constraints
@@ -483,6 +478,5 @@ class BunkerAlgorithm:
         update_tank_capacity_constraints(self, vessel)
 
         update_bunkered_equals_spent_constraints(self, vessel)
-        update_bunker_below_peak_constraints(self, vessel)
 
         update_moved_work_within_year_constraints(self, vessel)
