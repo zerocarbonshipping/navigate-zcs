@@ -3,13 +3,15 @@
 
 # SPEED ON - speed management from the route's 16 knots, by at most half a
 # knot a year. The route's speed lies between two speeds of the load table, so
-# the calibrated cost of a ship-year leaves it no slack: the fleet moves to the
-# table's 15.5 knots as soon as its energy price moves, before the intensity
-# standard binds, and slows further once the standard makes its fuel dearer.
+# the calibrated cost of a ship-year leaves it no slack: every speed between
+# the two costs the same, a tie, until the energy price moves; the fleet then
+# moves to the table's 15.5 knots, before the intensity standard binds, and
+# slows further once the standard makes its fuel dearer.
 # Partner speed_off differs only in switch.inc: AllowSpeedManagement FALSE.
-# Shows: fleet.actual_speed falls from 16 knots in 2027 to 15.5 in 2028, then
-# from 2032 to its technical minimum of about 13.3 by 2038, and
-# fleet.total_consumed_energy with it; speed_off has no actual_speed.
+# Shows: fleet.actual_speed 16 knots in 2027, between 16 and 15.5 in 2028-2029
+# by the tie, 15.5 in 2030-2031, then from 2032 down to its technical minimum
+# of about 13.3 by 2038, and fleet.total_consumed_energy with it; speed_off has
+# no actual_speed.
 
 DEFINE {
 	Load DefaultModelDefinition

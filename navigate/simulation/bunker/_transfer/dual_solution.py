@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.bunker._solver import evaluate
@@ -13,28 +13,35 @@ from navigate.simulation.bunker._solver import evaluate
 if TYPE_CHECKING:
     from navigate.simulation.bunker._solver import Constraint
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
+    from navigate.util.types_ import FloatArray
+
+
+class EnergyRow(NamedTuple):
+    """An energy-conservation row of a vessel, with the paths its solution goes to."""
+
+    constraint: Constraint
+    vessel_count: float
+    prices: FloatArray
+    delivered: FloatArray
 
 
 def transfer_dual_solution(alg: BunkerAlgorithm) -> None:
     """
     Transfer the energy prices and the energy delivered, and the shore-power prices.
 
-    The energy price is the dual of the energy-conservation row, as the solve
-    selects it among the optimal ones (``_selection``): where no other priced row
-    limits it, the saving from a GJ less demand or, where there is no demand, the
-    cost of the first GJ. Where the other rows keep a row without demand from its
-    first GJ, the price of every row without demand in that solve is an optimal dual
-    the solver chose. The objective scales each vessel's terms by its number of
-    vessels, so the dual divided by that number is the price per vessel.
+    The energy price is the dual of the energy-conservation row: the change of the
+    total cost per GJ more demand. A row that delivers no energy is priced again
+    after the transfer (``update_energy_prices_without_demand``). The objective
+    scales each vessel's terms by its number of vessels, so the dual divided by that
+    number is the price per vessel.
 
     The energy delivered is what fuel and shore power cover in the row, per vessel:
     its right-hand side, the operating point's energy demand, changed by the work
     the vessel type moved to its speed bins (``_moved_work``).
 
-    The price of a shore-power limit is the dual of its row, selected and divided
-    likewise: where no other priced row limits it, the change of the cost per GJ the
-    limit rises by. It is zero or negative, and zero at a stop where the vessel has
-    no such row, as it cannot draw shore power there.
+    The price of a shore-power limit is the dual of its row, divided likewise: the
+    change of the cost per GJ the limit rises by. It is zero or negative, and zero
+    at a stop where the vessel has no such row, as it cannot draw shore power there.
 
     A vessel type outside the LP gets nothing: its prices and energies at the time
     step stay zero, as ``reset_expected_bunkering`` left them.
@@ -48,6 +55,39 @@ def transfer_dual_solution(alg: BunkerAlgorithm) -> None:
         return
 
     idx = alg.idx
+    model = alg.model
+
+    for row in list_energy_rows(alg):
+        row.prices[idx] = model.dual(row.constraint) / row.vessel_count
+        row.delivered[idx] = _calculate_delivered(alg, row.constraint)
+
+    limits = alg.shore_power_limit
+
+    for v, vessel in alg.vessels.items():
+        expectation = vessel.expectation
+
+        for p in vessel.route.get_stops():
+            limit = limits.get((v, p))
+            pi = 0.0 if limit is None else model.dual(limit) / alg.counts[v]
+            expectation.shore_power_limit_pi_port[p][idx] = pi
+
+
+def list_energy_rows(alg: BunkerAlgorithm) -> list[EnergyRow]:
+    """
+    List the energy-conservation rows of the LP, sea rows first.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+
+    Returns
+    -------
+    list[EnergyRow]
+        Each row with its vessel's count and the paths of its price and energy
+        delivered.
+    """
+    rows = []
 
     # the sea rows are keyed by a leg's stops, the expectation by its route position
     leg_positions: dict[str, dict[tuple[int, int], int]] = {}
@@ -59,31 +99,19 @@ def transfer_dual_solution(alg: BunkerAlgorithm) -> None:
     for (v, i, e, demand_type), constraint in alg.energy_conservation_sea.items():
         expectation = alg.vessels[v].expectation
         leg = leg_positions[v][i, e]
-        pi = alg.model.dual(constraint) / alg.counts[v]
-        delivered = _calculate_delivered(alg, constraint)
+        prices = expectation.energy_conservation_pi_sea[demand_type][leg]
+        delivered = expectation.energy_delivered_sea[demand_type][leg]
 
-        expectation.energy_conservation_pi_sea[demand_type][leg][idx] = pi
-        expectation.energy_delivered_sea[demand_type][leg][idx] = delivered
+        rows.append(EnergyRow(constraint, alg.counts[v], prices, delivered))
 
     for (v, p, demand_type), constraint in alg.energy_conservation_port.items():
         expectation = alg.vessels[v].expectation
-        pi = alg.model.dual(constraint) / alg.counts[v]
-        delivered = _calculate_delivered(alg, constraint)
+        prices = expectation.energy_conservation_pi_port[demand_type][p]
+        delivered = expectation.energy_delivered_port[demand_type][p]
 
-        expectation.energy_conservation_pi_port[demand_type][p][idx] = pi
-        expectation.energy_delivered_port[demand_type][p][idx] = delivered
+        rows.append(EnergyRow(constraint, alg.counts[v], prices, delivered))
 
-    limits = alg.shore_power_limit
-
-    for v, vessel in alg.vessels.items():
-        expectation = vessel.expectation
-
-        for p in vessel.route.get_stops():
-            if (v, p) in limits:
-                pi = alg.model.dual(limits[v, p]) / alg.counts[v]
-            else:
-                pi = 0.0
-            expectation.shore_power_limit_pi_port[p][idx] = pi
+    return rows
 
 
 def _calculate_delivered(alg: BunkerAlgorithm, constraint: Constraint) -> float:

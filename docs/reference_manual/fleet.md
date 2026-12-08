@@ -279,7 +279,7 @@ This attribute sets the number of mean speeds offered to each vessel type of the
 
 This attribute sets the flag for whether the speeds of each vessel's route, set with [set\_speed](route.md#set_speed), are taken as the market optimum, accounting for effects the model leaves out. When enabled, a vessel type sails its route's speeds through the first year the bunkering expects it in service under speed management with a [MaximumSpeedChange](#maximumspeedchange) above 0. A ship-year then costs the vessel type's charter plus a constant, set once so that the route's speeds are optimal at that year's prices and held after, so the speed moves only as prices move from there. When disabled, a ship-year costs the charter alone, and the speed moves toward its cost optimum from the first year of speed management. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
 
-Where the route's speeds lie between two speeds of the vessel's load tables, every speed between those two costs the same at that year's prices, so the speed moves to one of them once a price changes. A warning names a vessel type whose loads leave no constant at which its route's speeds are optimal.
+Where the route's speeds lie between two speeds of the vessel's load tables, every speed between those two costs the same at that year's prices: which of them is sailed is one of [equally cheap solutions](bunker_options.md#equally-cheap-solutions) until a price changes, and the speed then moves to one of the two. A warning names a vessel type whose loads leave no constant at which its route's speeds are optimal.
 
 * **Data type**: `Boolean`
 * **Default**: FALSE

@@ -31,14 +31,16 @@ change.
   the levelized cost of the plants serving the port, but the port's handling
   cost plus the market's price:
   - the operating cost of the dearest plants in use, while supply is unsold;
-  - where the vessels use it up, what a ton would save the next buyer on its
-    other fuels and the regulations, less the handling cost and levies that
-    buyer pays on the ton, which can be far above any plant's cost;
-  - where none buys it, what a first ton would save a vessel, less the same,
-    below the cheapest plants' cost and at least 0.
+  - where the vessels use it up and would buy more, what a ton saves the next
+    buyer on other fuels and regulations, less its handling cost and levies on
+    the ton, which can be far above any plant's cost;
+  - where none buys it, anywhere from what a first ton would save a vessel,
+    less the same, and at least 0, up to the cheapest plants' cost;
+  - where the vessels buy exactly what the plants in use make, anywhere
+    between the prices on either side.
 - A scarce fuel goes to the vessel types that value it most, not in proportion
-  to their needs. Where they value it alike, the rules of `BunkerOptions` decide
-  which bunkers it, and where those leave them alike, the deck's order can.
+  to their needs. Where they value it alike, which of them bunkers it is one of
+  the equally cheap solutions below.
 - A port sells a fuel from producers only where a producer of the fuel exports
   to it: to every port allowing the fuel alike, or by the export weights where
   any is positive. The weights no longer split a producer's fuel among the
@@ -57,6 +59,18 @@ change.
 - `set_fuel_price` on a fuel from producers is an error: mark the fuel
   `LiquidMarket = TRUE` to price it at the port, or remove the price.
 - `computational_time` books the fuel markets to `PRODUCER_EVOLUTION`.
+- A run returns the equally cheap bunkering solution the solver ends at, with
+  no rules choosing, and solves the LP faster. Results at such ties move, and
+  can differ by solver, version, `SolverMethod` and deck order (`BunkerOptions`
+  page):
+  - how a vessel splits a fuel of one price among ports, and with it what a
+    bunkering limit leaves spare for fuel conversions;
+  - the price of a fuel no vessel buys, or of one the vessels buy exactly all
+    of;
+  - which of the vessel types valuing a scarce fuel alike bunkers it;
+  - how a binding `FLEXIBLE` regulation's cut is split among vessel types, and
+    with it the flexibility and surplus units;
+  - which of two speeds of the same cost is sailed.
 - Under speed management, the bunkering chooses each vessel type's speed for the
   year with its fuel, among `SpeedBins` speeds within `MaximumSpeedChange` of
   last year's, and the fleet is sized for the speed chosen. Such decks move.
@@ -89,6 +103,8 @@ change.
 - The result `producer.fair_share_fuel_fraction` is removed: a fuel's market
   decides by their cost which producers' new plants its demand goes to, within
   each producer's development and feed limits.
+- `bunkering_infeasible.lp` no longer holds the `bunker_peak` variables and
+  their `bunker_below_peak` constraints.
 - The results `fleet.optimal_speed` and `vessel.optimal_speed` are removed: the
   bunkering chooses the speed sailed, `actual_speed`, itself.
 - The warning that a vessel does not have convex load functions is removed. A

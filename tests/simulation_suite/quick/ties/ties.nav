@@ -4,9 +4,11 @@
 # TIES - an optimum that is not unique: a twin of fossil oil, the same fuel
 # under a second name at the same price, at both ports. Cost cannot decide
 # how the oil bunkered splits between the two.
-# No partner. Shows: on HiGHS today all of it goes to fossil_fuel_oil; with
-# the two declared in swapped order all of it goes to the twin, at the same
-# total fuel expenses. A change that moves the split moved a tie, not a cost.
+# No partner. Shows: the split, between the two fuels and between the two
+# ports, is the solver's: on HiGHS today all of it is fossil_fuel_oil bunkered
+# at port_global. The two fuels' global.bunker_mass together and
+# global.total_fuel_expenses do not depend on it. A change that moves only the
+# split moved a tie, not a cost.
 
 DEFINE {
 	Load DefaultModelDefinition

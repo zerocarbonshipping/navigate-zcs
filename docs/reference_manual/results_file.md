@@ -137,6 +137,11 @@ Some rules hold throughout:
   vessel types, each weighted by its `existing_vessels`, and `global` sums
   the fleets. Speeds, rates, savings, shares and intensities are not summed:
   each kind computes its own from its totals.
+- **A bunkering result can be one of several equally cheap ones.** Where
+  the bunkering has several solutions of the same cost, the results that
+  differ between them, such as how a fuel is split among ports or the price
+  of a fuel no vessel buys, are those of the solution the solver returns
+  ([BunkerOptions](bunker_options.md#equally-cheap-solutions)).
 - **The first date sets up the run.** The first time step starts the fleets
   and production and runs the bunkering. Newbuilds, scrapping, fuel
   conversions, technology installation, speed management and plant
@@ -306,7 +311,7 @@ The energies are the masses times the fuel's `lower_heating_value`.
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
 | `port.bunkering_allowed` | `-` | fuel | 1 where the port allows bunkering the fuel, 0 elsewhere. | The fuel is allowed at some date |
-| `port.bunker_price` | `currency/t` | fuel | Bunker price, levies excluded: the fuel's price plus the port's handling cost and, where its bunkering limit on the fuel binds, the limit's premium. A fuel from producers takes its price from its market, which the plants in service supply: the operating cost of the dearest plants in use while supply is left unsold; where it is used up, what a ton would save the next buyer on its other fuels and the regulations, less the handling cost and levies that buyer pays on the ton; and where none buys it, what a first ton would save a vessel, less the same, and at least 0 ([Port](port.md#fuels-on-sale-and-their-prices)). | A fuel the port sells: a liquid-market fuel it allows, or a fuel from producers a producer delivers there, at dates a plant produces it; 0 at other dates |
+| `port.bunker_price` | `currency/t` | fuel | Bunker price, levies excluded: the fuel's price plus the port's handling cost and, where its bunkering limit on the fuel binds, the limit's premium. A fuel from producers takes its price from its market, which the plants in service supply ([Port](port.md#fuels-on-sale-and-their-prices)). | A fuel the port sells: a liquid-market fuel it allows, or a fuel from producers a producer delivers there, at dates a plant produces it; 0 at other dates |
 | `port.bunker_wtt` | `t/t` | fuel, emission | Well-to-tank emissions per ton of the fuel bunkered, one gas unweighted: the port's `set_fuel_wtt` where it sets one, and otherwise, for a fuel from producers, the same at every port selling it. | As `bunker_price` |
 | `port.equivalent_bunker_wtt` | `tCO2e/t` | fuel, emission | `bunker_wtt` in CO2-equivalents. | As `bunker_price` |
 

@@ -30,8 +30,8 @@ aside.
   - a quantity of a mathematical method, which keeps the letter the method's
     module docstring defines, in the code that implements the method and in
     the fields of a class that holds its quantities: in
-    `simulation/bunker/_selection.py` and the `Program` it works on, `c` is
-    the costs of a linear program and `x` its values.
+    `simulation/fleet/_speed_mix.py`, `m` is the share of the work moved to
+    each speed bin and `z` the ship-years that work takes there.
 - Reserve a bare `idx` for the time-step index, or for the slice of time steps a
   function takes in its place, and qualify every other index: `vessel_idx`,
   `plant_idx`. Bound to a name, the slice from the time step onward is
@@ -277,10 +277,7 @@ its section layout; the rules below cover the content.
     interval, an interpolation the interpolated magnitude, a share 1, and an
     operand that may be infinite gives way to the finite one.
   - The noise of an LP: a value an LP returns (`Model.value`) is zero below
-    the solver's tolerance (`BunkerOptions.solution_tolerance`). Whether a
-    dual is zero is asked of `Model.binds`, never decided by comparing
-    `Model.dual` with that tolerance: the dual is in currency, and the
-    tolerance applies to the costs as the selection scales them. A difference
+    the solver's tolerance (`BunkerOptions.solution_tolerance`). A difference
     of quantities that LP rows make equal is zero within that tolerance carried
     into the quantity's units through the rows' coefficients, passed to
     `subtract` as `tolerance`: a pool's non-compliance against its remedial

@@ -277,14 +277,19 @@ the layering changed changes the table with the code.
   (`bunker/_cleanup.py`). A later build writes every coefficient a kept row
   holds, a zero included, so that none stays from an earlier build; a zero of
   a moved-work column in a row it is not in is no term, and is not written
-  (`set_moved_work_coefficient`). A row leaves every record that could still
-  write a coefficient to it before it leaves the model. `remove_moved_work_row`
-  does so for a row that holds moved-work terms after setting those terms to
-  zero. The HiGHS model keeps a removed row in place, always holding, and with
-  its entries. The selection counts those entries among a column's, so a
-  moved-work column would carry the entries of every row it was ever in. HiGHS
-  also takes a later write to a removed row without a word, while the Gurobi
-  model stops the run. CI runs HiGHS alone.
+  (`set_moved_work_coefficient`). A row or column leaves the record the build
+  reaches it through before it leaves the model, so no later build writes to
+  it. The HiGHS model keeps a removed row in place, always holding, and a
+  removed column fixed at zero, both with their entries, and takes a later
+  write to either without a word, while the Gurobi model deletes them and
+  stops the run. CI runs HiGHS alone.
+- A solve is one run of the solver, and the values and duals it ends at are
+  the step's, whichever of several optimal solutions they are
+  (`bunker/_solver.py`). In the expected scope, `BunkerAlgorithm.transfer`
+  ends by solving again with a GJ demanded on each energy row without demand,
+  to price those rows (`bunker/_energy_without_demand.py`). That solve leaves
+  the model at another solution, so it comes after every other transfer and
+  nothing reads the model after it.
 - The plain node attributes another domain reads are:
   - DSL inputs;
   - what the lifecycle hooks derive from them (`Route.distinct_ports`);

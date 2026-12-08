@@ -45,7 +45,6 @@ def update_vessel_variables(alg: BunkerAlgorithm, vessel: Vessel) -> None:
         for f in vessel.usable_fuels:
             if can_bunker(vessel, p, f, alg.idx):
                 add_variable(alg, alg.bunker, (v, p, f), "bunker", route)
-                add_variable(alg, alg.bunker_peak, (v, f), "bunker_peak")
 
     for c, fuels in fuels_per_converter.items():
         for f in fuels:

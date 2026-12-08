@@ -126,7 +126,7 @@ These IDs select the solver backend used to solve the bunker algorithm's linear 
 
 ## SolverMethodID
 
-These IDs select the LP solution method used by the solver backend. The values mirror Gurobi's `Method` parameter; the HiGHS backend chooses its method itself, regardless of this setting. The method changes how fast a bunkering problem is solved and, apart from the limits described under [Equally cheap solutions](bunker_options.md#equally-cheap-solutions), not which solution is returned.
+These IDs select the LP solution method used by the solver backend. The values mirror Gurobi's `Method` parameter; the HiGHS backend chooses its method itself, regardless of this setting. The method changes how fast a bunkering problem is solved, and it can change which of [equally cheap solutions](bunker_options.md#equally-cheap-solutions) is returned.
 
 | ID | Description |
 | --- | --- |
@@ -149,7 +149,7 @@ This ID describes the phase of a time step that its computational time is booked
 
 | ID | Description |
 | --- | --- |
-| LP\_BUILD | Building and updating the bunkering LPs, including setting the rules that choose among equally cheap solutions. |
+| LP\_BUILD | Building and updating the bunkering LPs. |
 | LP\_SOLVE | Solving the bunkering LPs. |
 | LP\_TRANSFER | Transferring the solutions of the bunkering LPs to the vessels, fleets, fuels, ports and regulations. |
 | FLEET\_EVOLUTION | Scrapping, fuel conversions and newbuilds of the fleets. |

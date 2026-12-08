@@ -36,11 +36,10 @@ def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
     by the port's availability and the vessel's shore-power capacity, in GJ/year.
     A vessel type that can move work to speed bins takes the moved work's terms on
     the left-hand side, so that the limit is that of the mix of its operating point
-    and its bins; L stays the operating point's (_moved_work).
-    The constraint is priced: its dual, zero or negative, is the change of the cost
-    per GJ more of limit, as the solve selects it (dual_solution). A vessel without
-    capacity has the constraint too, at a limit of zero, so that the capacity it
-    lacks has a price.
+    and its bins; L stays the operating point's (_moved_work). Its dual, zero or
+    negative, is the change of the cost per GJ more of limit (dual_solution). A
+    vessel without capacity has the constraint too, at a limit of zero, so that the
+    capacity it lacks has a price.
 
     Parameters
     ----------
@@ -63,9 +62,7 @@ def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
         if key not in shore_power:
             continue
 
-        constraint = get_constraint(
-            alg, rows, key, "<=", "shore_power_limit", route, priced=True
-        )
+        constraint = get_constraint(alg, rows, key, "<=", "shore_power_limit", route)
         model.set_rhs(constraint, limit)
         model.set_coefficient(constraint, shore_power[key], 1.0)
 
@@ -124,8 +121,8 @@ def can_draw_shore_power(vessel: Vessel, p: int, idx: int) -> bool:
     in the model as a dead column. At a step without availability the limit is zero.
 
     The demand is that of the given step: with no demand to cover, the shore-power
-    limit and the energy-conservation row bind only together, and the solver chooses
-    which carries the price (_selection, Duals).
+    limit and the energy-conservation row bind only together, and which of the two
+    carries the price is the solver's choice.
 
     Parameters
     ----------

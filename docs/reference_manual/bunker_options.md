@@ -19,29 +19,16 @@ BunkerOptions {
 
 ## Equally cheap solutions
 
-A bunkering problem often has several solutions of the same cost, such as a fuel that costs the same in two ports of a route. Navigate chooses among them by three rules, each before the next:
+A bunkering problem often has several solutions of the same cost, such as a fuel that costs the same at both ports of a route. Navigate returns the one the solver ends at. The total cost is the same in each of them, and so is every result a tie does not touch. A tie touches these results, and the decisions of later time steps that read them:
 
-1. Where the threshold of a `FLEXIBLE` `Regulation` binds and several vessel types could each cut the same emissions at the same cost, each of them takes the same share of its own room: the range between the least and the most the regulation can count for one vessel of the type at that cost. Two identical vessel types so get the same counted emissions per vessel, whatever their numbers, and a type with twice the room cuts twice as much. Where a remedial unit costs exactly what a cut costs, the vessels cut before remedial units are bought.
-2. The emissions a `Regulation` counts for a vessel are as low as its fuels allow: where the regulation leaves the vessel the choice, it burns a fuel with low emissions inside the `Jurisdiction` rather than outside it.
-3. The largest amount of a fuel a vessel bunkers at one stop of its route is as small as it can be. Where the fuel costs the same at several stops and nothing else limits them, the vessel so bunkers the same amount at each. Two calls at one port are two stops.
+- How a vessel splits a fuel among the ports of its route that sell it at the same price: it may bunker 100 t at one port and none at the other, or 50 t at each. The total it bunkers is the same either way. What a port's [bunkering limit](port.md#set_bunkering_limit) leaves spare follows the split, and a fleet converts vessels to a fuel only as far as the ports it calls at have the fuel spare ([set\_conversion\_limit](fleet.md#set_conversion_limit)), so the split can change how many of its ships convert.
+- The price of a fuel from producers that no vessel buys, or that the vessels buy exactly all of, which can lie anywhere between two values ([Port](port.md#fuels-on-sale-and-their-prices)): a fuel no vessel buys, for example, anywhere from what a first ton would save a vessel up to the operating cost of the cheapest plants. The premium of a bunkering limit the vessels reach exactly can lie between two values in the same way, and where two limits bind only together, either can carry the price. The fleets read these prices: in the fuel expenses their choice of newbuilds and conversions weighs, in the energy prices technology installation weighs, and in the calibration of [RouteSpeedOptimal](fleet.md#routespeedoptimal).
+- Which vessel types bunker a fuel in short supply that they value alike. One of them may take all of it and another none; the fuel is not split in proportion to their needs.
+- How a cut in emissions is split among the vessel types of a binding `FLEXIBLE` `Regulation` that could each make it at the same cost. The pool's emissions are the same, but the `flexibility_units` and `surplus_units`, and each vessel type's flexibility expenses and surplus revenue, follow the split, and two identical vessel types can get different ones.
+- Which of two speeds of the same cost a vessel type sails under speed management, or which mix of them, such as the route's speed and the next speed of its load tables once [RouteSpeedOptimal](fleet.md#routespeedoptimal) has calibrated, until a price changes. The fleet is sized for the speed returned.
+- Where a vessel can burn two fuels alike, at the same price and counted the same by its regulations, such as a fuel and a copy of it: how much of each it bunkers and burns, and on which leg, at which port and in which converter.
 
-A fuel in short supply, whether its producers make too little of it or a port's `set_bunkering_limit` caps it, goes to the vessels that value it most. Where several vessel types value it alike, it is not split among them in proportion to their needs. The rules decide which of them bunkers it: the second rule gives it where it lowers the counted emissions most, the third where it leaves the largest amounts at one stop smallest. Where the rules leave the types alike too, the order in which the deck declares them can decide it (see below).
-
-Where the vessel types of a `FLEXIBLE` regulation also compete for a fuel in short supply or for a port's bunkering limit, what one of them can cut depends on what the others bunker, and the first rule may not hold: where its shares cannot all be met, it is not applied, as for the shares in the list below.
-
-Where the second or the third rule cannot hold for every vessel, fuel and regulation at once, it holds for their total, with each vessel type counted as one vessel whatever its number. Between two fuels that cost a vessel exactly the same, the second rule takes the one with the lower counted emissions; the third rule adds up the amounts by mass, so where the emissions are the same too, the vessel takes the fuel it needs less mass of, and where it needs the same mass of both, no rule chooses between them.
-
-The rules settle the choice by the bunkering problem alone: not by the solver backend, its version or its method, nor by the order of the nodes in the deck. They leave seven choices open, and there a run returns whichever of the equally cheap solutions the solver ends at, which can depend on the order in which the deck declares its nodes:
-
-- A fuel costs the same at several stops of a route of three or more stops, and another stop takes the largest amount of it, such as a cheaper one with a limited supply: how the rest is split among the stops below that amount.
-- Several vessel types value a fuel in short supply alike, and the second and third rules leave them alike too: which of them bunkers it. One of them may take all of it and another none.
-- A vessel burns two fuels in the same converters, and its regulations count the same whichever of them it burns where: which of the two it burns on which leg, in which port and in which converter. The amounts it bunkers and burns of each fuel are the same either way, and so are its reported emissions where the two fuels have the same heating value and emission factors, such as `methane_bio` and `methane_electro`.
-- Two fuels cost a vessel the same at the same stops, its regulations count the same for either, and they have the same heating value, so the vessel needs the same mass of either: how much of each it bunkers and burns. Bunkering 100 t at two stops of one price, the vessel can take 50 t of one fuel at each stop or 25 t of each fuel at each, and the largest amounts at one stop add up to 50 t either way.
-- The thresholds of two or more `FLEXIBLE` regulations bind at once: how a cut is split among vessel types that could each make it at the same cost, as far as the second rule leaves that open. The first rule is not applied.
-- The shares of the first rule cannot all be met, because another limit stands in the way, such as the threshold of a second `FLEXIBLE` regulation that does not bind: the first rule is not applied there either.
-- Two limits bind only together and, relaxed in proportion to their sizes, would allow the same amount: which of the two carries the price.
-
-The choice has further limits. Whether two solutions are equally cheap is judged within the [SolutionTolerance](#solutiontolerance), relative to the largest cost in the bunkering problem, and where their costs differ by about that much, which of them a run returns can depend on the solver. Where the solver cannot carry a rule through, it returns whichever of the equally cheap solutions it ends at. The results of a deck can therefore still differ between solver backends, versions and methods.
+Whether two solutions are equally cheap is judged within the [SolutionTolerance](#solutiontolerance), relative to the largest cost in the bunkering problem. Which of them is returned can differ between solver backends (HiGHS, Gurobi), their versions, the [SolverMethod](#solvermethod), and the order in which the deck declares its nodes. The same deck run again on the same machine and installation, with the same settings, returns the same results, unless `SolverMethod` is `NON_DETERMINISTIC` on Gurobi.
 
 ## Attributes
 
@@ -55,7 +42,7 @@ This attribute selects the solver backend for the bunker algorithm. AUTOMATIC us
 
 ### SolverMethod
 
-This attribute selects the LP solution method. It is passed to Gurobi as its `Method` parameter; the HiGHS backend ignores it. It changes how fast a bunkering problem is solved and, apart from the limits described under [Equally cheap solutions](#equally-cheap-solutions), not which solution is returned.
+This attribute selects the LP solution method. It is passed to Gurobi as its `Method` parameter; the HiGHS backend ignores it. It changes how fast a bunkering problem is solved, and it can change which of [equally cheap solutions](#equally-cheap-solutions) is returned.
 
 * **Data type**: `ID`
 * **Legal values**: [SolverMethodID](appendix_ids.md#solvermethodid)
