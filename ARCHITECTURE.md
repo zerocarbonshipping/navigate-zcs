@@ -169,8 +169,9 @@ Fleet, fuel and policy share a file layout:
   of the plants in service and in the pipeline, and of the plants a producer
   can still order at each step, by the rules the evolution step applies,
   through the functions it calls; the expected bunkering decides the orders,
-  and the step commits those of its own year, so the plants committed are
-  those it foresaw.
+  and the step commits those of its own year, then delivers and decommissions,
+  so the plants in service are those it foresaw, those delivered within the
+  step included.
 - `results.py` records results at the end of each step.
 - `post_process.py` derives results from the time steps' results after the
   run.

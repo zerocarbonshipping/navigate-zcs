@@ -73,7 +73,9 @@ def commit_orders(
     Each order is a capacity in t/year, made by as many plants of the step's vintage
     as it takes. The orders enter the pipeline one lead time ahead, delivered over
     the step, as they ran in the expected bunkering (``build_order_increment``), so
-    that the plants committed are those it foresaw.
+    that the plants committed are those it foresaw. The step's delivery and
+    decommissioning follow, so that plants delivered within the step run, and retire,
+    from it.
 
     Parameters
     ----------

@@ -62,6 +62,11 @@ change.
 - A fleet converts vessels to a fuel only within its share of the fuel left
   spare the time step before, in the fuel's market and under the bunkering
   limits of the ports it calls at.
+- A producer's plants delivered within the time step they are ordered at, as
+  with a `LeadTime` shorter than the step, count in its `production_energy`,
+  `feed_mass` and `plant_tied_capital` from that step, where they already
+  supply the fuel; plants delivered past their `Lifetime` are decommissioned at
+  once.
 - A plant whose `LeadTime` plus `Lifetime` does not exceed its `LeadTime`
   rounded up to whole years runs; it no longer stops the run.
 - `set_fuel_price` on a fuel from producers is an error: mark the fuel

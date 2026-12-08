@@ -803,16 +803,19 @@ class Simulation:
         """
         Progress each producer in time and commit the plants it ordered.
 
-        Each producer decommissions its retired plants, takes delivery from its
-        pipeline, then commits to its pipeline the plants the expected bunkering
-        ordered at the step. The fuel markets then follow the plants just committed.
+        Each producer commits to its pipeline the plants the expected bunkering
+        ordered at the step, takes delivery from its pipeline, then decommissions the
+        plants past their lifetime. Plants delivered at the step, those just ordered
+        among them, are thus in service at once and retired with the rest, as the
+        expected bunkering ran them. The fuel markets then follow the plants just
+        committed.
         """
         time = self.timeline[self._idx]
 
         for producer in self.nodes.producers.values():
-            perform_decommissioning(producer, time)
-            perform_pipeline_delivery(producer, time)
             commit_orders(producer, self.timeline, self._time_step, self._idx)
+            perform_pipeline_delivery(producer, time)
+            perform_decommissioning(producer, time)
 
         self._calculate_fuel_markets(evolution_pending=False)
 
