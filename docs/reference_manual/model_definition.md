@@ -32,7 +32,7 @@ This attribute sets the start date of the simulation.
 
 ### EndDate
 
-This attribute sets the last date the simulation runs to and writes results for. It must be the start date or a `Date` of the `EVENTS` section. The simulation takes no time step past it and never applies an event dated after it, but it still looks ahead over every date of the deck: the expectations the fleets and producers decide on reach the last `Date`, so that decisions near the end date are not taken as if the world ended there. The results file holds the dates up to the end date.
+This attribute sets the last date the simulation runs to and writes results for. It must be the start date or a `Date` of the `EVENTS` section. The simulation takes no time step past it and never applies an event dated after it, but it still looks ahead over every date of the deck: the expectations the fleets and producers decide on reach the last `Date`, so that decisions near the end date are not taken as if the world ended there. The results file holds the dates up to the end date. Its achieved rates, `instantaneous_freight_rate` and `cargo_charter_rate`, cover the years a ship operates after the end date as well, and count the expenses and cargo-miles of those years as the ones at the end date, as they do after the last date of any run.
 
 * **Data type**: `date`
 * **Format**: dd-mm-yyyy, separated by hyphens or slashes
