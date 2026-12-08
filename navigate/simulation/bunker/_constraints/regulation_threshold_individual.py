@@ -11,6 +11,7 @@ from navigate.core.enum_ import RegulationSchemeID
 from navigate.simulation.bunker._build import get_constraint
 from navigate.simulation.bunker._constraints._regulation_terms import (
     calculate_regulation_terms,
+    set_moved_allowance_coefficients,
 )
 
 if TYPE_CHECKING:
@@ -29,8 +30,14 @@ def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> 
     shore power weighted by regulation coefficients and jurisdiction fractions (for an
     intensity measure the coefficients fold in the threshold), w the remedial
     units bought for the vessel, and R the threshold-derived bound
-    (update_regulation_rhs_individual). The remedial variable keeps the model
-    feasible when the cap cannot be met; its objective cost prices non-compliance.
+    (update_regulation_rhs_individual), the allowance of the vessel's operating
+    point. The remedial variable keeps the model feasible when the cap cannot be
+    met; its objective cost prices non-compliance.
+
+    A vessel type that can move work to speed bins takes the moved work's terms of
+    its allowance on the left-hand side, zero unless the regulation's measure counts
+    its cargo-miles, so that it is held to the allowance of the work at the speeds
+    it sails (set_moved_allowance_coefficients).
 
     The row is rewritten in place each build: every variable it has ever held is
     written again, at weight 0 where its jurisdiction fraction is 0, but for a
@@ -65,6 +72,7 @@ def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> 
             model.set_coefficient(constraint, variable, weight)
 
         model.set_coefficient(constraint, remedial_factor_individual[key], -1.0)
+        set_moved_allowance_coefficients(alg, constraint, vessel, regulation)
 
 
 def update_regulation_rhs_individual(alg: BunkerAlgorithm) -> None:

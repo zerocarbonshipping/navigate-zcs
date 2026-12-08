@@ -666,7 +666,7 @@ class Simulation:
     @timed(TimingID.POLICY)
     def _calculate_regulation_measures(self) -> None:
         calculate_regulation_measures(
-            self.nodes.regulations, self.nodes.vessels, self.timeline, self._idx
+            self.nodes.regulations, self.nodes.vessels, self._idx
         )
 
     @timed(TimingID.POLICY)
@@ -706,6 +706,7 @@ class Simulation:
         if self._calculate_adjusted_regulation_thresholds(bunker):
             bunker.update_regulation_constraints()
             bunker.solve()
+            bunker.transfer_regulation_solution()
 
         bunker.transfer()
 
@@ -812,7 +813,7 @@ class Simulation:
     @timed(TimingID.POLICY)
     def _calculate_regulation_compliance(self, bunker: BunkerAlgorithm) -> None:
         calculate_regulation_compliance(
-            self.nodes.regulations, bunker.counts, bunker.idx
+            self.nodes.regulations, self.nodes.vessels, bunker.counts, bunker.idx
         )
 
     def _calculate_fuel_type_spare(self) -> None:

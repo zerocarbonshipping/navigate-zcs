@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.core.enum_ import RegulationMeasureID
+from navigate.simulation.policy.measure import calculate_measure_per_cargo_mile
 from navigate.util import TON_TO_KG
 
 if TYPE_CHECKING:
@@ -25,7 +26,8 @@ def calculate_regulation_bunkering_inputs(
     Calculate the inputs each active regulation gives the bunkering LP.
 
     Every vessel gets the spend coefficients its threshold constraints weigh, and
-    every policed vessel its allowance, from the current time step on.
+    every policed vessel its allowance, whole and per cargo-mile, from the current
+    time step on.
 
     Parameters
     ----------
@@ -50,35 +52,54 @@ def calculate_regulation_bunkering_inputs(
             calculate_vessel_spend_coefficients(regulation, vessel, threshold, forward)
 
             if regulation.vessel_is_policed(vessel_name):
-                calculate_vessel_allowance(regulation, vessel_name, threshold, forward)
+                calculate_vessel_allowance(regulation, vessel, threshold, forward)
 
 
 def calculate_vessel_allowance(
-    regulation: Regulation, vessel_name: str, threshold: FloatLike, idx: int | slice
+    regulation: Regulation, vessel: Vessel, threshold: FloatLike, idx: int | slice
 ) -> None:
     """
-    Calculate a policed vessel's allowance under a regulation.
+    Calculate a policed vessel's allowance under a regulation, whole and per cargo-mile.
 
     The allowance, the threshold times the measure, is the right-hand side the vessel
     contributes to its threshold constraint in the bunkering LP. Under INTENSITY the
     measure is zero, and so is the allowance: the threshold enters the spend
     coefficients instead.
 
+    The allowance a cargo-mile on each leg earns, actual and nominal, is the
+    threshold times the measure the cargo-mile adds: the bunkering LP derives from it
+    the allowance of the work it moves to the vessel's speed bins. It is zero where
+    the measure counts no such cargo-mile, and a measure that counts none, which a
+    regulation keeps for the whole run, leaves it at its default of zero.
+
     Parameters
     ----------
     regulation
         Regulation policing the vessel.
-    vessel_name
-        Name of the vessel.
+    vessel
+        Vessel policed.
     threshold
         Threshold the vessel is held to at the steps of `idx`.
     idx
         Time-step index, or the slice of the steps, the allowance is written at.
     """
+    vessel_name = vessel.name
     expectation = regulation.expectation
 
     measure = expectation.vessel_measure[vessel_name][idx]
     expectation.vessel_allowance[vessel_name][idx] = threshold * measure
+
+    measures = calculate_measure_per_cargo_mile(regulation, vessel, idx)
+    if measures is None:
+        return
+
+    legs = vessel.route.get_leg_keys()
+    measure_actual, measure_nominal = measures
+
+    for leg, actual, nominal in zip(legs, measure_actual, measure_nominal, strict=True):
+        key = (vessel_name, leg)
+        expectation.allowance_per_cargo_mile[key][idx] = threshold * actual
+        expectation.allowance_per_cargo_mile_nominal[key][idx] = threshold * nominal
 
 
 def calculate_vessel_spend_coefficients(

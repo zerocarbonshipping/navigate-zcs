@@ -32,7 +32,7 @@ def calculate_policy_expectations(
     """
     Calculate the expectations of every active regulation and levy.
 
-    Levy levels, regulation remedial costs, transport-measure vessel capacities and the
+    Levy levels, regulation remedial costs, transport-measure capacity ratios and the
     jurisdiction fractions of every route port and leg are set over the remaining
     timeline. Global warming potentials are set at each policy's emissions lifetime.
 
@@ -76,7 +76,12 @@ def calculate_policy_expectations(
 def _calculate_regulation_forecasts(
     regulation: Regulation, vessels: dict[str, Vessel], times: FloatArray, idx: int
 ) -> None:
-    """Set the regulation's remedial cost and transport-measure vessel capacities."""
+    """
+    Set the regulation's remedial cost and transport-measure capacity ratios.
+
+    The capacity ratio is defined on the regulation's expectation
+    (RegulationExpectation).
+    """
     expectation = regulation.expectation
 
     expectation.remedial_cost[idx:] = regulation.remedial_cost.get(times)
@@ -86,12 +91,15 @@ def _calculate_regulation_forecasts(
         RegulationMeasureID.TRANSPORT_NOMINAL,
     ):
         for vessel_name, own_capacity in regulation.vessel_capacities.items():
+            nominal_capacity = vessels[vessel_name].nominal_capacity.get(times)
+
             if own_capacity is None:
-                capacity = vessels[vessel_name].nominal_capacity.get(times)
+                capacity = nominal_capacity
             else:
                 capacity = own_capacity.get(times)
 
-            expectation.vessel_capacity[vessel_name][idx:] = capacity
+            ratio = capacity / nominal_capacity
+            expectation.vessel_capacity_ratio[vessel_name][idx:] = ratio
 
 
 def _calculate_levy_forecasts(levy: Levy, times: FloatArray, idx: int) -> None:

@@ -71,7 +71,7 @@ def calculate_flexibility_markets(
         if not (regulation.active and is_flexible):
             continue
 
-        market = _clear_flexibility_market(regulation, counts, tolerance, idx)
+        market = _clear_flexibility_market(regulation, vessels, counts, tolerance, idx)
 
         if scope == BunkerScopeID.EXISTING:
             _record_market(regulation, vessels, market, idx)
@@ -80,7 +80,11 @@ def calculate_flexibility_markets(
 
 
 def _clear_flexibility_market(
-    regulation: Regulation, counts: dict[str, float], tolerance: float, idx: int
+    regulation: Regulation,
+    vessels: dict[str, Vessel],
+    counts: dict[str, float],
+    tolerance: float,
+    idx: int,
 ) -> _Market:
     """Clear the flexibility market of one regulation; see the public function."""
     expectation = regulation.expectation
@@ -98,7 +102,7 @@ def _clear_flexibility_market(
     total_surplus = 0.0
     non_compliant_count = 0.0
     for vessel_name, count in policed.items():
-        account = calculate_vessel_account(regulation, vessel_name, idx)
+        account = calculate_vessel_account(regulation, vessels[vessel_name], idx)
         excess = float(subtract(account.emissions, account.allowance))
         non_compliance = max(excess, 0.0)
         surplus = max(-excess, 0.0)

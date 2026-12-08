@@ -10,10 +10,12 @@ from typing import TYPE_CHECKING, NamedTuple
 import numpy as np
 
 from navigate.core.enum_ import RegulationMeasureID, RegulationSchemeID
-from navigate.util import TON_TO_KG, divide_nonzero
+from navigate.simulation.policy.measure import calculate_achieved_measure
+from navigate.util import divide_nonzero
 
 if TYPE_CHECKING:
     from navigate.core.nodes.regulation import Regulation
+    from navigate.core.nodes.vessel import Vessel
 
 
 class VesselAccount(NamedTuple):
@@ -50,7 +52,7 @@ def select_policed[T](regulation: Regulation, items: dict[str, T]) -> dict[str, 
 
 
 def calculate_vessel_account(
-    regulation: Regulation, vessel_name: str, idx: int
+    regulation: Regulation, vessel: Vessel, idx: int
 ) -> VesselAccount:
     """
     Calculate a policed vessel's account from the bunkering LP of a time step.
@@ -63,8 +65,8 @@ def calculate_vessel_account(
     ----------
     regulation
         Regulation policing the vessel.
-    vessel_name
-        Name of the vessel, which entered the bunkering LP.
+    vessel
+        Vessel in the bunkering LP.
     idx
         Time-step index of the bunkering LP.
 
@@ -73,10 +75,11 @@ def calculate_vessel_account(
     VesselAccount
         Regulated emissions, measure and allowance of the vessel.
     """
+    vessel_name = vessel.name
     expectation = regulation.expectation
 
     emissions = expectation.vessel_emissions[vessel_name][idx]
-    measure = calculate_achieved_measure(regulation, vessel_name, idx)
+    measure = calculate_achieved_measure(regulation, vessel, idx)
     threshold = get_adjusted_threshold(regulation, vessel_name, idx)
 
     if np.isnan(threshold):
@@ -118,38 +121,6 @@ def get_adjusted_threshold(regulation: Regulation, vessel_name: str, idx: int) -
 
     threshold: float = expectation.adjusted_vessel_threshold[vessel_name][idx]
     return threshold
-
-
-def calculate_achieved_measure(
-    regulation: Regulation, vessel_name: str, idx: int
-) -> float:
-    """
-    Calculate a policed vessel's measure in the bunkering LP of a time step.
-
-    Parameters
-    ----------
-    regulation
-        Regulation policing the vessel.
-    vessel_name
-        Name of the vessel, which entered the bunkering LP.
-    idx
-        Time-step index of the bunkering LP.
-
-    Returns
-    -------
-    float
-        Measure of the vessel, which turns its threshold into its allowance.
-    """
-    expectation = regulation.expectation
-
-    # the energy, and with it the measure, of an intensity regulation is a result of
-    # the bunkering
-    if regulation.measure == RegulationMeasureID.INTENSITY:
-        energy: float = expectation.vessel_energy[vessel_name][idx]
-        return energy / TON_TO_KG
-
-    measure: float = expectation.vessel_measure[vessel_name][idx]
-    return measure
 
 
 def normalize_by_measure(regulation: Regulation, value: float, measure: float) -> float:

@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# SPEED TRANSPORT MEASURE - speed management of the base vessel on a tramp
+# route whose sailing conditions differ in utilization, under a standard per
+# nominal cargo-mile that binds: the vessel blends in e-diesel to meet it. The
+# mean speed shifts the miles between the conditions, and so changes the
+# nominal cargo-miles of the same work in the jurisdiction and the allowance
+# they earn: the deck exercises the bunkering's choice of speed with the
+# allowance of each speed, and the regulation settled on the speed sailed. The
+# route's speed is not taken as optimal, so no calibration of the cost of a
+# ship-year enters, and the speed may move anywhere within the vessel's
+# technical limits in one year.
+# No partner. Shows: fleet.actual_speed 14.42 knots from 2027 to 2046, then
+# 14.27 in 2047 and 14.16 from 2048. regulation.vessel_compliance at the
+# threshold every year, with diesel_electro bunker_mass rising from about
+# 18,000 t in 2027 to 606,000 t in 2050.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/tramp.inc"
+	Include "../0_includes/transport_measure.inc"
+	Include "../0_includes/speed_uncalibrated.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

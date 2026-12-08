@@ -21,26 +21,35 @@ of in a year, and bin k Q_k, so becomes
 
     Q_op + \sum_k (t_k Q_k - Q_op) w_k / D
 
-The energy each demand needs and the shore-power limit of each port are such
-quantities, and so are the ship-years the work takes. Their rows keep Q_op on the
-right-hand side and take the terms on the left (``set_moved_work_coefficients``), and
-the work moved is at most the year's (moved_work_within_year). With no work moved, the
-LP is the operating point's; a bin the operating point sails the whole year has no
-variable.
+The energy each demand needs, the shore-power limit of each port and the allowance
+of each regulation are such quantities, and so are the ship-years the work takes.
+Their rows take the terms on the left-hand side (``set_moved_work_coefficients``).
+In the rows of the energy, the shore-power limits and a vessel's INDIVIDUAL threshold,
+Q_op stands on the right-hand side. A FLEXIBLE pool sums its members' allowances on
+the right-hand side of the pool's row, while each member's terms stand in the row
+that defines its pooled term. The work moved is at most the year's
+(moved_work_within_year). The cargo-miles on each leg are such quantities too, which
+no row holds: the bunkering evaluates their terms at the solution. With no work
+moved, the LP is the operating point's; a bin the operating point sails the whole
+year has no variable.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
+import numpy as np
+
 from navigate.util import DAYS_PER_YEAR, subtract
 
 if TYPE_CHECKING:
+    import numpy.typing as npt
+
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._solver import Constraint, Terms, Variable
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
-    from navigate.util.types_ import FloatArray
+    from navigate.util.types_ import FloatArray, FloatLike
 
 
 class MovedWork(NamedTuple):
@@ -104,20 +113,51 @@ def get_moved_work(alg: BunkerAlgorithm, vessel: Vessel) -> MovedWork | None:
     return MovedWork(bins, variables, cargo_miles_op / bins.cargo_miles)
 
 
+def calculate_moved_work_changes(
+    moved: MovedWork, quantity_bins: FloatArray, quantity: npt.ArrayLike
+) -> FloatArray:
+    """
+    Calculate what a day of work moved to each bin takes off a quantity of the year.
+
+    The change of bin k, (Q_op - t_k Q_k) / D, is the coefficient of w_k in a row
+    holding the quantity (module docstring). A change equal to rounding is an exact
+    zero, so that on a route of one sailing condition per leg, where the quantities
+    in port and the cargo-miles on each leg per unit of work are the same in every
+    bin, the moved work changes them by exactly nothing.
+
+    Parameters
+    ----------
+    moved
+        Moved work of the vessel type.
+    quantity_bins
+        Quantity of each bin, the bin last, per year.
+    quantity
+        Quantity of the operating point, of the shape of `quantity_bins` without its
+        last axis, per year.
+
+    Returns
+    -------
+    FloatArray
+        Change per day moved to each bin, the bin last, per year per day.
+    """
+    quantity_op = np.asarray(quantity)[..., np.newaxis]
+    return subtract(quantity_op, moved.ship_years * quantity_bins) / DAYS_PER_YEAR
+
+
 def set_moved_work_coefficients(
     alg: BunkerAlgorithm,
     constraint: Constraint,
     moved: MovedWork,
     quantity_bins: FloatArray,
-    quantity: float,
+    quantity: FloatLike,
 ) -> Terms:
     """
     Set the moved work's coefficients in a row holding a quantity of the year.
 
-    The row holds the operating point's quantity Q_op on its right-hand side, and
-    the coefficient of w_k is (Q_op - t_k Q_k) / D (module docstring). A change
-    equal to rounding is an exact zero: on a route of one sailing condition per leg,
-    the quantities in port per unit of work are the same in every bin.
+    The coefficients stand on the left-hand side of the row
+    (``calculate_moved_work_changes``). The operating point's quantity stands on
+    the right-hand side of the row, or of the pool's row for the allowance of a
+    FLEXIBLE pool's member (module docstring).
 
     Parameters
     ----------
@@ -137,7 +177,7 @@ def set_moved_work_coefficients(
     Terms
         Each variable of the moved work with its coefficient.
     """
-    changes = subtract(quantity, moved.ship_years * quantity_bins) / DAYS_PER_YEAR
+    changes = calculate_moved_work_changes(moved, quantity_bins, quantity)
     terms: Terms = []
 
     for k, variable in moved.variables.items():
@@ -154,6 +194,10 @@ def set_moved_work_coefficient(
     """
     Set a moved-work variable's coefficient in a row, noting the row as one it is in.
 
+    A zero in a row the variable is not in is no term, and is neither written nor
+    noted. A coefficient that falls to zero in a row the variable is in is written,
+    so that the row keeps no term of an earlier build.
+
     The rows noted are those whose coefficients the variable's removal clears
     (``remove_redundant_moved_work``); a row removed before the variable leaves
     them (``remove_moved_work_row``).
@@ -169,17 +213,23 @@ def set_moved_work_coefficient(
     coefficient
         Coefficient of the variable in the row.
     """
+    rows = alg.moved_work_rows.setdefault(variable, set())
+    if coefficient == 0.0 and constraint not in rows:
+        return
+
     alg.model.set_coefficient(constraint, variable, coefficient)
-    alg.moved_work_rows.setdefault(variable, set()).add(constraint)
+    rows.add(constraint)
 
 
 def remove_moved_work_row(alg: BunkerAlgorithm, constraint: Constraint) -> None:
     """
     Remove a row that holds moved-work terms while the moved work stays.
 
-    The row leaves the rows noted for each variable, so that a variable removed
-    later clears its coefficients only in rows still in the model: Gurobi rejects
-    a coefficient set in a removed row.
+    The moved work's coefficients in the row are cleared first: the HiGHS model
+    keeps a removed row's entries, which the selection would count among those of
+    a moved-work column (``_selection``). The row then leaves the rows noted for
+    each variable, so that a variable removed later clears its coefficients only
+    in rows still in the model: Gurobi rejects a coefficient set in a removed row.
 
     Parameters
     ----------
@@ -188,7 +238,9 @@ def remove_moved_work_row(alg: BunkerAlgorithm, constraint: Constraint) -> None:
     constraint
         Row removed.
     """
-    for rows in alg.moved_work_rows.values():
-        rows.discard(constraint)
+    for variable, rows in alg.moved_work_rows.items():
+        if constraint in rows:
+            alg.model.set_coefficient(constraint, variable, 0.0)
+            rows.discard(constraint)
 
     alg.model.remove_constraint(constraint)

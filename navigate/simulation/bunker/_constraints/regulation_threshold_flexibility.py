@@ -11,6 +11,7 @@ from navigate.core.enum_ import RegulationSchemeID
 from navigate.simulation.bunker._build import get_constraint
 from navigate.simulation.bunker._constraints._regulation_terms import (
     calculate_regulation_terms,
+    set_moved_allowance_coefficients,
 )
 
 if TYPE_CHECKING:
@@ -39,6 +40,14 @@ def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) ->
 
     so that the selection among equally cheap solutions can hold the term of a
     vessel by the bounds of one variable (_rules.py).
+
+    A vessel type that can move work to speed bins takes the moved work's terms of
+    its allowance on the left-hand side of its definition, zero unless the
+    regulation's measure counts its cargo-miles (set_moved_allowance_coefficients):
+    its term is then its emissions net of the allowance its moved work adds, and R,
+    which sums the allowances of the operating points, holds the pool to the
+    allowance of the work at the speeds sailed. The pooled row holds no moved work,
+    as the selection reads a pool as its members and its remedial units alone.
 
     The rows are rewritten in place each build: every variable the definition of
     a term has ever held is written again, at weight 0 where its jurisdiction
@@ -84,6 +93,8 @@ def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) ->
             model.set_coefficient(definition, variable, weight)
 
         model.set_coefficient(definition, pooled_term, -1.0)
+        set_moved_allowance_coefficients(alg, definition, vessel, regulation)
+
         model.set_coefficient(rows[r], pooled_term, alg.counts[v])
 
 

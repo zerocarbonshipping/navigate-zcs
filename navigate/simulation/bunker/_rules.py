@@ -144,6 +144,11 @@ def _calculate_regulated_emission_terms(alg: BunkerAlgorithm) -> Terms:
     the least its fuels allow. Where the threshold of a pool binds, the rule decides
     among the solutions at which each type holds its share of room.
 
+    The allowance the work a vessel type moves to its speed bins adds
+    (set_moved_allowance_coefficients) is no emission and is not counted: of two
+    speeds equally cheap, the rule takes the one of the least regulated emissions,
+    whatever allowance either earns.
+
     Parameters
     ----------
     alg

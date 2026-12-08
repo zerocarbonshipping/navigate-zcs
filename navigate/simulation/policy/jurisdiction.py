@@ -1,23 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Attribution of ports, legs and vessel measures to a regulation's jurisdiction."""
+"""Attribution of ports and legs to a regulation's jurisdiction."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import numpy as np
-
-from navigate.core.enum_ import RegulationMeasureID
-from navigate.simulation.policy._policed import select_policed
-from navigate.util import TON_TO_GRAM
-
 if TYPE_CHECKING:
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.route import Route
-    from navigate.core.nodes.vessel import Vessel
-    from navigate.util.types_ import FloatArray, FloatLike
+    from navigate.util.types_ import FloatArray
 
 
 def calculate_jurisdiction_fractions(
@@ -65,124 +58,3 @@ def calculate_jurisdiction_fractions(
                 fraction = extra
 
             expectation.leg_fraction[leg][idx:] = fraction
-
-
-def calculate_regulation_measures(
-    regulations: dict[str, Regulation],
-    vessels: dict[str, Vessel],
-    timeline: FloatArray,
-    idx: int,
-) -> None:
-    """
-    Calculate the measure of every policed vessel under each active regulation.
-
-    Multiplied by the vessel's threshold, the measure gives the vessel's allowance.
-
-    Parameters
-    ----------
-    regulations
-        All regulations in the simulation.
-    vessels
-        All vessels in the simulation.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
-    """
-    times = timeline[idx:]
-
-    for regulation in regulations.values():
-        if not regulation.active:
-            continue
-
-        for vessel_name, vessel in select_policed(regulation, vessels).items():
-            measure = _calculate_vessel_measure(regulation, vessel, times, idx)
-            regulation.expectation.vessel_measure[vessel_name][idx:] = measure
-
-
-def _calculate_vessel_measure(
-    regulation: Regulation, vessel: Vessel, times: FloatArray, idx: int
-) -> FloatLike:
-    """
-    Calculate a vessel's measure under a regulation over the remaining timeline.
-
-    Parameters
-    ----------
-    regulation
-        Regulation whose measure is calculated.
-    vessel
-        Vessel whose measure is calculated.
-    times
-        Remaining timeline, in years.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    FloatLike
-        1 for ABSOLUTE, 0 for INTENSITY, and the capacity-scaled cargo miles in the
-        jurisdiction for the transport measures.
-    """
-    forward = np.s_[idx:]
-
-    if regulation.measure == RegulationMeasureID.ABSOLUTE:
-        return 1.0
-
-    if regulation.measure == RegulationMeasureID.INTENSITY:
-        # an intensity regulation measures emissions per unit of energy, which only
-        # the bunkering determines, so it has no fixed measure
-        return 0.0
-
-    if regulation.measure == RegulationMeasureID.TRANSPORT:
-        cargo_miles = vessel.expectation.cargo_miles_leg.at[forward]
-    else:
-        cargo_miles = vessel.expectation.cargo_miles_leg_nominal.at[forward]
-
-    return _calculate_transport_measure(regulation, vessel, cargo_miles, times, idx)
-
-
-def _calculate_transport_measure(
-    regulation: Regulation,
-    vessel: Vessel,
-    cargo_miles: list[FloatArray],
-    times: FloatArray,
-    idx: int,
-) -> FloatArray:
-    """
-    Calculate a vessel's capacity-scaled cargo miles in the regulation's jurisdiction.
-
-    Parameters
-    ----------
-    regulation
-        Regulation whose jurisdiction the cargo miles are attributed to.
-    vessel
-        Vessel whose cargo miles are attributed.
-    cargo_miles
-        Cargo miles per leg over the remaining timeline, in the order of
-        `Route.get_legs`.
-    times
-        Remaining timeline, in years.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    FloatArray
-        Cargo miles in the jurisdiction, scaled by the regulation's capacity of the
-        vessel over its nominal capacity, in units that turn a threshold in grams
-        per cargo mile into tons.
-    """
-    expectation = regulation.expectation
-    forward = np.s_[idx:]
-    legs = vessel.route.get_leg_keys()
-
-    regulated_cargo_miles = 0.0
-    for leg, cargo_miles_leg in zip(legs, cargo_miles, strict=True):
-        fraction = expectation.leg_fraction[leg][forward]
-        regulated_cargo_miles += fraction * cargo_miles_leg
-
-    capacity = expectation.vessel_capacity[vessel.name][forward]
-    nominal_capacity = vessel.nominal_capacity.get(times)
-    capacity_ratio = capacity / nominal_capacity
-
-    return regulated_cargo_miles * capacity_ratio / TON_TO_GRAM

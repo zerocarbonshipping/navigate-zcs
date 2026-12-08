@@ -121,8 +121,9 @@ within reach, whose prices calibrate the cost of a ship-year once.
     each vessel type's operating point, speed bins and cost of a ship-year from
     those `fleet/` writes on vessels. It writes back on a fuel's expectation
     what its solutions leave of the supply, on a producer's what they take from
-    the plants it could still order, and on a vessel's the prices of its energy
-    and the work it moved to each speed bin.
+    the plants it could still order, and on a vessel's the prices of its
+    energy, the work it moved to each speed bin and the cargo-miles of the work
+    it sailed.
   - Speed management is split between the two sides of that boundary. In
     `fleet/`, `speed.py` runs a step's speeds from start to record,
     `speed_range.py` holds the speeds a vessel type can sail, `speed_bins.py`
@@ -251,14 +252,20 @@ the layering changed changes the table with the code.
   the others only read it. The one other route is
   `Simulation` handing a value on as a call argument, such as the counts a
   bunkering LP ran with to the policy functions settling it.
-- Speed management crosses between fleet and bunker on a vessel's expectation.
-  The fleet writes the operating point, the `speed_bins` and the
-  `ship_year_cost`; the bunkering writes back the `moved_work_shares` of the
-  work it moved, the energy prices and the `energy_delivered_*`. Across that
-  exchange:
+- Speed management crosses between fleet and bunker on a vessel's expectation,
+  and between policy and bunker on a regulation's. The fleet writes the
+  operating point, the `speed_bins` and the `ship_year_cost`; policy writes,
+  beside a vessel's allowance, the allowance a cargo-mile on each leg earns it
+  (`allowance_per_cargo_mile*`); the bunkering writes back the
+  `moved_work_shares` of the work it moved, the energy prices, the
+  `energy_delivered_*` and, after each solve, the cargo-miles on each leg of
+  the work it sailed (`cargo_miles_leg*_sailed`), on which policy settles the
+  regulations. Across that exchange:
   - The operating point the LP's right-hand sides read is exactly the mix of
     the bins it is offered, so an LP that moves no work keeps the operating
-    point, and a choice of one bin is that bin exactly.
+    point, and a choice of one bin is that bin exactly. Where it moves none,
+    the cargo-miles sailed are the operating point's exactly, and so is a
+    regulation's measure of them.
   - A vessel type without bins enters the LP with its operating point alone,
     as with speed management off.
   - The existing scope's choice does not rewrite the operations: a ship's
@@ -267,11 +274,17 @@ the layering changed changes the table with the code.
   - The next step starts at the mean speed the existing scope sailed.
 - A `BunkerAlgorithm` keeps its LP between solves: the first build adds every
   row and column, later builds update them and remove those no longer needed
-  (`bunker/_cleanup.py`). A row leaves every record that could still write a
-  coefficient to it before it leaves the model (`remove_moved_work_row`). The
-  HiGHS model keeps a removed row in place, always holding, and takes a later
-  write to it without a word, where the Gurobi model stops the run, and CI
-  runs HiGHS alone.
+  (`bunker/_cleanup.py`). A later build writes every coefficient a kept row
+  holds, a zero included, so that none stays from an earlier build; a zero of
+  a moved-work column in a row it is not in is no term, and is not written
+  (`set_moved_work_coefficient`). A row leaves every record that could still
+  write a coefficient to it before it leaves the model. `remove_moved_work_row`
+  does so for a row that holds moved-work terms after setting those terms to
+  zero. The HiGHS model keeps a removed row in place, always holding, and with
+  its entries. The selection counts those entries among a column's, so a
+  moved-work column would carry the entries of every row it was ever in. HiGHS
+  also takes a later write to a removed row without a word, while the Gurobi
+  model stops the run. CI runs HiGHS alone.
 - The plain node attributes another domain reads are:
   - DSL inputs;
   - what the lifecycle hooks derive from them (`Route.distinct_ports`);

@@ -7,12 +7,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
+import numpy as np
+
+from navigate.simulation.bunker._moved_work import (
+    get_moved_work,
+    set_moved_work_coefficients,
+)
+
 if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._solver import Terms, Variable
+    from navigate.simulation.bunker._solver import Constraint, Terms, Variable
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
+    from navigate.util.types_ import FloatArray
 
 
 class _Weights(NamedTuple):
@@ -120,6 +128,103 @@ def calculate_regulation_terms(
     energy_terms = list(zip(variables, energies, strict=True))
 
     return constraint_terms, emission_terms, energy_terms
+
+
+def set_moved_allowance_coefficients(
+    alg: BunkerAlgorithm,
+    constraint: Constraint,
+    vessel: Vessel,
+    regulation: Regulation,
+) -> None:
+    r"""
+    Set the moved work's coefficients of a vessel's allowance in a row of its term.
+
+    A regulation whose measure counts cargo-miles gives a vessel the allowance its
+    cargo-miles on each leg earn, and a speed bin has other cargo-miles on its legs
+    than the operating point where the route's sailing conditions differ in
+    utilization. A vessel type that can move work to its bins is so held to the
+    allowance of the mix of its operating point and its bins: the row of its term
+    takes the moved work's terms of the allowance on the left-hand side
+    (_moved_work), with the allowance of the cargo-miles of the operating point,
+    R_op, and of bin k,
+
+        R_k = \sum_l (a_l C_{k,l} + a'_l C'_{k,l})
+
+    where a_l and a'_l are the allowance an actual and a nominal cargo-mile on leg
+    l earns, read from the regulation's expectation, and C_{k,l} and C'_{k,l} the
+    bin's actual and nominal cargo-miles on the leg.
+
+    Every regulation sets the terms, at every build, so that a row the LP keeps
+    between builds never holds those of an allowance per cargo-mile no longer
+    given. R_op is the allowance of the operating point's cargo-miles, not the
+    vessel's allowance: under ABSOLUTE and INTENSITY every a is zero, so every
+    coefficient is an exact zero and an allowance not earned by the work stays at
+    the vessels in service; under a transport measure the two agree to rounding.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    constraint
+        Row holding the vessel's term against its allowance.
+    vessel
+        Vessel whose allowance the row holds.
+    regulation
+        Regulation giving the allowance.
+    """
+    moved = get_moved_work(alg, vessel)
+    if moved is None:
+        return
+
+    idx = alg.idx
+    bins = moved.bins
+    operating_point = vessel.expectation
+    a, a_nominal = _get_allowance_per_cargo_mile(vessel, regulation, idx)
+
+    cargo_miles = np.array(operating_point.cargo_miles_leg.at[idx])
+    cargo_miles_nominal = np.array(operating_point.cargo_miles_leg_nominal.at[idx])
+
+    allowance = a @ cargo_miles + a_nominal @ cargo_miles_nominal
+    allowance_bins = a @ bins.cargo_miles_leg + a_nominal @ bins.cargo_miles_leg_nominal
+
+    set_moved_work_coefficients(alg, constraint, moved, allowance_bins, allowance)
+
+
+def _get_allowance_per_cargo_mile(
+    vessel: Vessel, regulation: Regulation, idx: int
+) -> tuple[FloatArray, FloatArray]:
+    """
+    Return the allowance a cargo-mile on each of a vessel's legs earns it.
+
+    Policy stores what a cargo-mile earns and the fleet the cargo-miles, so the
+    bunker, which reads both, derives the allowance (ARCHITECTURE.md, Data-flow
+    invariants).
+
+    Parameters
+    ----------
+    vessel
+        Vessel policed.
+    regulation
+        Regulation giving the allowance.
+    idx
+        Time-step index the allowance is read at.
+
+    Returns
+    -------
+    tuple[FloatArray, FloatArray]
+        Allowance an actual cargo-mile on each leg earns, in the order of
+        ``Route.get_legs``, in tCO2e/cargo-mile; then that of a nominal cargo-mile.
+    """
+    v = vessel.name
+    expectation = regulation.expectation
+    per_actual = expectation.allowance_per_cargo_mile
+    per_nominal = expectation.allowance_per_cargo_mile_nominal
+
+    keys = [(v, leg) for leg in vessel.route.get_leg_keys()]
+    actual = np.array([per_actual[key][idx] for key in keys])
+    nominal = np.array([per_nominal[key][idx] for key in keys])
+
+    return actual, nominal
 
 
 def _calculate_weights(

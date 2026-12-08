@@ -11,7 +11,6 @@ import numpy as np
 
 from navigate.core.enum_ import RegulationMeasureID, RegulationSchemeID
 from navigate.simulation.policy._policed import (
-    calculate_achieved_measure,
     get_adjusted_threshold,
     normalize_by_measure,
     select_policed,
@@ -20,6 +19,7 @@ from navigate.simulation.policy.bunkering_inputs import (
     calculate_vessel_allowance,
     calculate_vessel_spend_coefficients,
 )
+from navigate.simulation.policy.measure import calculate_achieved_measure
 
 if TYPE_CHECKING:
     from navigate.core.nodes.regulation import Regulation
@@ -42,11 +42,16 @@ def calculate_adjusted_regulation_thresholds(
     Adjust the thresholds of the regulations a bunkering LP's first solve left unmet.
 
     A regulation that allows threshold adjustment and is not complied with has its
-    threshold raised to the compliance the solve achieved, and the bunkering input
-    the threshold enters rewritten at the LP's time step: the allowances, or under
-    INTENSITY the spend coefficients. Every active regulation gets its adjusted
-    thresholds written: the original where it is complied with, NaN where it allows
-    no adjustment.
+    threshold raised to the compliance the solve achieved on the work it sailed, and
+    the bunkering input the threshold enters rewritten at the LP's time step: the
+    allowances, or under INTENSITY the spend coefficients. Every active regulation
+    gets its adjusted thresholds written: the original where it is complied with,
+    NaN where it allows no adjustment.
+
+    The second solve meets an adjusted threshold where the measure is the same at
+    whatever it chooses. Under a transport measure the threshold also scales the
+    allowance each speed bin earns, so the second solve may sail another mix of
+    speeds than the first, and exceed the threshold adjusted to the first's.
 
     Parameters
     ----------
@@ -117,8 +122,10 @@ def _calculate_individual(
             expectation.adjusted_vessel_threshold[vessel_name][idx] = threshold
             continue
 
-        _calculate_achieved_vessel_threshold(regulation, vessel_name, idx)
-        _calculate_adjusted_bunkering_inputs(regulation, vessels[vessel_name], idx)
+        vessel = vessels[vessel_name]
+
+        _calculate_achieved_vessel_threshold(regulation, vessel, idx)
+        _calculate_adjusted_bunkering_inputs(regulation, vessel, idx)
         is_adjusted = True
 
     expectation.adjusted_shared_threshold[idx] = np.nan
@@ -146,17 +153,19 @@ def _calculate_flexible(
         expectation.adjusted_shared_threshold[idx] = np.nan
         return False
 
-    shared_threshold = _calculate_shared_threshold(regulation, policed, idx)
+    shared_threshold = _calculate_shared_threshold(regulation, vessels, policed, idx)
     expectation.adjusted_shared_threshold[idx] = shared_threshold
 
     # the shared threshold of an ABSOLUTE pool is the pool's total, not a value per
     # vessel, so the vessels' thresholds are scaled to it by one factor, which keeps
     # the regulator's split of the pool
     if regulation.measure == RegulationMeasureID.ABSOLUTE:
-        _calculate_scaled_vessel_thresholds(regulation, policed, shared_threshold, idx)
+        _calculate_scaled_vessel_thresholds(
+            regulation, vessels, policed, shared_threshold, idx
+        )
     else:
         for vessel_name in policed:
-            _calculate_achieved_vessel_threshold(regulation, vessel_name, idx)
+            _calculate_achieved_vessel_threshold(regulation, vessels[vessel_name], idx)
 
     for vessel_name in policed:
         _calculate_adjusted_bunkering_inputs(regulation, vessels[vessel_name], idx)
@@ -165,7 +174,10 @@ def _calculate_flexible(
 
 
 def _calculate_shared_threshold(
-    regulation: Regulation, policed: dict[str, float], idx: int
+    regulation: Regulation,
+    vessels: dict[str, Vessel],
+    policed: dict[str, float],
+    idx: int,
 ) -> float:
     """Calculate the adjusted threshold the pool's achieved emissions meet."""
     expectation = regulation.expectation
@@ -175,7 +187,7 @@ def _calculate_shared_threshold(
 
     for vessel_name, count in policed.items():
         emissions = expectation.vessel_emissions[vessel_name][idx]
-        measure = calculate_achieved_measure(regulation, vessel_name, idx)
+        measure = calculate_achieved_measure(regulation, vessels[vessel_name], idx)
 
         total_emissions += count * emissions
         total_measure += count * measure
@@ -185,6 +197,7 @@ def _calculate_shared_threshold(
 
 def _calculate_scaled_vessel_thresholds(
     regulation: Regulation,
+    vessels: dict[str, Vessel],
     policed: dict[str, float],
     shared_threshold: float,
     idx: int,
@@ -208,7 +221,7 @@ def _calculate_scaled_vessel_thresholds(
     # keep and each vessel is held to its own emissions
     if pooled_threshold <= 0.0:
         for vessel_name in policed:
-            _calculate_achieved_vessel_threshold(regulation, vessel_name, idx)
+            _calculate_achieved_vessel_threshold(regulation, vessels[vessel_name], idx)
         return
 
     factor = shared_threshold / pooled_threshold
@@ -219,13 +232,14 @@ def _calculate_scaled_vessel_thresholds(
 
 
 def _calculate_achieved_vessel_threshold(
-    regulation: Regulation, vessel_name: str, idx: int
+    regulation: Regulation, vessel: Vessel, idx: int
 ) -> None:
     """Adjust a vessel's threshold to what its own achieved emissions meet."""
+    vessel_name = vessel.name
     expectation = regulation.expectation
 
     emissions = expectation.vessel_emissions[vessel_name][idx]
-    measure = calculate_achieved_measure(regulation, vessel_name, idx)
+    measure = calculate_achieved_measure(regulation, vessel, idx)
 
     threshold = _adjust_threshold(regulation, emissions, measure)
     expectation.adjusted_vessel_threshold[vessel_name][idx] = threshold
@@ -235,19 +249,16 @@ def _calculate_adjusted_bunkering_inputs(
     regulation: Regulation, vessel: Vessel, idx: int
 ) -> None:
     """Calculate the bunkering input a vessel's adjusted threshold enters, at `idx`."""
-    vessel_name = vessel.name
-    expectation = regulation.expectation
+    # each vessel enters the re-solve at the threshold it is settled on, under a
+    # FLEXIBLE scheme the pool's shared one: the re-solved pool then holds the
+    # allowance it is settled on, and its constraint dual carries cross-vessel cost
+    # differentiation (dirty vessels are net payers, clean vessels net receivers)
+    threshold = get_adjusted_threshold(regulation, vessel.name, idx)
 
-    if regulation.measure != RegulationMeasureID.INTENSITY:
-        threshold = expectation.adjusted_vessel_threshold[vessel_name][idx]
-        calculate_vessel_allowance(regulation, vessel_name, threshold, idx)
-        return
-
-    # a FLEXIBLE scheme calibrates to the fleet-aggregate intensity, so the
-    # re-solved constraint dual carries cross-vessel cost differentiation (dirty
-    # vessels are net payers, clean vessels net receivers)
-    threshold = get_adjusted_threshold(regulation, vessel_name, idx)
-    calculate_vessel_spend_coefficients(regulation, vessel, threshold, idx)
+    if regulation.measure == RegulationMeasureID.INTENSITY:
+        calculate_vessel_spend_coefficients(regulation, vessel, threshold, idx)
+    else:
+        calculate_vessel_allowance(regulation, vessel, threshold, idx)
 
 
 def _adjust_threshold(
