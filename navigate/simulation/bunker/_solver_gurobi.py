@@ -130,6 +130,10 @@ class GurobiModel:
         self._rows: list[Any] = []
         self._row_names: list[ElementName] = []
 
+        # the right-hand sides as last set, indexed by handle; Gurobi holds a set
+        # attribute pending until its next update, and reads the old value till then
+        self._rhs: list[float] = []
+
         # status of the last solve, and the values and duals of the last that ended
         # optimal, indexed by handle; Gurobi discards its own on every change of the
         # model, such as the restore of the costs after a run
@@ -156,6 +160,7 @@ class GurobiModel:
 
         self._rows.append(row)
         self._row_names.append(name)
+        self._rhs.append(0.0)
 
         return constraint
 
@@ -170,6 +175,7 @@ class GurobiModel:
     def set_rhs(self, constraint: Constraint, value: float) -> None:
         """Set the right-hand side of a constraint."""
         self._rows[constraint].RHS = value
+        self._rhs[constraint] = value
 
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable."""
@@ -215,9 +221,8 @@ class GurobiModel:
         return dual
 
     def rhs(self, constraint: Constraint) -> float:
-        """Return the right-hand side of a constraint."""
-        rhs: float = self._rows[constraint].RHS
-        return rhs
+        """Return the right-hand side of a constraint as last set, solved or not."""
+        return self._rhs[constraint]
 
     def compute_iis(self) -> list[str]:
         """Return the names of the constraints in an irreducible infeasible subset."""

@@ -130,7 +130,7 @@ class Model(Protocol):
         """
 
     def rhs(self, constraint: Constraint) -> float:
-        """Return the right-hand side of a constraint."""
+        """Return the right-hand side of a constraint as last set, solved or not."""
 
     def compute_iis(self) -> list[str]:
         """
