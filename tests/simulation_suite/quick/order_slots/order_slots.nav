@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ORDER SLOTS - the producer may order one plant a year, fewer than the
+# tightening intensity standard calls for, of three types alike but for their
+# lead time: orders.inc's and a copy of it, delivered three years after their
+# order, and a copy delivered after one (slots.inc).
+# No partner. Shows: producer.development of 1 a year from 2027, each slot
+# taken by the type that delivers when the fuel first pays for a plant: the
+# 2027 and 2028 slots by a three-year type, which of the two a tie, and from
+# 2029 by the one-year type, so that diesel_electro global.bunker_mass is two
+# plants' worth, 73 kt, in 2030 and 36.5 kt more each year after. From 2031
+# the fuel is short: regulation.remedial_units, and port.bunker_price 4,435
+# USD/t, oil plus the remedial cost of its CO2.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "slots.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

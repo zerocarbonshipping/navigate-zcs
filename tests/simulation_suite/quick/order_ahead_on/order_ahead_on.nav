@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ORDER AHEAD ON - e-diesel plants that take three years to deliver, for an
+# intensity standard in force from the start that steps to 70 kg/GJ in 2035
+# (orders.inc, announcement.inc).
+# Partner order_ahead_off differs only in switch.inc: the standard is
+# activated by an event in 2035, so no one foresees it before.
+# Shows: producer.development of 23.4 plants in 2032, delivered as the
+# standard steps, then about 0.7 a year more as trade grows; diesel_electro
+# global.bunker_mass from 2035 and no regulation.remedial_units. Off: 25.6
+# plants in 2035, the fuel from 2038 and remedial_units in 2035-2037. The
+# plants are ordered where their fuel is expected at 700 USD/t, what a new
+# plant takes: 400 to run and 6,000 / 20 = 300 of capital; port.bunker_price
+# is a tie, as the vessels buy all the plants make, today 503, what a ton
+# saves on oil.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/trade_growth.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/announcement.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Include "../0_includes/announcement_events.inc"
+}
