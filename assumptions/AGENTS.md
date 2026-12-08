@@ -13,7 +13,9 @@ It is model content under CC-BY-4.0, not code.
   deck references but does not declare at exactly that path, so the file
   name is the node's name. `modules/<module>.inc` holds a module a deck loads
   with `Load`, its name in snake_case (`DefaultFleet` is
-  `default_fleet.inc`).
+  `default_fleet.inc`). `modules.nav` loads every module, in an order they
+  load in together: a new module gets its `Load` there, or
+  `navigate --check` fails.
 - Attributes and keywords are spelled as on the node's page in
   `docs/reference_manual/` (`Capex`, not `CAPEX`).
 - A value changes only with its reference or a justification, which the

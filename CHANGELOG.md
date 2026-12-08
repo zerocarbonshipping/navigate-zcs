@@ -13,6 +13,15 @@ change.
 
 <!-- What gets an entry: CONTRIBUTING.md, Changelog. -->
 
+## [Unreleased]
+
+### Added
+- `navigate --check -d DIR` reads an assumptions folder as decks read it:
+  every default node alone, and every module through the folder's new
+  `modules.nav`, which loads them all in order. It lists the errors a deck
+  would meet and the default calculators nothing references, and exits with 1
+  on an error.
+
 ## [1.1.0] - 2026-12-02
 
 Writes results schema 1.

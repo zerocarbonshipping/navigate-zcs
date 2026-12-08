@@ -261,6 +261,7 @@ class Collector:
         self.general: dict[NodeTypeID, list[Assignment]] = {}
         self.events: list[EventBlock] = []
         self.timeline: list[StepDate] = []
+        self.modules: list[Path] = []
 
         self._params: Params = Params(params or {})
         self._origin: Origin = Origin.DECK
@@ -304,6 +305,18 @@ class Collector:
                 "--set %s is unused: no file of the deck has '%%%s%%'.", name, name
             )
 
+    def read_default(self, key: Key) -> None:
+        """
+        Read a default node and the nodes it references, as a deck naming it alone does.
+
+        Parameters
+        ----------
+        key
+            The node to read, whose file the library must hold.
+        """
+        self._pull_required(key, SourceLocation())
+        self._pull_references()
+
     def _read_directive(
         self, directive: Directive, directory: Path, section: SectionID
     ) -> None:
@@ -324,6 +337,7 @@ class Collector:
 
         logger.debug("[%s] Load %s from %s", section.name, directive.name, path)
 
+        self.modules.append(path)
         self._read_file(path, deck_line, section)
 
     def _read_file(self, path: Path, deck_line: int, section: SectionID) -> None:

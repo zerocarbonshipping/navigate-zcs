@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# Every module, in an order they load in together: a module may apply to the
+# nodes the modules before it declare. It loads the global and the split fleets
+# and voyages side by side, so it is no scenario: navigate --check reads the
+# modules through it. A new module gets its Load here.
+
+DEFINE {
+    Load DefaultModelDefinition
+
+    # fleets
+    Load DefaultFleet
+    Load DefaultFleetInternational
+    Load DefaultFleetDomestic
+
+    # voyages
+    Load DefaultPort
+    Load DefaultVoyage
+    Load DefaultVoyageInternational
+    Load DefaultVoyageDomestic
+
+    # fuels
+    Load DefaultEmission
+    Load DefaultFeedstock
+    Load DefaultFuel
+    Load DefaultProducer
+    Load DefaultPlant
+    Load DefaultRegion
+    Load DefaultSource
+    Load DefaultTransport
+
+    # regulations
+    Load DefaultRegulation
+
+    # calibration
+    Load DefaultCalibration
+}
+
+EVENTS {
+    Load DefaultConverterAvailable
+    Load DefaultTimeStepYearly
+}

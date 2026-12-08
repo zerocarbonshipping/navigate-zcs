@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""The navigate command line: run a simulation deck."""
+"""The navigate command line: run a simulation deck, or check an assumptions folder."""
 
 from __future__ import annotations
 
@@ -13,13 +13,18 @@ import os
 import pstats
 import re
 import sys
+import textwrap
 import traceback
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from navigate.app.logs import LOG_LEVELS, RunLog, print_preamble
-from navigate.driver import SCHEMA_VERSION, SOLVER_BACKENDS, run_deck
+from navigate.driver import SCHEMA_VERSION, SOLVER_BACKENDS, check_library, run_deck
 from navigate.exceptions import NavigateError
 from navigate.util import navigate_version
+
+if TYPE_CHECKING:
+    from navigate.driver import LibraryCheck
 
 ASSUMPTIONS_ENV_VAR = "ASSUMPTIONS_DATA_DIR"
 
@@ -30,6 +35,17 @@ _PARAM_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 # the errors a run reports: logged with their traceback, printed to the console
 _FATAL_ERRORS = (NavigateError, OSError)
+
+# the arguments of a run, by destination, with the flag --check names refusing them
+_RUN_ARGUMENTS = {
+    "filename": "a deck PATH",
+    "profile": "-p/--profile",
+    "params": "--set",
+    "name": "--name",
+    "output_dir": "--output-dir",
+    "log_level": "-l/--log-level",
+    "solver": "--solver",
+}
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +118,16 @@ def _build_parser() -> argparse.ArgumentParser:
         "then exit.",
     )
     parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Check the assumptions folder given with -d/--data-dir or "
+        f"{ASSUMPTIONS_ENV_VAR} instead of running a deck: read every default node "
+        "alone and every module through the folder's modules.nav, as a deck does, "
+        "and list the errors a deck would meet and the default calculators no "
+        "deck needs. Exits with 1 on an error. Takes no deck and no option but "
+        "-d/--data-dir.",
+    )
+    parser.add_argument(
         "-p",
         "--profile",
         action="store_true",
@@ -162,6 +188,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "filename",
+        nargs="?",
         type=_deck_file,
         metavar="PATH",
         help="Path to the .nav or .unc simulation deck to run.",
@@ -176,12 +203,20 @@ def main() -> int:
     Returns
     -------
     int
-        The exit code: 0 on success, 1 on a fatal error or a run that logged
-        an ERROR, 130 on interrupt. A usage error exits with 2 through argparse
-        instead.
+        The exit code: 0 on success, 1 on a fatal error, a run that logged
+        an ERROR or a check that found an error, 130 on interrupt. A usage
+        error exits with 2 through argparse instead.
     """
     parser = _build_parser()
     args = parser.parse_args()
+
+    if args.check:
+        _check_arguments(parser, args)
+        return _check(args.data_dir)
+
+    if args.filename is None:
+        parser.error("the following arguments are required: PATH")
+
     args.params = _params_by_name(parser, args.params)
 
     # the defaults derive from the deck: its file name and its folder; a run with
@@ -243,6 +278,56 @@ def _run(args: argparse.Namespace, run_log: RunLog) -> None:
 
         run_log.log_summary()
         run_log.print_notice()
+
+
+def _check_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Exit through the parser where --check has an argument of a run, or no folder."""
+    for destination, flag in _RUN_ARGUMENTS.items():
+        if getattr(args, destination) != parser.get_default(destination):
+            parser.error(f"argument --check: not allowed with {flag}")
+
+    if args.data_dir is None:
+        parser.error(
+            "argument --check: needs the assumptions folder, given with "
+            f"-d/--data-dir or the {ASSUMPTIONS_ENV_VAR} environment variable"
+        )
+
+
+def _check(data_dir: Path) -> int:
+    """Check an assumptions folder, print what was found and return the exit code."""
+    try:
+        check = check_library(data_dir)
+    except OSError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    _report_check(check, data_dir)
+
+    return 0 if check.passed else 1
+
+
+def _report_check(check: LibraryCheck, data_dir: Path) -> None:
+    """Print each list the check made, one entry per line."""
+    print(
+        f"Checked {check.default_count} default nodes and {check.module_count} "
+        f"modules in '{data_dir}'."
+    )
+    _print_list("Errors", "a deck that reads these stops", check.errors)
+
+    if check.unused is None:
+        print("\nUnused: not listed, as an unread file may reference any of them.")
+    else:
+        meaning = "default calculators no default node or module reads"
+        _print_list("Unused", meaning, check.unused)
+
+    verdict = "passed" if check.passed else f"failed with {len(check.errors)} errors"
+    print(f"\nThe check {verdict}.")
+
+
+def _print_list(title: str, meaning: str, entries: list[str]) -> None:
+    print(f"\n{title} ({len(entries)}): {meaning}")
+    for entry in entries:
+        print(textwrap.indent(entry, "  "))
 
 
 def _version_line() -> str:

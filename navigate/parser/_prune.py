@@ -16,7 +16,8 @@ runs no command. A port such a Jurisdiction names or matches by wildcard, but
 nothing keeps, is dropped from it.
 
 The prune phase is optional: without it, every declaration is kept and every
-bound event applies as bound.
+bound event applies as bound. The library check starts the walk elsewhere: at
+a default node it reads alone, or at every node the modules declare.
 """
 
 from __future__ import annotations
@@ -30,6 +31,8 @@ from navigate.parser._collect import Origin, matching
 from navigate.parser._syntax import Assignment, bulleted, item_references
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from navigate.parser._collect import Collector, Declaration, EventBlock, Key
     from navigate.parser._resolve import BoundEvent
     from navigate.parser._syntax import BodyItem
@@ -68,9 +71,13 @@ class Pruning:
     events: list[BoundEvent]
 
 
-def prune(collector: Collector, events: list[BoundEvent]) -> Pruning:
+def prune(
+    collector: Collector,
+    events: list[BoundEvent],
+    roots: Collection[Key] | None = None,
+) -> Pruning:
     """
-    Keep the declarations a top-level node reaches, and the events targeting them.
+    Keep the declarations the roots reach, and the events targeting them.
 
     Parameters
     ----------
@@ -78,6 +85,9 @@ def prune(collector: Collector, events: list[BoundEvent]) -> Pruning:
         The deck as collected, every default pulled.
     events
         The events bound to the declarations they target.
+    roots
+        The declarations the walk starts at; None starts it at every top-level
+        node, as a run does.
 
     Returns
     -------
@@ -90,7 +100,10 @@ def prune(collector: Collector, events: list[BoundEvent]) -> Pruning:
     DeckError
         If a reached node references a name the deck and the library lack.
     """
-    reached = _reach(collector, events)
+    if roots is None:
+        roots = [key for key in collector.declarations if key[0] in ROOT_TYPES]
+
+    reached = _reach(collector, events, roots)
     kept = [key for key in collector.declarations if key in reached]
     kept_events = _keep_events(events, reached)
 
@@ -100,8 +113,10 @@ def prune(collector: Collector, events: list[BoundEvent]) -> Pruning:
     return Pruning(kept, kept_events)
 
 
-def _reach(collector: Collector, events: list[BoundEvent]) -> set[Key]:
-    """Walk the references from the top-level nodes; return the declarations reached."""
+def _reach(
+    collector: Collector, events: list[BoundEvent], roots: Collection[Key]
+) -> set[Key]:
+    """Walk the references from the roots; return the declarations reached."""
     declarations = collector.declarations
 
     blocks_of: dict[Key, list[EventBlock]] = {}
@@ -109,7 +124,7 @@ def _reach(collector: Collector, events: list[BoundEvent]) -> set[Key]:
         for key in targets:
             blocks_of.setdefault(key, []).append(block)
 
-    reached = {key for key in declarations if declarations[key].node_type in ROOT_TYPES}
+    reached = set(roots)
     frontier = list(reached)
 
     while frontier:

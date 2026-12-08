@@ -5,4 +5,5 @@
 
 from __future__ import annotations
 
+from navigate.parser._library_check import LibraryCheck, check_library
 from navigate.parser.parser import Parser

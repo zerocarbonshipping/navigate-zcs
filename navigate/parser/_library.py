@@ -15,11 +15,12 @@ from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from navigate.core.enum_ import NodeTypeID
 from navigate.util import DISTRIBUTION, attribute_to_instance_name, navigate_version
 
 if TYPE_CHECKING:
-    from navigate.core.enum_ import NodeTypeID
     from navigate.exceptions import DeckError
+    from navigate.parser._collect import Key
     from navigate.parser._syntax import SourceLocation
 
 _REPOSITORY = "https://github.com/zerocarbonshipping/navigate-zcs"
@@ -39,6 +40,23 @@ class Library:
         """Return the file of a module named as a deck loads it, or None."""
         file_name = attribute_to_instance_name(module)
         return self._file("modules", f"{file_name}.inc")
+
+    def default_nodes(self) -> list[Key]:
+        """Return every node ``defaults/`` holds, by node type, then by name."""
+        nodes: list[Key] = []
+        for node_type in NodeTypeID:
+            files = self._files("defaults", str(node_type))
+            nodes.extend((node_type, path.stem) for path in files)
+
+        return nodes
+
+    def module_files(self) -> list[Path]:
+        """Return the file of every module, in path order."""
+        return self._files("modules")
+
+    def modules_deck(self) -> Path | None:
+        """Return the deck that loads every module, or None if the library has none."""
+        return self._file("modules.nav")
 
     def missing_default_error(
         self, node_type: NodeTypeID, name: str, source: SourceLocation
@@ -65,6 +83,13 @@ class Library:
 
         path = self._root.joinpath(*parts)
         return path if path.is_file() else None
+
+    def _files(self, *parts: str) -> list[Path]:
+        if self._root is None:
+            return []
+
+        files = self._root.joinpath(*parts).glob("*.inc")
+        return sorted(path for path in files if path.is_file())
 
 
 def _unavailable_error(subject: str, source: SourceLocation) -> DeckError:

@@ -54,6 +54,7 @@ The following options are available when running Navigate. See them in the comma
 | `-l LEVEL`, `--log-level LEVEL` | Set the log level for the `.log` file. With `DEBUG`, a failed run also prints the full traceback to the console.                                                                                                                                                  |
 | `--solver {auto,gurobi,highs}`  | Solver backend. `auto` tries Gurobi then falls back to HiGHS. Without the flag, the deck's `BunkerOptions` `Solver` applies.                                                                                                                                      |
 | `--version`                     | Print the Navigate version and the results file schema it writes, then exit. |
+| `--check`                       | Check the assumptions folder given with `-d` or `ASSUMPTIONS_DATA_DIR` instead of running a deck, and exit with 1 on an error. See [Checking an assumptions folder](https://zerocarbonshipping.github.io/navigate-zcs/reference_manual/dsl_reference.html#checking-an-assumptions-folder). |
 | `-p`, `--profile`               | Profile the run, write the statistics to the file `<name>.prof` in the output folder and print the 100 functions with the highest cumulative time. A profiled run prints no warning count.                                                   |
 
 ## Tutorials and Example Simulations

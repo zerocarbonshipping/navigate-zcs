@@ -84,7 +84,10 @@ suites also call and which holds the sequence: parse, `Simulation.initialize`,
 per date `Parser.read_events` then `Simulation.step`, `Simulation.finish`,
 `write_results`. `parser/parser.py` and its phase modules describe the parser's
 four phases. A declaration no chain of references connects to a root type is
-pruned, never constructed.
+pruned, never constructed. `--check` runs no deck: `check_library` in
+`parser/_library_check.py` takes every default node, and the modules through
+`assumptions/modules.nav`, through the phases before the build, pruning from
+them instead of the root types.
 
 `Simulation._perform_time_step` holds the exact order of a step: the first sets
 up the existing fleet and production, evolution runs from the second on. The
