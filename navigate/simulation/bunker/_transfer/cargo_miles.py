@@ -31,7 +31,7 @@ def transfer_cargo_miles(alg: BunkerAlgorithm, block: YearBlock) -> None:
     the moved work takes off them (``_moved_work``), as the energy delivered is
     (dual_solution): the operating point's exactly where the type moved no work.
 
-    Every vessel type in the LP gets them at the LP's time-step, in both scopes,
+    Every vessel type in the block gets them at the block's year, in both scopes,
     after each solve, so that the regulations are settled on the work sailed, by
     the threshold adjustment between the two solves among others
     (navigate.simulation.policy).

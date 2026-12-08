@@ -123,7 +123,7 @@ def is_pooled(
     alg: BunkerAlgorithm, block: YearBlock, regulation_name: str, vessel_name: str
 ) -> bool:
     """
-    Check whether a regulation of the LP pools a vessel of the LP.
+    Check whether a regulation pools a vessel in a year of the LP.
 
     Parameters
     ----------
@@ -139,7 +139,7 @@ def is_pooled(
     Returns
     -------
     bool
-        True if the regulation is active and FLEXIBLE, the vessel is in the LP and
+        True if the regulation is active and FLEXIBLE, the vessel is in the block and
         the regulation polices it.
     """
     if regulation_name not in block.regulation_rhs_flexibility:

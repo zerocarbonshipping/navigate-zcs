@@ -65,7 +65,6 @@ from navigate.simulation.bunker._costs import calculate_bunker_prices
 from navigate.simulation.bunker._energy_without_demand import (
     update_energy_prices_without_demand,
 )
-from navigate.simulation.bunker._indices import get_scope_steps
 from navigate.simulation.bunker._objectives import (
     set_market_objectives,
     set_regulation_objectives,
@@ -83,7 +82,10 @@ from navigate.simulation.bunker._transfer.regulation_solution import (
     transfer_regulation_solution,
 )
 from navigate.simulation.bunker._transfer.shore_power import transfer_shore_power
-from navigate.simulation.bunker._transfer.spend import transfer_spend
+from navigate.simulation.bunker._transfer.spend import (
+    reset_spend_energy,
+    transfer_spend,
+)
 from navigate.simulation.bunker._variables import (
     add_market_variables,
     add_regulation_variables,
@@ -106,7 +108,6 @@ if TYPE_CHECKING:
     from navigate.core.nodes.producer import Producer
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._indices import ScopeSteps
     from navigate.simulation.bunker._solver import (
         Model,
         Solver,
@@ -117,15 +118,15 @@ if TYPE_CHECKING:
 
 def _is_admitted(count: FloatLike) -> bool:
     """
-    Check whether the count of a vessel type admits it into a bunkering LP.
+    Check whether the count of a vessel type admits it into a year of a bunkering LP.
 
-    A vessel type enters the LP of its step only with a positive count. The test is
-    exact, as the fleet writes an exact zero for a vessel type not in service, one
-    whose count is negligible against its fleet's total. Expected bunkering needs a
+    A vessel type enters a year only with a positive count there. The test is exact,
+    as the fleet writes an exact zero for a vessel type not in service, one whose
+    count is negligible against its fleet's total. Expected bunkering needs a
     solution for every vessel type allowed as a newbuild, as its results feed the
     uptake metrics of the vessel; such a type not in service therefore carries a low
-    count in the expected scope, so it enters the expected LPs, while existing
-    bunkering drops it.
+    count in the expected scope, so it enters every year of the expected LP, while
+    existing bunkering drops it.
 
     Parameters
     ----------
@@ -143,6 +144,11 @@ def _is_admitted(count: FloatLike) -> bool:
 class BunkerAlgorithm:
     """
     Build, solve and transfer the bunkering LP of one scope at every time-step.
+
+    The LP of a time-step holds a year block for each year the scope bunkers: the
+    existing scope the step's own year, the expected scope every year from the step
+    to the last date. A row holds the columns of one block, so the years share
+    nothing but the solve, and each is bunkered on its own year's inputs.
 
     Parameters
     ----------
@@ -214,15 +220,15 @@ class BunkerAlgorithm:
 
         # the LP of the last build -----------------------------------------------------
 
-        # the model, the regulations in force at its time-step, and its year
+        # the model, the regulations in force at its time-step, and its years
         self.model: Model
         self.active_regulations: dict[str, Regulation]
-        self.block: YearBlock
+        self.blocks: list[YearBlock]
 
     @timed(TimingID.LP_BUILD)
     def build(self, idx: int) -> None:
         """
-        Build the LP model for a time-step, on a model of its own.
+        Build the LP of a time-step, on a model of its own, a block per year.
 
         Parameters
         ----------
@@ -237,19 +243,29 @@ class BunkerAlgorithm:
             if value.active:
                 self.active_regulations[key] = value
 
-        date = str(np.datetime_as_string(self.dates[idx], unit="D"))
-        self.block = YearBlock(idx, date)
-        self._build_block(self.block)
+        self.blocks = []
+
+        for step in self._scope_steps(idx):
+            date = str(np.datetime_as_string(self.dates[step], unit="D"))
+            block = YearBlock(step, date)
+            self._build_block(block)
+            self.blocks.append(block)
 
     @timed(TimingID.LP_BUILD)
-    def update_regulation_constraints(self) -> None:
-        """Update the regulation constraints to the regulation inputs of the step."""
-        block = self.block
+    def update_regulation_constraints(self, blocks: list[YearBlock]) -> None:
+        """
+        Update the regulation constraints of years to their regulation inputs.
 
-        update_regulation_rhs_individual(self, block)
-        update_regulation_rhs_flexibility(self, block)
-        set_regulation_threshold_individual_rows(self, block)
-        set_regulation_threshold_flexibility_rows(self, block)
+        Parameters
+        ----------
+        blocks
+            Year blocks whose regulation inputs changed since the build.
+        """
+        for block in blocks:
+            update_regulation_rhs_individual(self, block)
+            update_regulation_rhs_flexibility(self, block)
+            set_regulation_threshold_individual_rows(self, block)
+            set_regulation_threshold_flexibility_rows(self, block)
 
     def solve(self) -> None:
         """Solve the LP and check that the solve ended optimal."""
@@ -263,11 +279,13 @@ class BunkerAlgorithm:
 
         On each vessel type, the cargo-miles on each leg of the work it sailed, of
         which a transport measure takes the vessel's achieved measure; on each
-        regulation, the regulated emissions and energy and the remedial units. The
-        two transfers read nothing of each other's, so their order is free.
+        regulation, the regulated emissions and energy and the remedial units, each
+        at the year of its block. The two transfers read nothing of each other's, so
+        their order is free.
         """
-        transfer_cargo_miles(self, self.block)
-        transfer_regulation_solution(self, self.block)
+        for block in self.blocks:
+            transfer_cargo_miles(self, block)
+            transfer_regulation_solution(self, block)
 
     @timed(TimingID.LP_TRANSFER)
     def transfer(self) -> None:
@@ -276,48 +294,67 @@ class BunkerAlgorithm:
 
         What the regulations are settled on is transferred after each solve
         (``transfer_regulation_solution``), and so is not transferred again. The
-        energy of the rows without demand is priced after it, by a solve of its own.
+        energy of the rows without demand is priced after it, by a solve of its own
+        over every year.
         """
-        block = self.block
-        prices = calculate_bunker_prices(self, block)
+        reset_spend_energy(self)
 
-        transfer_bunker(self, block, prices)
-        transfer_fuel_market(self, block)
-        transfer_spend(self, block)
-        transfer_shore_power(self, block)
-        transfer_moved_work_shares(self, block)
-        transfer_dual_solution(self, block)
+        for block in self.blocks:
+            prices = calculate_bunker_prices(self, block)
+
+            transfer_bunker(self, block, prices)
+            transfer_fuel_market(self, block)
+            transfer_spend(self, block)
+            transfer_shore_power(self, block)
+            transfer_moved_work_shares(self, block)
+            transfer_dual_solution(self, block)
 
         # last, as its solve leaves the model at another solution
-        update_energy_prices_without_demand(self, block)
+        update_energy_prices_without_demand(self)
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
         """
-        Return the vessels that enter at least one LP built from a time-step.
-
-        Existing bunkering builds one LP, at the time-step itself; expected bunkering
-        builds one for every step of the remaining horizon.
+        Return the vessels that enter at least one year of the LP of a time-step.
 
         Parameters
         ----------
         current_idx
-            Time-step index at which current or forward bunkering is initiated.
+            Index of the time-step the LP is built for.
 
         Returns
         -------
         list[Vessel]
-            Vessels of every fleet with a positive count in a built LP.
+            Vessels of every fleet with a positive count in a year of the LP.
         """
-        steps = get_scope_steps(current_idx, self.scope)
+        steps = self._scope_steps(current_idx)
         admitted: list[Vessel] = []
 
-        for vessel, count in self._vessel_counts(steps):
+        for vessel, count in self._vessel_counts(slice(steps.start, steps.stop)):
             if _is_admitted(count):
                 admitted.append(vessel)
 
         return admitted
 
-    def _vessel_counts(self, steps: ScopeSteps) -> Iterator[tuple[Vessel, FloatLike]]:
+    def _scope_steps(self, idx: int) -> range:
+        """
+        Return the time-steps whose years the LP of a time-step holds.
+
+        Parameters
+        ----------
+        idx
+            Index of the time-step the LP is built for.
+
+        Returns
+        -------
+        range
+            The time-step itself if existing, or every step from it if expected.
+        """
+        if self.scope == BunkerScopeID.EXISTING:
+            return range(idx, idx + 1)
+
+        return range(idx, self.dates.size)
+
+    def _vessel_counts(self, steps: int | slice) -> Iterator[tuple[Vessel, FloatLike]]:
         """
         Walk every vessel of the fleets with its count in this scope.
 

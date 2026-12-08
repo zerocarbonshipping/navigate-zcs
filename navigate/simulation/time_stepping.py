@@ -23,7 +23,7 @@ from navigate.core import (
 from navigate.core.enum_ import BunkerScopeID, TimingID
 from navigate.core.results import GlobalResults, ResultsContext
 from navigate.exceptions import DeckError
-from navigate.simulation.bunker import BunkerAlgorithm, select_backend
+from navigate.simulation.bunker import BunkerAlgorithm, YearBlock, select_backend
 from navigate.simulation.fleet import (
     apply_speed_decisions,
     assign_vessels_to_fleets,
@@ -655,8 +655,8 @@ class Simulation:
         Calculate the inputs of a bunkering run and verify the vessels it admits.
 
         The shore-power potentials and cargo miles are rewritten during the step, and
-        the threshold adjustment of each bunkering LP rewrites the regulation inputs of
-        its own time step, so they are recalculated before each run. The fuel markets
+        the threshold adjustment of a bunkering LP rewrites the regulation inputs of
+        its years, so they are recalculated before each run. The fuel markets
         the run clears are not: they change only where the producers do. The LP
         takes energy demands as given, so the demands must fit the installed converter
         power for it to be feasible.
@@ -687,66 +687,77 @@ class Simulation:
         verify_power_capacity(vessels, self._idx)
 
     def _perform_expected_bunkering(self) -> None:
-        """Run the expected bunkering of every step from this one to the horizon."""
+        """Run the expected bunkering of every year from this step to the horizon."""
         bunker = self._bunker_expected
 
         for vessel in self.nodes.vessels.values():
             vessel.expectation.reset_expected_bunkering()
 
-        for i in range(self._idx, self.timeline.size):
-            self._perform_bunkering(bunker, i)
+        self._perform_bunkering(bunker)
 
-            self._calculate_individual_remedial_expenses(bunker)
-            self._calculate_flexibility_markets(bunker)
+        for block in bunker.blocks:
+            self._calculate_individual_remedial_expenses(block, bunker.scope)
+            self._calculate_flexibility_markets(block, bunker.scope)
 
-    def _perform_bunkering(self, bunker: BunkerAlgorithm, idx: int) -> None:
+    def _perform_bunkering(self, bunker: BunkerAlgorithm) -> None:
         """
-        Build, solve and transfer the bunkering LP of one evaluated time step.
+        Build, solve and transfer the bunkering LP of this step, over all its years.
 
-        The LP is solved again where the threshold adjustment rewrote its regulation
-        inputs after the first solve.
+        The LP is solved again where the threshold adjustment rewrote the regulation
+        inputs of any of its years after the first solve; the rows of those years
+        alone are rewritten.
         """
-        bunker.build(idx)
+        bunker.build(self._idx)
         bunker.solve()
         bunker.transfer_regulation_solution()
 
-        if self._calculate_adjusted_regulation_thresholds(bunker):
-            bunker.update_regulation_constraints()
+        adjusted = self._adjust_regulation_thresholds(bunker.blocks)
+
+        if adjusted:
+            bunker.update_regulation_constraints(adjusted)
             bunker.solve()
             bunker.transfer_regulation_solution()
 
         bunker.transfer()
 
     @timed(TimingID.POLICY)
-    def _calculate_adjusted_regulation_thresholds(
-        self, bunker: BunkerAlgorithm
-    ) -> bool:
-        return calculate_adjusted_regulation_thresholds(
-            self.nodes.regulations,
-            self.nodes.vessels,
-            bunker.block.counts,
-            bunker.block.idx,
-        )
+    def _adjust_regulation_thresholds(self, blocks: list[YearBlock]) -> list[YearBlock]:
+        """Adjust each year's thresholds to its solution; return the years adjusted."""
+        adjusted: list[YearBlock] = []
+
+        for block in blocks:
+            is_adjusted = calculate_adjusted_regulation_thresholds(
+                self.nodes.regulations, self.nodes.vessels, block.counts, block.idx
+            )
+
+            if is_adjusted:
+                adjusted.append(block)
+
+        return adjusted
 
     @timed(TimingID.POLICY)
-    def _calculate_individual_remedial_expenses(self, bunker: BunkerAlgorithm) -> None:
+    def _calculate_individual_remedial_expenses(
+        self, block: YearBlock, scope: BunkerScopeID
+    ) -> None:
         calculate_individual_remedial_expenses(
             self.nodes.regulations,
             self.nodes.vessels,
-            bunker.block.counts,
-            bunker.scope,
-            bunker.block.idx,
+            block.counts,
+            scope,
+            block.idx,
         )
 
     @timed(TimingID.POLICY)
-    def _calculate_flexibility_markets(self, bunker: BunkerAlgorithm) -> None:
+    def _calculate_flexibility_markets(
+        self, block: YearBlock, scope: BunkerScopeID
+    ) -> None:
         calculate_flexibility_markets(
             self.nodes.regulations,
             self.nodes.vessels,
-            bunker.block.counts,
-            bunker.options.solution_tolerance,
-            bunker.scope,
-            bunker.block.idx,
+            block.counts,
+            self.general_nodes.bunker_options.solution_tolerance,
+            scope,
+            block.idx,
         )
 
     @timed(TimingID.TECHNOLOGY_INSTALLATION)
@@ -814,19 +825,17 @@ class Simulation:
         """Run the existing bunkering of this step and settle its regulations."""
         bunker = self._bunker_existing
 
-        self._perform_bunkering(bunker, self._idx)
+        self._perform_bunkering(bunker)
 
-        self._calculate_regulation_compliance(bunker)
-        self._calculate_individual_remedial_expenses(bunker)
-        self._calculate_flexibility_markets(bunker)
+        for block in bunker.blocks:
+            self._calculate_regulation_compliance(block)
+            self._calculate_individual_remedial_expenses(block, bunker.scope)
+            self._calculate_flexibility_markets(block, bunker.scope)
 
     @timed(TimingID.POLICY)
-    def _calculate_regulation_compliance(self, bunker: BunkerAlgorithm) -> None:
+    def _calculate_regulation_compliance(self, block: YearBlock) -> None:
         calculate_regulation_compliance(
-            self.nodes.regulations,
-            self.nodes.vessels,
-            bunker.block.counts,
-            bunker.block.idx,
+            self.nodes.regulations, self.nodes.vessels, block.counts, block.idx
         )
 
     def _calculate_fuel_type_spare(self) -> None:

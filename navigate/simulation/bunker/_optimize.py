@@ -41,7 +41,8 @@ def check_solve_status(alg: BunkerAlgorithm, status: SolveStatusID) -> None:
     An infeasible model raises after its IIS is computed and the model and its
     limiting constraints are written as LP files to the algorithm's
     infeasible_lp_file and beside it. Every other status but optimal raises with
-    the reason the solve ended.
+    the reason the solve ended. The message names the scope and the date of the
+    time-step; a constraint of the IIS ends with the date of its own year.
 
     Parameters
     ----------
@@ -60,7 +61,8 @@ def check_solve_status(alg: BunkerAlgorithm, status: SolveStatusID) -> None:
     if status == SolveStatusID.OPTIMAL:
         return
 
-    scope = alg.scope.name.lower()
+    # the step's own year leads the blocks
+    bunkering = f"{alg.scope.name.lower()} bunkering at {alg.blocks[0].date}"
 
     if status == SolveStatusID.INFEASIBLE:
         iis = alg.model.compute_iis()
@@ -68,7 +70,7 @@ def check_solve_status(alg: BunkerAlgorithm, status: SolveStatusID) -> None:
         alg.model.write_iis(alg.infeasible_lp_file.with_suffix(".ilp"))
         alg.model.write(alg.infeasible_lp_file)
 
-        message = f"Optimal bunkering was infeasible for {scope} bunkering"
+        message = f"Optimal bunkering was infeasible for {bunkering}"
 
         if iis:
             raise InfeasibleLPError(
@@ -85,4 +87,4 @@ def check_solve_status(alg: BunkerAlgorithm, status: SolveStatusID) -> None:
         SolveStatusID.OTHER: "the solver stopped without an optimal solution",
     }[status]
 
-    raise LPSolveError(f"Optimal bunkering failed for {scope} bunkering: {reason}.")
+    raise LPSolveError(f"Optimal bunkering failed for {bunkering}: {reason}.")

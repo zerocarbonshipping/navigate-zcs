@@ -34,7 +34,8 @@ class ElementName(NamedTuple):
     Distinct elements get distinct names, as the error message of an infeasible LP
     names the limiting constraints by them. A node name is therefore quoted: it may
     hold any character but a double quote, also the one that separates the parts.
-    The date of the time step the element belongs to ends the name.
+    The date of the year the element belongs to ends the name, as the LP of a time
+    step holds a block of rows and columns for each year it bunkers.
 
     A stop is named by its port and call number (``Route.get_stop_labels``), which a
     deck author can find on the route, not by its index. An integer in the key of an

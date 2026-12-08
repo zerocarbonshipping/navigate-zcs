@@ -14,9 +14,31 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
+def reset_spend_energy(alg: BunkerAlgorithm) -> None:
+    """
+    Start the spent energy of every fleet vessel from zero, also one out of the LP.
+
+    Only the existing scope transfers spend, of the step's year, which is its one
+    year block.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    if alg.scope != BunkerScopeID.EXISTING:
+        return
+
+    for fleet in alg.fleets.values():
+        for vessel in fleet.vessels:
+            vessel.expectation.reset_spend_energy()
+
+
 def transfer_spend(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Transfer the fuel spend at sea and in port to the vessel expectations and results.
+
+    The spent energy adds to what ``reset_spend_energy`` started from zero.
 
     Parameters
     ----------
@@ -27,11 +49,6 @@ def transfer_spend(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     if alg.scope != BunkerScopeID.EXISTING:
         return
-
-    # every fleet vessel restarts its spent energy from zero, also one out of the LP
-    for fleet in alg.fleets.values():
-        for vessel in fleet.vessels:
-            vessel.expectation.reset_spend_energy()
 
     for (v, c, f, _, _), spend_sea in block.spend_sea.items():
         _transfer_spend(alg, block, v, c, f, alg.model.value(spend_sea))

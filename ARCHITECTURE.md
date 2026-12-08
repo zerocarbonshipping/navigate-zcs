@@ -75,14 +75,16 @@ only through `core` expectations and the bunkering LP. `Simulation` in
   day, converted through `DAYS_PER_YEAR`.
 - Timeline and reported dates: the timeline holds every date of the deck and is
   what the model looks ahead over: expectations span it, and the expected
-  scope runs every step to its end. The reported dates are the timeline to
+  scope bunkers every year to its end. The reported dates are the timeline to
   `EndDate`, the whole timeline by default: the run steps through them,
   applying their events, and results span them
   (`ResultsContext.reported_timeline`). Code that sizes or slices by time names
   which of the two it means.
 - Bunkering LP (`simulation/bunker/`), run as two `BunkerAlgorithm`s: the
   existing scope solves the current step for the fleet as it stands, the
-  expected scope every step to the horizon for the decisions.
+  expected scope every year from the step to the horizon for the decisions.
+  Each solves one LP per step, of a year block (`YearBlock`) per year it
+  bunkers.
 - Domain: a package under `simulation/`; fleet and fuel are the two sides.
 
 ## A run
@@ -286,15 +288,16 @@ the layering changed changes the table with the code.
 - A `BunkerAlgorithm` builds each LP on a model of its own, created by its
   `Solver` (`bunker/_solver.py`), so nothing of an earlier build stays in it.
   Rows and columns are added during the build alone; between its solves the LP
-  changes only in coefficients and right-hand sides. Each row and column is
-  named with the date of its time step.
+  changes only in coefficients and right-hand sides. A row holds the columns of
+  one year block, which reads the inputs of its year alone, so the years share
+  only the solve. Each row and column is named with the date of its year.
 - A solve is one run of the solver, and the values and duals it ends at are
   the step's, whichever of several optimal solutions they are
   (`bunker/_solver.py`). In the expected scope, `BunkerAlgorithm.transfer`
-  ends by solving again with a GJ demanded on each energy row without demand,
-  to price those rows (`bunker/_energy_without_demand.py`). That solve leaves
-  the model at another solution, so it comes after every other transfer and
-  nothing reads the model after it.
+  ends by solving again with a GJ demanded on each energy row without demand
+  of every year, to price those rows (`bunker/_energy_without_demand.py`).
+  That solve leaves the model at another solution, so it comes after every
+  other transfer and nothing reads the model after it.
 - The plain node attributes another domain reads are:
   - DSL inputs;
   - what the lifecycle hooks derive from them (`Route.distinct_ports`);

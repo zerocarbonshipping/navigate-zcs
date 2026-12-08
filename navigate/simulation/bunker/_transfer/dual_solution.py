@@ -21,9 +21,14 @@ if TYPE_CHECKING:
 
 
 class EnergyRow(NamedTuple):
-    """An energy-conservation row of a vessel, with the paths its solution goes to."""
+    """
+    An energy-conservation row of a vessel, with the paths its solution goes to.
+
+    The paths are written at the index of the row's year.
+    """
 
     constraint: Constraint
+    idx: int
     vessel_count: float
     prices: FloatArray
     delivered: FloatArray
@@ -52,8 +57,8 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
     divided likewise, times what the cargo-mile earns under each regulation
     (``_transfer_allowance_prices``). It is zero or negative.
 
-    A vessel type outside the LP gets nothing: its prices and energies at the time
-    step stay zero, as ``reset_expected_bunkering`` left them.
+    A vessel type outside the year's block gets nothing: its prices and energies at
+    the year stay zero, as ``reset_expected_bunkering`` left them.
 
     Parameters
     ----------
@@ -87,7 +92,7 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
 def list_energy_rows(block: YearBlock) -> list[EnergyRow]:
     """
-    List the energy-conservation rows of the LP, sea rows first.
+    List the energy-conservation rows of a year, sea rows first.
 
     Parameters
     ----------
@@ -97,9 +102,10 @@ def list_energy_rows(block: YearBlock) -> list[EnergyRow]:
     Returns
     -------
     list[EnergyRow]
-        Each row with its vessel's count and the paths of its price and energy
-        delivered.
+        Each row with the year's index, its vessel's count and the paths of its
+        price and energy delivered.
     """
+    idx = block.idx
     rows = []
 
     # the sea rows are keyed by a leg's stops, the expectation by its route position
@@ -115,14 +121,14 @@ def list_energy_rows(block: YearBlock) -> list[EnergyRow]:
         prices = expectation.energy_conservation_pi_sea[demand_type][leg]
         delivered = expectation.energy_delivered_sea[demand_type][leg]
 
-        rows.append(EnergyRow(constraint, block.counts[v], prices, delivered))
+        rows.append(EnergyRow(constraint, idx, block.counts[v], prices, delivered))
 
     for (v, p, demand_type), constraint in block.energy_conservation_port.items():
         expectation = block.vessels[v].expectation
         prices = expectation.energy_conservation_pi_port[demand_type][p]
         delivered = expectation.energy_delivered_port[demand_type][p]
 
-        rows.append(EnergyRow(constraint, block.counts[v], prices, delivered))
+        rows.append(EnergyRow(constraint, idx, block.counts[v], prices, delivered))
 
     return rows
 

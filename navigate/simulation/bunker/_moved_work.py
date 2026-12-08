@@ -82,14 +82,14 @@ def get_moved_bins(bins: SpeedBins) -> list[int]:
 
 def get_moved_work(block: YearBlock, vessel: Vessel) -> MovedWork | None:
     """
-    Return the moved-work variables of a vessel type in the LP, with its bins' t.
+    Return the moved-work variables of a vessel type in a year, with its bins' t.
 
     Parameters
     ----------
     block
         The year block.
     vessel
-        Vessel type in the LP.
+        Vessel type in the block.
 
     Returns
     -------
