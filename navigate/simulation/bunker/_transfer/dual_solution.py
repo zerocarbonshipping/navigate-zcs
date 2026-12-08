@@ -155,23 +155,24 @@ def _calculate_delivered(alg: BunkerAlgorithm, constraint: Constraint) -> float:
 
 def _transfer_allowance_prices(alg: BunkerAlgorithm) -> None:
     r"""
-    Transfer the price of the allowance an actual and a nominal cargo-mile earns.
+    Transfer the allowance prices of a cargo-mile on each leg, actual and nominal.
 
     A vessel's term under a regulation is held against its allowance in one row: its
     INDIVIDUAL threshold row, T - w <= R, or in a FLEXIBLE pool the definition of
     its pooled term, \sum_t \phi_t k_t z_t - T = 0. In either, the right-hand side
     rising by a unit is the vessel earning a unit more allowance: R rises in the
     first, T falls in the second. The row's dual divided by the number of vessels,
-    \pi_r, is so the change of the total cost per unit of allowance a vessel earns,
-    zero or negative. The price of an actual cargo-mile on leg l sums over the
-    vessel's rows
+    \pi_r, is then the change of the total cost per unit of allowance a vessel
+    earns, zero or negative. The prices of an actual and a nominal cargo-mile on leg
+    l sum over the vessel's rows
 
         \pi_l = \sum_r \pi_r a_{r,l}
+        \pi'_l = \sum_r \pi_r a'_{r,l}
 
-    with a_{r,l} the allowance the cargo-mile earns under regulation r
-    (``get_allowance_per_cargo_mile``), and that of a nominal cargo-mile likewise.
-    It is zero where no row holds the vessel, and where the regulations' measures
-    count no cargo-miles.
+    with a_{r,l} and a'_{r,l} the allowance an actual and a nominal cargo-mile on
+    the leg earns under regulation r (``get_allowance_per_cargo_mile``). They are
+    zero where no row holds the vessel, and where the regulations' measures count no
+    cargo-miles.
 
     Parameters
     ----------

@@ -1,7 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Read the allowance a cargo-mile earns a vessel under a regulation."""
+"""
+Read the allowance a cargo-mile earns a vessel under a regulation.
+
+Policy stores what a cargo-mile earns and the fleet the cargo-miles; the bunker reads
+both, to hold a vessel type to the allowance of its moved work and to price that
+allowance (ARCHITECTURE.md, Data-flow invariants).
+"""
 
 from __future__ import annotations
 
@@ -20,10 +26,6 @@ def get_allowance_per_cargo_mile(
 ) -> tuple[FloatArray, FloatArray]:
     """
     Return the allowance a cargo-mile on each of a vessel's legs earns it.
-
-    Policy stores what a cargo-mile earns and the fleet the cargo-miles, so the
-    bunker, which reads both, derives the allowance (ARCHITECTURE.md, Data-flow
-    invariants).
 
     Parameters
     ----------

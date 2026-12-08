@@ -259,10 +259,11 @@ the layering changed changes the table with the code.
   (`allowance_per_cargo_mile*`); the bunkering writes back the
   `moved_work_shares` of the work it moved, the `energy_delivered_*`, the
   energy prices and the price of the allowance a cargo-mile on each leg earns
-  (`allowance_pi_leg*`), the prices the fleet calibrates the `ship_year_cost`
-  at, and, after each solve, the cargo-miles on each leg of the work it sailed
-  (`cargo_miles_leg*_sailed`), on which policy settles the regulations. Across
-  that exchange:
+  (`allowance_pi_leg*`), and, after each solve, the cargo-miles on each leg of
+  the work it sailed (`cargo_miles_leg*_sailed`), on which policy settles the
+  regulations. The fleet calibrates the `ship_year_cost` at the bunkering's
+  prices of the energy, the shore-power limits and that allowance. Across that
+  exchange:
   - The operating point the LP's right-hand sides read is exactly the mix of
     the bins it is offered, so an LP that moves no work keeps the operating
     point, and a choice of one bin is that bin exactly. Where it moves none,
