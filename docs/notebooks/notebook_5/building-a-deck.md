@@ -230,7 +230,8 @@ and listed in the `.nav` header.
 
 - Build from a working deck, never from scratch: copy the folder of the deck your
   prompt bank entry names into the case's folder, rename its `.nav` (and its
-  `.unc`, if it has one) to the case's name, and change only what the case sheet
+  `.unc`, if it has one) to the case's name (on Colab, `_new_case.py` has done
+  both: copy and rename nothing yourself), and change only what the case sheet
   changes: remove what the case does not have, add what the example lacks. When you
   remove a plant or a region, remove what only it used too: a Region line naming a
   Source no plant uses (`grid`), a Transport no plant reaches (`truck`), and

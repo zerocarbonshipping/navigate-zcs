@@ -63,6 +63,9 @@ else:
 TEST = '''# @title Check the study with 3 samples (the assistant runs this once)
 # a copy of levers.hor with 3 samples (the reference and the two corners), run in study_test/ and then removed
 %cd {case}
+import os
+if not os.path.exists("levers.hor"):
+    raise RuntimeError("no levers.hor yet: run the Horizon study cell above, the one that starts with %%writefile, first")
 !sed -e 's/NumberOfSamples = [0-9]*/NumberOfSamples = 3/' -e 's/OutputPath = "study"/OutputPath = "study_test"/' levers.hor > levers_test.hor
 !python -m horizon check levers_test.hor
 !python -m horizon run levers_test.hor
@@ -71,6 +74,9 @@ TEST = '''# @title Check the study with 3 samples (the assistant runs this once)
 RUN = '''# @title Run the Horizon study and draw it against your case
 # check the study, run it, one solve per sample, and gather the runs into study/levers.parquet
 %cd {case}
+import os
+if not os.path.exists("levers.hor"):
+    raise RuntimeError("no levers.hor yet: run the Horizon study cell above, the one that starts with %%writefile, first")
 !python -m horizon check levers.hor
 !python -m horizon run levers.hor
 !python -m horizon collect levers.hor
@@ -234,7 +240,8 @@ def main() -> int:
         sys.stderr.write(f"no {DECK} in {case.as_posix()}: write it first, as colab-rules.md says\n")
         return 2
     if cell in ("test", "run") and not (case / "levers.hor").is_file():
-        sys.stderr.write("no levers.hor yet: paste and run the study cell first\n")
+        sys.stderr.write("no levers.hor yet: the study cell writes it. Run the study cell you pasted (it starts with "
+                         "%%writefile .../levers.hor), then print this cell again\n")
         return 2
     if cell == "test":
         print(TEST.format(case=case.as_posix()))
