@@ -33,7 +33,7 @@ def update_entry_offer_constraints(alg: BunkerAlgorithm) -> None:
     together, a the feed e one ton of the fuel takes and G the gap of the feed, for
     each feed with a finite gap. A plant type the producer offers none of at the
     step has N P = 0 and no term in the development row. Only the expected scope has
-    entry variables, and none of the constraints is priced.
+    entry variables, and the bunker reads the dual of none of the constraints.
 
     Parameters
     ----------

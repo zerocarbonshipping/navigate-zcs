@@ -4,28 +4,48 @@
 """
 Solver interface of the bunker algorithm.
 
-The bunker builds, solves and reads its linear program through ``Model``. A solve
-returns the solution ``Selection`` (``_selection``) selects among the optimal ones,
-by the rules the bunker sets, in further runs of the solver on the program as
-``VectorModel`` holds it. The HiGHS and Gurobi adapters implement both protocols;
-``solver_backend`` chooses between them.
+The bunker builds, solves and reads its linear program through ``Model``. The HiGHS
+and Gurobi adapters implement it; ``solver_backend`` chooses between them.
+
+A solve is one run of the solver. Where the linear program has several optimal
+solutions, or several optimal duals at one, the solve returns the vertex the solver
+ends at and its duals: which of them can depend on the solver, its version and
+method, the order the model was built in and the solve it starts from.
+
+Precision
+---------
+A run sees the costs scaled by one power of two per solve, the one that brings the
+largest abs(c) into [2^14, 2^15) (``calculate_cost_scale``), so that the solver's
+tolerances, which are absolute, are relative to the largest cost. A uniform scale
+leaves the optimal solutions as they are, a power of two leaves every cost exact,
+and a basis stays optimal under it, so the next solve can still start from it. The
+duals are divided by the scale, back to the costs as set.
+
+The band is where the tolerance tells rounding from real values. The rounding in a
+reduced cost follows the largest cost of the LP, not the costs of the variable's own
+constraints, so one scale serves every variable. Measured in the bunkering LP of a
+global deck of the default library with a strict fuel-intensity regulation on every
+vessel, the rounding reaches about 4e-13 of the largest cost, and the smallest real
+reduced cost is about 9e-10 of it, of a small fleet choosing between two fuels a
+tenth of a percent apart in price. In the band, the default tolerance of 1e-6 lies
+about 100 times above that rounding and at least 14 times below that real value;
+moving the band by a power of two doubles one of the two margins and halves the
+other. At the default tolerance, a real reduced cost below 3e-11 to 6e-11 of the
+largest cost, by where in the band the scale puts it, counts as zero.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, NamedTuple, NewType, Protocol
+import math
+from typing import TYPE_CHECKING, Literal, NewType, Protocol
 
 import numpy as np
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     from pathlib import Path
 
-    from scipy import sparse
-
     from navigate.core.enum_ import SolveStatusID
-    from navigate.util.types_ import BoolArray, FloatArray
+    from navigate.util.types_ import FloatArray
 
 # a column or row of a model, read and written only through that model
 Variable = NewType("Variable", int)
@@ -35,72 +55,6 @@ type Sense = Literal["==", "<=", ">="]
 
 # a linear expression: each variable with its coefficient
 type Terms = list[tuple[Variable, float]]
-
-type Simplex = Literal["primal", "dual"]
-
-
-class Pool(NamedTuple):
-    """
-    A ``<=`` constraint on a weighted sum of member variables, less an excess variable.
-
-        sum_v n_v x_v - x_e <= b
-
-    The weights n_v are the coefficients of the members in the constraint. The
-    excess variable e, non-negative, relaxes the constraint at its cost and stands
-    in no other constraint. The constraint is priced, and no constraint but those
-    of the pools links two members of one pool. The pools of a model state the
-    first rule of its selection, the share of room (``_selection``).
-    """
-
-    constraint: Constraint
-    excess: Variable
-    members: Sequence[Variable]
-
-
-class MinimizingRule(NamedTuple):
-    """
-    A preference among the optimal solutions of a model: the least of an expression.
-
-    The terms of the expression add up, so a variable may stand in several of them.
-    Their coefficients must be large against the tolerance of the model: after the
-    run of the rule, a variable stays free to move where that worsens the
-    expression by at most twice that tolerance per unit: once through its own
-    reduced cost, once through the constraints held free around it.
-    """
-
-    name: str
-    terms: Terms
-
-
-@dataclass(frozen=True)
-class Program:
-    """
-    A linear program in whole vectors, indexed by the handles of its model.
-
-        min c'x   s.t.   b_lower <= A x <= b_upper,   x_lower <= x <= x_upper
-
-    A constraint has its right-hand side as the one finite bound of its sense, or as
-    both where it is an equality. A removed variable is fixed at zero and a removed
-    constraint has no finite bound.
-    """
-
-    c: FloatArray
-    A: sparse.csr_array
-    x_lower: FloatArray
-    x_upper: FloatArray
-    b_lower: FloatArray
-    b_upper: FloatArray
-
-    @property
-    def b(self) -> FloatArray:
-        """Right-hand side of each constraint, infinite where it has no finite bound."""
-        return np.where(np.isfinite(self.b_upper), self.b_upper, self.b_lower)
-
-    @property
-    def is_equality(self) -> BoolArray:
-        """Whether each constraint is an equality."""
-        is_equality: BoolArray = self.b_lower == self.b_upper
-        return is_equality
 
 
 class Model(Protocol):
@@ -113,14 +67,8 @@ class Model(Protocol):
         The variable is non-negative, or without a bound either way where it is free.
         """
 
-    def add_constraint(
-        self, sense: Sense, name: str, *, priced: bool = False
-    ) -> Constraint:
-        """
-        Add an empty constraint, ``0 <sense> 0``.
-
-        Only the dual of a priced constraint can be read after a solve.
-        """
+    def add_constraint(self, sense: Sense, name: str) -> Constraint:
+        """Add an empty constraint, ``0 <sense> 0``."""
 
     def set_coefficient(
         self, constraint: Constraint, variable: Variable, value: float
@@ -139,37 +87,14 @@ class Model(Protocol):
     def remove_constraint(self, constraint: Constraint) -> None:
         """Remove a constraint from the linear program."""
 
-    def set_selection_rules(
-        self, pools: Sequence[Pool], minimizing_rules: Sequence[MinimizingRule]
-    ) -> None:
-        """
-        Set the rules a solve selects its values by.
-
-        The first rule is the share of room: the members of the one pool that
-        binds each take the same share of their own room. Each minimizing rule
-        then narrows the optimal solutions down to those at which its expression
-        is least, among those the rules before it left, first rule first.
-
-        The rules hold for every solve until they are set again, which the caller
-        does where a pool or a member of one came or went, and where a term of an
-        expression came, went or changed its coefficient. The weights of the
-        members are read from the constraint of their pool at every solve.
-        """
-
     def solve(self) -> None:
         """
-        Solve the linear program and select one of its optimal solutions.
+        Solve the linear program in one run of the solver.
 
-        The values and the duals of the priced constraints are those ``Selection``
-        selects, by the rules and the linear program alone. Where the rules tell
-        two solutions apart, the choice between them is not the solver's, its
-        method's or that of the order the model was built in. Where they do not,
-        or a run of the selection does not end optimal, the solver chooses among
-        the optimal ones (``_selection``).
-
-        The runs see the costs scaled by a power of two (``_selection``,
-        Precision); after them the model holds the costs as set, and ``dual``
-        returns duals of those.
+        The run sees the costs scaled (module docstring, Precision); after it the
+        model holds the costs as set, and ``dual`` returns duals of those. The
+        solution is read where the run ends optimal: ``value`` and ``dual`` return
+        that of the last solve that did.
         """
 
     @property
@@ -177,25 +102,16 @@ class Model(Protocol):
         """Status of the last solve."""
 
     def value(self, variable: Variable) -> float:
-        """Return the value of a variable at the last solution."""
+        """Return the value of a variable at the last solution; zero if removed."""
 
     def dual(self, constraint: Constraint) -> float:
         """
-        Return the dual value of a priced constraint at the last solution.
+        Return the dual value of a constraint at the last solution.
 
-        It is a change of the total cost per unit its right-hand side rises by. Where
-        the cost has a kink there, the duals of the priced constraints are optimal
-        ones that are largest along one direction, in which all their right-hand
-        sides move together. Where several are, or the run along that direction
-        does not end optimal, the solver chooses among them (``_selection``).
-        """
-
-    def binds(self, constraint: Constraint) -> bool:
-        """
-        Return whether a priced constraint binds at the last solution.
-
-        It binds where its dual is non-zero at the tolerance of the model, which
-        applies to the scaled costs, not to ``dual`` (``_selection``, Precision).
+        It is a change of the total cost per unit its right-hand side rises by.
+        Where the cost has a kink there, it is an optimal dual the solver ended at:
+        either end of the interval of optimal duals, or between them. A removed
+        constraint holds at every solution, and its dual is zero.
         """
 
     def rhs(self, constraint: Constraint) -> float:
@@ -215,46 +131,28 @@ class Model(Protocol):
         """Write the IIS of the last ``compute_iis`` to a file, in LP format."""
 
 
-class VectorModel[Basis](Protocol):
-    """The linear program of a model in whole vectors, as a selection runs it."""
+def calculate_cost_scale(costs: FloatArray) -> float:
+    """
+    Calculate the power of two that brings the largest cost into [2^14, 2^15).
 
-    def program(self) -> Program:
-        """Return the costs, bounds and coefficients of the linear program."""
+    The module docstring (Precision) says why the band is that one.
 
-    def set_program(self, program: Program) -> None:
-        """Set the costs and bounds of a program; its coefficients are not set."""
+    Parameters
+    ----------
+    costs
+        Costs of a linear program.
 
-    def set_basis(self, basis: Basis) -> None:
-        """Set the basis the next run starts from, in place of that of the last run."""
+    Returns
+    -------
+    float
+        The factor to scale the costs by.
+    """
+    largest = float(np.max(np.abs(costs), initial=0.0))
 
-    def run(self, simplex: Simplex) -> SolveStatusID:
-        """
-        Run the solver on the linear program, by a simplex method.
+    # largest = m 2^e with m in [0.5, 1), so largest 2^(15 - e) lies in the band
+    _, e = math.frexp(largest)
 
-        The run starts from the basis the model holds: that of its last run, or
-        the one set since. A change of the program leaves that basis in place.
-
-        The primal run is a run of a rule of a selection, and the dual run its
-        direction run. Each takes the smallest tolerance the solver accepts on
-        what the selection sets: the primal run the optimality tolerance, on its
-        costs, and the dual run the feasibility tolerance, on its right-hand sides.
-        The run of a minimizing rule so ends at the least of its expression also
-        where two variables' coefficients in it differ by less than the tolerance
-        of the model; the solutions it leaves to the next rule are cut at the
-        tolerance of the model, not at the run's (``MinimizingRule``). The
-        direction run likewise tells apart two priced constraints that bind only
-        together where, relaxed in proportion to their sizes, the amounts they
-        would allow differ by less than the tolerance of the model.
-        """
-
-    def values(self) -> FloatArray:
-        """Return the value of every variable at the solution of the last run."""
-
-    def duals(self) -> FloatArray:
-        """Return the dual of every constraint at the solution of the last run."""
-
-    def basis(self) -> Basis:
-        """Return the basis of the last run."""
+    return math.ldexp(1.0, 15 - e)
 
 
 def evaluate(model: Model, terms: Terms) -> float:

@@ -112,7 +112,7 @@ def _update_sea_rows(
     for leg, (i, e) in enumerate(legs):
         key = (v, i, e, demand_type)
         constraint = get_constraint(
-            alg, rows, key, "==", "energy_conservation_sea", route, priced=True
+            alg, rows, key, "==", "energy_conservation_sea", route
         )
         model.set_rhs(constraint, demand[leg])
 
@@ -157,7 +157,7 @@ def _update_port_rows(
     for p in stops:
         key = (v, p, demand_type)
         constraint = get_constraint(
-            alg, rows, key, "==", "energy_conservation_port", route, priced=True
+            alg, rows, key, "==", "energy_conservation_port", route
         )
         model.set_rhs(constraint, demand[p])
 

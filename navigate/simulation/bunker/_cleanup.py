@@ -15,10 +15,7 @@ from navigate.simulation.bunker._constraints.regulation_threshold_flexibility im
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     can_draw_shore_power,
 )
-from navigate.simulation.bunker._moved_work import (
-    get_moved_bins,
-    remove_moved_work_row,
-)
+from navigate.simulation.bunker._moved_work import get_moved_bins
 from navigate.simulation.bunker._variables import can_bunker
 
 if TYPE_CHECKING:
@@ -122,20 +119,16 @@ def remove_redundant_shore_power(alg: BunkerAlgorithm) -> None:
     for v, p in list(alg.shore_power):
         if not can_draw_shore_power(alg.vessels[v], p, alg.idx):
             alg.model.remove_variable(alg.shore_power.pop((v, p)))
-            remove_moved_work_row(alg, alg.shore_power_limit.pop((v, p)))
+            alg.model.remove_constraint(alg.shore_power_limit.pop((v, p)))
 
 
 def remove_redundant_moved_work(alg: BunkerAlgorithm) -> None:
     """
-    Remove the moved work to bins a vessel type no longer has, with its coefficients.
+    Remove the moved work to bins a vessel type no longer has.
 
     A bin is gone where the type has fewer bins, its operating point moved to the
-    bin, or its fleet no longer manages its speed. The variable leaves every row in
-    the model it was set in at zero before it is removed
-    (``set_moved_work_coefficient``), as the removed column stays in the model and a
-    coefficient left on it would still count in the selection's test of which rows
-    bind (_selection.py, Precision). A vessel type left without moved work loses its
-    row of the year's work.
+    bin, or its fleet no longer manages its speed. A vessel type left without moved
+    work loses its row of the year's work.
 
     Parameters
     ----------
@@ -148,10 +141,7 @@ def remove_redundant_moved_work(alg: BunkerAlgorithm) -> None:
             continue
 
         variable = alg.moved_work.pop((v, k))
-
-        for constraint in sorted(alg.moved_work_rows.pop(variable, ())):
-            alg.model.set_coefficient(constraint, variable, 0.0)
-
+        alg.moved_work_rows.pop(variable, None)
         alg.model.remove_variable(variable)
 
     still_moving = {v for v, _ in alg.moved_work}
@@ -165,10 +155,6 @@ def remove_redundant_regulations(alg: BunkerAlgorithm) -> None:
     """
     Remove the variables and constraints of regulations and of pooled vessels gone.
 
-    A vessel's threshold row and the definition of its pooled term may hold the
-    moved work's terms of its allowance, so they leave as such a row does
-    (``remove_moved_work_row``).
-
     Parameters
     ----------
     alg
@@ -177,7 +163,7 @@ def remove_redundant_regulations(alg: BunkerAlgorithm) -> None:
     for key in list(alg.remedial_factor_individual):
         if key not in alg.regulation_rhs_individual:
             alg.model.remove_variable(alg.remedial_factor_individual.pop(key))
-            remove_moved_work_row(alg, alg.regulation_threshold_individual.pop(key))
+            alg.model.remove_constraint(alg.regulation_threshold_individual.pop(key))
 
     for key in list(alg.remedial_factor_flexibility):
         if key not in alg.regulation_rhs_flexibility:
@@ -187,7 +173,7 @@ def remove_redundant_regulations(alg: BunkerAlgorithm) -> None:
     for r, v in list(alg.pooled_term):
         if not is_pooled(alg, r, v):
             alg.model.remove_variable(alg.pooled_term.pop((r, v)))
-            remove_moved_work_row(alg, alg.pooled_term_definition.pop((r, v)))
+            alg.model.remove_constraint(alg.pooled_term_definition.pop((r, v)))
 
 
 def _remove_vessel_elements[K: VesselKey, E: (Variable, Constraint)](

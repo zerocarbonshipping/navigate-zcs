@@ -73,8 +73,6 @@ def get_constraint[K: _ElementKey](
     sense: Sense,
     name: str,
     route: Route | None = None,
-    *,
-    priced: bool = False,
 ) -> Constraint:
     """
     Return the constraint stored under a key, creating an empty one if absent.
@@ -100,9 +98,6 @@ def get_constraint[K: _ElementKey](
     route
         Route whose stops the integers in the key index; None for a key that holds
         no stop.
-    priced
-        Whether the bunker reads the constraint's dual; only a priced constraint's
-        dual is selected by a solve and can be read.
 
     Returns
     -------
@@ -113,7 +108,7 @@ def get_constraint[K: _ElementKey](
         return container[key]
 
     full_name = _full_name(name, key, route)
-    constraint = alg.model.add_constraint(sense, full_name, priced=priced)
+    constraint = alg.model.add_constraint(sense, full_name)
     container[key] = constraint
     return constraint
 

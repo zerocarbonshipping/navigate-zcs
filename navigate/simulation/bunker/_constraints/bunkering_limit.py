@@ -24,15 +24,13 @@ def update_bunkering_limit_constraints(alg: BunkerAlgorithm) -> None:
         \sum_v n_v \sum_{p at q} b_{v,p,f} <= L_{q,f}
 
     where n is the number of vessels of type v and b the fuel mass one vessel bunkers
-    at stop p, over the stops of its route at the port, in t/year. The constraint is
-    priced: minus its dual, zero or more, is the rent of the limit, the saving from a
-    ton more of it, which the vessels bunkering at the port pay on top of the fuel's
-    price (calculate_bunker_prices). Where the limit and the balance of a fuel from
-    producers bind only together, only the sum of their prices is determined. The
-    selection moves each by the larger of its right-hand side and one ton
-    (_selection.py, Duals): a limit above one ton a year moves by more than the
-    balance, which then carries the whole price; at one ton a year or less both move
-    by one ton, and which of the two carries it is the solver's choice.
+    at stop p, over the stops of its route at the port, in t/year. Minus its dual,
+    zero or more, is the rent of the limit, the change of the cost per ton more of
+    it, which the vessels bunkering at the port pay on top of the fuel's price
+    (calculate_bunker_prices). Where the cost has a kink there, it is the optimal
+    dual the solve ended at. Where the limit and the balance of a fuel from
+    producers bind only together, only the sum of their prices is determined, and
+    how it splits between the two is the solver's choice.
 
     Parameters
     ----------
@@ -50,9 +48,7 @@ def update_bunkering_limit_constraints(alg: BunkerAlgorithm) -> None:
                 continue
 
             key = (port_name, f)
-            constraint = get_constraint(
-                alg, rows, key, "<=", "bunkering_limit", priced=True
-            )
+            constraint = get_constraint(alg, rows, key, "<=", "bunkering_limit")
             model.set_rhs(constraint, limits[f][alg.idx])
 
     for (v, p, f), bunker in alg.bunker.items():

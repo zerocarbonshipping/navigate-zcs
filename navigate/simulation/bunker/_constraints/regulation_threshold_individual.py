@@ -59,7 +59,7 @@ def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> 
 
         terms, emissions, energy = calculate_regulation_terms(alg, vessel, regulation)
 
-        # kept for the selection rules and the transfer of the regulation solution
+        # kept for the transfer of the regulation solution
         alg.regulation_emission_terms[key] = emissions
         alg.regulation_energy_terms[key] = energy
 

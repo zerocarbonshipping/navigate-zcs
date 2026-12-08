@@ -78,7 +78,6 @@ from navigate.simulation.bunker._objectives import (
     update_vessel_objectives,
 )
 from navigate.simulation.bunker._optimize import optimize
-from navigate.simulation.bunker._rules import update_selection_rules
 from navigate.simulation.bunker._transfer.bunker import transfer_bunker
 from navigate.simulation.bunker._transfer.cargo_miles import transfer_cargo_miles
 from navigate.simulation.bunker._transfer.dual_solution import transfer_dual_solution
@@ -115,7 +114,7 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker._indices import ScopeSteps
     from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
     from navigate.util import Timings
-    from navigate.util.types_ import FloatLike
+    from navigate.util.types_ import DateArray, FloatLike
 
 
 def _is_admitted(count: FloatLike) -> bool:
@@ -169,6 +168,8 @@ class BunkerAlgorithm:
         Solver backend the LP model is created on, as ``select_backend()`` resolves it.
     scope
         Whether the algorithm bunkers the existing or the expected fleet.
+    dateline
+        Date of each time step, by which a log line names one.
     infeasible_lp_file
         File an infeasible model is written to, in LP format; its IIS is written
         beside it with the '.ilp' extension.
@@ -188,6 +189,7 @@ class BunkerAlgorithm:
         options: BunkerOptions,
         backend: SolverBackendID,
         scope: BunkerScopeID,
+        dateline: DateArray,
         infeasible_lp_file: Path,
         timings: Timings[TimingID],
     ) -> None:
@@ -196,6 +198,7 @@ class BunkerAlgorithm:
 
         # miscellaneous
         self.scope: BunkerScopeID = scope
+        self.dateline: DateArray = dateline
         self.options: BunkerOptions = options
         self.infeasible_lp_file: Path = infeasible_lp_file
         self.timings: Timings[TimingID] = timings
@@ -223,7 +226,8 @@ class BunkerAlgorithm:
         self.regulation_rhs_individual: dict[tuple[str, str], float]
         self.regulation_rhs_flexibility: dict[str, float]
 
-        # regulation emission and energy terms per (regulation, vessel)
+        # regulation emission and energy terms per (regulation, vessel), for the
+        # regulation solution
         self.regulation_emission_terms: dict[tuple[str, str], Terms]
         self.regulation_energy_terms: dict[tuple[str, str], Terms]
 
@@ -244,8 +248,8 @@ class BunkerAlgorithm:
         self.shore_power: dict[tuple[str, int], Variable] = {}
         self.moved_work: dict[tuple[str, int], Variable] = {}
 
-        # every row in the model a moved-work variable has had a coefficient set in,
-        # so that its removal can clear them
+        # every row a moved-work variable has had a coefficient set in, so that a
+        # coefficient that falls to zero is written and one never set is not
         self.moved_work_rows: dict[Variable, set[Constraint]] = {}
 
         # fuel-market variables: the supply of each tier of a fuel, and the fuel taken
@@ -337,14 +341,8 @@ class BunkerAlgorithm:
         update_regulation_threshold_individual_constraints(self)
         update_regulation_threshold_flexibility_constraints(self)
 
-    @timed(TimingID.LP_BUILD)
     def solve(self) -> None:
-        """
-        Solve the LP by the selection rules set on the model as it is built.
-
-        Setting the rules counts as build time; optimize books the solve itself.
-        """
-        update_selection_rules(self)
+        """Solve the LP and check that the solve ended optimal."""
         optimize(self)
 
     @timed(TimingID.LP_TRANSFER)
@@ -366,7 +364,9 @@ class BunkerAlgorithm:
         Transfer the rest of the LP solution to the expectations and results.
 
         What the regulations are settled on is transferred after each solve
-        (``transfer_regulation_solution``), and so is not transferred again.
+        (``transfer_regulation_solution``), and so is not transferred again. The
+        dual solution comes last: it solves the LP again to price the energy of the
+        rows without demand, which leaves the model at that solve's solution.
         """
         prices = calculate_bunker_prices(self)
 
@@ -374,8 +374,8 @@ class BunkerAlgorithm:
         transfer_fuel_market(self)
         transfer_spend(self)
         transfer_shore_power(self)
-        transfer_dual_solution(self)
         transfer_moved_work_shares(self)
+        transfer_dual_solution(self)
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
         """

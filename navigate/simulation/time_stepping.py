@@ -337,6 +337,7 @@ class Simulation:
             self.general_nodes.bunker_options,
             backend,
             scope,
+            self.dateline,
             infeasible_lp_file=self._infeasible_lp_file,
             timings=self.timings,
         )

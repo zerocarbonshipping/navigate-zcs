@@ -24,58 +24,36 @@ from highspy import (
     IisStatus,
     IisStrategy,
 )
-from scipy import sparse
 
 from navigate.core.enum_ import SolveStatusID
-from navigate.simulation.bunker._selection import Selection
-from navigate.simulation.bunker._solver import Program, Variable
+from navigate.simulation.bunker._solver import (
+    Constraint,
+    Variable,
+    calculate_cost_scale,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     from navigate.core.general_nodes.bunker_options import BunkerOptions
-    from navigate.simulation.bunker._solver import (
-        Constraint,
-        MinimizingRule,
-        Pool,
-        Sense,
-        Simplex,
-    )
+    from navigate.simulation.bunker._solver import Sense
     from navigate.util.types_ import FloatArray, IntArray
 
 logger = logging.getLogger(__name__)
-
-_PRIMAL = highspy.simplex_constants.kSimplexStrategyPrimal.value
-_DUAL = highspy.simplex_constants.kSimplexStrategyDual.value
 
 
 class _Strategy(NamedTuple):
     """The options of HiGHS that differ between two runs, as one run takes them."""
 
-    solver: str = "simplex"
-    simplex_strategy: int = _DUAL
-    presolve: str = "off"
-    run_crossover: str = "off"
-    cost_perturbation: float = 1.0
-    smallest_feasibility_tolerance: bool = False
-    smallest_optimality_tolerance: bool = False
+    solver: str
+    presolve: str
+    run_crossover: str
 
 
-# the strategies of a solve's first run: interior point needs no basis, so it runs
-# on a model that grew; dual simplex starts from the basis of the last solve, in
-# few pivots. Dual simplex is also the run before an IIS.
-_INTERIOR_POINT = _Strategy(solver="ipm", presolve="on", run_crossover="on")
-_DUAL_SIMPLEX = _Strategy()
-
-# the strategies of the selection's runs: the runs of the rules are primal, the
-# direction run is dual, and each takes the smallest tolerance on what the
-# selection sets (VectorModel.run). The direction run starts from duals
-# that its costs make feasible, which a perturbation of the costs would undo, and
-# a perturbed run ends without a status once in some hundred solves.
-_STRATEGIES: dict[Simplex, _Strategy] = {
-    "primal": _Strategy(simplex_strategy=_PRIMAL, smallest_optimality_tolerance=True),
-    "dual": _Strategy(cost_perturbation=0.0, smallest_feasibility_tolerance=True),
-}
+# interior point needs no basis, so it runs on a model that grew; dual simplex
+# starts from the basis of the last solve, in few pivots. Dual simplex is also the
+# run before an IIS. The interior point is IPX, which runs on one thread: "ipm"
+# leaves HiGHS the choice of its multithreaded HiPO in a build that has it.
+_INTERIOR_POINT = _Strategy(solver="ipx", presolve="on", run_crossover="on")
+_DUAL_SIMPLEX = _Strategy(solver="simplex", presolve="off", run_crossover="off")
 
 # the IIS and the simplex run before it can take minutes on a large model and only
 # delay the error message; a minute is long enough for the models that finish
@@ -106,8 +84,8 @@ class HighsModel:
     name
         Unused; highspy has no call to name the model.
     options
-        Settings of the bunker algorithm; HiGHS chooses its method per solve and
-        does not read the solver method.
+        Settings of the bunker algorithm; the method is chosen per solve, and the
+        solver method is not read.
     """
 
     def __init__(self, name: str, options: BunkerOptions) -> None:
@@ -116,10 +94,8 @@ class HighsModel:
         self._highs: _Highs = _Highs()
         self._highs.setOptionValue("output_flag", False)
         self._highs.setOptionValue("threads", options.threads)
-
-        # the feasibility and optimality tolerance of a run, unless its strategy
-        # takes the smallest
-        self._tolerance: float = tolerance
+        self._highs.setOptionValue("primal_feasibility_tolerance", tolerance)
+        self._highs.setOptionValue("dual_feasibility_tolerance", tolerance)
 
         # an IIS found from the LP itself and reduced to an irreducible set; the
         # default light strategy returns no rows at all
@@ -130,8 +106,6 @@ class HighsModel:
         self._highs.setOptionValue("iis_strategy", iis_strategy)
 
         self._highs.setOptionValue("iis_time_limit", _IIS_SECONDS)
-
-        self._selection: Selection[highspy.HighsBasis] = Selection(tolerance)
 
         self._row_senses: list[Sense] = []
         self._row_rhs: list[float] = []
@@ -145,16 +119,17 @@ class HighsModel:
         # calls
         self._row_coefficients: list[dict[Variable, float]] = []
 
-        # the coefficients as last read from HiGHS, None once any changed
-        self._coefficients: sparse.csr_array | None = None
-
-        # the costs and bounds HiGHS holds while a selection runs, as last read or
-        # set, to pass it only those that change
-        self._program: Program
-
-        # status of the first run of the last solve; HiGHS resets its own on every
-        # change of the model, also those the selection makes and takes back
+        # status of the last solve, and the values and duals of the last that ended
+        # optimal; HiGHS resets its own on every change of the model, such as the
+        # restore of the costs after a run
         self._status: HighsModelStatus = HighsModelStatus.kNotset
+        self._values: FloatArray
+        self._duals: FloatArray
+
+        # the basis of the last solve that ended optimal, which a warm run starts
+        # from; the basis HiGHS holds is that of its last run, which may not have
+        # ended optimal or may be the run before an IIS
+        self._basis: highspy.HighsBasis | None = None
 
         # the IIS of the last compute_iis, None where HiGHS vouched for none
         self._iis_model: highspy.HighsModel | None = None
@@ -174,26 +149,18 @@ class HighsModel:
 
         self._highs.addVar(lower_bound, highspy.kHighsInf)
         self._model_grew = True
-        self._coefficients = None
 
         self._column_names.append(name)
 
         return variable
 
-    def add_constraint(
-        self, sense: Sense, name: str, *, priced: bool = False
-    ) -> Constraint:
-        """
-        Add an empty constraint, ``0 <sense> 0``.
-
-        Only the dual of a priced constraint can be read after a solve.
-        """
-        constraint = self._selection.add_constraint(name, priced=priced)
+    def add_constraint(self, sense: Sense, name: str) -> Constraint:
+        """Add an empty constraint, ``0 <sense> 0``."""
+        constraint = Constraint(len(self._row_names))
         lower_bound, upper_bound = _row_bounds(sense, 0.0)
 
         self._highs.addRow(lower_bound, upper_bound, 0, [], [])
         self._model_grew = True
-        self._coefficients = None
 
         self._row_senses.append(sense)
         self._row_rhs.append(0.0)
@@ -212,7 +179,6 @@ class HighsModel:
 
         coefficients[variable] = value
         self._highs.changeCoeff(constraint, variable, value)
-        self._coefficients = None
 
     def set_rhs(self, constraint: Constraint, value: float) -> None:
         """Set the right-hand side of a constraint."""
@@ -229,8 +195,9 @@ class HighsModel:
         """
         Remove a variable from the linear program.
 
-        The column stays in place, fixed to zero at zero cost. It is named after
-        its index, so a variable added later may take its name.
+        The column stays in place, fixed to zero at zero cost, with its
+        coefficients. It is named after its index, so a variable added later may
+        take its name.
         """
         self._highs.changeColBounds(variable, 0.0, 0.0)
         self._highs.changeColCost(variable, 0.0)
@@ -242,28 +209,34 @@ class HighsModel:
         """
         Remove a constraint from the linear program.
 
-        The row stays in place with infinite bounds, so it always holds. It is named
-        after its index, so a constraint added later may take its name.
+        The row stays in place with infinite bounds, so it always holds and its dual
+        is zero. It is named after its index, so a constraint added later may take
+        its name.
         """
         self._highs.changeRowBounds(constraint, -highspy.kHighsInf, highspy.kHighsInf)
         self._row_names[constraint] = f"removed_{constraint}"
         self._pending_row_bounds.pop(constraint, None)
 
-    def set_selection_rules(
-        self, pools: Sequence[Pool], minimizing_rules: Sequence[MinimizingRule]
-    ) -> None:
-        """Set the rules a solve selects its values by."""
-        self._selection.set_rules(pools, minimizing_rules)
-
     def solve(self) -> None:
         """
-        Solve the linear program and select one of its optimal solutions.
+        Solve the linear program in one run of HiGHS, on the costs scaled.
 
-        The selection makes the first run (``_run_first``) and, where it ends
-        optimal, its own runs.
+        The costs are scaled by ``calculate_cost_scale`` for the run and set back
+        after it, once its status and solution are read.
         """
         self._flush_pending()
-        self._selection.solve(self, self._run_first)
+
+        costs = self._read_costs()
+        scale = calculate_cost_scale(costs)
+        columns = np.flatnonzero(costs).astype(np.int32)
+
+        self._highs.changeColsCost(columns.size, columns, scale * costs[columns])
+
+        try:
+            self._run()
+            self._read_solution(scale)
+        finally:
+            self._highs.changeColsCost(columns.size, columns, costs[columns])
 
     @property
     def status(self) -> SolveStatusID:
@@ -271,16 +244,14 @@ class HighsModel:
         return _solve_status(self._status)
 
     def value(self, variable: Variable) -> float:
-        """Return the value of a variable at the last solution."""
-        return self._selection.value(variable)
+        """Return the value of a variable at the last solution; zero if removed."""
+        value: float = self._values[variable]
+        return value
 
     def dual(self, constraint: Constraint) -> float:
-        """Return the dual value of a priced constraint at the last solution."""
-        return self._selection.dual(constraint)
-
-    def binds(self, constraint: Constraint) -> bool:
-        """Return whether a priced constraint binds at the last solution."""
-        return self._selection.binds(constraint)
+        """Return the dual value of a constraint at the last solution."""
+        dual: float = self._duals[constraint]
+        return dual
 
     def rhs(self, constraint: Constraint) -> float:
         """Return the right-hand side of a constraint."""
@@ -363,133 +334,57 @@ class HighsModel:
 
         _warn_if_unwritten(status, path)
 
-    def program(self) -> Program:
+    def _run(self) -> None:
         """
-        Return the costs, bounds and coefficients of the linear program.
+        Run HiGHS on the linear program.
 
-        The coefficients are read from HiGHS only when one changed since they were
-        last read, as they are most of what there is to read. The costs and bounds
-        are kept, for ``set_program`` to compare with.
+        When rows or columns were added since the last solve, or no solve has ended
+        optimal yet, the run is interior point with crossover. When only data
+        changed, it is dual simplex from the basis of the last optimal solve, which
+        needs few pivots, and interior point after it where it ends non-optimal.
         """
-        highs = self._highs
-        column_count = highs.getNumCol()
-        row_count = highs.getNumRow()
-
-        columns = np.arange(column_count, dtype=np.int32)
-        rows = np.arange(row_count, dtype=np.int32)
-
-        _, _, costs, x_lower, x_upper, _ = highs.getCols(column_count, columns)
-        _, _, b_lower, b_upper, _ = highs.getRows(row_count, rows)
-
-        if self._coefficients is None:
-            _, starts, indices, values = highs.getRowsEntries(row_count, rows)
-            pointers = np.append(starts, values.size)
-            shape = (row_count, column_count)
-            self._coefficients = sparse.csr_array(
-                (values, indices, pointers), shape=shape
-            )
-
-        self._program = Program(
-            c=costs,
-            A=self._coefficients,
-            x_lower=x_lower,
-            x_upper=x_upper,
-            b_lower=b_lower,
-            b_upper=b_upper,
-        )
-
-        return self._program
-
-    def set_program(self, program: Program) -> None:
-        """
-        Set the costs and bounds of a program; its coefficients are not set.
-
-        Only the costs and bounds that differ from those HiGHS holds are passed to
-        it: a change of them all takes HiGHS about as long as a run without pivots.
-        HiGHS holds those ``program`` read at the start of the solve, or those of
-        the program set since: nothing else changes them while a solve runs.
-        """
-        held = self._program
-        highs = self._highs
-
-        c = program.c
-        columns = np.flatnonzero(c != held.c)
-        highs.changeColsCost(columns.size, columns, c[columns])
-
-        lower, upper = program.x_lower, program.x_upper
-        columns = np.flatnonzero((lower != held.x_lower) | (upper != held.x_upper))
-        highs.changeColsBounds(columns.size, columns, lower[columns], upper[columns])
-
-        lower, upper = program.b_lower, program.b_upper
-        rows = np.flatnonzero((lower != held.b_lower) | (upper != held.b_upper))
-        highs.changeRowsBounds(rows.size, rows, lower[rows], upper[rows])
-
-        self._program = program
-
-    def set_basis(self, basis: highspy.HighsBasis) -> None:
-        """Set the basis the next run starts from, in place of that of the last run."""
-        self._highs.setBasis(basis)
-
-    def run(self, simplex: Simplex) -> SolveStatusID:
-        """
-        Run HiGHS on the linear program, by a simplex method.
-
-        Where HiGHS ends the run in an error, the run is repeated from no basis.
-        HiGHS keeps the scaling of a model from one run to the next, and its dual
-        simplex can fail from a basis under the scaling of an earlier state of the
-        model.
-        """
-        self._set_strategy(_STRATEGIES[simplex])
-        status = self._highs.run()
-
-        if status == HighsStatus.kError:
-            logger.debug("A HiGHS run of the bunkering LP ended in an error; repeated.")
-            self._highs.clearSolver()
-            self._highs.run()
-
-        return _solve_status(self._highs.getModelStatus())
-
-    def values(self) -> FloatArray:
-        """Return the value of every variable at the solution of the last run."""
-        solution = self._highs.getSolution()
-        return np.array(solution.col_value)
-
-    def duals(self) -> FloatArray:
-        """Return the dual of every constraint at the solution of the last run."""
-        solution = self._highs.getSolution()
-        return np.array(solution.row_dual)
-
-    def basis(self) -> highspy.HighsBasis:
-        """Return the basis of the last run."""
-        return self._highs.getBasis()
-
-    def _run_first(self) -> bool:
-        """
-        Make the first run of a solve and return whether it ended optimal.
-
-        When rows or columns were added since the last solve, the run is interior
-        point with crossover. When only data changed, it is dual simplex from the
-        basis of the last solve, which needs few pivots, and interior point after
-        it where it ends non-optimal.
-        """
-        basis = self._selection.basis
-
-        if self._model_grew or basis is None:
+        if self._model_grew or self._basis is None:
             self._set_strategy(_INTERIOR_POINT)
             self._highs.run()
             self._model_grew = False
         else:
             self._set_strategy(_DUAL_SIMPLEX)
-            self.set_basis(basis)
+            self._highs.setBasis(self._basis)
             self._highs.run()
 
             if self._highs.getModelStatus() != HighsModelStatus.kOptimal:
                 self._set_strategy(_INTERIOR_POINT)
                 self._highs.run()
 
+    def _read_solution(self, scale: float) -> None:
+        """
+        Read the status of the run and, where it ended optimal, its solution.
+
+        Parameters
+        ----------
+        scale
+            The factor the run's costs were scaled by, which its duals are divided
+            by.
+        """
         self._status = self._highs.getModelStatus()
 
-        return self._status == HighsModelStatus.kOptimal
+        if self._status != HighsModelStatus.kOptimal:
+            return
+
+        solution = self._highs.getSolution()
+
+        self._values = np.array(solution.col_value)
+        self._duals = np.array(solution.row_dual) / scale
+        self._basis = self._highs.getBasis()
+
+    def _read_costs(self) -> FloatArray:
+        """Return the cost of every column as HiGHS holds it."""
+        column_count = self._highs.getNumCol()
+        columns = np.arange(column_count, dtype=np.int32)
+
+        _, _, costs, _, _, _ = self._highs.getCols(column_count, columns)
+
+        return costs
 
     def _pass_names(self) -> None:
         """Pass HiGHS the column and row names, which an IIS and a file take from it."""
@@ -524,20 +419,10 @@ class HighsModel:
     def _set_strategy(self, strategy: _Strategy) -> None:
         """Set every option of a strategy, so that the next run inherits none."""
         highs = self._highs
-        perturbation = strategy.cost_perturbation
-
-        # the smallest tolerance HiGHS accepts, on feasibility and optimality, is 1e-10
-        tolerance = self._tolerance
-        feasibility = 1e-10 if strategy.smallest_feasibility_tolerance else tolerance
-        optimality = 1e-10 if strategy.smallest_optimality_tolerance else tolerance
 
         highs.setOptionValue("solver", strategy.solver)
         highs.setOptionValue("presolve", strategy.presolve)
         highs.setOptionValue("run_crossover", strategy.run_crossover)
-        highs.setOptionValue("simplex_strategy", strategy.simplex_strategy)
-        highs.setOptionValue("primal_feasibility_tolerance", feasibility)
-        highs.setOptionValue("dual_feasibility_tolerance", optimality)
-        highs.setOptionValue("dual_simplex_cost_perturbation_multiplier", perturbation)
 
 
 def _solve_status(status: HighsModelStatus) -> SolveStatusID:

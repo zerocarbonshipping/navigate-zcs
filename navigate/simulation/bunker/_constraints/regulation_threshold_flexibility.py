@@ -38,16 +38,17 @@ def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) ->
 
         \sum_t \phi_t k_t z_t - T_{r,v} = 0
 
-    so that the selection among equally cheap solutions can hold the term of a
-    vessel by the bounds of one variable (_rules.py).
+    so that a vessel's term is one column and one row, built, rewritten and removed
+    with its membership of the pool, and the pooled row holds one coefficient per
+    member, its count.
 
     A vessel type that can move work to speed bins takes the moved work's terms of
     its allowance on the left-hand side of its definition, zero unless the
     regulation's measure counts its cargo-miles (set_moved_allowance_coefficients):
     its term is then its emissions net of the allowance its moved work adds, and R,
     which sums the allowances of the operating points, holds the pool to the
-    allowance of the work at the speeds sailed. The pooled row holds no moved work,
-    as the selection reads a pool as its members and its remedial units alone.
+    allowance of the work at the speeds sailed. The pooled row holds no moved work:
+    the definitions hold the members' terms whole.
 
     The rows are rewritten in place each build: every variable the definition of
     a term has ever held is written again, at weight 0 where its jurisdiction
@@ -69,7 +70,7 @@ def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) ->
 
     for r, rhs in alg.regulation_rhs_flexibility.items():
         constraint = get_constraint(
-            alg, rows, r, "<=", "regulation_threshold_flexibility", priced=True
+            alg, rows, r, "<=", "regulation_threshold_flexibility"
         )
         model.set_rhs(constraint, rhs)
         model.set_coefficient(constraint, alg.remedial_factor_flexibility[r], -1.0)
@@ -81,7 +82,7 @@ def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) ->
 
         terms, emissions, energy = calculate_regulation_terms(alg, vessel, regulation)
 
-        # kept for the selection rules and the transfer of the regulation solution
+        # kept for the transfer of the regulation solution
         alg.regulation_emission_terms[key] = emissions
         alg.regulation_energy_terms[key] = energy
 

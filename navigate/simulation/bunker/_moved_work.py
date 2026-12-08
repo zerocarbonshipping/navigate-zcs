@@ -195,12 +195,11 @@ def set_moved_work_coefficient(
     Set a moved-work variable's coefficient in a row, noting the row as one it is in.
 
     A zero in a row the variable is not in is no term, and is neither written nor
-    noted. A coefficient that falls to zero in a row the variable is in is written,
-    so that the row keeps no term of an earlier build.
-
-    The rows noted are those whose coefficients the variable's removal clears
-    (``remove_redundant_moved_work``); a row removed before the variable leaves
-    them (``remove_moved_work_row``).
+    noted, so that a row whose terms are all zero, as the allowance of a regulation
+    whose measure counts no cargo-miles, costs the build nothing. A coefficient
+    that falls to zero in a row the variable is in is written, so that the row
+    keeps no term of an earlier build. A removed row stays noted, as no build
+    writes to it again.
 
     Parameters
     ----------
@@ -219,28 +218,3 @@ def set_moved_work_coefficient(
 
     alg.model.set_coefficient(constraint, variable, coefficient)
     rows.add(constraint)
-
-
-def remove_moved_work_row(alg: BunkerAlgorithm, constraint: Constraint) -> None:
-    """
-    Remove a row that holds moved-work terms while the moved work stays.
-
-    The moved work's coefficients in the row are cleared first: the HiGHS model
-    keeps a removed row's entries, which the selection would count among those of
-    a moved-work column (``_selection``). The row then leaves the rows noted for
-    each variable, so that a variable removed later clears its coefficients only
-    in rows still in the model: Gurobi rejects a coefficient set in a removed row.
-
-    Parameters
-    ----------
-    alg
-        The algorithm instance.
-    constraint
-        Row removed.
-    """
-    for variable, rows in alg.moved_work_rows.items():
-        if constraint in rows:
-            alg.model.set_coefficient(constraint, variable, 0.0)
-            rows.discard(constraint)
-
-    alg.model.remove_constraint(constraint)
