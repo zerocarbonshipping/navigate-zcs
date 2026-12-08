@@ -17,9 +17,10 @@ technical mean-speed bounds where the change is unlimited. Grid bins whose mean
 speeds lie closer than a hundredth of the grid's spacing are one bin: clipping to the
 limits makes bins of one mean speed, and a mean speed a hair from a bound makes two
 whose difference the bunkering LP cannot resolve, as the work moved between them
-changes its costs by less than its precision. The operating speeds the time-step
-starts at then replace the grid bins within that resolution of them, or are
-inserted where there are none: the operating point is one of the bins, exactly.
+changes its costs by less than its precision (``_walk_out``). The operating speeds
+the time-step starts at then replace the grid bins within that resolution of them,
+or are inserted where there are none: the operating point is one of the bins,
+exactly.
 
 A bin demanding more than a converter delivers is dropped, never one the operating
 point sails (``verify_power_capacity`` holds those to the converters).
@@ -38,7 +39,7 @@ A time-step builds three kinds of table, through one builder:
 
 from __future__ import annotations
 
-from itertools import compress
+from itertools import compress, starmap
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
@@ -51,7 +52,7 @@ from navigate.simulation.fleet.technology_effect import calculate_energy_demand
 from navigate.util import subtract
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from navigate.core.enum_ import EnergyDemandID
     from navigate.core.increment import VesselIncrement
@@ -62,17 +63,26 @@ if TYPE_CHECKING:
 
 
 class _Grid(NamedTuple):
-    """The unclipped mean speeds of the grid of a vessel's bins, and their spacing."""
+    """The unclipped mean speeds of the grid of a vessel's bins, and its resolution."""
 
     means: FloatArray
-    spacing: float
+    resolution: float
 
 
-class _BinSpeeds(NamedTuple):
-    """The speeds of a vessel's bins, and the unclipped mean speed that set each."""
+class _Bin(NamedTuple):
+    """
+    A vessel's speed bin before its profile.
 
-    unclipped_means: list[float]
-    speeds: list[FloatArray]
+    Its unclipped mean speed sets its speed in each condition, whose mean is its mean
+    speed. The year of its first time-step and every later one may sail it, and the
+    operating point sails it for its share of the year.
+    """
+
+    unclipped_mean: float
+    speeds: FloatArray
+    mean: float
+    first_step: int
+    operating_share: float
 
 
 def build_speed_bins(
@@ -113,10 +123,9 @@ def build_speed_bins(
         The bins, the operating point one of them.
     """
     grid = _calculate_grid(speed_range, mu_start, maximum_change, bin_count)
+    bins = _calculate_inner_bins(vessel, speed_range, grid, mu_start, idx)
 
-    return _build_bins_around(
-        vessel, technology, increments, speed_range, grid, mu_start, idx
-    )
+    return _build_bins(vessel, technology, increments, speed_range, bins)
 
 
 def build_calibration_bins(
@@ -161,11 +170,10 @@ def build_calibration_bins(
     grid = _calculate_grid(speed_range, mu_start, maximum_change, bin_count)
 
     middle = grid.means.size // 2
-    neighbours = _Grid(grid.means[middle - 1 : middle + 2], grid.spacing)
+    neighbours = grid._replace(means=grid.means[middle - 1 : middle + 2])
+    bins = _calculate_inner_bins(vessel, speed_range, neighbours, mu_start, idx)
 
-    return _build_bins_around(
-        vessel, technology, increments, speed_range, neighbours, mu_start, idx
-    )
+    return _build_bins(vessel, technology, increments, speed_range, bins)
 
 
 def rebuild_bins(
@@ -199,13 +207,17 @@ def rebuild_bins(
     SpeedBins
         The rebuilt bins.
     """
-    unclipped_means = [float(mu) for mu in bins.speed_mean_unclipped]
-    speeds = list(np.ascontiguousarray(bins.speeds_condition.T))
-    bin_speeds = _BinSpeeds(unclipped_means, speeds)
-
-    return _build_bins(
-        vessel, technology, increments, speed_range, bin_speeds, operating_shares
+    values = zip(
+        bins.speed_mean_unclipped,
+        np.ascontiguousarray(bins.speeds_condition.T),
+        bins.speed_mean,
+        bins.first_steps,
+        operating_shares,
+        strict=True,
     )
+    rebuilt = list(starmap(_Bin, values))
+
+    return _build_bins(vessel, technology, increments, speed_range, rebuilt)
 
 
 def _calculate_grid(
@@ -218,7 +230,8 @@ def _calculate_grid(
     each side, evenly spaced up to the maximum change or, where the change is
     unlimited, the bounds. A mean speed beyond the bounds is held at them. The
     spacing is the maximum change over the bins on a side, or where the change is
-    unlimited, the distance between the bounds over the spaces between the bins.
+    unlimited, the distance between the bounds over the spaces between the bins,
+    and the resolution a hundredth of it.
 
     Parameters
     ----------
@@ -234,8 +247,8 @@ def _calculate_grid(
     Returns
     -------
     _Grid
-        Unclipped mean speed of each grid bin, in increasing order, and their
-        spacing, in knots.
+        Unclipped mean speed of each grid bin, in increasing order, and the smallest
+        difference of mean speeds between two bins, in knots.
     """
     mu_low = speed_range.mu_low
     mu_high = speed_range.mu_high
@@ -252,29 +265,26 @@ def _calculate_grid(
         spacing = maximum_change / half
 
     means = np.clip(mu_middle + steps * spacings, mu_low, mu_high)
-    return _Grid(means, spacing)
+    return _Grid(means, spacing / 100.0)
 
 
-def _build_bins_around(
-    vessel: Vessel,
-    technology: FleetTechnology,
-    increments: Sequence[VesselIncrement],
-    speed_range: SpeedRange,
-    grid: _Grid,
-    mu_start: float,
-    idx: int,
-) -> SpeedBins:
+def _calculate_inner_bins(
+    vessel: Vessel, speed_range: SpeedRange, grid: _Grid, mu_start: float, idx: int
+) -> list[_Bin]:
     """
-    Build the bins of a grid with the operating point the time-step starts at.
+    Calculate the bins of the time-step's own year: a grid's and the operating point.
+
+    The grid bins are one per distinct mean speed, walking up the grid. The operating
+    point is the one the time-step starts at. Its speeds keep their own values, which
+    the previous time-step's limits and route may have set off mu_start, and replace
+    the grid bins whose mean speeds lie within the resolution of theirs, as the
+    middle grid bin lies a rounding residual from them: walking out from the
+    operating point on each side keeps the grid bins beyond that resolution.
 
     Parameters
     ----------
     vessel
-        Vessel whose bins are built.
-    technology
-        How the fleet's technology acts on the vessel's energy.
-    increments
-        Age cohorts of the vessel type.
+        Vessel whose bins are calculated.
     speed_range
         Speed range of the vessel.
     grid
@@ -282,122 +292,88 @@ def _build_bins_around(
     mu_start
         Unclipped mean speed the operating speeds were set from, in knots.
     idx
-        Current time-step index.
+        Current time-step index, whose year may sail every bin.
 
     Returns
     -------
-    SpeedBins
-        The bins, the operating point one of them.
+    list[_Bin]
+        The bins, in increasing order of mean speed, the operating point one of them,
+        sailed its whole year.
     """
-    resolution = grid.spacing / 100.0
-    operating = np.array(vessel.expectation.speeds_condition.at[idx], dtype=float)
+    resolution = grid.resolution
+    speeds = np.array(vessel.expectation.speeds_condition.at[idx], dtype=float)
+    mean = calculate_mean_speed(speeds, speed_range)
+    operating = _Bin(mu_start, speeds, mean, idx, 1.0)
 
-    grid_speeds = _calculate_grid_speeds(speed_range, grid, resolution)
-    bin_speeds, operating_idx = _insert_operating_speeds(
-        speed_range, grid_speeds, operating, mu_start, resolution
-    )
+    first, *others = [_calculate_bin(mu, speed_range, idx) for mu in grid.means]
+    grid_bins = [first, *_walk_out(others, first.mean, 1.0, resolution)]
 
-    operating_shares = np.zeros(len(bin_speeds.speeds))
-    operating_shares[operating_idx] = 1.0
+    below = _walk_out(grid_bins[::-1], mean, -1.0, resolution)
+    above = _walk_out(grid_bins, mean, 1.0, resolution)
 
-    return _build_bins(
-        vessel, technology, increments, speed_range, bin_speeds, operating_shares
-    )
+    return [*below[::-1], operating, *above]
 
 
-def _calculate_grid_speeds(
-    speed_range: SpeedRange, grid: _Grid, resolution: float
-) -> _BinSpeeds:
+def _calculate_bin(mu: float, speed_range: SpeedRange, first_step: int) -> _Bin:
     """
-    Calculate the speeds of the grid bins: one bin per distinct mean speed.
-
-    A grid bin whose mean speed lies within the resolution of the last bin kept
-    below it is one bin with it.
+    Calculate a bin the operating point does not sail, from its unclipped mean speed.
 
     Parameters
     ----------
+    mu
+        Unclipped mean speed of the bin, in knots.
     speed_range
         Speed range of the vessel.
-    grid
-        Grid of unclipped mean speeds.
+    first_step
+        Index of the first time-step whose year may sail the bin.
+
+    Returns
+    -------
+    _Bin
+        The bin.
+    """
+    speeds = mean_to_speeds(mu, speed_range)
+    mean = calculate_mean_speed(speeds, speed_range)
+    return _Bin(float(mu), speeds, mean, first_step, 0.0)
+
+
+def _walk_out(
+    bins: Iterable[_Bin], mean_from: float, direction: float, resolution: float
+) -> list[_Bin]:
+    """
+    Keep the bins that lie further out than the last kept, walking out along a side.
+
+    A bin whose mean speed lies within the resolution of the last bin kept, or of the
+    mean speed the walk starts from, is one bin with it, and the bin kept first
+    stands for both.
+
+    Parameters
+    ----------
+    bins
+        Bins in order outward from the mean speed the walk starts from.
+    mean_from
+        Mean speed the walk starts from, in knots.
+    direction
+        Sign of the side: -1 walking down to slower bins, 1 up to faster ones.
     resolution
         Smallest difference of mean speeds between two bins, in knots.
 
     Returns
     -------
-    _BinSpeeds
-        Speed in each condition of each grid bin, in increasing order of mean speed,
-        in knots, and the unclipped mean speed that set them.
+    list[_Bin]
+        The bins kept, in the order walked.
     """
-    unclipped_means: list[float] = []
-    speeds: list[FloatArray] = []
-    means: list[float] = []
+    kept: list[_Bin] = []
+    mean_outermost = mean_from
 
-    for mu in grid.means:
-        speeds_bin = mean_to_speeds(mu, speed_range)
-        mean = calculate_mean_speed(speeds_bin, speed_range)
-
-        if means and abs(subtract(mean, means[-1])) <= resolution:
+    for candidate in bins:
+        if direction * subtract(candidate.mean, mean_outermost) <= resolution:
             continue
 
-        unclipped_means.append(float(mu))
-        speeds.append(speeds_bin)
-        means.append(mean)
+        kept.append(candidate)
+        mean_outermost = candidate.mean
 
-    return _BinSpeeds(unclipped_means, speeds)
-
-
-def _insert_operating_speeds(
-    speed_range: SpeedRange,
-    grid_bins: _BinSpeeds,
-    operating: FloatArray,
-    mu_start: float,
-    resolution: float,
-) -> tuple[_BinSpeeds, int]:
-    """
-    Insert the operating speeds among the grid bins.
-
-    The operating speeds keep their own values, which the previous time-step's
-    limits and route may have set off mu_start. They replace the grid bins whose
-    mean speeds lie within the resolution of theirs, as the middle grid bin lies a
-    rounding residual from them, and are inserted in order of mean speed.
-
-    Parameters
-    ----------
-    speed_range
-        Speed range of the vessel.
-    grid_bins
-        Speeds of the grid bins, in increasing order of mean speed.
-    operating
-        Speed in each condition the time-step starts at, in knots.
-    mu_start
-        Unclipped mean speed the operating speeds were set from, in knots.
-    resolution
-        Smallest difference of mean speeds between two bins, in knots.
-
-    Returns
-    -------
-    _BinSpeeds
-        Speed in each condition of each bin, in increasing order of mean speed, in
-        knots, and the unclipped mean speed that set them.
-    int
-        Bin of the operating point.
-    """
-    unclipped = grid_bins.unclipped_means
-    speeds = grid_bins.speeds
-
-    mean = calculate_mean_speed(operating, speed_range)
-    means = [calculate_mean_speed(column, speed_range) for column in speeds]
-    gaps = np.array([subtract(mean_bin, mean) for mean_bin in means])
-
-    below = gaps < -resolution
-    above = gaps > resolution
-
-    bin_speeds = _BinSpeeds(
-        [*compress(unclipped, below), mu_start, *compress(unclipped, above)],
-        [*compress(speeds, below), operating, *compress(speeds, above)],
-    )
-    return bin_speeds, int(np.sum(below))
+    return kept
 
 
 def _build_bins(
@@ -405,8 +381,7 @@ def _build_bins(
     technology: FleetTechnology,
     increments: Sequence[VesselIncrement],
     speed_range: SpeedRange,
-    bin_speeds: _BinSpeeds,
-    operating_shares: FloatArray,
+    bins: Sequence[_Bin],
 ) -> SpeedBins:
     """
     Build the table of a vessel's bins from their speeds.
@@ -426,10 +401,8 @@ def _build_bins(
         Age cohorts of the vessel type.
     speed_range
         Speed range of the vessel.
-    bin_speeds
-        Speeds of the bins.
-    operating_shares
-        Share of the operating point's year sailed at each bin, fraction.
+    bins
+        The bins, in increasing order of mean speed.
 
     Returns
     -------
@@ -437,7 +410,8 @@ def _build_bins(
         The bins that fit the converters, and those the operating point sails.
     """
     trip = speed_range.trip
-    speeds = bin_speeds.speeds
+    unclipped_means, speeds, means, first_steps, shares = zip(*bins, strict=True)
+    operating_shares = np.array(shares)
 
     operations = [calculate_operations(vessel, trip, column) for column in speeds]
 
@@ -454,17 +428,14 @@ def _build_bins(
         vessel, demand.sea, demand.port, times_sea, times_port
     )
     kept = ~overloaded | (operating_shares > 0.0)
-
-    speeds = list(compress(speeds, kept))
-    unclipped_means = list(compress(bin_speeds.unclipped_means, kept))
     operations = list(compress(operations, kept))
-    means = [calculate_mean_speed(column, speed_range) for column in speeds]
 
     return SpeedBins(
+        first_steps=np.array(first_steps)[kept],
         operating_shares=operating_shares[kept],
-        speed_mean=_stack(means),
-        speed_mean_unclipped=_stack(unclipped_means),
-        speeds_condition=_stack(speeds),
+        speed_mean=_stack(means)[kept],
+        speed_mean_unclipped=_stack(unclipped_means)[kept],
+        speeds_condition=_stack(speeds)[..., kept],
         voyages=_stack([operation.voyages for operation in operations]),
         time_sea_condition=_stack([operation.times_sea for operation in operations]),
         time_port=_stack([operation.times_port for operation in operations]),

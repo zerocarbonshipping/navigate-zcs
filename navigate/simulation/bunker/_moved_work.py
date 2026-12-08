@@ -31,7 +31,8 @@ that defines its pooled term. The work moved is at most the year's
 (moved_work_within_year). The cargo-miles on each leg are such quantities too, which
 no row holds: the bunkering evaluates their terms at the solution. With no work
 moved, the LP is the operating point's; a bin the operating point sails the whole
-year has no variable.
+year has no variable. A year moves work only to the bins it may sail
+(``get_moved_bins``), every bin the operating point sails among them.
 """
 
 from __future__ import annotations
@@ -60,24 +61,31 @@ class MovedWork(NamedTuple):
     ship_years: FloatArray
 
 
-def get_moved_bins(bins: SpeedBins) -> list[int]:
+def get_moved_bins(bins: SpeedBins, idx: int) -> list[int]:
     """
-    Return the bins a vessel type can move its work to.
+    Return the bins a vessel type can move its work to in a year.
 
-    Every bin but one the operating point sails the whole year, whose share is
-    exactly 1 (``SpeedBins``): moving work to it would change nothing.
+    Every bin the year may sail (``SpeedBins.first_steps``) but one the operating
+    point sails the whole year, whose share is exactly 1: moving work to it would
+    change nothing.
 
     Parameters
     ----------
     bins
         Speed bins of the vessel type.
+    idx
+        Index of the time-step of the year.
 
     Returns
     -------
     list[int]
         Index of each such bin.
     """
-    return [k for k, o_k in enumerate(bins.operating_shares) if o_k != 1.0]
+    sailable = bins.first_steps <= idx
+    moved = sailable & (bins.operating_shares != 1.0)
+
+    bins_moved: list[int] = np.flatnonzero(moved).tolist()
+    return bins_moved
 
 
 def get_moved_work(block: YearBlock, vessel: Vessel) -> MovedWork | None:
@@ -103,7 +111,7 @@ def get_moved_work(block: YearBlock, vessel: Vessel) -> MovedWork | None:
         return None
 
     v = vessel.name
-    variables = {k: block.moved_work[v, k] for k in get_moved_bins(bins)}
+    variables = {k: block.moved_work[v, k] for k in get_moved_bins(bins, block.idx)}
 
     if not variables:
         return None

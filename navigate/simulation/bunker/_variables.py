@@ -76,7 +76,7 @@ def add_vessel_variables(
     bins = vessel.expectation.speed_bins
 
     if bins is not None:
-        for k in get_moved_bins(bins):
+        for k in get_moved_bins(bins, block.idx):
             add_variable(alg, block, block.moved_work, (v, k), "moved_work")
 
 
