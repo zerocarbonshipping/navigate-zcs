@@ -109,14 +109,19 @@ scopes of every step until then.
 A speed-managed vessel type's speed is decided inside the expected scope, with
 its fuel, so the order around it follows from what each part reads. A step
 starts at the mean speed the existing scope sailed the step before. The fleet
-offers the expected scope speed bins around it, and the expected scope's
-choice for the step's own year becomes the year's operation before the fleet
-evolution, which sizes the fleet to it. The fleet then rebuilds the bins at the
-technology the step left, around that choice, for the existing scope, which
-may choose again; its mean speed is where the next step starts. Where the fleet
-takes the route's speed as optimal, a vessel type is offered no bins until a
-step's expected scope holds it in its own year with a speed beside the route's
-within reach, whose prices calibrate the cost of a ship-year once.
+offers the expected scope one table of speed bins around it, each marked with
+the first year that may sail it: the step's own year the bins within one step's
+`MaximumSpeedChange`, a later year also those out to the limit summed over the
+steps to it, up to the technical limits. Each year is held to its distance from
+the step's start alone, not to the year before it. The expected scope's choice
+for the step's own year becomes the year's operation before the fleet
+evolution, which sizes the fleet to it. The fleet then rebuilds the table at
+the technology the step left, around that choice, for the existing scope, whose
+year may choose again among the bins of the step's own year; its mean speed is
+where the next step starts. Where the fleet takes the route's speed as optimal,
+a vessel type is offered no bins until a step's expected scope holds it in its
+own year with a speed beside the route's within reach, whose prices calibrate
+the cost of a ship-year once.
 
 ## Package map
 
@@ -142,7 +147,7 @@ within reach, whose prices calibrate the cost of a ship-year once.
     ship-year, and `_speed_mix.py` holds the arithmetic of a mix of bins; the
     energy of a bin and of the operating point alike comes from
     `technology_effect.py`. In `bunker/`, `_moved_work.py` lets the LP move a
-    vessel type's work to the bins.
+    vessel type's work to the bins its year may sail.
   - `economics/` (valuation and choice) and `cohort.py` serve fleet and fuel.
 - `core/`: the model definition only.
   - Node classes, which hold state and, for the calculators, value semantics.
@@ -278,10 +283,10 @@ the layering changed changes the table with the code.
   prices of the energy, the shore-power limits and that allowance. Across that
   exchange:
   - The operating point the LP's right-hand sides read is exactly the mix of
-    the bins it is offered, so an LP that moves no work keeps the operating
-    point, and a choice of one bin is that bin exactly. Where it moves none,
-    the cargo-miles sailed are the operating point's exactly, and so is a
-    regulation's measure of them.
+    the bins of the step's own year, which every year is offered, so an LP that
+    moves no work keeps the operating point, and a choice of one bin is that bin
+    exactly. Where it moves none, the cargo-miles sailed are the operating
+    point's exactly, and so is a regulation's measure of them.
   - A vessel type without bins enters the LP with its operating point alone,
     as with speed management off.
   - The existing scope's choice does not rewrite the operations: a ship's

@@ -41,7 +41,10 @@ import numpy as np
 from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.fleet._speed_mix import calculate_ship_years_per_work
 from navigate.simulation.fleet.shore_power import calculate_shore_power_limit
-from navigate.simulation.fleet.speed_bins import build_calibration_bins
+from navigate.simulation.fleet.speed_bins import (
+    build_calibration_bins,
+    calculate_reaches,
+)
 from navigate.simulation.fleet.speed_range import derive_speed_range
 from navigate.simulation.fleet.technology_effect import (
     calculate_retrofit_ratios,
@@ -140,7 +143,7 @@ def awaits_calibration(fleet: Fleet, vessel: Vessel) -> bool:
 
 
 def calibrate_ship_year_costs(
-    fleets: dict[str, Fleet], time_step: float, idx: int
+    fleets: dict[str, Fleet], timeline: FloatArray, idx: int
 ) -> None:
     """
     Calibrate the offset of each vessel type held that awaits its calibration.
@@ -157,8 +160,8 @@ def calibrate_ship_year_costs(
     ----------
     fleets
         All fleets in the simulation.
-    time_step
-        Current time-step size, in years.
+    timeline
+        Simulation timeline, in years.
     idx
         Current time-step index.
     """
@@ -169,7 +172,7 @@ def calibrate_ship_year_costs(
             continue
 
         technology = derive_fleet_technology(fleet, ratios)
-        maximum_change = fleet.maximum_speed_change.get() * time_step
+        reach = calculate_reaches(fleet, timeline, idx)[0]
         counts = fleet.expectation.count
 
         for vessel, increments in zip(fleet.vessels, fleet.increments, strict=True):
@@ -183,7 +186,7 @@ def calibrate_ship_year_costs(
                 technology,
                 increments,
                 derive_speed_range(vessel),
-                maximum_change,
+                reach,
                 fleet.speed_bins,
                 idx,
             )

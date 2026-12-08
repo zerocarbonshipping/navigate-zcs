@@ -87,9 +87,10 @@ class VesselExpectation(_Expectation):
         # per time step, the share of the work the operating point does in a year
         # that the latest bunkering LP of the step moved to each speed bin, in the
         # order of the bins it solved with; the rest stays at the operating point.
-        # Zero for a bin it could not move work to, the operating point's, and empty
-        # where the vessel had no bins. The shares of a time-step before the current
-        # one pair with the bins of that time-step, which speed_bins no longer holds
+        # Zero for a bin it could not move work to: one the operating point sails
+        # the whole year, and one the time-step's year may not sail. Empty where the
+        # vessel had no bins. The shares of a time-step before the current one pair
+        # with the bins of that time-step, which speed_bins no longer holds
         self.moved_work_shares = self._step_arrays()  # fraction
 
         self.time_sea_condition = self._path_list(conditions)  # days/year

@@ -22,16 +22,24 @@ the time-step starts at then replace the grid bins within that resolution of the
 or are inserted where there are none: the operating point is one of the bins,
 exactly.
 
+These inner bins are the time-step's own year's to sail. A later year's reach, the
+change of the mean speed it can make, is the sum of the maximum changes over the
+steps up to it (``calculate_reaches``), so beyond the inner bins lies, on either
+side, a bin at the reach of each later year, up to the technical bounds
+(``_calculate_outer_bins``). Each bin is marked with the first year that may sail it
+(``SpeedBins.first_steps``), and the bunkering offers each year the bins it may.
+
 A bin demanding more than a converter delivers is dropped, never one the operating
 point sails (``verify_power_capacity`` holds those to the converters).
 
 A time-step builds three kinds of table, through one builder:
 
-- the expected bunkering's (``build_speed_bins``): the grid and the operating point
-  the time-step starts at;
+- the expected bunkering's (``build_speed_bins``): the grid, the operating point
+  the time-step starts at and the bins of later years;
 - the existing bunkering's (``rebuild_bins``): the same bins at the technology
   the time-step's decisions left, the operating point being the mix of them the
-  expected bunkering chose;
+  expected bunkering chose; the existing bunkering, of the time-step's own year,
+  may sail the inner bins alone;
 - the calibration table of a vessel type (``build_calibration_bins``): the operating
   point and the grid bins next to it, at which its cost of a ship-year is
   calibrated where the fleet takes the route's speed as optimal.
@@ -49,13 +57,14 @@ from navigate.simulation.fleet.operation import calculate_operations
 from navigate.simulation.fleet.power import exceeds_power_capacity
 from navigate.simulation.fleet.speed_range import calculate_mean_speed, mean_to_speeds
 from navigate.simulation.fleet.technology_effect import calculate_energy_demand
-from navigate.util import subtract
+from navigate.util import step_lengths, subtract
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
     from navigate.core.enum_ import EnergyDemandID
     from navigate.core.increment import VesselIncrement
+    from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.fleet.speed_range import SpeedRange
     from navigate.simulation.fleet.technology_effect import FleetTechnology
@@ -85,13 +94,44 @@ class _Bin(NamedTuple):
     operating_share: float
 
 
+def calculate_reaches(fleet: Fleet, timeline: FloatArray, idx: int) -> FloatArray:
+    """
+    Calculate the reach of a fleet's mean speeds in each year from the time-step on.
+
+    A vessel's mean speed may change by its fleet's maximum speed change over each
+    step, at the limit of the step's date, so the reach of a year, the change it can
+    make from the speed the time-step starts at, is the sum over the steps from the
+    time-step to it. Each year is held to its reach alone, not to the year before it.
+
+    Parameters
+    ----------
+    fleet
+        Fleet whose vessels' speeds change.
+    timeline
+        Simulation timeline, in years.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    FloatArray
+        Reach of each year from the time-step on, up or down, in knots.
+    """
+    forward = np.s_[idx:]
+    limits = fleet.maximum_speed_change.get(timeline[forward])
+    lengths = step_lengths(timeline)
+
+    reaches: FloatArray = np.cumsum(limits * lengths[forward])
+    return reaches
+
+
 def build_speed_bins(
     vessel: Vessel,
     technology: FleetTechnology,
     increments: Sequence[VesselIncrement],
     speed_range: SpeedRange,
     mu_start: float,
-    maximum_change: float,
+    reaches: FloatArray,
     bin_count: int,
     idx: int,
 ) -> SpeedBins:
@@ -110,8 +150,8 @@ def build_speed_bins(
         Speed range of the vessel.
     mu_start
         Unclipped mean speed the time-step starts at, in knots.
-    maximum_change
-        Largest change of the mean speed in the time-step, up or down, in knots.
+    reaches
+        Reach of each year from the time-step on, up or down, in knots.
     bin_count
         Number of grid bins, odd.
     idx
@@ -122,9 +162,11 @@ def build_speed_bins(
     SpeedBins
         The bins, the operating point one of them.
     """
-    grid = _calculate_grid(speed_range, mu_start, maximum_change, bin_count)
-    bins = _calculate_inner_bins(vessel, speed_range, grid, mu_start, idx)
+    grid = _calculate_grid(speed_range, mu_start, reaches[0], bin_count)
+    inner = _calculate_inner_bins(vessel, speed_range, grid, mu_start, idx)
+    slower, faster = _calculate_outer_bins(speed_range, inner, grid, reaches, idx)
 
+    bins = [*slower[::-1], *inner, *faster]
     return _build_bins(vessel, technology, increments, speed_range, bins)
 
 
@@ -133,7 +175,7 @@ def build_calibration_bins(
     technology: FleetTechnology,
     increments: Sequence[VesselIncrement],
     speed_range: SpeedRange,
-    maximum_change: float,
+    reach: float,
     bin_count: int,
     idx: int,
 ) -> SpeedBins:
@@ -154,8 +196,8 @@ def build_calibration_bins(
         Age cohorts of the vessel type.
     speed_range
         Speed range of the vessel.
-    maximum_change
-        Largest change of the mean speed in the time-step, up or down, in knots.
+    reach
+        Reach of the time-step's own year, up or down, in knots.
     bin_count
         Number of grid bins of the fleet, odd.
     idx
@@ -167,7 +209,7 @@ def build_calibration_bins(
         The bins, the operating point one of them.
     """
     mu_start = speed_range.mu_route
-    grid = _calculate_grid(speed_range, mu_start, maximum_change, bin_count)
+    grid = _calculate_grid(speed_range, mu_start, reach, bin_count)
 
     middle = grid.means.size // 2
     neighbours = grid._replace(means=grid.means[middle - 1 : middle + 2])
@@ -221,17 +263,17 @@ def rebuild_bins(
 
 
 def _calculate_grid(
-    speed_range: SpeedRange, mu_start: float, maximum_change: float, bin_count: int
+    speed_range: SpeedRange, mu_start: float, reach: float, bin_count: int
 ) -> _Grid:
     """
     Calculate the grid of unclipped mean speeds of a vessel's bins.
 
     mu_start, held within the technical bounds, is the middle one, with as many on
-    each side, evenly spaced up to the maximum change or, where the change is
-    unlimited, the bounds. A mean speed beyond the bounds is held at them. The
-    spacing is the maximum change over the bins on a side, or where the change is
-    unlimited, the distance between the bounds over the spaces between the bins,
-    and the resolution a hundredth of it.
+    each side, evenly spaced up to the reach or, where the reach is unlimited, the
+    bounds. A mean speed beyond the bounds is held at them. The spacing is the reach
+    over the bins on a side, or where the reach is unlimited, the distance between
+    the bounds over the spaces between the bins, and the resolution a hundredth of
+    it.
 
     Parameters
     ----------
@@ -239,8 +281,8 @@ def _calculate_grid(
         Speed range of the vessel.
     mu_start
         Unclipped mean speed the time-step starts at, in knots.
-    maximum_change
-        Largest change of the mean speed in the time-step, up or down, in knots.
+    reach
+        Reach of the time-step's own year, up or down, in knots.
     bin_count
         Number of grid bins, odd.
 
@@ -257,12 +299,12 @@ def _calculate_grid(
     half = (bin_count - 1) // 2
     steps = np.arange(-half, half + 1)
 
-    if np.isinf(maximum_change):
+    if np.isinf(reach):
         spacings = np.where(steps < 0, mu_middle - mu_low, mu_high - mu_middle) / half
         spacing = (mu_high - mu_low) / (bin_count - 1)
     else:
-        spacings = np.full(steps.size, maximum_change / half)
-        spacing = maximum_change / half
+        spacings = np.full(steps.size, reach / half)
+        spacing = reach / half
 
     means = np.clip(mu_middle + steps * spacings, mu_low, mu_high)
     return _Grid(means, spacing / 100.0)
@@ -312,6 +354,95 @@ def _calculate_inner_bins(
     above = _walk_out(grid_bins, mean, 1.0, resolution)
 
     return [*below[::-1], operating, *above]
+
+
+def _calculate_outer_bins(
+    speed_range: SpeedRange,
+    inner: Sequence[_Bin],
+    grid: _Grid,
+    reaches: FloatArray,
+    idx: int,
+) -> tuple[list[_Bin], list[_Bin]]:
+    """
+    Calculate the bins only later years may sail, beyond the inner bins on either side.
+
+    Each year after the time-step has a bin on each side at the grid's middle mean
+    speed less and plus the year's reach, held within the technical bounds, which
+    that year and the later ones may sail. Walking out from the inner bins, a bin is
+    kept only where its mean speed lies further out than every bin kept on its side
+    by more than the grid's resolution; otherwise an earlier year's bin already
+    covers it. So a year whose reach extends no further adds none, and the bins past
+    a bound are one, at the bound, sailed from the first year to reach it. A year's
+    reach is a bin, not a bound: where that bin overloads a converter, it is dropped
+    (``_build_bins``), and the year reaches only the bin before it. Where the reach
+    of the time-step's own year is unlimited, the inner bins span the bounds, and
+    there are none.
+
+    Parameters
+    ----------
+    speed_range
+        Speed range of the vessel.
+    inner
+        The bins of the time-step's own year, in increasing order of mean speed.
+    grid
+        Grid of unclipped mean speeds of the inner bins.
+    reaches
+        Reach of each year from the time-step on, up or down, in knots.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    list[_Bin]
+        The slower outer bins, the nearest the inner bins first.
+    list[_Bin]
+        The faster outer bins, the nearest the inner bins first.
+    """
+    if np.isinf(reaches[0]):
+        return [], []
+
+    mu_low = speed_range.mu_low
+    mu_high = speed_range.mu_high
+    mu_middle = grid.means[grid.means.size // 2]
+
+    mus_slower = np.clip(mu_middle - reaches[1:], mu_low, mu_high)
+    mus_faster = np.clip(mu_middle + reaches[1:], mu_low, mu_high)
+
+    slower = _calculate_later_bins(speed_range, mus_slower, idx)
+    faster = _calculate_later_bins(speed_range, mus_faster, idx)
+
+    return (
+        _walk_out(slower, inner[0].mean, -1.0, grid.resolution),
+        _walk_out(faster, inner[-1].mean, 1.0, grid.resolution),
+    )
+
+
+def _calculate_later_bins(
+    speed_range: SpeedRange, unclipped_means: FloatArray, idx: int
+) -> list[_Bin]:
+    """
+    Calculate a bin for each year after the time-step, which that year may sail on.
+
+    Parameters
+    ----------
+    speed_range
+        Speed range of the vessel.
+    unclipped_means
+        Unclipped mean speed of the bin of each year after the time-step, in knots.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    list[_Bin]
+        The bins, in the order of their years.
+    """
+    bins = []
+
+    for step, mu in enumerate(unclipped_means, start=idx + 1):
+        bins.append(_calculate_bin(mu, speed_range, step))
+
+    return bins
 
 
 def _calculate_bin(mu: float, speed_range: SpeedRange, first_step: int) -> _Bin:
