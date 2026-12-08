@@ -25,12 +25,12 @@ renews itself, which fuels and technologies it adopts, where those fuels are
 produced and bunkered, and how regulation reshapes those choices — year by year,
 over multi-decade horizons.
 
-Unlike a central-planner optimiser, Navigate represents long-term investment as a
-discrete-choice problem: shipowners weigh costs, regulation, and availability and
+Unlike a central-planner optimiser, Navigate represents shipowners' investment as
+a discrete-choice problem: they weigh costs, regulation, and availability and
 pick among newbuild, retrofit, and fuel options through a multinomial logit
-model. Only short-term operational decisions, such as how a voyage is actually
-bunkered, are solved as a linear program. The result is a behavioural picture of
-the transition rather than a least-cost ideal.
+model. How each voyage is bunkered is solved as a linear program, which over the
+forecast years also decides the plants the fuel producers order. The result is a
+behavioural picture of the transition rather than a least-cost ideal.
 
 A simulation is described in a small domain-specific language: human-readable
 `.nav` and `.inc` files that declare nodes — vessels, fleets, routes, ports,

@@ -26,7 +26,8 @@ aside.
     meaning: in the code of `simulation/bunker/` that builds the LP and
     transfers its solution, the LP's subscripts keep the letters of the
     equations in its docstrings (`v` vessel, `p` port, `f` fuel, `c`
-    converter);
+    converter; for orders, `g` producer, `u` plant type, `h` step ordered at,
+    `j` year), each letter with one meaning in the package;
   - a quantity of a mathematical method, which keeps the letter the method's
     module docstring defines, in the code that implements the method and in
     the fields of a class that holds its quantities: in

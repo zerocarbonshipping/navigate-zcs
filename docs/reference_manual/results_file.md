@@ -329,8 +329,8 @@ The energies are the masses times the fuel's `lower_heating_value`.
 
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
-| `producer.maximum_development` | `plants/year` | | Plants the producer can add to its pipeline, its MaximumDevelopment. | Always |
-| `producer.development` | `plants/year` | | Plants added to the pipeline; at the first date, the plants in the initial pipeline. | Plants are developed |
+| `producer.maximum_development` | `plants/year` | | Plants the producer can order, its MaximumDevelopment. | Always |
+| `producer.development` | `plants/year` | | Plants ordered into the pipeline; at the first date, the plants in the initial pipeline. | Plants are ordered |
 
 ### Plant
 

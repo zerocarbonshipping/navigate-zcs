@@ -9,26 +9,26 @@ A `Producer` node defines an engineering, procurement, and construction (EPC) ma
 used to control the decisions made by actors of that market.  Examples of producers are the global EPC market
 for large scale methanol, ammonia, methane, and diesel plants and regional markets for bio-methane plants.
 
-A producer develops plants for the fuel its market would buy from new plants. Each time step the model foresees the
-fleets' bunkering up to the end of the simulation, with the vessels at every port selling a fuel from producers
-buying it from one market ([Port](port.md#fuels-on-sale-and-their-prices)). In each year ahead, that market offers the
-fuel of the plants in service and in the pipeline, at what they take to run, and of the plants the producers could
-still order and have in service that year, at the full cost of a new plant, its capital included. The plants a
-producer could still order are those its `MaximumDevelopment` allows, over all its plant types together, and its feed
-limits ([set\_feed\_limit](#set_feed_limit)) can supply.
+A producer orders plants for the fuel its market would buy from them at a price that pays for them. Each time step
+the model foresees the fleets' bunkering of every year up to the last `Date`, with the vessels at every port selling a
+fuel from producers buying it from one market ([Port](port.md#fuels-on-sale-and-their-prices)). In each year ahead,
+that market offers the fuel of the plants in service and in the pipeline, at what they take to run, and of the plants
+the producers can order by then. The same foresight decides which plants each producer orders at each step ahead: a
+plant is ordered where what its fuel sells for, less what it takes to run, over the years it runs up to the last
+`Date`, pays for its capital in those years ([CostOfCapital](plant.md#costofcapital)), later years discounted at the
+`DiscountRate` ([ModelDefinition](model_definition.md#discountrate)). The capital is charged for each year the plant
+is in service, so the years after the last `Date` neither pay for a plant nor charge it. A plant takes its operating
+costs, its fixed costs included, only in the years it produces, as a plant in service does.
 
-What the vessels would buy from those new plants is the fuel's demand for new plants. It is there only where the
-vessels would pay what a new plant costs and the plants in service and in the pipeline cannot supply them; where the
-vessels would pay less, the producers order no plant of the fuel. The market buys from the cheapest new plants first,
-so the demand goes to the producers whose new plants cost least, as far as their `MaximumDevelopment` and feed limits
-allow. Each producer plans on the demand for its own new plants of a fuel, whichever of its plant types the market
-bought from, and orders the plants that demand keeps busy ([MinimumOfftakeDuration](#minimumofftakeduration)),
-splitting its development between its fuels by [FuelSensitivity](#fuelsensitivity) and between the plants of a fuel
-by [VariantSensitivity](#variantsensitivity).
+Each step a producer orders at most the plants its `MaximumDevelopment` allows over the step, for all its plant types
+together, and only those that its feed limits ([set\_feed\_limit](#set_feed_limit)) leave room for while they run.
+Of the orders foreseen, a producer commits those of the current time step to its pipeline; the later steps' orders
+are foreseen again at each step. Where plant types of a producer, or the steps they could be ordered at, pay alike,
+which of them takes the orders is one of the equally cheap solutions
+([BunkerOptions](bunker_options.md#equally-cheap-solutions)).
 
-As the market's plants still to be ordered stay within the producers' `MaximumDevelopment` and feed limits, these
-limits also bound the supply the fleets expect in the years ahead, and with it the fuel prices they plan their
-newbuilds and conversions on.
+As the plants foreseen stay within the producers' `MaximumDevelopment` and feed limits, these limits also bound the
+supply the fleets expect in the years ahead, and with it the fuel prices they plan their newbuilds and conversions on.
 
 Example:
 
@@ -118,7 +118,7 @@ The list must have a length corresponding to the number of plant types. Each ent
 
 ### MaximumDevelopment
 
-This attribute sets the maximum number of plants the producer can build per year. The limit applies in every time step, whatever its length: a step builds at most this number times the step's length in years. It also bounds the plants the fuel markets expect the producer to add in the years ahead (see the introduction).
+This attribute sets the maximum number of plants the producer can order per year. The limit applies in every time step, whatever its length: a step orders at most this number times the step's length in years. It also bounds the plants the producer is foreseen to order at each step ahead (see the introduction).
 
 If an unconstrained scenario is required, assign a value far above any development the demand could call for, such as `1e6`; `INF` is rejected.
 
@@ -158,7 +158,7 @@ This command sets a boolean flag for a given plant from the list of plants wheth
 
 ### set\_feed\_limit
 
-This command sets a limit on the amount of feed (feedstock or process output) available to the producer in tons/year. It bounds the plants using the feed that the producer builds and, in the years ahead, those the fuel markets expect it to add (see the introduction). `INF` means no limit.
+This command sets a limit on the amount of feed (feedstock or process output) available to the producer in tons/year. A plant uses its feed in every year it is in service, whether it produces or not, and the producer orders no plant using the feed beyond what the plants in service and in the pipeline leave of the limit in the years it would run (see the introduction). `INF` means no limit.
 
 * **Primary key type**: String (Feedstock or Process name; supports wildcards)
 * **Data type**: `Float`, `Forecast`, `Variable`

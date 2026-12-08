@@ -2,17 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-The market of each fuel from producers: where it is sold, its supply and its entrants.
+The market of each fuel from producers: where it is sold, its supply and its orders.
 
 A port sells such a fuel where it allows it and a producer exports it there. The
 supply in place comes in tiers, one per producer, plant type and step its plants in
 service and in the pipeline were decided at, at what a ton of it costs to run and
-deliver then: the capital is spent, so only the operating cost counts. A plant that
-could still be ordered and be in service at a step, delivered and not yet retired,
-enters at the full levelized cost of the vintage delivered then, up to the plants the
-producer's development limit and feed gaps let it order by then. A ton of the fuel
-carries the same WTT at every port selling it, the average of its tiers, unless the
-port sets its own.
+deliver then: the capital is spent, so only the operating cost counts. A producer
+can still order plants at every step from the current one on, as many as its
+development limit allows over the step; the plants of an order run and cost as the
+tiers do once committed, and the expected bunkering decides the orders. A ton of
+the fuel carries the same WTT at every port selling it, the average of its tiers,
+unless the port sets its own.
 """
 
 from __future__ import annotations
@@ -23,15 +23,15 @@ from typing import TYPE_CHECKING, NamedTuple
 import numpy as np
 
 from navigate.simulation.fuel._profiles import (
+    build_order_increment,
     calculate_running_share,
     iterate_increments,
 )
-from navigate.simulation.fuel.feed import calculate_feed_delivery
 from navigate.simulation.fuel.logistics import (
     calculate_export_delivery_cost,
     calculate_export_delivery_wtt,
 )
-from navigate.util import DAYS_PER_YEAR, divide_nonzero, step_lengths, subtract
+from navigate.util import divide_nonzero, step_lengths
 
 if TYPE_CHECKING:
     from navigate.core.expectations import FuelExpectation
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.port import Port
     from navigate.core.nodes.producer import Producer
-    from navigate.util.types_ import FloatArray, FloatLike, IntArray
+    from navigate.util.types_ import FloatArray, FloatLike
 
 
 class _Tier(NamedTuple):
@@ -102,18 +102,17 @@ def calculate_fuel_markets(
     timeline: FloatArray,
     idx: int,
     *,
-    planning_pending: bool,
+    evolution_pending: bool,
 ) -> None:
     """
     Calculate each fuel's supply tiers and WTT at every step from the current one on.
 
-    With the time-step's planning pending, the markets are those the expected
-    bunkering clears, and each producer also offers the plants it can still order from
-    the step on; the entry offers read the producers' feed gaps, which must be
-    calculated in the same state first. Once the planning has run, the markets are
-    those the existing bunkering clears, and the tiers also give each plant type its
-    `average_production_cost` and `average_production_wtt` at the step: those of its
-    plants in service, weighted by their production.
+    With the time-step's evolution pending, the markets are those the expected
+    bunkering clears, and each producer can also order plants from the step on, whose
+    profiles are written beside the tiers. Once the evolution has run, the markets
+    are those the existing bunkering clears, and the tiers also give each plant type
+    its `average_production_cost` and `average_production_wtt` at the step: those of
+    its plants in service, weighted by their production.
 
     Parameters
     ----------
@@ -129,18 +128,19 @@ def calculate_fuel_markets(
         Simulation timeline, in years.
     idx
         Current time-step index.
-    planning_pending
-        Whether this time-step's pipeline planning and decommissioning are still to
-        run. If not, they have run or, at the first time-step, do not run.
+    evolution_pending
+        Whether this time-step's decommissioning and commitment of orders are still
+        to run. If not, they have run or, at the first time-step, do not run.
     """
-    first_pending = 0 if planning_pending else 1
+    first_pending = 0 if evolution_pending else 1
     tiers: dict[str, list[_Tier]] = {name: [] for name in fuels}
 
     for producer in producers.values():
         producer_tiers = _calculate_tiers(producer, timeline, idx, first_pending)
 
-        if planning_pending:
-            _write_entry_offers(producer, timeline, idx)
+        if evolution_pending:
+            _write_ordering_slots(producer, timeline, idx)
+            _write_order_profiles(producer, timeline, idx)
         else:
             _write_plant_averages(producer, producer_tiers, idx)
 
@@ -358,17 +358,36 @@ def _write_bunker_wtt(
                 port.expectation.bunker_wtt[key][idx:] = wtt
 
 
-def _write_entry_offers(producer: Producer, timeline: FloatArray, idx: int) -> None:
+def _write_ordering_slots(producer: Producer, timeline: FloatArray, idx: int) -> None:
     """
-    Set the producer's entry offers from the plants it can still order.
+    Write the plants the producer can order at each step, for all its plant types.
 
     At each step from the current one on, the producer can order the plants its
-    development limit allows over that step, shared by all its plant types.
-    A plant type offers at a step the plants ordered from now on that are delivered by
-    then and have not reached their lifetime, at the levelized production and delivery
-    cost of the last of them to be ordered, as the latest vintage delivered; it offers
-    nothing at a step no order reaches, and nothing at all where the producer may not
-    build it.
+    development limit allows over the step, shared by all its plant types.
+
+    Parameters
+    ----------
+    producer
+        The producer.
+    timeline
+        Simulation timeline, in years.
+    idx
+        Current time-step index.
+    """
+    forward = np.s_[idx:]
+    lengths = step_lengths(timeline)[forward]
+
+    rates = producer.maximum_development.get(timeline[forward])
+    producer.expectation.ordering_slots[forward] = rates * lengths
+
+
+def _write_order_profiles(producer: Producer, timeline: FloatArray, idx: int) -> None:
+    """
+    Write what the plants the producer can order at each step run and cost.
+
+    A plant ordered at a step enters the pipeline as the step's commitment enters it
+    (``build_order_increment``), runs until decommissioning retires it, and costs
+    what the plants of its vintage take to run and deliver at each step.
 
     Parameters
     ----------
@@ -381,173 +400,20 @@ def _write_entry_offers(producer: Producer, timeline: FloatArray, idx: int) -> N
     """
     forward = np.s_[idx:]
     times = timeline[forward]
+    lengths = step_lengths(timeline)[forward]
     expectation = producer.expectation
-
-    rates = producer.maximum_development.get(times)
-    development = rates * step_lengths(timeline)[forward]
-
-    shared_orders = np.zeros((times.size, times.size))
 
     for plant in producer.plants:
-        delivery = times + plant.expectation.lead_time[forward]
-        orders = _calculate_orders(development, delivery, times)
+        shares = expectation.export_share[plant.fuel.name].at[forward]
+        running_shares = plant.expectation.order_running_share
+        costs = expectation.order_cost[plant.name]
 
-        # a plant as old at a step as the lifetime then is retired, as one in service
-        age = subtract(times, delivery[:, None], tolerance=1.0 / DAYS_PER_YEAR)
-        orders[age >= plant.expectation.lifetime[forward]] = 0.0
+        for k, (time, length) in enumerate(zip(times, lengths, strict=True), idx):
+            increment = build_order_increment(plant, 1.0, time, length, k)
+            running = calculate_running_share(plant, increment, times, 0)
 
-        # a plant type the producer may not build is ordered at no step
-        if not producer.allow_plants[plant.name]:
-            orders[:] = 0.0
+            operating_cost = plant.expectation.operating_cost[k][forward]
+            delivery_cost = calculate_export_delivery_cost(plant, shares, k)
 
-        _write_entry_offer(producer, plant, orders, idx)
-
-        # every plant type orders from the same development, so a step counts once
-        # toward the shared count where a plant of any of them is in service
-        shared_orders = np.maximum(shared_orders, orders)
-
-    expectation.entry_development[forward] = np.sum(shared_orders, axis=0)
-
-    for feed_name in expectation.entry_feed_gap:
-        gap = _calculate_entry_feed_gap(producer, feed_name, development, times, idx)
-        expectation.entry_feed_gap[feed_name][forward] = gap
-
-
-def _calculate_orders(
-    development: FloatArray, delivery: FloatArray, times: FloatArray
-) -> FloatArray:
-    """
-    Calculate the plants orderable at each step that are delivered by each step.
-
-    Parameters
-    ----------
-    development
-        Plants the producer can order at each of the steps.
-    delivery
-        Delivery of a plant ordered at each of the steps, in years.
-    times
-        Times of the steps, from the current one on, in years.
-
-    Returns
-    -------
-    FloatArray
-        Plants orderable at each step (rows) and delivered by each step (columns).
-    """
-    # a delivery less than a day past a step is on time for it, as whole years from a
-    # date can end most of a day off its anniversary
-    lateness = subtract(delivery[:, None], times, tolerance=1.0 / DAYS_PER_YEAR)
-    return np.where(lateness <= 0.0, development[:, None], 0.0)
-
-
-def _find_vintages(orders: FloatArray) -> IntArray:
-    """
-    Find the last step ordering plants that each step counts.
-
-    Parameters
-    ----------
-    orders
-        Plants orderable at each step (rows) that each step (columns) counts.
-
-    Returns
-    -------
-    IntArray
-        Index of the last ordering step among the rows, per column; -1 where the
-        column counts no plant.
-    """
-    is_ordered = orders > 0.0
-    last = is_ordered.shape[0] - 1 - np.argmax(is_ordered[::-1], axis=0)
-
-    return np.where(np.any(is_ordered, axis=0), last, -1)
-
-
-def _write_entry_offer(
-    producer: Producer, plant: Plant, orders: FloatArray, idx: int
-) -> None:
-    """
-    Write a plant type's entry offer at each step from the current one on.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    plant
-        Plant type offered.
-    orders
-        Plants of the type orderable at each step (rows) that are in service at each
-        step (columns).
-    idx
-        Current time-step index.
-    """
-    forward = np.s_[idx:]
-    expectation = producer.expectation
-    plant_expectation = plant.expectation
-    name = plant.name
-
-    vintages = _find_vintages(orders)
-    is_offered = vintages >= 0
-    origins = idx + np.maximum(vintages, 0)
-
-    shares = expectation.export_share[plant.fuel.name].at[forward]
-    production_cost = plant_expectation.levelized_production_cost[origins]
-    delivery_cost = calculate_export_delivery_cost(plant, shares, origins)
-
-    count = np.sum(orders, axis=0)
-    production = plant_expectation.production[origins]
-    cost = production_cost + delivery_cost
-
-    expectation.entry_count[name][forward] = np.where(is_offered, count, 0.0)
-    expectation.entry_production[name][forward] = np.where(is_offered, production, 0.0)
-    expectation.entry_cost[name][forward] = np.where(is_offered, cost, np.inf)
-
-    for feed_name, conversion in plant_expectation.feed_conversion.items():
-        feed_conversion = np.where(is_offered, conversion[origins], 0.0)
-        expectation.entry_feed_conversion[name, feed_name][forward] = feed_conversion
-
-
-def _calculate_entry_feed_gap(
-    producer: Producer,
-    feed_name: str,
-    development: FloatArray,
-    times: FloatArray,
-    idx: int,
-) -> FloatArray:
-    """
-    Calculate the gap of a feed the plants entering by each step share.
-
-    It is the feed gap of the last plant using the feed that can be ordered and
-    delivered by the step: the supply at its delivery after the feed the plants in
-    service and in the pipeline reserve then.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    feed_name
-        Name of the feed.
-    development
-        Plants the producer can order at each of the steps.
-    times
-        Times of the steps, from the current one on, in years.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    FloatArray
-        Gap of the feed at each step, in tons/year: unbounded where the feed has no
-        limit or no plant uses it, and zero where no plant using it is delivered.
-    """
-    unbounded = np.full(times.size, np.inf)
-
-    if producer.feed_limits[feed_name] is None:
-        return unbounded
-
-    delivery = calculate_feed_delivery(producer, feed_name, times)
-    if delivery is None:
-        return unbounded
-
-    orders = _calculate_orders(development, delivery, times)
-    vintages = _find_vintages(orders)
-    gaps = producer.expectation.feed_gap[feed_name][idx + np.maximum(vintages, 0)]
-
-    return np.where(vintages >= 0, gaps, 0.0)
+            running_shares[k][forward] = running
+            costs[k][forward] = operating_cost + delivery_cost

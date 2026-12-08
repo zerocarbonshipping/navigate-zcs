@@ -66,8 +66,8 @@ def calculate_plant_production_expectations(
     component = None
     durations = None
 
-    # every step ahead is a vintage a producer can still order, at whose cost the
-    # plants entering the fuel's market offer their fuel
+    # every step ahead is a vintage a producer can still order, at whose costs the
+    # expected bunkering orders it
     for t, time in enumerate(timeline[idx:], start=idx):
         lead_time = expectation.lead_time[t]
         lifetime = expectation.lifetime[t]
@@ -431,12 +431,14 @@ def _calculate_unit_properties(
     component: Component, plant: Plant, timeline: FloatArray, idx: int
 ) -> None:
     """
-    Calculate the levelized and operating cost, tied capital and WTT per ton at a step.
+    Calculate a ton's levelized, capital and operating cost, tied capital and WTT.
 
-    The operating cost of a calendar year of the plant's flows is every cost but the
-    CAPEX over the production of that year, undiscounted. A plant decided at the step
-    costs at each step from it on what the year starting then does, and at a step
-    before its first operating year what that year does.
+    The costs are those of a plant decided at the step. The levelized capital cost
+    is the CAPEX alone levelized as the production cost is, so the two differ by the
+    levelized operating cost. The operating cost of a calendar year of the plant's
+    flows is every cost but the CAPEX over the production of that year,
+    undiscounted. The plant costs at each step from it on what the year starting
+    then does, and at a step before its first operating year what that year does.
 
     Parameters
     ----------
@@ -456,9 +458,13 @@ def _calculate_unit_properties(
     production_flow = build_production_flow(component, production)
 
     cost_flow = component.get_cost_flow()
+    capex_flow = component.capex_flow
     discount_rate = plant.cost_of_capital.get(component.time_initial)
-    levelized_cost = calculate_levelized_cost(cost_flow, production_flow, discount_rate)
-    expectation.levelized_production_cost[idx] = levelized_cost
+
+    total = calculate_levelized_cost(cost_flow, production_flow, discount_rate)
+    capital = calculate_levelized_cost(capex_flow, production_flow, discount_rate)
+    expectation.levelized_production_cost[idx] = total
+    expectation.levelized_capital_cost[idx] = capital
 
     # a copy, since the component is reused and refilled for the next step
     tied_capital = component.tied_capital_flow[commence_idx:].copy()

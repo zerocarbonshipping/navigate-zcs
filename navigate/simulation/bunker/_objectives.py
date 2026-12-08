@@ -5,7 +5,8 @@
 Set the objective coefficients of the vessel, market and regulation variables.
 
 Each is a variable's cost in its year, weighted by the year's discount
-(``set_annual_cost``).
+(``set_annual_cost``), but an order's, which is charged over the years its plants
+run (``_orders``).
 """
 
 from __future__ import annotations
@@ -53,10 +54,10 @@ def set_vessel_objectives(
 
 def set_market_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
-    Set the objective coefficients of the fuel markets' supply and entry variables.
+    Set the objective coefficients of the fuel markets' supply and output variables.
 
-    A supply or entry variable is a total of the market, in t/year, at the cost of a
-    ton of its tier or entry offer.
+    A supply or output variable is a total of the market, in t/year, at what a ton
+    of its tier, or of the plants of its order, costs to run and deliver in the year.
 
     Parameters
     ----------
@@ -69,10 +70,41 @@ def set_market_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
         costs = alg.produced_fuels[f].expectation.supply_cost[block.idx]
         set_annual_cost(alg, block, supply, costs[k])
 
-    for (producer_name, plant_name), entry in block.entry.items():
-        expectation = alg.producers[producer_name].expectation
-        cost = expectation.entry_cost[plant_name][block.idx]
-        set_annual_cost(alg, block, entry, cost)
+    for running in block.running_orders:
+        costs = running.producer.expectation.order_cost[running.plant.name]
+        cost = costs[running.ordered_at.idx][block.idx]
+        set_annual_cost(alg, block, block.output[running.output_key], cost)
+
+
+def set_order_objectives(alg: BunkerAlgorithm) -> None:
+    r"""
+    Set the objective coefficient of each order: its capital charge.
+
+    An order of plant type u at step h is charged the levelized capital cost of a
+    plant decided then on the capacity of each year j it runs in the LP, weighted by
+    the year, \kappa_{u,h} \sum_j \omega_j \theta_{u,h}(j), per t/year ordered
+    (``_orders``).
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance, every year block built.
+    """
+    for ordered_at in alg.blocks:
+        for producer in alg.producers.values():
+            for plant in producer.plants:
+                order = ordered_at.order.get((producer.name, plant.name))
+                if order is None:
+                    continue
+
+                expectation = plant.expectation
+                capital_cost = expectation.levelized_capital_cost[ordered_at.idx]
+                shares = expectation.order_running_share[ordered_at.idx]
+
+                charge = sum(
+                    year.weight * shares[year.idx] * capital_cost for year in alg.blocks
+                )
+                alg.model.set_cost(order, charge)
 
 
 def set_regulation_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:

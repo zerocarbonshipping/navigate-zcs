@@ -28,7 +28,8 @@ change.
   at a date of the deck before its last; the expectations the fleets and
   producers decide on still reach the last date. Events after it never apply.
 - The `ModelDefinition` attribute `DiscountRate` discounts the costs of later
-  years in the expected bunkering to the time step it runs at; 0 by default.
+  years in the bunkering the fleets and producers foresee, and so what a plant
+  earns in its later years against its capital; 0 by default.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply
@@ -55,12 +56,14 @@ change.
 - A finite `set_bunkering_limit` holds all vessels at the port together; where
   it binds, it adds its value per ton to `port.bunker_price` and the fuel
   expenses there, and fuel it keeps out is left for the other ports.
-- A producer plans plants on what a fuel's market would buy from its own new
-  plants, at a price that pays for them, beyond the plants in service and in
-  the pipeline; not on each port's expected bunkering beyond its supply.
+- A producer orders plants on what the bunkering foreseen to the last date buys
+  from them at prices that pay for their capital, within its
+  `MaximumDevelopment` and feed limits.
 - A fleet converts vessels to a fuel only within its share of the fuel left
   spare the time step before, in the fuel's market and under the bunkering
   limits of the ports it calls at.
+- A plant whose `LeadTime` plus `Lifetime` does not exceed its `LeadTime`
+  rounded up to whole years runs; it no longer stops the run.
 - `set_fuel_price` on a fuel from producers is an error: mark the fuel
   `LiquidMarket = TRUE` to price it at the port, or remove the price.
 - `computational_time` books the fuel markets to `PRODUCER_EVOLUTION`.
@@ -114,8 +117,8 @@ change.
   as `INDIVIDUAL` had each keep its own. A deck setting it fails at that line;
   delete it.
 - The `Producer` attribute `JumpStart` is removed with the producer's forecast
-  of its own newbuilds: the fleets expect the plants its `MaximumDevelopment`
-  and feed limits allow, at a new plant's cost. Delete it from a deck.
+  of its own newbuilds: the fleets expect the plants it orders in the bunkering
+  they foresee. Delete it from a deck.
 - The results `bunker_supply_mass` and `bunker_supply_energy`, of `port` and
   `global`, are removed: a fuel from producers has one supply for all the ports
   selling it, not one per port.

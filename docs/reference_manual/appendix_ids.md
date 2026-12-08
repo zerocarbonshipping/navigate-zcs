@@ -156,6 +156,6 @@ This ID describes the phase of a time step that its computational time is booked
 | SPEED\_MANAGEMENT | Speed management of the fleets. |
 | TECHNOLOGY\_INSTALLATION | Technology installation on the newbuilds and existing vessels of the fleets. |
 | PLANT\_PRODUCTION | The production properties of the plants. |
-| PRODUCER\_EVOLUTION | Decommissioning, pipeline delivery and pipeline planning of the producers, and the market of each fuel from producers: its supply from the plants in service and in the pipeline, and the plants the producers could still order. |
+| PRODUCER\_EVOLUTION | Decommissioning, pipeline delivery and the commitment of the plants ordered by the producers, and the market of each fuel from producers: its supply from the plants in service and in the pipeline, and the plants the producers can still order. |
 | POLICY | The emission coefficients of the regulations and levies, and the measures, bunkering inputs, threshold adjustment, compliance, individual remedial expenses and flexibility markets of the regulations. |
 | OTHER | Everything else in the time step. |

@@ -95,8 +95,6 @@ This attribute sets the lifetime of the plant in years.
 
 The plant is decommissioned when it surpasses its lifetime.
 
-`LeadTime` plus `Lifetime` must exceed `LeadTime` rounded up to whole years at every time step, so that the plant still operates when the first whole year after its commissioning starts; the run stops with an error naming the first date where it does not.
-
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example value**: `30`
 * **Unit**: Years
@@ -117,7 +115,7 @@ This attribute sets the planning to production lead time of the plant in years.
 
 ### CostOfCapital
 
-This attribute sets the cost of capital used to calculate the costs associated with financing the investment (through debt and equity) as well as the discount rate used in calculating the levelized costs of production and delivery.
+This attribute sets the cost of capital used to calculate the costs associated with financing the investment (through debt and equity) as well as the discount rate used in calculating the levelized costs of production and delivery. A plant ordered by a producer pays its capital at the levelized cost of the investment alone, per ton the plant can make in each year it is in service ([Producer](producer.md)).
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:

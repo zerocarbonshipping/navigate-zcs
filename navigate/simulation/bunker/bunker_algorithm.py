@@ -24,8 +24,8 @@ from navigate.simulation.bunker._constraints.bunkering_limit import (
 from navigate.simulation.bunker._constraints.energy_conservation import (
     add_energy_conservation_constraints,
 )
-from navigate.simulation.bunker._constraints.entry_offer import (
-    add_entry_offer_constraints,
+from navigate.simulation.bunker._constraints.feed_limit import (
+    add_feed_limit_constraints,
 )
 from navigate.simulation.bunker._constraints.fuel_balance import (
     add_fuel_balance_constraints,
@@ -38,6 +38,12 @@ from navigate.simulation.bunker._constraints.mass_sufficient import (
 )
 from navigate.simulation.bunker._constraints.moved_work_within_year import (
     add_moved_work_within_year_constraints,
+)
+from navigate.simulation.bunker._constraints.ordering_slot import (
+    add_ordering_slot_constraints,
+)
+from navigate.simulation.bunker._constraints.output_capacity import (
+    add_output_capacity_constraints,
 )
 from navigate.simulation.bunker._constraints.pilot_fuel import (
     add_pilot_fuel_constraints,
@@ -67,6 +73,7 @@ from navigate.simulation.bunker._energy_without_demand import (
 )
 from navigate.simulation.bunker._objectives import (
     set_market_objectives,
+    set_order_objectives,
     set_regulation_objectives,
     set_vessel_objectives,
 )
@@ -78,6 +85,7 @@ from navigate.simulation.bunker._transfer.fuel_market import transfer_fuel_marke
 from navigate.simulation.bunker._transfer.moved_work_shares import (
     transfer_moved_work_shares,
 )
+from navigate.simulation.bunker._transfer.orders import transfer_orders
 from navigate.simulation.bunker._transfer.regulation_solution import (
     transfer_regulation_solution,
 )
@@ -264,10 +272,14 @@ class BunkerAlgorithm:
 
         self.blocks = []
 
+        # a block holds the output of the orders of its step and the steps before,
+        # so it joins the blocks before it is built
         for step, weight in zip(steps, weights, strict=True):
             block = YearBlock(step, _format_date(self.dates[step]), float(weight))
-            self._build_block(block)
             self.blocks.append(block)
+            self._build_block(block)
+
+        set_order_objectives(self)
 
     @timed(TimingID.LP_BUILD)
     def set_regulation_thresholds(self, blocks: list[YearBlock]) -> None:
@@ -327,6 +339,7 @@ class BunkerAlgorithm:
             transfer_shore_power(self, block)
             transfer_moved_work_shares(self, block)
             transfer_dual_solution(self, block)
+            transfer_orders(self, block)
 
         # last, as its solve leaves the model at another solution
         transfer_energy_prices_without_demand(self)
@@ -432,7 +445,9 @@ class BunkerAlgorithm:
         add_fuel_balance_constraints(self, block)
         add_bunkering_limit_constraints(self, block)
         add_supply_capacity_constraints(self, block)
-        add_entry_offer_constraints(self, block)
+        add_output_capacity_constraints(self, block)
+        add_ordering_slot_constraints(self, block)
+        add_feed_limit_constraints(self, block)
 
         self._calculate_regulation_rhs(block)
 

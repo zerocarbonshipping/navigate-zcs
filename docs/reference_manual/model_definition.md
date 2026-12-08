@@ -43,7 +43,7 @@ This attribute sets the last date the simulation runs to and writes results for.
 
 ### DiscountRate
 
-This attribute sets the rate per year at which the expected bunkering discounts the costs of later years to the time step it runs at. At each time step the fleets and producers decide on the expected bunkering of every year to the last `Date`; with a positive rate, a cost one year later weighs 1/(1 + rate) as much there as the same cost in the time step's own year. The prices they read for each year are that year's own, not discounted.
+This attribute sets the rate per year at which the bunkering the fleets and producers foresee discounts the costs of later years to the time step it runs at. At each time step they decide on the foreseen bunkering of every year to the last `Date`; with a positive rate, a cost one year later weighs 1/(1 + rate) as much there as the same cost in the time step's own year. It so weighs what a plant a producer orders earns in its later years against its capital ([Producer](producer.md)). The prices the fleets and producers read for each year are that year's own, not discounted.
 
 * **Data type**: `Float`
 * **Example value**: `0.07`

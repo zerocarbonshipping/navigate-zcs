@@ -1,33 +1,23 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Plants moving through the pipeline: delivery, and planning on the entry demand."""
+"""Plants moving through the pipeline: the orders committed to it, and delivery."""
 
 from __future__ import annotations
 
-from math import ceil
 from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.core.enum_ import UtilityID
-from navigate.core.increment import PlantIncrement
 from navigate.simulation.cohort import (
     calculate_share_younger,
     find_insertion_index,
     split_at_age,
 )
-from navigate.simulation.economics import (
-    build_operating_flows,
-    calculate_levelized_cost,
-    calculate_two_axis_uptake,
-)
-from navigate.simulation.fuel.feed import calculate_constrained_uptakes
-from navigate.simulation.fuel.logistics import calculate_export_delivery_cost
-from navigate.util import drop_negligible
+from navigate.simulation.fuel._profiles import build_order_increment
+from navigate.util import divide_nonzero, drop_negligible
 
 if TYPE_CHECKING:
-    from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.producer import Producer
     from navigate.util.types_ import FloatArray
 
@@ -56,7 +46,7 @@ def perform_pipeline_delivery(producer: Producer, time: float) -> None:
             share = calculate_share_younger(increment, 0.0, time)
 
             if share == 0.0:
-                # a delivery carries the rounding of the lead time it was planned
+                # a delivery carries the rounding of the lead time it was ordered
                 # ahead by, so one past the time only to rounding is delivered now
                 increment.entered = min(increment.entered, time)
                 operating.append(increment)
@@ -74,21 +64,21 @@ def perform_pipeline_delivery(producer: Producer, time: float) -> None:
         producer.pipeline[p] = waiting
 
 
-def perform_pipeline_planning(
+def commit_orders(
     producer: Producer, timeline: FloatArray, time_step: float, idx: int
 ) -> None:
     """
-    Plan new plants into the pipeline on the producer's entry demand.
+    Commit the plants the expected bunkering ordered at the step to the pipeline.
 
-    The producer's entry demand for a fuel is what the expected bunkering took from
-    its entry offers of the fuel. The plant types share the development limit and the
-    feed by their uptake metrics. The plant types of a fuel share its entry demand, so
-    together they build no more than it.
+    Each order is a capacity in t/year, made by as many plants of the step's vintage
+    as it takes. The orders enter the pipeline one lead time ahead, delivered over
+    the step, as they ran in the expected bunkering (``build_order_increment``), so
+    that the plants committed are those it foresaw.
 
     Parameters
     ----------
     producer
-        The producer to plan for.
+        The producer to commit for.
     timeline
         Simulation timeline, in years.
     time_step
@@ -97,321 +87,35 @@ def perform_pipeline_planning(
         Current time-step index.
     """
     expectation = producer.expectation
-    development = producer.maximum_development.get() * time_step
-    offtake_duration = producer.minimum_offtake_duration.get()
+    counts = np.zeros(len(producer.plants))
 
-    for plant in producer.plants:
-        fuel_name = plant.fuel.name
-        demand = expectation.entry_demand[fuel_name]
-        export_shares = expectation.export_share[fuel_name].at[idx]
+    for p, plant in enumerate(producer.plants):
+        orders = expectation.orders[plant.name][idx]
+        counts[p] = divide_nonzero(orders, plant.expectation.production[idx])
 
-        _calculate_demand_newbuilds(plant, demand, offtake_duration, timeline, idx)
-        _calculate_inter_fuel_metric(plant, demand, timeline, idx)
-        _calculate_intra_fuel_metric(plant, export_shares, idx)
+    # the LP holds the orders to the ordering slot only to its tolerance, so plants
+    # past the slot by that noise are set onto it
+    slot = expectation.ordering_slots[idx]
+    total = np.sum(counts)
 
-    newbuilds = _calculate_newbuilds(producer, development, idx)
+    if total > slot:
+        counts *= slot / total
 
     # a count negligible against the producer's plants, operating or in the pipeline,
-    # is no plant, whether a rounding residue or the tail of a logit, so no cohort is
-    # built from it
+    # is no plant, a residue of the LP's tolerance, so no cohort is built from it
     groups = [*producer.increments, *producer.pipeline]
     stock = sum(increment.count for group in groups for increment in group)
-    newbuilds = drop_negligible(newbuilds, stock + np.sum(newbuilds))
+    counts = drop_negligible(counts, stock + np.sum(counts))
 
-    # the new plants enter the pipeline one lead time ahead of delivery
     time = timeline[idx]
-    additions = zip(producer.plants, producer.pipeline, newbuilds, strict=True)
+    additions = zip(producer.plants, producer.pipeline, counts, strict=True)
 
     for plant, pipeline, count in additions:
         if count == 0.0:
             continue
 
-        increment = _build_pipeline_increment(plant, count, time, time_step, idx)
+        increment = build_order_increment(plant, count, time, time_step, idx)
         index = find_insertion_index(pipeline, increment.entered)
         pipeline.insert(index, increment)
 
-    producer.results.development[idx] = np.sum(newbuilds)
-
-
-def _build_pipeline_increment(
-    plant: Plant, count: float, time: float, time_step: float, origin: int
-) -> PlantIncrement:
-    """
-    Build the increment of plants decided at a time, delivered one lead time ahead.
-
-    Its plants are delivered uniformly over the time step up to its delivery.
-
-    Parameters
-    ----------
-    plant
-        Plant type of the plants.
-    count
-        Number of plants.
-    time
-        Time the plants are decided at, in years.
-    time_step
-        Size of the time step they are decided in, in years.
-    origin
-        Index of the time step they are decided at.
-
-    Returns
-    -------
-    PlantIncrement
-        The increment, in the pipeline until its delivery.
-    """
-    return PlantIncrement(
-        count=count,
-        entered=time + plant.lead_time.get(time),
-        age_span=time_step,
-        origin=origin,
-        decided=time,
-    )
-
-
-def _calculate_newbuilds(
-    producer: Producer, development: float, idx: int
-) -> FloatArray:
-    """
-    Calculate the plants built from the uptake metrics.
-
-    They share the development within their fuels' demand and the feed.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    development
-        Number of plants the producer may build over the time step.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    FloatArray
-        Number of plants of each type built.
-    """
-    if development <= 0.0:
-        return np.zeros(len(producer.plants))
-
-    uptakes = _calculate_uptakes(producer)
-    limits = _calculate_demand_limits(producer, uptakes, development)
-    uptakes = calculate_constrained_uptakes(producer, uptakes, development, limits, idx)
-    return development * uptakes
-
-
-def _calculate_demand_limits(
-    producer: Producer, uptakes: FloatArray, development: float
-) -> FloatArray:
-    """
-    Calculate each plant type's uptake limit from the demand its fuel's plants share.
-
-    A plant type's demand newbuilds state its fuel's demand as a number of its plants,
-    so its uptake fills the fraction development * uptake / newbuilds of it. The
-    plant types of a fuel share the demand in proportion to their uptakes, or evenly
-    where none of them has uptake, and their limits fill it unless one of them reaches
-    the whole development.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    uptakes
-        Uptake share of each plant type.
-    development
-        Number of plants built over the time step.
-
-    Returns
-    -------
-    FloatArray
-        Uptake limit per plant type, zero for a plant type not allowed, without
-        demand, or without uptake where another plant type of its fuel has uptake.
-    """
-    newbuilds = np.zeros(len(producer.plants))
-    spends = dict.fromkeys(producer.fuels, 0.0)
-    counts = dict.fromkeys(producer.fuels, 0)
-
-    for p, plant in enumerate(producer.plants):
-        if producer.allow_plants[plant.name]:
-            newbuilds[p] = plant.expectation.demand_newbuilds
-
-        if newbuilds[p] > 0.0:
-            spends[plant.fuel.name] += development * uptakes[p] / newbuilds[p]
-            counts[plant.fuel.name] += 1
-
-    limits = np.zeros(len(producer.plants))
-
-    for p, plant in enumerate(producer.plants):
-        if newbuilds[p] == 0.0:
-            continue
-
-        fuel_name = plant.fuel.name
-
-        if spends[fuel_name] > 0.0:
-            # one factor per fuel scales its uptakes up to the demand, which keeps the
-            # split between its plant types that the intra-fuel choice made
-            limit = uptakes[p] / spends[fuel_name]
-        else:
-            # a fuel without uptake can still take surplus from the other fuels
-            limit = newbuilds[p] / (development * counts[fuel_name])
-
-        limits[p] = min(limit, 1.0)
-
-    return limits
-
-
-def _calculate_demand_newbuilds(
-    plant: Plant,
-    demand: FloatArray,
-    offtake_duration: float,
-    timeline: FloatArray,
-    idx: int,
-) -> None:
-    """
-    Calculate the number of plants the producer's entry demand supports.
-
-    Parameters
-    ----------
-    plant
-        Plant for which the newbuilds are being calculated.
-    demand
-        The producer's entry demand for the plant's fuel at each time step, in
-        tons/year.
-    offtake_duration
-        The minimum duration of offtake to justify building a plant, in years.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
-    """
-    lead_time = plant.lead_time.get()
-    lifetime = plant.lifetime.get()
-    output = plant.expectation.production[idx]
-
-    year_starts, _ = build_operating_flows(lead_time, lifetime, timeline[idx])
-    yearly_demand = np.interp(year_starts, timeline, demand, left=0.0)
-
-    # the lowest plant count the demand supports within the sufficient offtake
-    # duration is the most plants it makes sense to sanction, among the years from
-    # commissioning
-    operating_demand = yearly_demand[ceil(lead_time) :]
-    horizon = min(ceil(offtake_duration), ceil(lifetime), operating_demand.size)
-    counts = operating_demand[:horizon] / output
-
-    plant.expectation.demand_newbuilds = max(np.amin(counts), 0.0)
-
-
-def _calculate_inter_fuel_metric(
-    plant: Plant, demand: FloatArray, timeline: FloatArray, idx: int
-) -> None:
-    """
-    Calculate the business-case metric used to choose a fuel pathway.
-
-    The metric is the producer's entry demand for the plant's fuel, as energy, per
-    discounted operating year of the plant: levelized on the same years and weights
-    as the plant's levelized production cost.
-
-    Parameters
-    ----------
-    plant
-        Plant for which inter uptake metric is being calculated.
-    demand
-        The producer's entry demand for the plant's fuel at each time step, in
-        tons/year.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
-    """
-    lead_time = plant.lead_time.get()
-    lifetime = plant.lifetime.get()
-    lhv = plant.fuel.lower_heating_value.get()
-    discount_rate = plant.cost_of_capital.get()
-
-    # the demand is re-sampled onto the calendar-year grid of the plant's cash flows,
-    # the one its levelized production cost is built on
-    year_starts, operating = build_operating_flows(lead_time, lifetime, timeline[idx])
-    yearly_demand = np.interp(year_starts, timeline, demand, left=0.0)
-
-    # the plant's discount rate discounts the demand: dwindling demand is worth less
-    # than immediate demand, since the production can be sold to other industries
-    # later on
-    energy = yearly_demand * lhv * operating
-    metric = calculate_levelized_cost(energy, operating, discount_rate)
-
-    plant.expectation.inter_fuel_metric = metric
-
-
-def _calculate_intra_fuel_metric(
-    plant: Plant, shares: dict[str, float], idx: int
-) -> None:
-    """
-    Calculate the business-case metric used to choose a plant within a fuel pathway.
-
-    The metric is the plant's levelized cost of fuel delivered: its levelized
-    production cost plus its levelized delivery cost to each port, weighted by the
-    share of the fuel exported there.
-
-    Parameters
-    ----------
-    plant
-        Plant for which intra uptake metric is being calculated.
-    shares
-        Share of the plant's fuel exported to each port at the time step.
-    idx
-        Current time-step index.
-    """
-    expectation = plant.expectation
-    production_cost = expectation.levelized_production_cost[idx]
-    delivery_cost = calculate_export_delivery_cost(plant, shares, idx)
-
-    expectation.intra_fuel_metric = float(production_cost + delivery_cost)
-
-
-def _calculate_uptakes(producer: Producer) -> FloatArray:
-    """
-    Calculate each plant type's relative uptake share.
-
-    Uses a two-axis discrete choice model grouped by fuel pathway.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-
-    Returns
-    -------
-    FloatArray
-        Uptake shares per plant type.
-    """
-    index: list[int] = []
-    plants: list[Plant] = []
-
-    for p, plant in enumerate(producer.plants):
-        is_in_demand = plant.expectation.inter_fuel_metric > 0.0
-
-        if producer.allow_plants[plant.name] and is_in_demand:
-            index.append(p)
-            plants.append(plant)
-
-    if not plants:
-        return np.zeros(len(producer.plants))
-
-    group_keys = [plant.fuel.name for plant in plants]
-    intra_metrics = [plant.expectation.intra_fuel_metric for plant in plants]
-    inter_metrics = [plant.expectation.inter_fuel_metric for plant in plants]
-
-    uptakes = calculate_two_axis_uptake(
-        group_keys=group_keys,
-        intra_metrics=intra_metrics,
-        inter_metrics=inter_metrics,
-        intra_utility=UtilityID.LOWER_LOG_RATIO,
-        inter_utility=UtilityID.HIGHER_LOG_RATIO,
-        intra_odds=producer.variant_sensitivity.get(),
-        inter_odds=producer.fuel_sensitivity.get(),
-        context=str(producer),
-    )
-
-    padded = np.zeros(len(producer.plants))
-    padded[index] = uptakes
-
-    return padded
+    producer.results.development[idx] = np.sum(counts)

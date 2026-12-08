@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Transfer what the LP took of the fuel markets and left of the port limits."""
+"""Transfer what the LP left of the fuel markets' supply and of the port limits."""
 
 from __future__ import annotations
 
@@ -17,12 +17,11 @@ if TYPE_CHECKING:
 
 def transfer_fuel_market(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
-    Transfer the fuel markets' solution to the producer, fuel and port expectations.
+    Transfer the supply and the bunkering limits the vessels left spare.
 
-    The expected scope hands on, per producer and fuel it makes, the fuel its LP took
-    from the producer's entry offers, for every time-step from the current one on, so
-    no earlier projection's is left. The existing scope hands on the supply and the
-    limits its vessels left spare.
+    Only the existing scope transfers them: the fleets' fuel conversions read what
+    the step's own bunkering left. The expected scope's orders are transferred
+    apart (``transfer_orders``).
 
     Parameters
     ----------
@@ -31,33 +30,11 @@ def transfer_fuel_market(alg: BunkerAlgorithm, block: YearBlock) -> None:
     block
         The year block.
     """
-    if alg.scope == BunkerScopeID.EXPECTED:
-        _transfer_entry_demand(alg, block)
+    if alg.scope != BunkerScopeID.EXISTING:
         return
 
     _transfer_spare_supply(alg, block)
     _transfer_spare_bunkering_limits(alg, block)
-
-
-def _transfer_entry_demand(alg: BunkerAlgorithm, block: YearBlock) -> None:
-    """Write the fuel taken from each producer's entry offers, per fuel it makes."""
-    tolerance = alg.options.solution_tolerance
-
-    for producer in alg.producers.values():
-        demand = dict.fromkeys(producer.fuels, 0.0)
-
-        for plant in producer.plants:
-            key = (producer.name, plant.name)
-            if key not in block.entry:
-                continue
-
-            taken = alg.model.value(block.entry[key])
-            if taken < tolerance:
-                continue
-
-            demand[plant.fuel.name] += taken
-
-        producer.expectation.entry_demand.at[block.idx] = demand
 
 
 def _transfer_spare_supply(alg: BunkerAlgorithm, block: YearBlock) -> None:
