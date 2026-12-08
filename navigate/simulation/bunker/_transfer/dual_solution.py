@@ -40,7 +40,7 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
     The energy price is the dual of the energy-conservation row: the change of the
     total cost per GJ more demand. A row that delivers no energy is priced again
-    after the transfer (``update_energy_prices_without_demand``). The objective
+    after the transfer (``transfer_energy_prices_without_demand``). The objective
     scales each vessel's terms by its number of vessels, so the dual divided by that
     number is the price per vessel.
 

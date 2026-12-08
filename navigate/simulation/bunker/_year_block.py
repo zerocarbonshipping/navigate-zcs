@@ -38,7 +38,7 @@ class YearBlock:
         self.vessels: dict[str, Vessel] = {}
         self.counts: dict[str, float] = {}
 
-        # policies
+        # the right-hand sides of the regulation thresholds
         self.regulation_rhs_individual: dict[tuple[str, str], float] = {}
         self.regulation_rhs_flexibility: dict[str, float] = {}
 

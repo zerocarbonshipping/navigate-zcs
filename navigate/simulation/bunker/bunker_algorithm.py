@@ -44,13 +44,13 @@ from navigate.simulation.bunker._constraints.pilot_fuel import (
 )
 from navigate.simulation.bunker._constraints.regulation_threshold_flexibility import (
     add_regulation_threshold_flexibility_constraints,
+    calculate_regulation_rhs_flexibility,
     set_regulation_threshold_flexibility_rows,
-    update_regulation_rhs_flexibility,
 )
 from navigate.simulation.bunker._constraints.regulation_threshold_individual import (
     add_regulation_threshold_individual_constraints,
+    calculate_regulation_rhs_individual,
     set_regulation_threshold_individual_rows,
-    update_regulation_rhs_individual,
 )
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     add_shore_power_limit_constraints,
@@ -63,7 +63,7 @@ from navigate.simulation.bunker._constraints.tank_capacity import (
 )
 from navigate.simulation.bunker._costs import calculate_bunker_prices
 from navigate.simulation.bunker._energy_without_demand import (
-    update_energy_prices_without_demand,
+    transfer_energy_prices_without_demand,
 )
 from navigate.simulation.bunker._objectives import (
     set_market_objectives,
@@ -141,14 +141,18 @@ def _is_admitted(count: FloatLike) -> bool:
     return bool(np.max(count) > 0.0)
 
 
+def _format_date(date: np.datetime64) -> str:
+    """Return a date as ``2031-01-01``."""
+    return str(np.datetime_as_string(date, unit="D"))
+
+
 class BunkerAlgorithm:
     """
     Build, solve and transfer the bunkering LP of one scope at every time-step.
 
     The LP of a time-step holds a year block for each year the scope bunkers: the
     existing scope the step's own year, the expected scope every year from the step
-    to the last date. A row holds the columns of one block, so the years share
-    nothing but the solve, and each is bunkered on its own year's inputs.
+    to the last date.
 
     Parameters
     ----------
@@ -199,7 +203,7 @@ class BunkerAlgorithm:
         timings: Timings[TimingID],
     ) -> None:
 
-        # global attributes not linked to a specific vessel ----------------------------
+        # the scope, its settings and the nodes it bunkers -----------------------------
 
         # miscellaneous
         self.scope: BunkerScopeID = scope
@@ -220,8 +224,10 @@ class BunkerAlgorithm:
 
         # the LP of the last build -----------------------------------------------------
 
-        # the model, the regulations in force at its time-step, and its years
+        # the model, the date of its time-step, the regulations in force then, and
+        # its years
         self.model: Model
+        self.date: str
         self.active_regulations: dict[str, Regulation]
         self.blocks: list[YearBlock]
 
@@ -236,6 +242,7 @@ class BunkerAlgorithm:
             Index of the time-step the LP is built for.
         """
         self.model = self.solver.create_model(self.scope.name.lower())
+        self.date = _format_date(self.dates[idx])
 
         self.active_regulations = {}
 
@@ -246,15 +253,16 @@ class BunkerAlgorithm:
         self.blocks = []
 
         for step in self._scope_steps(idx):
-            date = str(np.datetime_as_string(self.dates[step], unit="D"))
-            block = YearBlock(step, date)
+            block = YearBlock(step, _format_date(self.dates[step]))
             self._build_block(block)
             self.blocks.append(block)
 
     @timed(TimingID.LP_BUILD)
-    def update_regulation_constraints(self, blocks: list[YearBlock]) -> None:
+    def set_regulation_thresholds(self, blocks: list[YearBlock]) -> None:
         """
-        Update the regulation constraints of years to their regulation inputs.
+        Set the regulation thresholds of years to their regulation inputs.
+
+        Only the rows of those years are rewritten.
 
         Parameters
         ----------
@@ -262,8 +270,7 @@ class BunkerAlgorithm:
             Year blocks whose regulation inputs changed since the build.
         """
         for block in blocks:
-            update_regulation_rhs_individual(self, block)
-            update_regulation_rhs_flexibility(self, block)
+            self._calculate_regulation_rhs(block)
             set_regulation_threshold_individual_rows(self, block)
             set_regulation_threshold_flexibility_rows(self, block)
 
@@ -310,7 +317,7 @@ class BunkerAlgorithm:
             transfer_dual_solution(self, block)
 
         # last, as its solve leaves the model at another solution
-        update_energy_prices_without_demand(self)
+        transfer_energy_prices_without_demand(self)
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
         """
@@ -395,13 +402,20 @@ class BunkerAlgorithm:
         add_supply_capacity_constraints(self, block)
         add_entry_offer_constraints(self, block)
 
-        update_regulation_rhs_individual(self, block)
-        update_regulation_rhs_flexibility(self, block)
+        self._calculate_regulation_rhs(block)
 
         add_regulation_variables(self, block)
         set_regulation_objectives(self, block)
         add_regulation_threshold_individual_constraints(self, block)
         add_regulation_threshold_flexibility_constraints(self, block)
+
+    def _calculate_regulation_rhs(self, block: YearBlock) -> None:
+        """Calculate a year's regulation right-hand sides from its regulation inputs."""
+        rhs_individual = calculate_regulation_rhs_individual(self, block)
+        rhs_flexibility = calculate_regulation_rhs_flexibility(self, block)
+
+        block.regulation_rhs_individual = rhs_individual
+        block.regulation_rhs_flexibility = rhs_flexibility
 
     def _add_vessel(self, block: YearBlock, vessel: Vessel, count: FloatLike) -> None:
         """

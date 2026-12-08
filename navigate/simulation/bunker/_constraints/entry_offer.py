@@ -59,6 +59,7 @@ def _add_capacity_rows(
 ) -> None:
     """Add the rows that hold each plant type's entry to the plants offered."""
     expectation = producer.expectation
+    rows = block.entry_capacity
     model = alg.model
 
     for plant in producer.plants:
@@ -69,9 +70,7 @@ def _add_capacity_rows(
         count = expectation.entry_count[plant.name][block.idx]
         production = expectation.entry_production[plant.name][block.idx]
 
-        constraint = add_constraint(
-            alg, block, block.entry_capacity, key, "<=", "entry_capacity"
-        )
+        constraint = add_constraint(alg, block, rows, key, "<=", "entry_capacity")
         model.set_rhs(constraint, count * production)
         model.set_coefficient(constraint, block.entry[key], 1.0)
 
@@ -83,10 +82,9 @@ def _add_development_row(
     expectation = producer.expectation
     model = alg.model
 
+    key = producer.name
     rows = block.entry_development
-    constraint = add_constraint(
-        alg, block, rows, producer.name, "<=", "entry_development"
-    )
+    constraint = add_constraint(alg, block, rows, key, "<=", "entry_development")
     model.set_rhs(constraint, expectation.entry_development[block.idx])
 
     for plant in producer.plants:
@@ -105,6 +103,7 @@ def _add_feed_gap_rows(
 ) -> None:
     """Add the rows that hold the feed the plants entering take to its gap."""
     expectation = producer.expectation
+    rows = block.entry_feed_gap
     model = alg.model
 
     for feed_name, gaps in expectation.entry_feed_gap.items():
@@ -112,9 +111,7 @@ def _add_feed_gap_rows(
             continue
 
         key = (producer.name, feed_name)
-        constraint = add_constraint(
-            alg, block, block.entry_feed_gap, key, "<=", "entry_feed_gap"
-        )
+        constraint = add_constraint(alg, block, rows, key, "<=", "entry_feed_gap")
         model.set_rhs(constraint, gaps[block.idx])
 
         for plant in producer.plants:

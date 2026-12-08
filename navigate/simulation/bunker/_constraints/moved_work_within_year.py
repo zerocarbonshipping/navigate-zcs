@@ -44,15 +44,12 @@ def add_moved_work_within_year_constraints(
     if moved is None:
         return
 
-    constraint = add_constraint(
-        alg,
-        block,
-        block.moved_work_within_year,
-        vessel.name,
-        "<=",
-        "moved_work_within_year",
-    )
-    alg.model.set_rhs(constraint, DAYS_PER_YEAR)
+    v = vessel.name
+    rows = block.moved_work_within_year
+    model = alg.model
+
+    constraint = add_constraint(alg, block, rows, v, "<=", "moved_work_within_year")
+    model.set_rhs(constraint, DAYS_PER_YEAR)
 
     for variable in moved.variables.values():
-        alg.model.set_coefficient(constraint, variable, 1.0)
+        model.set_coefficient(constraint, variable, 1.0)

@@ -95,12 +95,16 @@ def set_regulation_threshold_individual_rows(
             model.set_coefficient(constraint, variable, weight)
 
         model.set_coefficient(constraint, remedial_factor_individual[key], -1.0)
-        set_moved_allowance_coefficients(alg, block, constraint, vessel, regulation)
+        set_moved_allowance_coefficients(
+            alg.model, block, constraint, vessel, regulation
+        )
 
 
-def update_regulation_rhs_individual(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def calculate_regulation_rhs_individual(
+    alg: BunkerAlgorithm, block: YearBlock
+) -> dict[tuple[str, str], float]:
     """
-    Update the per-vessel right-hand sides of INDIVIDUAL regulations.
+    Calculate the per-vessel right-hand sides of INDIVIDUAL regulations in a year.
 
     Parameters
     ----------
@@ -108,7 +112,15 @@ def update_regulation_rhs_individual(alg: BunkerAlgorithm, block: YearBlock) -> 
         The algorithm instance.
     block
         The year block.
+
+    Returns
+    -------
+    dict[tuple[str, str], float]
+        The allowance of each policed vessel in the block, per regulation and vessel
+        name.
     """
+    rhs: dict[tuple[str, str], float] = {}
+
     for r, regulation in alg.active_regulations.items():
         if regulation.scheme != RegulationSchemeID.INDIVIDUAL:
             continue
@@ -117,5 +129,6 @@ def update_regulation_rhs_individual(alg: BunkerAlgorithm, block: YearBlock) -> 
             if not regulation.vessel_is_policed(v):
                 continue
 
-            allowance = regulation.expectation.vessel_allowance[v][block.idx]
-            block.regulation_rhs_individual[r, v] = allowance
+            rhs[r, v] = regulation.expectation.vessel_allowance[v][block.idx]
+
+    return rhs

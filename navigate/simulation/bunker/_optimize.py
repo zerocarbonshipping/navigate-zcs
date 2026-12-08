@@ -61,8 +61,7 @@ def check_solve_status(alg: BunkerAlgorithm, status: SolveStatusID) -> None:
     if status == SolveStatusID.OPTIMAL:
         return
 
-    # the step's own year leads the blocks
-    bunkering = f"{alg.scope.name.lower()} bunkering at {alg.blocks[0].date}"
+    bunkering = f"{alg.scope.name.lower()} bunkering at {alg.date}"
 
     if status == SolveStatusID.INFEASIBLE:
         iis = alg.model.compute_iis()

@@ -19,9 +19,8 @@ if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._solver import Constraint, Terms, Variable
+    from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
     from navigate.simulation.bunker._year_block import YearBlock
-    from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 class _Weights(NamedTuple):
@@ -127,7 +126,7 @@ def calculate_regulation_terms(
 
 
 def set_moved_allowance_coefficients(
-    alg: BunkerAlgorithm,
+    model: Model,
     block: YearBlock,
     constraint: Constraint,
     vessel: Vessel,
@@ -158,8 +157,8 @@ def set_moved_allowance_coefficients(
 
     Parameters
     ----------
-    alg
-        The algorithm instance.
+    model
+        The LP the row belongs to.
     block
         The year block.
     constraint
@@ -184,7 +183,7 @@ def set_moved_allowance_coefficients(
     allowance = a @ cargo_miles + a_nominal @ cargo_miles_nominal
     allowance_bins = a @ bins.cargo_miles_leg + a_nominal @ bins.cargo_miles_leg_nominal
 
-    set_moved_work_coefficients(alg.model, constraint, moved, allowance_bins, allowance)
+    set_moved_work_coefficients(model, constraint, moved, allowance_bins, allowance)
 
 
 def _calculate_weights(

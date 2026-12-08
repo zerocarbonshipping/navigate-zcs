@@ -114,7 +114,9 @@ def set_regulation_threshold_flexibility_rows(
             model.set_coefficient(definition, variable, weight)
 
         model.set_coefficient(definition, pooled_term, -1.0)
-        set_moved_allowance_coefficients(alg, block, definition, vessel, regulation)
+        set_moved_allowance_coefficients(
+            alg.model, block, definition, vessel, regulation
+        )
 
         model.set_coefficient(rows[r], pooled_term, block.counts[v])
 
@@ -151,9 +153,11 @@ def is_pooled(
     return alg.regulations[regulation_name].vessel_is_policed(vessel_name)
 
 
-def update_regulation_rhs_flexibility(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def calculate_regulation_rhs_flexibility(
+    alg: BunkerAlgorithm, block: YearBlock
+) -> dict[str, float]:
     """
-    Update the pooled right-hand sides of FLEXIBLE regulations.
+    Calculate the pooled right-hand sides of FLEXIBLE regulations in a year.
 
     The pool sums the allowances of the policed vessels, weighted by their counts.
 
@@ -163,7 +167,14 @@ def update_regulation_rhs_flexibility(alg: BunkerAlgorithm, block: YearBlock) ->
         The algorithm instance.
     block
         The year block.
+
+    Returns
+    -------
+    dict[str, float]
+        The pooled allowance per regulation name.
     """
+    pools: dict[str, float] = {}
+
     for r, regulation in alg.active_regulations.items():
         if regulation.scheme != RegulationSchemeID.FLEXIBLE:
             continue
@@ -176,4 +187,6 @@ def update_regulation_rhs_flexibility(alg: BunkerAlgorithm, block: YearBlock) ->
             allowance = regulation.expectation.vessel_allowance[v][block.idx]
             rhs += allowance * block.counts[v]
 
-        block.regulation_rhs_flexibility[r] = rhs
+        pools[r] = rhs
+
+    return pools

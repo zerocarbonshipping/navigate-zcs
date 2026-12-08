@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def update_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
+def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
     """
     Price the energy of the rows that deliver none at the cost of their first GJ.
 
@@ -93,7 +93,7 @@ def update_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
             "The expected bunkering LP at %s, solved again with %g GJ a year more on "
             "each of its %d energy rows without demand, in %d of its years, ended %s; "
             "those rows keep the prices of its first solve.",
-            alg.blocks[0].date,
+            alg.date,
             first_demand,
             len(rows),
             len(years),

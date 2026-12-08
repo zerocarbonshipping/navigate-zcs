@@ -694,18 +694,14 @@ class Simulation:
             vessel.expectation.reset_expected_bunkering()
 
         self._perform_bunkering(bunker)
-
-        for block in bunker.blocks:
-            self._calculate_individual_remedial_expenses(block, bunker.scope)
-            self._calculate_flexibility_markets(block, bunker.scope)
+        self._settle_regulations(bunker)
 
     def _perform_bunkering(self, bunker: BunkerAlgorithm) -> None:
         """
         Build, solve and transfer the bunkering LP of this step, over all its years.
 
         The LP is solved again where the threshold adjustment rewrote the regulation
-        inputs of any of its years after the first solve; the rows of those years
-        alone are rewritten.
+        inputs of any of its years after the first solve.
         """
         bunker.build(self._idx)
         bunker.solve()
@@ -714,7 +710,7 @@ class Simulation:
         adjusted = self._adjust_regulation_thresholds(bunker.blocks)
 
         if adjusted:
-            bunker.update_regulation_constraints(adjusted)
+            bunker.set_regulation_thresholds(adjusted)
             bunker.solve()
             bunker.transfer_regulation_solution()
 
@@ -736,29 +732,31 @@ class Simulation:
         return adjusted
 
     @timed(TimingID.POLICY)
-    def _calculate_individual_remedial_expenses(
-        self, block: YearBlock, scope: BunkerScopeID
-    ) -> None:
-        calculate_individual_remedial_expenses(
-            self.nodes.regulations,
-            self.nodes.vessels,
-            block.counts,
-            scope,
-            block.idx,
-        )
+    def _settle_regulations(self, bunker: BunkerAlgorithm) -> None:
+        """
+        Settle the regulations on each year of the bunkering LP just solved.
 
-    @timed(TimingID.POLICY)
-    def _calculate_flexibility_markets(
-        self, block: YearBlock, scope: BunkerScopeID
-    ) -> None:
-        calculate_flexibility_markets(
-            self.nodes.regulations,
-            self.nodes.vessels,
-            block.counts,
-            self.general_nodes.bunker_options.solution_tolerance,
-            scope,
-            block.idx,
-        )
+        The existing scope settles compliance first; both scopes settle the
+        individual remedial expenses and the flexibility markets.
+        """
+        regulations = self.nodes.regulations
+        vessels = self.nodes.vessels
+        tolerance = self.general_nodes.bunker_options.solution_tolerance
+        scope = bunker.scope
+
+        for block in bunker.blocks:
+            counts = block.counts
+            idx = block.idx
+
+            if scope == BunkerScopeID.EXISTING:
+                calculate_regulation_compliance(regulations, vessels, counts, idx)
+
+            calculate_individual_remedial_expenses(
+                regulations, vessels, counts, scope, idx
+            )
+            calculate_flexibility_markets(
+                regulations, vessels, counts, tolerance, scope, idx
+            )
 
     @timed(TimingID.TECHNOLOGY_INSTALLATION)
     def _perform_fleet_technology_installation(self) -> None:
@@ -826,17 +824,7 @@ class Simulation:
         bunker = self._bunker_existing
 
         self._perform_bunkering(bunker)
-
-        for block in bunker.blocks:
-            self._calculate_regulation_compliance(block)
-            self._calculate_individual_remedial_expenses(block, bunker.scope)
-            self._calculate_flexibility_markets(block, bunker.scope)
-
-    @timed(TimingID.POLICY)
-    def _calculate_regulation_compliance(self, block: YearBlock) -> None:
-        calculate_regulation_compliance(
-            self.nodes.regulations, self.nodes.vessels, block.counts, block.idx
-        )
+        self._settle_regulations(bunker)
 
     def _calculate_fuel_type_spare(self) -> None:
         calculate_fuel_type_spare(self.nodes.fleets, self.nodes.fuels, self._idx)

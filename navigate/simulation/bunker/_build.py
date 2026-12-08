@@ -77,8 +77,6 @@ def add_variable[K: _ElementKey](
     alg
         The algorithm instance.
     block
-        The year block.
-    block
         Year block the variable belongs to.
     container
         Variable dict of the family on the block (e.g. ``block.bunker``).
@@ -112,8 +110,6 @@ def add_constraint[K: _ElementKey](
     ----------
     alg
         The algorithm instance.
-    block
-        The year block.
     block
         Year block the constraint belongs to.
     container
