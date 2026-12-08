@@ -15,4 +15,4 @@ these files by name. A deck that needs one includes it explicitly, by its path
 relative to the deck, for example
 `Include "../../development_assumptions/<file>.inc"`.
 
-Besides this file, the folder is empty until such an input is needed.
+`discount_rate.inc` sets the `DiscountRate` every deck of the suite runs at.

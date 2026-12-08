@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# The suite's copy of simulations/scenarios/business_as_usual, run at the
+# suite's discount rate. It does not follow later edits to that deck: keep the
+# two in step.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+
+    # fleets
+    Load DefaultFleetInternational
+    Load DefaultFleetDomestic
+
+    # voyages
+    Load DefaultPort
+    Load DefaultVoyageInternational
+    Load DefaultVoyageDomestic
+
+    # fuels
+    Load DefaultEmission
+    Load DefaultFeedstock
+    Load DefaultFuel
+    Load DefaultProducer
+    Load DefaultPlant
+    Load DefaultRegion
+    Load DefaultSource
+    Load DefaultTransport
+
+    # regulations
+    Load DefaultRegulation
+
+    # calibration
+    Load DefaultCalibration
+}
+
+EVENTS {
+	Load DefaultConverterAvailable
+	Load DefaultTimeStepYearly
+}

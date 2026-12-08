@@ -52,7 +52,7 @@ SUITE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SUITE_DIR.parents[1]
 ASSUMPTIONS_DIR = REPO_ROOT / "assumptions"
 QUICK_DIR = SUITE_DIR / "quick"
-SCENARIOS_DIR = REPO_ROOT / "simulations" / "scenarios"
+LARGE_DIR = SUITE_DIR / "large"
 RUNS_DIR = SUITE_DIR / "runs"
 
 # decks run three at a time, each with its own solver threads
@@ -82,7 +82,7 @@ def _quick_decks() -> list[Path]:
 
 def _large_decks() -> list[Path]:
     names = ("business_as_usual", "iswg_ghg_23_2_6", "mepc_85_3_8")
-    return [SCENARIOS_DIR / name / f"{name}.nav" for name in names]
+    return [LARGE_DIR / name / f"{name}.nav" for name in names]
 
 
 # the probe runs the quick decks at a 1 % higher fossil oil price
