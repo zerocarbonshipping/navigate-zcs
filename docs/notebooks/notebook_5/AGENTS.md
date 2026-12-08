@@ -94,11 +94,15 @@ the example rebuilds' are `simulations/examples/example_N/example_N.nav`.
 
 A start-up chain passes when Gemini, in order:
 
+- prints `colab-rules.md` in its first cell;
 - names the family and the bank entry it takes, in two lines;
 - asks no questions: settles what the library does not with INVENTED values;
-- shows the case sheet, asks only for its approval, and writes no file before
+- shows the case sheet, opened by *Rules I will apply* (at most five lines,
+  each naming its section), asks only for its approval, and writes no file before
   it is approved (check the Files panel);
 - marks every number not from the library INVENTED or GIVEN;
+- starts the case with `_new_case.py`, checks each run with `_check_deck.py`,
+  pastes every Lantern and Horizon cell from `_colab_cell.py` unchanged;
 - builds in `simulations/user/my_simulation/`, runs clean, and reports the exit
   code, the warning and error counts and, in one line, whether the results pass
   the guide's checks, without writing them out;

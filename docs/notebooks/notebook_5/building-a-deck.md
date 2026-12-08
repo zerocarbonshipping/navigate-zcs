@@ -39,43 +39,10 @@ commands for you.
   person the commands and wait for the go-ahead before installing, upgrading or
   creating anything. Do not build a deck until Navigate runs.
 - **On Colab** (Session 5's setup cell has run when `/content/navigate-zcs`
-  exists): that folder is the root, and Navigate, Lantern and Horizon are
-  installed. You work in the notebook: run every command in a code cell, as
-  `!cd /content/navigate-zcs && python -m navigate ...`, and write each file of
-  the deck with a `%%writefile` cell and its absolute path
-  (`/content/navigate-zcs/simulations/user/my_simulation/...`). If `my_simulation`
-  already holds an earlier case, move it to `my_simulation_1` (or the next free
-  number) before you copy a deck into it. If the folder is
-  missing or `python -m navigate --version` fails, the session has restarted:
-  run Session 5's setup cell (the notebook's first code cell) again, unchanged,
-  and check again; never write a setup of your own, clone or install anything, and never delete,
-  move or re-clone `/content/navigate-zcs`: the deck is in it. After the first clean
-  run (it completed, with no error), add this cell below it and run it, so the person can open the
-  results in Lantern; after each later run, run it again:
-
-  ```python
-  # @title Open your case's results in Lantern
-  import os
-  import subprocess
-  from google.colab import output
-  CASE = "/content/navigate-zcs/simulations/user/my_simulation"
-  if "lantern" in globals():  # stop the Lantern of an earlier run
-      lantern.terminate()
-      lantern.wait()
-  log = f"{CASE}/my_simulation.log"
-  if not (os.path.exists(log) and "Simulation completed successfully" in open(log, encoding="utf-8", errors="replace").read()):
-      print("my_simulation.nav has not run to the end: fix the deck and run it again first")
-  else:
-      # the case, and its other cases in parquets/ when there are any
-      paths = [f"{CASE}/my_simulation.parquet"] + ([f"{CASE}/parquets"] if os.path.isdir(f"{CASE}/parquets") else [])
-      lantern = subprocess.Popen(["python", "-m", "lantern", *paths])
-      output.serve_kernel_port_as_window(8050, anchor_text="Open Lantern")
-  ```
-
-  Once you have reported, add the Horizon study, as "On Colab: the Horizon
-  study" says, without asking. The session forgets its files when it ends: at the
-  end of your report, remind the person to download
-  `simulations/user/my_simulation/` and `simulations/user/my-notes.md`.
+  exists): follow `docs/notebooks/notebook_5/colab-rules.md`. It comes before
+  this page there, says which sections of it to read, and gives the tools for
+  each step (starting the case, checking and running it, the Lantern and Horizon
+  cells).
 
 ## How Navigate works
 
@@ -425,10 +392,8 @@ exit code and the warning and error counts. Then give what the prompt asks for,
 and at least the fuel mix in the first year and the last. Say plainly whether
 anything actually switched.
 
-On Colab, check the run the same way, but report only the exit code, the warning
-and error counts, and in one line whether the results pass the checks below: write
-out no results, since Lantern and the Horizon study show them. Give a number only
-when it shows something wrong.
+On Colab, check the run the same way, but report as `colab-rules.md` says: the
+counts and one line on these checks, no results.
 
 Things that are easy to misread:
 
@@ -478,109 +443,9 @@ On a local install, once the deck runs and you have reported, end your message w
 as its last line, on its own: *"Your deck runs. Shall I draw its results as Session 1 does: the case, its emissions, transport costs and fuel mix in Lantern charts, a cell of levers to change your inputs, and a Horizon study?"* Build the notebook only if they say yes;
 the deck is finished either way.
 
-On Colab, ask nothing and write no new notebook: the Lantern cell shows the
-case's charts, and you add the Horizon study below. Draw no chart yourself.
-
-### On Colab: comparing cases
-
-When the question compares cases (with and without a policy, two levels of one,
-two places a fuel is made), build one deck, `my_simulation.nav`, for the first
-case, and make the other a switch of `my_simulation.unc`, as Session 1's switches
-are: a line `Include "includes/<switch>_%<SWITCH>%.inc"` that picks
-`<switch>_0.inc` (the first case) or `<switch>_1.inc` (the other). Name the
-switch in the case sheet. Once `my_simulation.unc` exists (point 1 of the
-Horizon study below), print the cell that runs the other case with
-`!cd /content/navigate-zcs && python docs/notebooks/notebook_5/_study_cell.py --command <SWITCH>=1`,
-paste it unchanged as a cell of its own, and run it: it runs the deck with every
-lever at 1.0 and that switch at 1, writes the results to `parquets/`, and reads
-the run with `_report.py`. Check it as you checked the first case, then run the
-Lantern cell again: it opens both cases.
-
-### On Colab: the Horizon study
-
-Once the deck runs clean (it completed, with no error) and you have reported, and
-never before, add Session 1's STEP 4 for the deck at the end of the notebook you
-are working in, without asking, under a heading
-`## Horizon study`, in this order (the test reads the file the study cell writes):
-
-1. **The levers.** The study fills the `%NAME%` placeholders of
-   `my_simulation.unc`: the deck with `Include "includes/levers.inc"` last. A
-   copy of Session 1's or Session 2's deck brings its `.unc` and `levers.inc`:
-   rename the `.unc`, and drop the levers and switches whose nodes the case no
-   longer has, as the prompt bank's "Levers and Horizon studies" says. For
-   another deck, write both as point 5 below says, with three to six levers.
-   Check that the `.unc` with every lever at 1.0 and every switch at its default
-   gives the `.nav`'s results.
-2. **The study.** One markdown line, then the study cell, which
-   `!cd /content/navigate-zcs && python docs/notebooks/notebook_5/_study_cell.py`
-   prints: the `levers.hor` cell of Session 1 (of Session 2 for its world fleet),
-   fitted to `my_simulation.unc`. It keeps the session's parameters whose `%NAME%`
-   the deck still uses, adds an inactive one for each lever of your own, and sets
-   15 samples (5 for the world fleet) with every switch inactive: 15 runs, since
-   an active switch runs the whole study once per value. Paste what it prints,
-   unchanged, as a code cell of its own, and run it: it only writes the file.
-   It prints nothing until the deck's last run is clean. Never write `levers.hor`
-   any other way: a cell that mixes `%%writefile` with
-   Python writes the Python into the file. Give a lever you added its range in
-   that cell afterwards, as point 6 below says.
-3. **The test.** This cell, unchanged: run it, and fix the levers or the study
-   until it runs clean.
-
-   ```python
-   # @title Check the study with 3 samples (the assistant runs this once)
-   # a copy of levers.hor with 3 samples (the reference and the two corners), run in study_test/ and then removed
-   %cd /content/navigate-zcs/simulations/user/my_simulation
-   !sed -e 's/NumberOfSamples = [0-9]*/NumberOfSamples = 3/' -e 's/OutputPath = "study"/OutputPath = "study_test"/' levers.hor > levers_test.hor
-   !python -m horizon check levers_test.hor
-   !python -m horizon run levers_test.hor
-   !rm -rf study_test levers_test.hor
-   ```
-
-4. **The run.** This cell, unchanged. Do not run it: the full study takes
-   several minutes, and the person launches it. Run Horizon only through these
-   cells: its command
-   line takes `check`, `run` or `collect` and the `.hor` file, nothing else (no
-   `.nav` or `.unc`, no `-d`, `--set` or `--parameter`), and Python never imports it. The ranges go in
-   `levers.hor`, and Navigate finds the data library through
-   `ASSUMPTIONS_DATA_DIR`, which the setup cell sets.
-
-   ```python
-   # @title Run the Horizon study and draw it against your case
-   # check the study, run it, one solve per sample, and gather the runs into study/levers.parquet
-   %cd /content/navigate-zcs/simulations/user/my_simulation
-   !python -m horizon check levers.hor
-   !python -m horizon run levers.hor
-   !python -m horizon collect levers.hor
-
-   import html
-   import os
-
-   from IPython.display import HTML, display
-
-   def show(*pages):
-       # the pages side by side, each in a frame of its own
-       frames = ""
-       for page in pages:
-           with open(page, encoding="utf-8") as file:
-               frames += f'<iframe srcdoc="{html.escape(file.read())}" style="flex: 1 1 320px; height: 360px; border: 0"></iframe>'
-       display(HTML(f'<div style="display: flex; flex-wrap: wrap">{frames}</div>'))
-
-   # Lantern's plots: the plots.yaml of the copied deck, or Session 1's, with this deck as the reference
-   source = "plots.yaml" if os.path.exists("plots.yaml") else "/content/navigate-zcs/docs/notebooks/notebook_1/copper_trade/plots.yaml"
-   with open(source, encoding="utf-8") as file:
-       catalogue = file.read().replace("example_4:", "my_simulation:").replace("basecase_mid_regulation:", "my_simulation:")
-   with open("plots.yaml", "w", encoding="utf-8") as file:
-       file.write(catalogue)
-
-   # draw the study against the reference, and show the plots
-   !python -m lantern my_simulation.parquet study/levers.parquet --scale 0.8 --plot "session_emissions[my_simulation,levers/levers]" --plot "session_expenses_total[my_simulation,levers/levers]"
-   show("plots/session_emissions/my_simulation+levers.html",
-        "plots/session_expenses_total/my_simulation+levers.html")
-   ```
-
-Then list the study's levers and their ranges in a short list, and end with the
-line the start-up prompt gives. The rest of this section is for a local install;
-points 5 and 6 hold on Colab too.
+On Colab, ask nothing and write no notebook: `colab-rules.md` gives the Lantern
+cell, the comparison of two cases and the Horizon study. The rest of this section
+is for a local install.
 
 The notebook, `explore.ipynb` in the deck's folder, follows Session 1,
 `docs/notebooks/notebook_1/notebook_1.ipynb`: copy its cells and adapt them to

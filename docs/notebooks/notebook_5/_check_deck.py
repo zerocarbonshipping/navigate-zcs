@@ -1,0 +1,111 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+
+"""
+Check a deck's structure before it runs, and say what breaks the rules.
+
+    python docs/notebooks/notebook_5/_check_deck.py [DECK]
+
+DECK defaults to simulations/user/my_simulation/my_simulation.nav (and its .unc,
+if there is one). It checks what Navigate's parser would stop on, or what the
+guide forbids, and prints each problem with its file, its line and the rule:
+
+- a .nav or .unc holds only DEFINE { } and EVENTS { } blocks, and each line in
+  them is Load <Name> or Include "<file>"; a comment starts with #;
+- every file it includes exists (a file picked by a %NAME% switch: at least one);
+- an .inc file holds no Load or Include line: only the .nav may;
+- a %NAME% in the .nav needs --set to run: the .nav should have none.
+
+It exits 1 when it finds a problem, so that a cell running it before Navigate
+stops there: `_check_deck.py && python -m navigate ...`.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+DEFAULT = ROOT / "simulations" / "user" / "my_simulation" / "my_simulation.nav"
+
+BLOCK = re.compile(r"^(DEFINE|EVENTS)\s*\{$")
+LOAD = re.compile(r"^Load\s+[A-Za-z_]\w*$")
+INCLUDE = re.compile(r'^Include\s+"([^"]+)"$')
+TOKEN = re.compile(r"%([A-Z][A-Z0-9_]*)%")
+DECK_RULE = 'a deck holds only DEFINE { } and EVENTS { } blocks, each line in them Load <Name> or Include "<file>"; a comment starts with #'
+
+
+def code(line: str) -> str:
+    return line.split("#", 1)[0].strip()
+
+
+def check_deck(deck: Path, problems: list[str]) -> list[Path]:
+    """The deck's own lines; return the files it includes."""
+    included: list[Path] = []
+    depth, blocks = 0, set()
+    for number, raw in enumerate(deck.read_text(encoding="utf-8").splitlines(), 1):
+        line = code(raw)
+        where = f"{deck.name}:{number}"
+        if not line:
+            continue
+        if depth == 0:
+            match = BLOCK.match(line)
+            if match:
+                depth, blocks = 1, blocks | {match.group(1)}
+            else:
+                problems.append(f"{where}: '{line[:60]}' outside DEFINE and EVENTS: {DECK_RULE}")
+            continue
+        if line == "}":
+            depth = 0
+            continue
+        include = INCLUDE.match(line)
+        if include:
+            path = include.group(1)
+            pattern = TOKEN.sub("*", path)
+            matches = sorted(deck.parent.glob(pattern)) if "*" in pattern else [deck.parent / path]
+            if not matches or not all(p.is_file() for p in matches):
+                problems.append(f"{where}: Include \"{path}\": no such file in {deck.parent.name}/")
+            included += [p for p in matches if p.is_file()]
+        elif not LOAD.match(line):
+            problems.append(f"{where}: '{line[:60]}': {DECK_RULE}")
+        if deck.suffix == ".nav":
+            for token in TOKEN.findall(line):
+                problems.append(f"{where}: %{token}% in the .nav: a plain run cannot fill it; levers go in the .unc")
+    if depth:
+        problems.append(f"{deck.name}: a block is not closed with }}")
+    for block in ("DEFINE", "EVENTS"):
+        if block not in blocks:
+            problems.append(f"{deck.name}: no {block} {{ }} block")
+    return included
+
+
+def check_include(path: Path, deck: Path, problems: list[str]) -> None:
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = code(raw)
+        if re.match(r"^(Load|Include)\s", line):
+            problems.append(f"{path.relative_to(deck.parent).as_posix()}:{number}: '{line[:60]}': only the .nav holds Load and Include lines")
+
+
+def main() -> int:
+    if len(sys.argv) > 2:
+        sys.stderr.write(__doc__ or "")
+        return 2
+    deck = Path(sys.argv[1]) if len(sys.argv) == 2 else DEFAULT
+    if not deck.is_file():
+        print(f"no deck at {deck}")
+        return 1
+    decks = [deck] + ([deck.with_suffix(".unc")] if deck.suffix == ".nav" and deck.with_suffix(".unc").is_file() else [])
+    problems: list[str] = []
+    for one in decks:
+        for path in dict.fromkeys(check_deck(one, problems)):
+            check_include(path, one, problems)
+    problems = list(dict.fromkeys(problems))
+    for problem in problems:
+        print(problem)
+    print(f"{' and '.join(d.name for d in decks)}: {len(problems)} problem{'s' if len(problems) != 1 else ''}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
