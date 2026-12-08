@@ -76,8 +76,9 @@ change.
   last year's, and the fleet is sized for the speed chosen. Such decks move.
   - `RouteSpeedOptimal = TRUE` has a vessel type sail its route's speeds through
     the first year it is expected in service under speed management with a
-    `MaximumSpeedChange` above 0, takes them as optimal at that year's prices,
-    and moves the speed only as prices move.
+    `MaximumSpeedChange` above 0, takes them as optimal at that year's prices of
+    the fuel each speed burns and the allowance its work earns, and moves the
+    speed only as prices move.
   - `cargo_charter_rate` and `investment_freight_rate` of such a vessel type
     count the charter of the ship-years its expected speeds take.
   - A `TRANSPORT` or `TRANSPORT_NOMINAL` regulation holds such a vessel type to

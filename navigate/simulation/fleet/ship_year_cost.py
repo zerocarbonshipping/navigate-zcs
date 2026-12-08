@@ -17,10 +17,10 @@ type awaits its calibration (``awaits_calibration``) and sails its route's speed
 The calibration takes the bins k of the calibration table (``build_calibration_bins``),
 indexed from 0, the operating point among them with o_k its share of the year at bin
 k. With c_k what a ship-year at bin k costs at the prices of the expected bunkering of
-the time-step, its charter included (``_price_bins``), c_op = \sum_k o_k c_k the
-operating point's, and t_k the ship-years bin k takes for a ship-year of the
-operating point's work, the bunkering keeps that work at the operating point rather
-than moving it to bin k while
+the time-step, its energy and charter, net of the allowance its work earns under the
+regulations (``_price_bins``), c_op = \sum_k o_k c_k the operating point's, and t_k
+the ship-years bin k takes for a ship-year of the operating point's work, the
+bunkering keeps that work at the operating point rather than moving it to bin k while
 
     t_k (c_k + F) >= c_op + F
 
@@ -235,7 +235,7 @@ def _calibrate_offset(vessel: Vessel, bins: SpeedBins, idx: int) -> float | None
     if not (faster.any() or slower.any()):
         return None
 
-    c = _price_bins(vessel, bins, idx) + calculate_ship_charter(vessel, idx)
+    c, c_gross = _price_bins(vessel, bins, idx)
     c_op = c @ bins.operating_shares
     excess = t * c - c_op
 
@@ -246,8 +246,9 @@ def _calibrate_offset(vessel: Vessel, bins: SpeedBins, idx: int) -> float | None
         return float(np.clip(0.0, lower, upper))
 
     # the bounds are computed from costs of a ship-year, so a crossing within
-    # rounding of those is no crossing
-    if drop_negligible(lower - upper, c_op) > 0.0:
+    # rounding of those is no crossing; the allowance a ship-year earns can offset
+    # most of its cost, so the rounding is that of the costs before the offset
+    if drop_negligible(lower - upper, c_gross @ bins.operating_shares) > 0.0:
         logger.warning(
             "%s: No cost of a ship-year makes the route's speed optimal, as the "
             "loads are not convex there: a slower speed bounds its offset from "
@@ -261,14 +262,18 @@ def _calibrate_offset(vessel: Vessel, bins: SpeedBins, idx: int) -> float | None
     return (lower + upper) / 2.0
 
 
-def _price_bins(vessel: Vessel, bins: SpeedBins, idx: int) -> FloatArray:
+def _price_bins(
+    vessel: Vessel, bins: SpeedBins, idx: int
+) -> tuple[FloatArray, FloatArray]:
     """
-    Price the energy of a ship-year at each bin at the prices of the expected bunkering.
+    Price a ship-year at each bin at the prices of the expected bunkering.
 
-    The prices are those of the expected bunkering of the time-step's own year: of
-    the energy each leg and port needs and of the shore-power limit in each port,
-    the latter zero or negative (``transfer_dual_solution`` in
-    navigate.simulation.bunker).
+    The prices are those of the expected bunkering of the time-step's own year
+    (``transfer_dual_solution`` in navigate.simulation.bunker): of the energy each
+    leg and port needs, of the shore-power limit in each port and of the allowance
+    an actual and a nominal cargo-mile on each leg earns under the regulations, the
+    prices of the limit and of the allowance zero or negative. The charter of a
+    ship-year (``calculate_ship_charter``) is added last.
 
     Parameters
     ----------
@@ -281,24 +286,37 @@ def _price_bins(vessel: Vessel, bins: SpeedBins, idx: int) -> FloatArray:
 
     Returns
     -------
-    FloatArray
-        Cost of the energy of a ship-year at each bin, in currency/year.
+    tuple[FloatArray, FloatArray]
+        What a ship-year at each bin costs, c_k: its energy and charter, net of the
+        allowance its work earns under the regulations, in currency/year; then the
+        same with the allowance's value counted as a cost, the magnitude c_k is
+        computed from.
     """
     expectation = vessel.expectation
 
     prices_sea = expectation.energy_conservation_pi_sea.at[idx]
     prices_port = expectation.energy_conservation_pi_port.at[idx]
     prices_limit = np.asarray(expectation.shore_power_limit_pi_port.at[idx])
+    prices_allowance = np.asarray(expectation.allowance_pi_leg.at[idx])
+    prices_allowance_nominal = np.asarray(expectation.allowance_pi_leg_nominal.at[idx])
 
     potential = bins.shore_power_potential_port
     limits = np.asarray(calculate_shore_power_limit(vessel, potential, idx))
 
-    costs = prices_limit @ limits
+    energy = prices_limit @ limits
 
     for key, prices in prices_sea.items():
-        costs = costs + np.asarray(prices) @ bins.energy_sea_leg[key]
+        energy = energy + np.asarray(prices) @ bins.energy_sea_leg[key]
 
     for key, prices in prices_port.items():
-        costs = costs + np.asarray(prices) @ bins.energy_port[key]
+        energy = energy + np.asarray(prices) @ bins.energy_port[key]
 
-    return costs
+    credit = prices_allowance @ bins.cargo_miles_leg
+    credit = credit + prices_allowance_nominal @ bins.cargo_miles_leg_nominal
+
+    charter = calculate_ship_charter(vessel, idx)
+
+    costs = energy + credit + charter
+    costs_gross = energy + np.abs(credit) + charter
+
+    return costs, costs_gross

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
+from navigate.simulation.bunker._allowance import get_allowance_per_cargo_mile
 from navigate.simulation.bunker._moved_work import (
     get_moved_work,
     set_moved_work_coefficients,
@@ -20,7 +21,6 @@ if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._solver import Constraint, Terms, Variable
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
-    from navigate.util.types_ import FloatArray
 
 
 class _Weights(NamedTuple):
@@ -178,7 +178,7 @@ def set_moved_allowance_coefficients(
     idx = alg.idx
     bins = moved.bins
     operating_point = vessel.expectation
-    a, a_nominal = _get_allowance_per_cargo_mile(vessel, regulation, idx)
+    a, a_nominal = get_allowance_per_cargo_mile(vessel, regulation, idx)
 
     cargo_miles = np.array(operating_point.cargo_miles_leg.at[idx])
     cargo_miles_nominal = np.array(operating_point.cargo_miles_leg_nominal.at[idx])
@@ -187,43 +187,6 @@ def set_moved_allowance_coefficients(
     allowance_bins = a @ bins.cargo_miles_leg + a_nominal @ bins.cargo_miles_leg_nominal
 
     set_moved_work_coefficients(alg, constraint, moved, allowance_bins, allowance)
-
-
-def _get_allowance_per_cargo_mile(
-    vessel: Vessel, regulation: Regulation, idx: int
-) -> tuple[FloatArray, FloatArray]:
-    """
-    Return the allowance a cargo-mile on each of a vessel's legs earns it.
-
-    Policy stores what a cargo-mile earns and the fleet the cargo-miles, so the
-    bunker, which reads both, derives the allowance (ARCHITECTURE.md, Data-flow
-    invariants).
-
-    Parameters
-    ----------
-    vessel
-        Vessel policed.
-    regulation
-        Regulation giving the allowance.
-    idx
-        Time-step index the allowance is read at.
-
-    Returns
-    -------
-    tuple[FloatArray, FloatArray]
-        Allowance an actual cargo-mile on each leg earns, in the order of
-        ``Route.get_legs``, in tCO2e/cargo-mile; then that of a nominal cargo-mile.
-    """
-    v = vessel.name
-    expectation = regulation.expectation
-    per_actual = expectation.allowance_per_cargo_mile
-    per_nominal = expectation.allowance_per_cargo_mile_nominal
-
-    keys = [(v, leg) for leg in vessel.route.get_leg_keys()]
-    actual = np.array([per_actual[key][idx] for key in keys])
-    nominal = np.array([per_nominal[key][idx] for key in keys])
-
-    return actual, nominal
 
 
 def _calculate_weights(

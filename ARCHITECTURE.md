@@ -122,8 +122,8 @@ within reach, whose prices calibrate the cost of a ship-year once.
     those `fleet/` writes on vessels. It writes back on a fuel's expectation
     what its solutions leave of the supply, on a producer's what they take from
     the plants it could still order, and on a vessel's the prices of its
-    energy, the work it moved to each speed bin and the cargo-miles of the work
-    it sailed.
+    energy and of the allowance its cargo-miles earn, the work it moved to each
+    speed bin and the cargo-miles of the work it sailed.
   - Speed management is split between the two sides of that boundary. In
     `fleet/`, `speed.py` runs a step's speeds from start to record,
     `speed_range.py` holds the speeds a vessel type can sail, `speed_bins.py`
@@ -257,10 +257,13 @@ the layering changed changes the table with the code.
   operating point, the `speed_bins` and the `ship_year_cost`; policy writes,
   beside a vessel's allowance, the allowance a cargo-mile on each leg earns it
   (`allowance_per_cargo_mile*`); the bunkering writes back the
-  `moved_work_shares` of the work it moved, the energy prices, the
-  `energy_delivered_*` and, after each solve, the cargo-miles on each leg of
+  `moved_work_shares` of the work it moved, the `energy_delivered_*`, the
+  energy prices and the price of the allowance a cargo-mile on each leg earns
+  (`allowance_pi_leg*`), and, after each solve, the cargo-miles on each leg of
   the work it sailed (`cargo_miles_leg*_sailed`), on which policy settles the
-  regulations. Across that exchange:
+  regulations. The fleet calibrates the `ship_year_cost` at the bunkering's
+  prices of the energy, the shore-power limits and that allowance. Across that
+  exchange:
   - The operating point the LP's right-hand sides read is exactly the mix of
     the bins it is offered, so an LP that moves no work keeps the operating
     point, and a choice of one bin is that bin exactly. Where it moves none,
