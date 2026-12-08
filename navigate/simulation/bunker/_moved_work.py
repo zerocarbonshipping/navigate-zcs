@@ -198,8 +198,7 @@ def set_moved_work_coefficient(
     noted, so that a row whose terms are all zero, as the allowance of a regulation
     whose measure counts no cargo-miles, costs the build nothing. A coefficient
     that falls to zero in a row the variable is in is written, so that the row
-    keeps no term of an earlier build. A removed row stays noted, as no build
-    writes to it again.
+    keeps no term of an earlier build.
 
     Parameters
     ----------

@@ -36,11 +36,10 @@ def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
     by the port's availability and the vessel's shore-power capacity, in GJ/year.
     A vessel type that can move work to speed bins takes the moved work's terms on
     the left-hand side, so that the limit is that of the mix of its operating point
-    and its bins; L stays the operating point's (_moved_work).
-    Its dual, zero or negative, is the change of the cost per GJ more of limit
-    (dual_solution). A vessel without
-    capacity has the constraint too, at a limit of zero, so that the capacity it
-    lacks has a price.
+    and its bins; L stays the operating point's (_moved_work). Its dual, zero or
+    negative, is the change of the cost per GJ more of limit (dual_solution). A
+    vessel without capacity has the constraint too, at a limit of zero, so that the
+    capacity it lacks has a price.
 
     Parameters
     ----------

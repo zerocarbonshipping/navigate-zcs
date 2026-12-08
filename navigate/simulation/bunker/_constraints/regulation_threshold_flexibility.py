@@ -38,17 +38,15 @@ def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) ->
 
         \sum_t \phi_t k_t z_t - T_{r,v} = 0
 
-    so that a vessel's term is one column and one row, built, rewritten and removed
-    with its membership of the pool, and the pooled row holds one coefficient per
-    member, its count.
+    so that a vessel joining or leaving the pool adds or removes one column and one
+    row, rather than rewriting each of its terms in the pooled row.
 
     A vessel type that can move work to speed bins takes the moved work's terms of
     its allowance on the left-hand side of its definition, zero unless the
     regulation's measure counts its cargo-miles (set_moved_allowance_coefficients):
     its term is then its emissions net of the allowance its moved work adds, and R,
     which sums the allowances of the operating points, holds the pool to the
-    allowance of the work at the speeds sailed. The pooled row holds no moved work:
-    the definitions hold the members' terms whole.
+    allowance of the work at the speeds sailed.
 
     The rows are rewritten in place each build: every variable the definition of
     a term has ever held is written again, at weight 0 where its jurisdiction

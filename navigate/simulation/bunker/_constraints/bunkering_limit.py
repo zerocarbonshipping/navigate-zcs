@@ -25,10 +25,9 @@ def update_bunkering_limit_constraints(alg: BunkerAlgorithm) -> None:
 
     where n is the number of vessels of type v and b the fuel mass one vessel bunkers
     at stop p, over the stops of its route at the port, in t/year. Minus its dual,
-    zero or more, is the rent of the limit, the change of the cost per ton more of
-    it, which the vessels bunkering at the port pay on top of the fuel's price
-    (calculate_bunker_prices). Where the cost has a kink there, it is the optimal
-    dual the solve ended at. Where the limit and the balance of a fuel from
+    zero or more, is the rent of the limit, the saving per ton more of it, which the
+    vessels bunkering at the port pay on top of the fuel's price
+    (calculate_bunker_prices). Where the limit and the balance of a fuel from
     producers bind only together, only the sum of their prices is determined, and
     how it splits between the two is the solver's choice.
 

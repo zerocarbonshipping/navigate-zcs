@@ -24,7 +24,7 @@ def update_supply_capacity_constraints(alg: BunkerAlgorithm) -> None:
     where s is the fuel the tier supplies to the market and S its capacity, the
     production of the plants of one type a producer decided at one time-step, in
     service or in the pipeline, in t/year. A tier the time-step does not have has a
-    capacity of zero. The bunker does not read the dual of the constraint.
+    capacity of zero.
 
     Parameters
     ----------

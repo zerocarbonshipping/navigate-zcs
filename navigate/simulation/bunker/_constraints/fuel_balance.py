@@ -30,20 +30,18 @@ def update_fuel_balance_constraints(alg: BunkerAlgorithm) -> None:
     of it is bunkered. It is ``<=`` and not ``==``, as the market may leave supply
     unsold: its price is never negative.
 
-    Minus its dual is the market price of the fuel, in currency/t, which the vessels
-    pay on top of the port's charges (calculate_bunker_prices). At a kink of the
-    total cost the prices at which the solution is optimal span an interval, and
-    the dual is the one the solve ended at: either end or between them. The low end
-    is the saving from a ton more supply: the cost of the tier or offer in use where
-    that one is not used up; otherwise the larger of the dearest cost in use and
-    what a ton saves the vessel that would bunker it next, on its other fuels and
-    its compliance, less the handling cost and levies that vessel pays on the ton at
-    its port, which the cost of its bunker variable carries (_objectives.py). The
-    high end is what a ton less supply would cost: the smaller of the cost of the
-    cheapest tier or offer not in use and what the last ton bunkered saves the
-    vessel that bunkers it, less the same. So a fuel no vessel bunkers is priced
-    anywhere from what its first ton would save, less the same, or zero where that
-    is not positive, up to the cost of its cheapest tier.
+    Minus its dual is the market price of the fuel, in currency/t, which the vessels pay
+    on top of the port's charges (calculate_bunker_prices). Where the price is an
+    interval (``Model.dual``), its low end is the saving from a ton more supply: the
+    cost of the tier or offer in use where that one is not used up; otherwise the larger
+    of the dearest cost in use and what a ton saves the vessel that would bunker it
+    next, on its other fuels and its compliance, less the handling cost and levies that
+    vessel pays on the ton at its port, which the cost of its bunker variable carries
+    (_objectives.py). The high end is what a ton less supply would cost: the smaller of
+    the cost of the cheapest tier or offer not in use and what the last ton bunkered
+    saves the vessel that bunkers it, less the same. So a fuel no vessel bunkers is
+    priced anywhere from what its first ton would save, less the same, or zero where
+    that is not positive, up to the cost of its cheapest tier.
 
     Parameters
     ----------
