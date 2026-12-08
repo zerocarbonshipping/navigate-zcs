@@ -7,11 +7,13 @@
 # managed as in speed_on.
 # Partner speed_supply_step_off differs only in switch.inc:
 # AllowSpeedManagement FALSE.
-# Shows: fleet.actual_speed of the base fleet 16 knots in 2027, 15.5 in
-# 2028-2031, then half a knot a year down to its technical minimum of about
-# 13.3 from 2036; port.bunker_price of diesel_electro about 503 USD/t to 2029,
-# 2,041 to 2032 and 4,435 from 2033, as in speed_supply_step_off. A speed or
-# price that reverses direction from one year to the next is a finding.
+# Shows: fleet.actual_speed of the base fleet 16 knots in 2027, between 16
+# and 15.5 in 2028-2029 by the tie of speed_on, 15.5 in 2030-2031, then half a
+# knot a year down to its technical minimum of about 13.3 from 2036;
+# port.bunker_price of diesel_electro a tie up to 2,041 USD/t to 2029, while no
+# vessel buys it, 2,041 in 2030-2032 and 4,435 from 2033, as in
+# speed_supply_step_off. A speed that rises from one year to the next is a
+# finding, and so is a price that falls once the vessels buy the fuel.
 
 DEFINE {
 	Load DefaultModelDefinition

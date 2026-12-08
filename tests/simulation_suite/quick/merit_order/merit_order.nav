@@ -5,12 +5,13 @@
 # dear plant type of fixed capacity, none built, under the tightening
 # intensity standard. The fleet's e-diesel fits in the cheap plants to 2033,
 # needs the dear ones too from 2034 and exceeds both from 2040.
-# No partner. Shows: port.bunker_price of diesel_electro at both ports about
-# 503 USD/t to 2029, what a first ton saves on oil while no vessel buys it;
-# 2,041 to 2033, the cheap plants' operating cost; 3,181 from 2034, the dear
-# plants'; 4,435 from 2040, oil plus the remedial cost of its CO2. From 2040
-# global.bunker_mass of diesel_electro stays at both types' production and
-# regulation.remedial_units appear.
+# No partner. Shows: port.bunker_price of diesel_electro at both ports, to
+# 2029, while no vessel buys it, a tie anywhere from what a first ton saves on
+# oil, about 503 USD/t, to the cheap plants' operating cost; 2,041 to 2033, the
+# cheap plants' operating cost; 3,181 from 2034, the dear plants'; 4,435 from
+# 2040, oil plus the remedial cost of its CO2. From 2040 global.bunker_mass of
+# diesel_electro stays at both types' production and regulation.remedial_units
+# appear.
 
 DEFINE {
 	Load DefaultModelDefinition

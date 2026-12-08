@@ -7,9 +7,11 @@
 # standard.
 # No partner. Shows: producer.development of epc_fame at its limit, 1 plant a
 # year from 2030, and of epc_diesel about 1 plant a year from 2030 for the
-# rest of the fleet's need. All the FAME is bunkered, so from 2031 its
-# port.bunker_price, 1,773 USD/t, is e-diesel's 2,041 per GJ: the dearer
-# fuel sets the price of the cheaper, above FAME's operating cost of 1,594.
+# rest of the fleet's need. From 2031 all of both fuels is bunkered, so
+# e-diesel's port.bunker_price is a tie anywhere from its plants' operating
+# cost, 2,041 USD/t, to oil plus the remedial cost of its CO2, 4,435, and FAME's
+# is e-diesel's per GJ every year: the dearer fuel sets the price of the
+# cheaper, above FAME's operating cost of 1,594.
 
 DEFINE {
 	Load DefaultModelDefinition

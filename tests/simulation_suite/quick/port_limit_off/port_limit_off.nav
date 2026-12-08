@@ -6,9 +6,9 @@
 # Partner port_limit_on differs only in switch.inc: a limit of 500,000 t a
 # year at port_europe.
 # Shows: port_europe's port.bunker_price of diesel_electro at the plants'
-# operating cost, 2,041 USD/t, throughout; the fleet bunkers its e-diesel at
-# port_europe until all it bunkers there is e-diesel, in 2041, and only then
-# at port_global.
+# operating cost, 2,041 USD/t, from 2030, once the fleet buys it (before, a
+# tie up to that cost); the fleet bunkers its e-diesel at port_europe as far as
+# it can, 1.37 Mt a year from 2041, and only then at port_global.
 
 DEFINE {
 	Load DefaultModelDefinition
