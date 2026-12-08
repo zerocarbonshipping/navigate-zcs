@@ -19,6 +19,11 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+# in GJ/year: far above the solver's tolerance, so that supplying it costs, and far
+# below a vessel's demands, so that it is supplied at the cost of the first GJ
+_FIRST_DEMAND = 1.0
+
+
 def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
     """
     Price the energy of the rows that deliver none at the cost of their first GJ.
@@ -30,13 +35,11 @@ def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
     first GJ is then an optimal dual of the row, and the solve may end at any of
     them, zero included; the fleet reads the price as what a GJ more there would
     cost. The LP is solved once more with a GJ a year more demanded on each such
-    row of every year, and the rows' duals there are their prices. The right-hand
-    sides are set back after it.
+    row, and the rows' duals there are their prices (``_price_rows``).
 
     The rows of a year are raised together, so where the cheapest supply left in the
     year is less than what they demand together, their prices are those of the next
-    supply, above what each alone would pay. A year's rows share no supply with
-    another year's.
+    supply, above what each alone would pay.
 
     The second solve leaves every other price and every value as the first solve
     set them, as it runs once they are transferred. A row that delivers energy so
@@ -47,10 +50,13 @@ def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
     in its own, so the fleet values energy added on the one and taken from the
     other across the two. Reading every energy price from the second solve would
     put all of them at the upper end, above what the year's fuel prices say a GJ
-    saved is worth. Where the second solve does not end optimal, as where a row of
-    any year cannot be supplied a GJ, the rows of every year keep the prices of the
-    first solve, and a log line says so. Only the expected scope transfers energy
-    prices.
+    saved is worth.
+
+    The rows of every year are priced in one solve. Where it does not end optimal,
+    as where a row of some year cannot be supplied a GJ, each year's rows are
+    priced in a solve of their own, and the rows of a year whose solve does not end
+    optimal either keep the prices of the first solve, which a log line names. Only
+    the expected scope transfers energy prices.
 
     Parameters
     ----------
@@ -61,46 +67,75 @@ def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
         return
 
     tolerance = alg.options.solution_tolerance
-    rows: list[EnergyRow] = []
+    rows_per_year: dict[str, list[EnergyRow]] = {}
 
     for block in alg.blocks:
-        for row in list_energy_rows(block):
-            if row.delivered[row.idx] < tolerance:
-                rows.append(row)
+        rows = list_energy_rows(block)
+        rows = [row for row in rows if row.delivered[block.idx] < tolerance]
 
-    if not rows:
+        if rows:
+            rows_per_year[block.date] = rows
+
+    every_row = [row for rows in rows_per_year.values() for row in rows]
+
+    if not every_row:
         return
 
+    status = _price_rows(alg, every_row)
+
+    if status == SolveStatusID.OPTIMAL:
+        return
+
+    kept: list[str] = []
+
+    for date, rows in rows_per_year.items():
+        if _price_rows(alg, rows) != SolveStatusID.OPTIMAL:
+            kept.append(date)
+
+    if kept:
+        logger.info(
+            "The expected bunkering LP at %s, solved again with %g GJ a year more on "
+            "each energy row without demand, ended %s; solved again for each year "
+            "alone, the rows of %s keep the prices of its first solve.",
+            alg.date,
+            _FIRST_DEMAND,
+            status.name,
+            ", ".join(kept),
+        )
+
+
+def _price_rows(alg: BunkerAlgorithm, rows: list[EnergyRow]) -> SolveStatusID:
+    """
+    Price energy rows at the cost of their first GJ, by a solve with it demanded.
+
+    The right-hand sides are set back after the solve, and the rows keep their
+    prices where it does not end optimal.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    rows
+        Energy rows to price.
+
+    Returns
+    -------
+    SolveStatusID
+        Status of the solve.
+    """
     model = alg.model
     rhs = {row.constraint: model.rhs(row.constraint) for row in rows}
 
-    # in GJ/year: far above the solver's tolerance, so that supplying it costs, and
-    # far below a vessel's demands, so that it is supplied at the cost of the first GJ
-    first_demand = 1.0
-
     for constraint, value in rhs.items():
-        model.set_rhs(constraint, value + first_demand)
+        model.set_rhs(constraint, value + _FIRST_DEMAND)
 
     status = solve_lp(alg)
 
     for constraint, value in rhs.items():
         model.set_rhs(constraint, value)
 
-    if status != SolveStatusID.OPTIMAL:
-        years = {row.idx for row in rows}
+    if status == SolveStatusID.OPTIMAL:
+        for row in rows:
+            row.prices[row.idx] = model.dual(row.constraint) / row.vessel_count
 
-        logger.info(
-            "The expected bunkering LP at %s, solved again with %g GJ a year more on "
-            "each of its %d energy rows without demand, in %d of its years, ended %s; "
-            "those rows keep the prices of its first solve.",
-            alg.date,
-            first_demand,
-            len(rows),
-            len(years),
-            status.name,
-        )
-
-        return
-
-    for row in rows:
-        row.prices[row.idx] = model.dual(row.constraint) / row.vessel_count
+    return status

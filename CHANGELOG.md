@@ -93,8 +93,8 @@ change.
   ends the name of each constraint and variable with the date of its year, as
   `tank_capacity("vessel","port",0,"tank")@2031-01-01`; in the files the date
   reads `2031_01_01`.
-- The log line on energy rows without demand whose second solve failed names
-  the date of the time step and how many of its years hold such rows.
+- The log line on energy rows without demand that keep their first prices
+  names the date of the time step and the years of those rows.
 
 ### Removed
 - The port command `set_bunkering_inertia` is removed, with the floor it set on
