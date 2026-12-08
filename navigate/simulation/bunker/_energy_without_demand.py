@@ -37,7 +37,15 @@ def update_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
     what each alone would pay.
 
     The second solve leaves every other price and every value as the first solve
-    set them, as it runs once they are transferred. Where it does not end optimal,
+    set them, as it runs once they are transferred. A row that delivers energy so
+    keeps the price that belongs to the fuels' prices of the step. Where the LP's
+    duals are not unique, as where a fuel is used up exactly, the two solves end at
+    two optimal dual solutions: a row without demand is priced at the upper end of
+    its interval, the only way its demand can move, and a row with demand anywhere
+    in its own, so the fleet values energy added on the one and taken from the
+    other across the two. Reading every energy price from the second solve would
+    put all of them at the upper end, above what the step's fuel prices say a GJ
+    saved is worth. Where the second solve does not end optimal,
     as where a row cannot be supplied a GJ, the rows keep the prices of the first
     solve, and a log line says so. Only the expected scope transfers energy prices.
 
