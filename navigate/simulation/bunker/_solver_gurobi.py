@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Gurobi adapter of the bunker solver interface, and the Gurobi licence check.
+Gurobi adapter of the bunker solver interface, and the Gurobi license check.
 
 ``select_backend()`` and ``create_solver()`` in
 ``navigate.simulation.bunker.solver_backend`` use them. gurobipy is optional and
@@ -12,7 +12,7 @@ untyped (mypy.ini skips it), so its objects are ``Any`` here.
 from __future__ import annotations
 
 import contextlib
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
@@ -42,29 +42,51 @@ else:
 # GRB.EQUAL, GRB.LESS_EQUAL and GRB.GREATER_EQUAL, readable without gurobipy
 _SENSES: dict[Sense, str] = {"==": "=", "<=": "<", ">=": ">"}
 
+# a license for every model Gurobi can hold, or one for models of at most 2,000
+# rows and 2,000 columns, such as the one pip installs with gurobipy
+type GurobiLicense = Literal["full", "size-limited"]
 
-def is_gurobi_licensed() -> bool:
+
+def find_gurobi_license() -> GurobiLicense | None:
     """
-    Return whether gurobipy is installed and licensed.
+    Return the Gurobi license available, or None where gurobipy has none.
 
-    gurobipy installs without a licence, and starting an environment is the only
-    reliable check.
+    Starting an environment is the only reliable check for a license, and solving
+    a model of 2,001 columns the only one for a size limit.
 
     Returns
     -------
-    bool
-        True if a Gurobi environment starts.
+    GurobiLicense | None
+        The license, or None where gurobipy is not installed or no environment
+        starts.
     """
     if not _IS_INSTALLED:
-        return False
+        return None
 
     try:
         env = _start_environment()
-        env.dispose()
     except Exception:
-        return False
+        return None
 
-    return True
+    try:
+        return "size-limited" if _is_size_limited(env) else "full"
+    finally:
+        env.dispose()
+
+
+def _is_size_limited(env: Any) -> bool:
+    """Check whether the license of a started environment refuses 2,001 columns."""
+    model = grb.Model(env=env)
+
+    try:
+        model.addVars(2001)
+        model.optimize()
+    except grb.GurobiError as error:
+        return bool(error.errno == grb.GRB.Error.SIZE_LIMIT_EXCEEDED)
+    finally:
+        model.dispose()
+
+    return False
 
 
 def _start_environment() -> Any:
@@ -79,7 +101,7 @@ class GurobiSolver:
     """
     Gurobi, set up with the settings of the bunker, in an environment of its own.
 
-    The environment is started once, as a start checks the licence, and every model
+    The environment is started once, as a start checks the license, and every model
     is created in it. Gurobi gives each model a copy of the environment, so a model
     keeps working where the solver, and with it the environment, is disposed first.
 

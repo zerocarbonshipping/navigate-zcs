@@ -9,19 +9,24 @@ import logging
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import SolverBackendID
-from navigate.simulation.bunker._solver_gurobi import GurobiSolver, is_gurobi_licensed
+from navigate.simulation.bunker._solver_gurobi import GurobiSolver, find_gurobi_license
 from navigate.simulation.bunker._solver_highs import HighsSolver
 
 if TYPE_CHECKING:
     from navigate.core.general_nodes.bunker_options import BunkerOptions
     from navigate.simulation.bunker._solver import Solver
+    from navigate.simulation.bunker._solver_gurobi import GurobiLicense
 
 logger = logging.getLogger(__name__)
 
 
 def select_backend(preference: SolverBackendID) -> SolverBackendID:
     """
-    Resolve a backend preference to Gurobi, when it is licensed, or HiGHS.
+    Resolve a backend preference to Gurobi or HiGHS.
+
+    AUTOMATIC takes Gurobi only where its license is full, as a size-limited one
+    stops a run at an LP above its limit. GUROBI takes Gurobi with any license, and
+    HiGHS without one.
 
     Parameters
     ----------
@@ -37,21 +42,44 @@ def select_backend(preference: SolverBackendID) -> SolverBackendID:
         logger.info("HiGHS solver backend selected by user preference.")
         return SolverBackendID.HIGHS
 
-    is_licensed = is_gurobi_licensed()
+    gurobi_license = find_gurobi_license()
 
-    if preference == SolverBackendID.GUROBI and is_licensed:
-        logger.info("Gurobi solver backend selected by user preference.")
-    elif preference == SolverBackendID.GUROBI:
+    if preference == SolverBackendID.GUROBI:
+        return _select_preferred_gurobi(gurobi_license)
+
+    if gurobi_license == "full":
+        logger.info("Gurobi license verified -- using Gurobi solver backend.")
+        return SolverBackendID.GUROBI
+
+    if gurobi_license == "size-limited":
+        logger.info(
+            "Gurobi license is size-limited -- using HiGHS solver backend; select "
+            "GUROBI to use Gurobi for LPs within its limit."
+        )
+    else:
+        logger.info("Gurobi not available -- using HiGHS solver backend.")
+
+    return SolverBackendID.HIGHS
+
+
+def _select_preferred_gurobi(gurobi_license: GurobiLicense | None) -> SolverBackendID:
+    """Resolve a preference for Gurobi to Gurobi with any license, or HiGHS."""
+    if gurobi_license is None:
         logger.warning(
             "Gurobi preferred but not available -- falling back to HiGHS solver "
             "backend."
         )
-    elif is_licensed:
-        logger.info("Gurobi license verified -- using Gurobi solver backend.")
-    else:
-        logger.info("Gurobi not available -- using HiGHS solver backend.")
+        return SolverBackendID.HIGHS
 
-    return SolverBackendID.GUROBI if is_licensed else SolverBackendID.HIGHS
+    if gurobi_license == "size-limited":
+        logger.info(
+            "Gurobi solver backend selected by user preference, with a size-limited "
+            "license: an LP above its limit stops the run."
+        )
+    else:
+        logger.info("Gurobi solver backend selected by user preference.")
+
+    return SolverBackendID.GUROBI
 
 
 def create_solver(backend: SolverBackendID, options: BunkerOptions) -> Solver:

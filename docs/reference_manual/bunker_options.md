@@ -34,7 +34,7 @@ Whether two solutions are equally cheap is judged within the [SolutionTolerance]
 
 ### Solver
 
-This attribute selects the solver backend for the bunker algorithm. AUTOMATIC uses Gurobi when a license is available and HiGHS otherwise. GUROBI also falls back to HiGHS, with a warning, when no Gurobi license is available. HIGHS uses HiGHS without trying Gurobi. It can also be set from the command line with `--solver`, which accepts lowercase values (`auto`, `gurobi`, `highs`) and takes precedence over the deck setting.
+This attribute selects the solver backend for the bunker algorithm. AUTOMATIC uses Gurobi when a full license is available and HiGHS otherwise, also with a size-limited license, such as the one installed with `pip install gurobipy`, which stops a run at a bunkering problem above its limit of 2,000 constraints or variables. GUROBI uses Gurobi with any license, a size-limited one included, and falls back to HiGHS, with a warning, when no Gurobi license is available. HIGHS uses HiGHS without trying Gurobi. It can also be set from the command line with `--solver`, which accepts lowercase values (`auto`, `gurobi`, `highs`) and takes precedence over the deck setting.
 
 * **Data type**: `ID`
 * **Legal values**: [SolverBackendID](appendix_ids.md#solverbackendid)
