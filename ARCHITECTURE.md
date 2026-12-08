@@ -290,7 +290,7 @@ the layering changed changes the table with the code.
   Rows and columns are added during the build alone; between its solves the LP
   changes only in coefficients and right-hand sides. A row holds the columns of
   one year block, which reads the inputs of its year alone, so the years share
-  only the solve. Each row and column is named with the date of its year.
+  only the solve.
 - A solve is one run of the solver, and the values and duals it ends at are
   the step's, whichever of several optimal solutions they are
   (`bunker/_solver.py`). In the expected scope, `BunkerAlgorithm.transfer`

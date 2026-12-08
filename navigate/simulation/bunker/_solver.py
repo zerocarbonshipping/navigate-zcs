@@ -34,11 +34,11 @@ moving the band by a power of two doubles one of the two margins and halves the
 other. At the default tolerance, a real reduced cost below 3e-11 to 6e-11 of the
 largest cost, by where in the band the scale puts it, counts as zero.
 
-The years of an LP share its one scale, that of the largest cost of any year. A year
-whose own largest cost is smaller has the tolerance that much larger against its
-costs, which narrows the margin below its real values: over the years of the
-reference scenarios, the largest costs of two years differ by less than a factor
-of 2.
+The years of an LP share its one scale, that of the largest cost of any year, so
+the tolerance of each year is relative to that cost, not to its own. A year whose
+costs lie far below another year's has a tolerance that much wider against its
+own costs, and a costlier solution of it within that tolerance can be returned as
+optimal.
 """
 
 from __future__ import annotations

@@ -87,12 +87,13 @@ change.
   - A `TRANSPORT` or `TRANSPORT_NOMINAL` regulation holds such a vessel type to
     the allowance of its work at each speed the bunkering can choose, and its
     allowance, compliance and flexibility results are those of the speed sailed.
-- Expected bunkering solves every year from a time step to the last date in
-  one LP, and its `bunkering_infeasible.lp` holds them all. The error message
-  names the date of the time step and, as do `bunkering_infeasible.ilp`/`.lp`,
-  ends the name of each constraint and variable with the date of its year, as
-  `tank_capacity("vessel","port",0,"tank")@2031-01-01`; in the files the date
-  reads `2031_01_01`.
+- An infeasible bunkering problem:
+  - names the date of the time step in its error message;
+  - ends each constraint and variable name, in the message and in
+    `bunkering_infeasible.ilp`/`.lp`, with the date of its year, as
+    `tank_capacity("vessel","port",0,"tank")@2031-01-01`, `2031_01_01` in files;
+  - writes every year from the time step on into the `bunkering_infeasible.lp`
+    of expected bunkering.
 - The log line on energy rows without demand that keep their first prices
   names the date of the time step and the years of those rows.
 
