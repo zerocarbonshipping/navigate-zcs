@@ -24,7 +24,8 @@ only through `core` expectations and the bunkering LP. `Simulation` in
   revises the outlook from a step on; writing it at `[idx]` records what one
   step realised.
 - Results: `node.results` (`core/results/`) and the run-wide `GlobalResults`,
-  what the results file reports: the fields declared with `result(unit)`.
+  what the results file reports: the fields declared with `result(unit)`,
+  over the reported dates.
 - Node map: a node attribute derived from other nodes' attributes, such as
   `Vessel.usable_fuels`, written by `core/node_maps.py` only.
 - Cohort: the assets of one age bin, held with their count in an `Increment`
@@ -72,6 +73,13 @@ only through `core` expectations and the bunkering LP. `Simulation` in
   test on it drops (`CODESTYLE.md`, Numerics). Days remain only in physical
   averages, such as a vessel's operating days per year or a plant's tons per
   day, converted through `DAYS_PER_YEAR`.
+- Timeline and reported dates: the timeline holds every date of the deck and is
+  what the model looks ahead over: expectations span it, and the expected
+  scope runs every step to its end. The reported dates are the timeline to
+  `EndDate`, the whole timeline by default: the run steps through them,
+  applying their events, and results span them
+  (`ResultsContext.reported_timeline`). Code that sizes or slices by time names
+  which of the two it means.
 - Bunkering LP (`simulation/bunker/`), run as two `BunkerAlgorithm`s: the
   existing scope solves the current step for the fleet as it stands, the
   expected scope every step to the horizon for the decisions.
@@ -81,10 +89,10 @@ only through `core` expectations and the bunkering LP. `Simulation` in
 
 `main` in `app/cli.py` calls `run_deck` in `driver/run.py`, which the test
 suites also call and which holds the sequence: parse, `Simulation.initialize`,
-per date `Parser.read_events` then `Simulation.step`, `Simulation.finish`,
-`write_results`. `parser/parser.py` and its phase modules describe the parser's
-four phases. A declaration no chain of references connects to a root type is
-pruned, never constructed.
+per reported date `Parser.read_events` then `Simulation.step`,
+`Simulation.finish`, `write_results`. `parser/parser.py` and its phase modules
+describe the parser's four phases. A declaration no chain of references
+connects to a root type is pruned, never constructed.
 
 `Simulation._perform_time_step` holds the exact order of a step: the first sets
 up the existing fleet and production, evolution runs from the second on. The

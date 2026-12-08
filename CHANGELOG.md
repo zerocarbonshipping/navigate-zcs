@@ -24,6 +24,9 @@ change.
 - `fleet.ship_years` and `vessel.ship_years` give, under speed management, the
   ship-years the work of a ship took at the speeds sailed: 1 where it sailed at
   the speed the fleet was sized for.
+- The `ModelDefinition` attribute `EndDate` ends the time steps and the results
+  at a date of the deck before its last; the expectations the fleets and
+  producers decide on still reach the last date. Events after it never apply.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply

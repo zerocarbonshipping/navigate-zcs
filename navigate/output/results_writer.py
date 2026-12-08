@@ -123,8 +123,9 @@ def _results_table(
     results: SimulationResults, run_name: str, params: Mapping[str, str]
 ) -> pa.Table:
     """Build the results table of a run, one row per series and date, with metadata."""
-    days = results.dateline.astype("datetime64[D]")
-    step_years = step_lengths(dates_to_years(results.dateline, results.dateline[0]))
+    dates = results.reported_dates
+    days = dates.astype("datetime64[D]")
+    step_years = step_lengths(dates_to_years(dates, dates[0]))
     series = list(_series(results, step_years))
 
     columns: dict[str, Any] = {}

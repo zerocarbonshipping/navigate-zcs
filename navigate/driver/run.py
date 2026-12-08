@@ -87,8 +87,15 @@ def run_deck(
 
     parser = Parser()
     parser.read_deck(deck_path, data_dir=data_dir, params=params)
-    dates = parser.dates
+    reported_dates = parser.reported_dates
     bunker_options = parser.general_nodes.bunker_options
+
+    if reported_dates.size < parser.dates.size:
+        logger.info(
+            "The simulation runs to %s and looks ahead to %s.",
+            reported_dates[-1],
+            parser.dates[-1],
+        )
 
     if solver is not None:
         bunker_options.solver = SOLVER_BACKENDS[solver]
@@ -100,13 +107,15 @@ def run_deck(
     simulation = Simulation(
         parser.nodes,
         parser.general_nodes,
-        dates,
+        parser.dates,
+        reported_dates,
         output_directory / f"{run_name}_bunkering_infeasible.lp",
     )
     simulation.initialize()
 
-    for idx, date in enumerate(dates):
-        _log_time_step(idx, date, dates[0], simulation.timeline[idx], start_time)
+    for idx, date in enumerate(reported_dates):
+        time = simulation.timeline[idx]
+        _log_time_step(idx, date, reported_dates[0], time, start_time)
         print(f"Date: {date}")
 
         inputs_changed = parser.read_events(date)
@@ -114,7 +123,7 @@ def run_deck(
 
     # the simulation ran the parser's nodes, which now hold their own results
     results = SimulationResults(
-        dateline=dates,
+        reported_dates=reported_dates,
         global_results=simulation.finish(),
         nodes=parser.nodes,
         general_nodes=parser.general_nodes,

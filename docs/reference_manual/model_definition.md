@@ -30,6 +30,17 @@ This attribute sets the start date of the simulation.
   + `"01/01/2024"`
 * **Default**: None. Must be provided by the user.
 
+### EndDate
+
+This attribute sets the last date the simulation runs to and writes results for. It must be the start date or a `Date` of the `EVENTS` section. The simulation takes no time step past it and never applies an event dated after it, but it still looks ahead over every date of the deck: the expectations the fleets and producers decide on reach the last `Date`, so that decisions near the end date are not taken as if the world ended there. The results file holds the dates up to the end date.
+
+* **Data type**: `date`
+* **Format**: dd-mm-yyyy, separated by hyphens or slashes
+* **Example values**:
+  + `"01-01-2050"`
+  + `"01/01/2050"`
+* **Default**: The last date of the timeline.
+
 ### EmissionsLifetime
 
 This attribute determines the emission lifetime used to calculate the Global Warming Potential (GWP) value for the computation of CO<sub>2</sub> equivalent emissions.

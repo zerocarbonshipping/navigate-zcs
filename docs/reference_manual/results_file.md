@@ -35,7 +35,7 @@ zero or missing is left out.
 | `attribute` | string | Result name, e.g. `consumed_energy`, `total_equivalent_wtw`, `in_fleet` |
 | `key1` | string or missing | First key of a result kept per fuel, fuel type, vessel, ... |
 | `key2` | string or missing | Second key of a result kept per pair, e.g. (fuel, emission) |
-| `date` | date | Date of the time step |
+| `date` | date | Date of the time step, up to the [EndDate](model_definition.md#enddate) |
 | `value` | 32-bit float or missing | Value, to about seven significant digits; `true`/`false` results are 1 and 0. Missing marks a value that is not set or has no bound, such as a feed constraint without limit |
 
 Keys that are identifiers, such as fuel types or energy demand types, are

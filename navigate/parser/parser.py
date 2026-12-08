@@ -5,11 +5,12 @@
 The Parser: reads a deck and its include files into nodes and a timeline of events.
 
 navigate.driver's run_deck builds one to read the deck, then applies the events of each
-date in `dates` with `read_events`. Reading is four phases, each finished before the
-next starts: collect the files, and the library files they reference, into
-declarations and events; resolve each event to the declarations it targets; prune
-to the declarations the simulation holds; build the nodes. The prune is the one
-phase the others do not depend on: without it, every declaration is kept.
+date in `reported_dates`, the dates to the end date, with `read_events`. Reading is
+four phases, each finished before the next starts: collect the files, and the library
+files they reference, into declarations and events; resolve each event to the
+declarations it targets; prune to the declarations the simulation holds; build the
+nodes. The prune is the one phase the others do not depend on: without it, every
+declaration is kept.
 """
 
 from __future__ import annotations
@@ -43,6 +44,7 @@ class Parser:
         self.nodes: Nodes
         self.general_nodes: GeneralNodes
         self.dates: DateArray
+        self.reported_dates: DateArray
 
         self._builder: Builder
         self._events: dict[np.datetime64, list[BoundEvent]]
@@ -74,9 +76,11 @@ class Parser:
 
         self._builder = Builder(collector, pruning.kept)
         self.general_nodes = self._builder.build_general_nodes()
-        start_date = self.general_nodes.model_definition.start_date
+        model_definition = self.general_nodes.model_definition
+        start_date = model_definition.start_date
 
         self.dates = _time_steps(collector.timeline, start_date)
+        self.reported_dates = _reported_dates(self.dates, model_definition.end_date)
         self._events = _events_by_date(pruning.events, start_date)
 
         self.nodes = self._builder.build_nodes()
@@ -103,7 +107,7 @@ class Parser:
 
 
 def _time_steps(timeline: list[StepDate], start_date: np.datetime64) -> DateArray:
-    """Build the dates the simulation steps through: the start date and every Date."""
+    """Build the dates of the timeline: the start date and every Date."""
     dated = {date for date in timeline if date is not None}
 
     before_start: list[str] = []
@@ -119,6 +123,21 @@ def _time_steps(timeline: list[StepDate], start_date: np.datetime64) -> DateArra
         )
 
     return np.array(sorted({start_date, *dated}), dtype="datetime64[D]")
+
+
+def _reported_dates(dates: DateArray, end_date: np.datetime64 | None) -> DateArray:
+    """Select the dates the simulation steps through and reports, to the end date."""
+    if end_date is None:
+        return dates
+
+    if end_date not in dates:
+        raise DeckError(
+            f"EndDate '{end_date}' of the ModelDefinition is not a date of the "
+            f"timeline.\nIt must be the start date '{dates[0]}' or a later Date of "
+            "the EVENTS section."
+        )
+
+    return dates[dates <= end_date]
 
 
 def _events_by_date(

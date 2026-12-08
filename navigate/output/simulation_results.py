@@ -21,8 +21,8 @@ class SimulationResults:
 
     Parameters
     ----------
-    dateline
-        Dates of the simulation timeline.
+    reported_dates
+        Dates the run reports, the dates of the deck to its end date.
     global_results
         Model-wide results.
     nodes
@@ -31,7 +31,7 @@ class SimulationResults:
         General nodes of the deck.
     """
 
-    dateline: DateArray
+    reported_dates: DateArray
     global_results: GlobalResults
     nodes: Nodes
     general_nodes: GeneralNodes

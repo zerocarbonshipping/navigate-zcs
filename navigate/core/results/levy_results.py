@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 @dataclass(eq=False, repr=False)
 class LevyResults(BaseResults):
-    """Revenue one levy collected over the timeline."""
+    """Revenue one levy collected over the reported dates."""
 
     # negative where the levy pays out a subsidy
     collected: FloatArray = result(Unit.CURRENCY_PER_YEAR)

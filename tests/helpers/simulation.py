@@ -73,7 +73,7 @@ def check_invariants(results: SimulationResults) -> None:
     results
         Results of a completed run.
     """
-    timeline = dates_to_years(results.dateline, results.dateline[0])
+    timeline = dates_to_years(results.reported_dates, results.reported_dates[0])
     assert len(timeline) >= 2
     assert np.all(np.diff(timeline) > 0), "Timeline is not strictly increasing"
     assert not np.any(np.isnan(timeline))
