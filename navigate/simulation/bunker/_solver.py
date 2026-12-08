@@ -77,9 +77,9 @@ class Model(Protocol):
     """
     A linear program the bunker builds, solves and changes between solves.
 
-    Rows and columns are added before the first solve. Between solves the
-    coefficients, right-hand sides and costs may change, and the next solve starts
-    from the last solve that ended optimal.
+    Rows, columns and costs are set before the first solve. Between solves only the
+    coefficients and right-hand sides may change, and a solve may start from where
+    an earlier one ended, as each adapter says.
     """
 
     def add_variable(self, name: ElementName, *, free: bool = False) -> Variable:
@@ -101,7 +101,7 @@ class Model(Protocol):
         """Set the right-hand side of a constraint."""
 
     def set_cost(self, variable: Variable, value: float) -> None:
-        """Set the objective coefficient of a variable."""
+        """Set the objective coefficient of a variable, before the first solve."""
 
     def solve(self) -> None:
         """

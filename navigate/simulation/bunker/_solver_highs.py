@@ -86,13 +86,14 @@ class HighsModel:
 
     The rows, columns, coefficients, right-hand sides and costs are collected until
     the first solve, which passes them to HiGHS in one call: HiGHS inserts a
-    coefficient into its matrix one by one far slower. Changes after it go to the
-    model HiGHS holds.
+    coefficient into its matrix one by one far slower. A row or column added after
+    it, or a cost set after it, is not in the model HiGHS solves.
 
-    The first solve is cold, dual simplex after presolve. The solves after it start
-    from the basis of the last solve that ended optimal, by dual simplex without
-    presolve, which takes few pivots after a change of coefficients or right-hand
-    sides; where such a solve does not end optimal, it is made again cold.
+    Every solve runs HiGHS's simplex solver. The first is cold, after presolve. The
+    solves after it start from the basis of the last solve that ended optimal,
+    without presolve, which takes few pivots after a change of coefficients or
+    right-hand sides; where such a solve does not end optimal, it is made again
+    cold.
 
     Parameters
     ----------
@@ -123,9 +124,9 @@ class HighsModel:
         self._highs.setOptionValue("iis_time_limit", _IIS_SECONDS)
 
         # the lower bound and the cost of each column, and the sense, right-hand
-        # side and coefficients of each row, as collected for the first solve; the
-        # right-hand sides and coefficients stay up to date after it, for rhs and to
-        # skip changes that change nothing
+        # side and coefficients of each row: what was collected stays the model's
+        # truth, and after the pass a coefficient change goes to HiGHS at once and a
+        # right-hand side at the next solve
         self._column_lower: list[float] = []
         self._column_cost: list[float] = []
         self._row_senses: list[Sense] = []
@@ -140,13 +141,12 @@ class HighsModel:
         # whether HiGHS holds the model, from the first solve on
         self._is_passed: bool = False
 
-        # row-bound and cost changes after the first solve, applied at the next
+        # row-bound changes after the first solve, applied at the next
         self._pending_row_bounds: dict[Constraint, tuple[float, float]] = {}
-        self._pending_cost: dict[Variable, float] = {}
 
         # status of the last solve, and the values and duals of the last that ended
         # optimal; HiGHS resets its own on every change of the model, such as the
-        # restore of the costs after a run
+        # costs set back after a run
         self._status: HighsModelStatus = HighsModelStatus.kNotset
         self._values: FloatArray
         self._duals: FloatArray
@@ -203,19 +203,20 @@ class HighsModel:
 
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable."""
-        if self._is_passed:
-            self._pending_cost[variable] = value
-        else:
-            self._column_cost[variable] = value
+        self._column_cost[variable] = value
 
     def solve(self) -> None:
-        """Solve the linear program with HiGHS, by the method ``_run`` chooses."""
+        """
+        Solve the linear program with HiGHS, by the method ``_run`` chooses.
+
+        HiGHS holds the costs as set between solves, and scaled during each.
+        """
         if self._is_passed:
-            self._apply_pending()
+            self._apply_row_bounds()
         else:
             self._pass_model()
 
-        costs = self._read_costs()
+        costs = np.array(self._column_cost)
         scale = calculate_cost_scale(costs)
 
         # a zero cost scales to itself, so only the nonzero costs are changed
@@ -329,7 +330,7 @@ class HighsModel:
         Run HiGHS on the linear program, cold or from the last optimal basis.
 
         The run is cold where no solve has ended optimal yet, and where the run from
-        the basis does not end optimal: dual simplex after presolve, from no basis.
+        the basis does not end optimal: after presolve, from no basis.
         """
         highs = self._highs
 
@@ -387,15 +388,6 @@ class HighsModel:
         self._values = np.zeros(0)
         self._duals = np.zeros(len(self._row_names))
 
-    def _read_costs(self) -> FloatArray:
-        """Return the cost of every column as HiGHS holds it."""
-        column_count = self._highs.getNumCol()
-        columns = np.arange(column_count, dtype=np.int32)
-
-        _, _, costs, _, _, _ = self._highs.getCols(column_count, columns)
-
-        return costs
-
     def _pass_names(self) -> None:
         """Pass HiGHS the column and row names, which an IIS and a file take from it."""
         highs = self._highs
@@ -438,25 +430,19 @@ class HighsModel:
         self._highs.passModel(lp)
         self._is_passed = True
 
-    def _apply_pending(self) -> None:
-        """Apply the row-bound and cost changes since the last solve."""
-        if self._pending_row_bounds:
-            pending = self._pending_row_bounds
-            count = len(pending)
-            indices = np.array(list(pending), dtype=np.int32)
-            bounds = np.array(list(pending.values()), dtype=np.float64)
-            lower_bounds = bounds[:, 0]
-            upper_bounds = bounds[:, 1]
-            self._highs.changeRowsBounds(count, indices, lower_bounds, upper_bounds)
-            pending.clear()
+    def _apply_row_bounds(self) -> None:
+        """Pass HiGHS the right-hand sides set since the last solve."""
+        if not self._pending_row_bounds:
+            return
 
-        if self._pending_cost:
-            pending = self._pending_cost
-            count = len(pending)
-            indices = np.array(list(pending), dtype=np.int32)
-            costs = np.array(list(pending.values()), dtype=np.float64)
-            self._highs.changeColsCost(count, indices, costs)
-            pending.clear()
+        pending = self._pending_row_bounds
+        count = len(pending)
+        indices = np.array(list(pending), dtype=np.int32)
+        bounds = np.array(list(pending.values()), dtype=np.float64)
+        lower_bounds = bounds[:, 0]
+        upper_bounds = bounds[:, 1]
+        self._highs.changeRowsBounds(count, indices, lower_bounds, upper_bounds)
+        pending.clear()
 
 
 def _solve_status(status: HighsModelStatus) -> SolveStatusID:

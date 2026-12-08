@@ -177,15 +177,16 @@ class GurobiModel:
 
     def solve(self) -> None:
         """
-        Solve the linear program with Gurobi, from the basis of its last solve.
+        Solve the linear program with Gurobi, from the basis its last solve ended at.
 
-        The model is updated once the costs are set back, so that a file written of
-        it holds them as set.
+        Gurobi keeps that basis through the changes of coefficients and right-hand
+        sides since. The model is updated once the costs are set back, so that a
+        file written of it holds them as set.
         """
         model = self._model
         model.update()
 
-        columns = model.getVars()
+        columns = self._columns
         costs = np.array(model.getAttr("Obj", columns))
         scale = calculate_cost_scale(costs)
 
