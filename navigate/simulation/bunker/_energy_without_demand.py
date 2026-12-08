@@ -54,9 +54,10 @@ def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
 
     The rows of every year are priced in one solve. Where it does not end optimal,
     as where a row of some year cannot be supplied a GJ, each year's rows are
-    priced in a solve of their own, and the rows of a year whose solve does not end
-    optimal either keep the prices of the first solve, which a log line names. Only
-    the expected scope transfers energy prices.
+    priced in a solve of their own, unless they are of one year, whose solve that
+    was. The rows of a year whose solve does not end optimal keep the prices of the
+    first solve, which a log line names. Only the expected scope transfers energy
+    prices.
 
     Parameters
     ----------
@@ -86,21 +87,31 @@ def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
     if status == SolveStatusID.OPTIMAL:
         return
 
-    kept: list[str] = []
+    # the status of each year's own solve; the solve of every year was the one
+    # year's own where only one has such rows
+    if len(rows_per_year) == 1:
+        statuses = dict.fromkeys(rows_per_year, status)
+    else:
+        statuses = {
+            date: _price_rows(alg, rows) for date, rows in rows_per_year.items()
+        }
 
-    for date, rows in rows_per_year.items():
-        if _price_rows(alg, rows) != SolveStatusID.OPTIMAL:
-            kept.append(date)
+    kept = {
+        date: year_status
+        for date, year_status in statuses.items()
+        if year_status != SolveStatusID.OPTIMAL
+    }
 
     if kept:
         logger.info(
             "The expected bunkering LP at %s, solved again with %g GJ a year more on "
-            "each energy row without demand, ended %s; solved again for each year "
-            "alone, the rows of %s keep the prices of its first solve.",
+            "each energy row without demand of a year, did not end optimal for %s; "
+            "the rows of those years keep the prices of its first solve.",
             alg.date,
             _FIRST_DEMAND,
-            status.name,
-            ", ".join(kept),
+            ", ".join(
+                f"{date} ({year_status.name})" for date, year_status in kept.items()
+            ),
         )
 
 
