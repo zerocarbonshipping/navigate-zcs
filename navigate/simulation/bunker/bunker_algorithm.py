@@ -68,13 +68,16 @@ from navigate.simulation.bunker._constraints.tank_capacity import (
     update_tank_capacity_constraints,
 )
 from navigate.simulation.bunker._costs import calculate_bunker_prices
+from navigate.simulation.bunker._energy_without_demand import (
+    update_energy_prices_without_demand,
+)
 from navigate.simulation.bunker._indices import get_scope_steps
 from navigate.simulation.bunker._objectives import (
     update_market_objectives,
     update_regulation_objectives,
     update_vessel_objectives,
 )
-from navigate.simulation.bunker._optimize import optimize
+from navigate.simulation.bunker._optimize import check_solve_status, solve_lp
 from navigate.simulation.bunker._transfer.bunker import transfer_bunker
 from navigate.simulation.bunker._transfer.cargo_miles import transfer_cargo_miles
 from navigate.simulation.bunker._transfer.dual_solution import transfer_dual_solution
@@ -111,7 +114,7 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker._indices import ScopeSteps
     from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
     from navigate.util import Timings
-    from navigate.util.types_ import DateArray, FloatLike
+    from navigate.util.types_ import FloatLike
 
 
 def _is_admitted(count: FloatLike) -> bool:
@@ -165,8 +168,6 @@ class BunkerAlgorithm:
         Solver backend the LP model is created on, as ``select_backend()`` resolves it.
     scope
         Whether the algorithm bunkers the existing or the expected fleet.
-    dateline
-        Date of each time step, by which a log line names one.
     infeasible_lp_file
         File an infeasible model is written to, in LP format; its IIS is written
         beside it with the '.ilp' extension.
@@ -186,7 +187,6 @@ class BunkerAlgorithm:
         options: BunkerOptions,
         backend: SolverBackendID,
         scope: BunkerScopeID,
-        dateline: DateArray,
         infeasible_lp_file: Path,
         timings: Timings[TimingID],
     ) -> None:
@@ -195,7 +195,6 @@ class BunkerAlgorithm:
 
         # miscellaneous
         self.scope: BunkerScopeID = scope
-        self.dateline: DateArray = dateline
         self.options: BunkerOptions = options
         self.infeasible_lp_file: Path = infeasible_lp_file
         self.timings: Timings[TimingID] = timings
@@ -338,7 +337,8 @@ class BunkerAlgorithm:
 
     def solve(self) -> None:
         """Solve the LP and check that the solve ended optimal."""
-        optimize(self)
+        status = solve_lp(self)
+        check_solve_status(self, status)
 
     @timed(TimingID.LP_TRANSFER)
     def transfer_regulation_solution(self) -> None:
@@ -360,8 +360,7 @@ class BunkerAlgorithm:
 
         What the regulations are settled on is transferred after each solve
         (``transfer_regulation_solution``), and so is not transferred again. The
-        dual solution comes last: it solves the LP again to price the energy of the
-        rows without demand, which leaves the model at that solve's solution.
+        energy of the rows without demand is priced after it, by a solve of its own.
         """
         prices = calculate_bunker_prices(self)
 
@@ -371,6 +370,9 @@ class BunkerAlgorithm:
         transfer_shore_power(self)
         transfer_moved_work_shares(self)
         transfer_dual_solution(self)
+
+        # last, as its solve leaves the model at another solution
+        update_energy_prices_without_demand(self)
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
         """

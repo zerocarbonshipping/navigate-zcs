@@ -1,0 +1,88 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+
+"""Price the energy of the energy-conservation rows that deliver none."""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING
+
+from navigate.core.enum_ import BunkerScopeID, SolveStatusID
+from navigate.simulation.bunker._optimize import solve_lp
+from navigate.simulation.bunker._transfer.dual_solution import list_energy_rows
+
+if TYPE_CHECKING:
+    from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
+
+logger = logging.getLogger(__name__)
+
+
+def update_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
+    """
+    Price the energy of the rows that deliver none at the cost of their first GJ.
+
+    A row delivers no energy where the energy ``transfer_dual_solution`` wrote for
+    it is zero to the solver's tolerance, which is the tolerance the solver meets
+    the row's demand to: no demand at the operating point, and none either at the
+    speed bins the vessel type moved work to. Every price up to the cost of the
+    first GJ is then an optimal dual of the row, and the solve may end at any of
+    them, zero included; the fleet reads the price as what a GJ more there would
+    cost. The LP is solved once more with a GJ a year more demanded on each such
+    row, and the rows' duals there are their prices. The right-hand sides are set
+    back after it.
+
+    The rows are raised together, so where the cheapest supply left is less than
+    what they demand together, their prices are those of the next supply, above
+    what each alone would pay.
+
+    The second solve leaves every other price and every value as the first solve
+    set them, as it runs once they are transferred. Where it does not end optimal,
+    as where a row cannot be supplied a GJ, the rows keep the prices of the first
+    solve, and a log line says so. Only the expected scope transfers energy prices.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    if alg.scope != BunkerScopeID.EXPECTED:
+        return
+
+    idx = alg.idx
+    tolerance = alg.options.solution_tolerance
+    rows = [row for row in list_energy_rows(alg) if row.delivered[idx] < tolerance]
+
+    if not rows:
+        return
+
+    model = alg.model
+    rhs = {row.constraint: model.rhs(row.constraint) for row in rows}
+
+    # in GJ/year: far above the solver's tolerance, so that supplying it costs, and
+    # far below a vessel's demands, so that it is supplied at the cost of the first GJ
+    first_demand = 1.0
+
+    for constraint, value in rhs.items():
+        model.set_rhs(constraint, value + first_demand)
+
+    status = solve_lp(alg)
+
+    for constraint, value in rhs.items():
+        model.set_rhs(constraint, value)
+
+    if status != SolveStatusID.OPTIMAL:
+        logger.info(
+            "The expected bunkering LP of time step %d, solved again with %g GJ a "
+            "year more on each of its %d energy rows without demand, ended %s; those "
+            "rows keep the prices of its first solve.",
+            idx,
+            first_demand,
+            len(rows),
+            status.name,
+        )
+
+        return
+
+    for row in rows:
+        row.prices[idx] = model.dual(row.constraint) / row.vessel_count

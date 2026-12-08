@@ -16,22 +16,27 @@ if TYPE_CHECKING:
 
 
 @timed(TimingID.LP_SOLVE)
-def optimize(alg: BunkerAlgorithm) -> None:
+def solve_lp(alg: BunkerAlgorithm) -> SolveStatusID:
     """
-    Optimize the built model and check the feasibility of the solution.
+    Solve the LP of the algorithm.
 
     Parameters
     ----------
     alg
         The algorithm instance.
+
+    Returns
+    -------
+    SolveStatusID
+        Status of the solve.
     """
     alg.model.solve()
-    _check_solution(alg)
+    return alg.model.status
 
 
-def _check_solution(alg: BunkerAlgorithm) -> None:
+def check_solve_status(alg: BunkerAlgorithm, status: SolveStatusID) -> None:
     """
-    Check that the last solve of the LP model found an optimal solution.
+    Check that a solve of the LP ended optimal.
 
     An infeasible model raises after its IIS is computed and the model and its
     limiting constraints are written as LP files to the algorithm's
@@ -42,6 +47,8 @@ def _check_solution(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    status
+        Status of the solve.
 
     Raises
     ------
@@ -50,8 +57,6 @@ def _check_solution(alg: BunkerAlgorithm) -> None:
     LPSolveError
         If the solve ended without an optimal solution for another reason.
     """
-    status = alg.model.status
-
     if status == SolveStatusID.OPTIMAL:
         return
 
