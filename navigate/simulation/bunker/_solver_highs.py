@@ -10,7 +10,6 @@ HiGHS adapter of the bunker solver interface.
 from __future__ import annotations
 
 import logging
-import re
 import shutil
 import tempfile
 from itertools import chain
@@ -31,6 +30,7 @@ from navigate.simulation.bunker._solver import (
     Constraint,
     Variable,
     calculate_cost_scale,
+    format_file_name,
 )
 
 if TYPE_CHECKING:
@@ -401,10 +401,10 @@ class HighsModel:
         highs = self._highs
 
         for column, name in enumerate(self._column_names):
-            highs.passColName(column, _lp_name(str(name)))
+            highs.passColName(column, format_file_name(name))
 
         for row, name in enumerate(self._row_names):
-            highs.passRowName(row, _lp_name(str(name)))
+            highs.passRowName(row, format_file_name(name))
 
     def _pass_model(self) -> None:
         """Pass HiGHS the linear program collected, in one call."""
@@ -475,17 +475,6 @@ def _solve_status(status: HighsModelStatus) -> SolveStatusID:
 
     # every other status, such as a reached limit or a solver error
     return SolveStatusID.OTHER
-
-
-def _lp_name(name: str) -> str:
-    """
-    Return a name with each character an LP file cannot hold replaced by an underscore.
-
-    The HiGHS LP writer drops every row name once one holds another character, or
-    two rows share a name, and every column name likewise. The characters are those
-    of ``kLegalLpFileColRowNameChar`` in HiGHS, without its two curly quotes.
-    """
-    return re.sub(r'[^A-Za-z0-9.!"#$%&(),;?@_{}~]', "_", name)
 
 
 def _rowwise_matrix(

@@ -21,6 +21,7 @@ from navigate.simulation.bunker._solver import (
     Constraint,
     Variable,
     calculate_cost_scale,
+    format_file_name,
 )
 
 if TYPE_CHECKING:
@@ -79,7 +80,8 @@ class GurobiSolver:
     Gurobi, set up with the settings of the bunker, in an environment of its own.
 
     The environment is started once, as a start checks the licence, and every model
-    is created in it.
+    is created in it. Gurobi gives each model a copy of the environment, so a model
+    keeps working where the solver, and with it the environment, is disposed first.
 
     Parameters
     ----------
@@ -122,9 +124,11 @@ class GurobiModel:
         params.FeasibilityTol = options.solution_tolerance
         params.OptimalityTol = options.solution_tolerance
 
-        # the gurobipy columns and rows, indexed by handle
+        # the gurobipy columns and rows, indexed by handle, and the names of the
+        # rows; Gurobi holds each name as a file names it (format_file_name)
         self._columns: list[Any] = []
         self._rows: list[Any] = []
+        self._row_names: list[ElementName] = []
 
         # status of the last solve, and the values and duals of the last that ended
         # optimal, indexed by handle; Gurobi discards its own on every change of the
@@ -137,7 +141,7 @@ class GurobiModel:
         """Add a continuous variable with a zero cost, non-negative unless free."""
         variable = Variable(len(self._columns))
         lower = -grb.GRB.INFINITY if free else 0.0
-        column = self._model.addVar(lb=lower, name=str(name))
+        column = self._model.addVar(lb=lower, name=format_file_name(name))
 
         self._columns.append(column)
 
@@ -146,9 +150,12 @@ class GurobiModel:
     def add_constraint(self, sense: Sense, name: ElementName) -> Constraint:
         """Add an empty constraint, ``0 <sense> 0``."""
         constraint = Constraint(len(self._rows))
-        row = self._model.addLConstr(grb.LinExpr(), _SENSES[sense], 0.0, str(name))
+        expression = grb.LinExpr()
+        file_name = format_file_name(name)
+        row = self._model.addLConstr(expression, _SENSES[sense], 0.0, file_name)
 
         self._rows.append(row)
+        self._row_names.append(name)
 
         return constraint
 
@@ -214,8 +221,13 @@ class GurobiModel:
     def compute_iis(self) -> list[str]:
         """Return the names of the constraints in an irreducible infeasible subset."""
         self._model.computeIIS()
-        rows = self._model.getConstrs()
-        return [row.ConstrName for row in rows if row.IISConstr]
+        is_in_iis = self._model.getAttr("IISConstr", self._rows)
+
+        return [
+            str(name)
+            for name, is_in in zip(self._row_names, is_in_iis, strict=True)
+            if is_in
+        ]
 
     def write(self, path: Path) -> None:
         """Write the model to a file, in the format its extension names."""

@@ -44,6 +44,7 @@ of 2.
 from __future__ import annotations
 
 import math
+import re
 from typing import TYPE_CHECKING, Literal, NewType, Protocol
 
 import numpy as np
@@ -139,10 +140,18 @@ class Model(Protocol):
         """
 
     def write(self, path: Path) -> None:
-        """Write the model to a file, in the format its extension names."""
+        """
+        Write the model to a file, in the format its extension names.
+
+        Each row and column is named in it by ``format_file_name``.
+        """
 
     def write_iis(self, path: Path) -> None:
-        """Write the IIS of the last ``compute_iis`` to a file, in LP format."""
+        """
+        Write the IIS of the last ``compute_iis`` to a file, in LP format.
+
+        Each row and column is named in it by ``format_file_name``.
+        """
 
 
 def calculate_cost_scale(costs: FloatArray) -> float:
@@ -167,6 +176,20 @@ def calculate_cost_scale(costs: FloatArray) -> float:
     _, e = math.frexp(largest)
 
     return math.ldexp(1.0, 15 - e)
+
+
+def format_file_name(name: ElementName) -> str:
+    """
+    Return the name of an LP element as a file of either solver can hold it.
+
+    Each character an LP file cannot hold is replaced by an underscore, so that the
+    date ``2031-01-01`` reads ``2031_01_01``. The characters kept are those of
+    ``kLegalLpFileColRowNameChar`` in HiGHS, without its two curly quotes: its LP
+    writer drops every row name once one holds another character, and every column
+    name likewise. They leave out the operators of Gurobi's LP format, such as
+    ``-``, ``+``, ``:`` and ``=``, which may not stand in a name there.
+    """
+    return re.sub(r'[^A-Za-z0-9.!"#$%&(),;?@_{}~]', "_", str(name))
 
 
 def evaluate(model: Model, terms: Terms) -> float:
