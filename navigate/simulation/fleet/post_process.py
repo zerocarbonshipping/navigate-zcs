@@ -332,7 +332,7 @@ def _transfer_transport_work(fleet: Fleet) -> None:
 
     for vessel in fleet.vessels:
         count = counts[vessel.name]
-        cargo_miles += count * vessel.expectation.cargo_miles
+        cargo_miles += count * vessel.results.cargo_miles
 
     results.cargo_miles[:] = cargo_miles
 
@@ -616,7 +616,7 @@ def _calculate_achieved_rates(vessel: Vessel, timeline: FloatArray) -> None:
         Simulation timeline, in years.
     """
     results = vessel.results
-    cargo_miles = vessel.expectation.cargo_miles
+    cargo_miles = results.cargo_miles
     expenses = _sum_operating_expenses(vessel)
 
     for idx, time in enumerate(timeline):
@@ -695,7 +695,7 @@ def _aggregate_fleet_freight_rate(fleet: Fleet) -> None:
     for vessel in fleet.vessels:
         count = counts[vessel.name]
         charter_rate = vessel.results.cargo_charter_rate
-        cargo_miles = vessel.expectation.cargo_miles
+        cargo_miles = vessel.results.cargo_miles
 
         # a NaN count stays active so it surfaces in the rate instead of being
         # dropped silently
