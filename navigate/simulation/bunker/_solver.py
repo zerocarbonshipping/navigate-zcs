@@ -7,19 +7,19 @@ Solver interface of the bunker algorithm.
 The bunker builds, solves and reads its linear program through ``Model``. The HiGHS
 and Gurobi adapters implement it; ``solver_backend`` chooses between them.
 
-A solve is one run of the solver. Where the linear program has several optimal
-solutions, or several optimal duals at one, the solve returns the vertex the solver
-ends at and its duals: which of them can depend on the solver, its version and
-method, the order the model was built in and the solve it starts from.
+A solve returns the solution the solver ends at. Where the linear program has
+several optimal solutions, or several optimal duals at one, which of them it returns
+is the solver's: it can depend on the solver, its version and method, the order the
+model was built in and the solve it starts from.
 
 Precision
 ---------
-A run sees the costs scaled by one power of two per solve, the one that brings the
-largest abs(c) into [2^14, 2^15) (``calculate_cost_scale``), so that the solver's
-tolerances, which are absolute, are relative to the largest cost. A uniform scale
-leaves the optimal solutions as they are, a power of two leaves every cost exact,
-and a basis stays optimal under it, so the next solve can still start from it. The
-duals are divided by the scale, back to the costs as set.
+The solver sees the costs scaled by one power of two per solve, the one that brings
+the largest absolute cost into [2^14, 2^15) (``calculate_cost_scale``), so that the
+solver's tolerances, which are absolute, are relative to the largest cost. A uniform
+scale leaves the optimal solutions as they are, a power of two leaves every cost
+exact, and a basis stays optimal under it, so the next solve can still start from
+it. The duals are divided by the scale, back to the costs as set.
 
 The band is where the tolerance tells rounding from real values. The rounding in a
 reduced cost follows the largest cost of the LP, not the costs of the variable's own
@@ -89,12 +89,12 @@ class Model(Protocol):
 
     def solve(self) -> None:
         """
-        Solve the linear program in one run of the solver.
+        Solve the linear program.
 
-        The run sees the costs scaled (module docstring, Precision); after it the
-        model holds the costs as set, and ``dual`` returns duals of those. The
-        solution is read where the run ends optimal: ``value`` and ``dual`` return
-        that of the last solve that did.
+        The solver sees the costs scaled (module docstring, Precision), and the
+        model holds them as set again after the solve, with ``dual`` returning the
+        duals of those. ``value`` and ``dual`` return the solution of the last solve
+        that ended optimal.
         """
 
     @property

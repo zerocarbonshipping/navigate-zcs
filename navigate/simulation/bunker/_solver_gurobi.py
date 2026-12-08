@@ -152,18 +152,16 @@ class GurobiModel:
         self._column_is_live[variable] = False
 
     def remove_constraint(self, constraint: Constraint) -> None:
-        """Remove a constraint from the linear program; its dual reads as zero."""
+        """Remove a constraint from the linear program."""
         self._model.remove(self._rows[constraint])
         self._row_is_live[constraint] = False
 
     def solve(self) -> None:
         """
-        Solve the linear program in one run of Gurobi, on the costs scaled.
+        Solve the linear program with Gurobi, from the basis of its last solve.
 
-        The costs are scaled by ``calculate_cost_scale`` for the run and set back
-        after it, once its status and solution are read, and the model is updated,
-        so that a file written of it holds the costs as set. Gurobi starts the run
-        from the basis of the last.
+        The model is updated once the costs are set back, so that a file written of
+        it holds them as set.
         """
         model = self._model
         model.update()
@@ -176,7 +174,7 @@ class GurobiModel:
 
         try:
             self._run()
-            self._read_solution(scale, columns)
+            self._record_solution(scale)
         finally:
             model.setAttr("Obj", columns, costs.tolist())
             model.update()
@@ -187,7 +185,7 @@ class GurobiModel:
         return _solve_status(self._status)
 
     def value(self, variable: Variable) -> float:
-        """Return the value of a variable at the last solution; zero if removed."""
+        """Return the value of a variable at the last solution."""
         value: float = self._values[variable]
         return value
 
@@ -239,17 +237,14 @@ class GurobiModel:
             finally:
                 params.DualReductions = 1
 
-    def _read_solution(self, scale: float, columns: list[Any]) -> None:
+    def _record_solution(self, scale: float) -> None:
         """
-        Read the status of the run and, where it ended optimal, its solution.
+        Record the status of the solve and, where it ended optimal, its solution.
 
         Parameters
         ----------
         scale
-            The factor the run's costs were scaled by, which its duals are divided
-            by.
-        columns
-            The columns of the model, in the model's order.
+            The factor the costs were scaled by, which the duals are divided by.
         """
         model = self._model
         self._status = model.Status
@@ -257,7 +252,7 @@ class GurobiModel:
         if self._status != grb.GRB.OPTIMAL:
             return
 
-        values = model.getAttr("X", columns)
+        values = model.getAttr("X", model.getVars())
         duals = model.getAttr("Pi", model.getConstrs())
 
         self._values = _by_handle(values, self._column_is_live)

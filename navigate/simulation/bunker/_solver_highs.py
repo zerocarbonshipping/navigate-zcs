@@ -209,32 +209,28 @@ class HighsModel:
         """
         Remove a constraint from the linear program.
 
-        The row stays in place with infinite bounds, so it always holds and its dual
-        is zero. It is named after its index, so a constraint added later may take
-        its name.
+        The row stays in place with infinite bounds. It is named after its index, so
+        a constraint added later may take its name.
         """
         self._highs.changeRowBounds(constraint, -highspy.kHighsInf, highspy.kHighsInf)
         self._row_names[constraint] = f"removed_{constraint}"
         self._pending_row_bounds.pop(constraint, None)
 
     def solve(self) -> None:
-        """
-        Solve the linear program in one run of HiGHS, on the costs scaled.
-
-        The costs are scaled by ``calculate_cost_scale`` for the run and set back
-        after it, once its status and solution are read.
-        """
+        """Solve the linear program with HiGHS, by the method ``_run`` chooses."""
         self._flush_pending()
 
         costs = self._read_costs()
         scale = calculate_cost_scale(costs)
+
+        # a zero cost scales to itself, so only the nonzero costs are changed
         columns = np.flatnonzero(costs).astype(np.int32)
 
         self._highs.changeColsCost(columns.size, columns, scale * costs[columns])
 
         try:
             self._run()
-            self._read_solution(scale)
+            self._record_solution(scale)
         finally:
             self._highs.changeColsCost(columns.size, columns, costs[columns])
 
@@ -244,7 +240,7 @@ class HighsModel:
         return _solve_status(self._status)
 
     def value(self, variable: Variable) -> float:
-        """Return the value of a variable at the last solution; zero if removed."""
+        """Return the value of a variable at the last solution."""
         value: float = self._values[variable]
         return value
 
@@ -356,15 +352,14 @@ class HighsModel:
                 self._set_strategy(_INTERIOR_POINT)
                 self._highs.run()
 
-    def _read_solution(self, scale: float) -> None:
+    def _record_solution(self, scale: float) -> None:
         """
-        Read the status of the run and, where it ended optimal, its solution.
+        Record the status of the solve and, where it ended optimal, its solution.
 
         Parameters
         ----------
         scale
-            The factor the run's costs were scaled by, which its duals are divided
-            by.
+            The factor the costs were scaled by, which the duals are divided by.
         """
         self._status = self._highs.getModelStatus()
 
