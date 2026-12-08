@@ -357,6 +357,10 @@ class HighsModel:
         """
         self._status = self._highs.getModelStatus()
 
+        if self._status == HighsModelStatus.kModelEmpty:
+            self._record_empty_solution()
+            return
+
         if self._status != HighsModelStatus.kOptimal:
             return
 
@@ -365,6 +369,23 @@ class HighsModel:
         self._values = np.array(solution.col_value)
         self._duals = np.array(solution.row_dual) / scale
         self._basis = self._highs.getBasis()
+
+    def _record_empty_solution(self) -> None:
+        """
+        Record the solution of a linear program without columns, which HiGHS leaves.
+
+        Its one solution sets nothing, and is optimal where every row holds at zero,
+        with a zero dual on each.
+        """
+        rows = zip(self._row_senses, self._row_rhs, strict=True)
+
+        if all(_holds_at_zero(sense, rhs) for sense, rhs in rows):
+            self._status = HighsModelStatus.kOptimal
+        else:
+            self._status = HighsModelStatus.kInfeasible
+
+        self._values = np.zeros(0)
+        self._duals = np.zeros(len(self._row_names))
 
     def _read_costs(self) -> FloatArray:
         """Return the cost of every column as HiGHS holds it."""
@@ -504,6 +525,12 @@ def _warn_if_unwritten(status: HighsStatus, path: Path) -> None:
     """Log a warning naming a file that HiGHS returned an error for writing."""
     if status == HighsStatus.kError:
         logger.warning("HiGHS could not write %s.", path)
+
+
+def _holds_at_zero(sense: Sense, rhs: float) -> bool:
+    """Check whether a constraint with a sense and right-hand side holds at zero."""
+    lower, upper = _row_bounds(sense, rhs)
+    return lower <= 0.0 <= upper
 
 
 def _row_bounds(sense: Sense, rhs: float) -> tuple[float, float]:
