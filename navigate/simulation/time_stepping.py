@@ -344,6 +344,8 @@ class Simulation:
             backend,
             scope,
             self.dateline,
+            self.timeline,
+            self.general_nodes.model_definition.discount_rate,
             infeasible_lp_file=self._infeasible_lp_file,
             timings=self.timings,
         )

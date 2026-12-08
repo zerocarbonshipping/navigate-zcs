@@ -84,7 +84,8 @@ only through `core` expectations and the bunkering LP. `Simulation` in
   existing scope solves the current step for the fleet as it stands, the
   expected scope every year from the step to the horizon for the decisions.
   Each solves one LP per step, of a year block (`YearBlock`) per year it
-  bunkers.
+  bunkers, whose costs weigh by the year's discount to the step
+  (`bunker/_year_weights.py`).
 - Domain: a package under `simulation/`; fleet and fuel are the two sides.
 
 ## A run

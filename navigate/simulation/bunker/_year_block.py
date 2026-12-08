@@ -28,11 +28,15 @@ class YearBlock:
     date
         Date of the time step, as ``2031-01-01``, which ends the name of each of the
         block's rows and columns.
+    weight
+        Weight of the year's costs in the objective, its discount to the time step
+        the LP is built for (``_year_weights``), in discounted years.
     """
 
-    def __init__(self, idx: int, date: str) -> None:
+    def __init__(self, idx: int, date: str, weight: float) -> None:
         self.idx: int = idx
         self.date: str = date
+        self.weight: float = weight
 
         # the vessels in the block, each with its number of vessels
         self.vessels: dict[str, Vessel] = {}

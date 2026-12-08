@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from navigate.core.enum_ import BunkerScopeID, SolveStatusID
 from navigate.simulation.bunker._optimize import solve_lp
 from navigate.simulation.bunker._transfer.dual_solution import list_energy_rows
+from navigate.simulation.bunker._year_weights import get_annual_dual
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._transfer.dual_solution import EnergyRow
@@ -147,6 +148,7 @@ def _price_rows(alg: BunkerAlgorithm, rows: list[EnergyRow]) -> SolveStatusID:
 
     if status == SolveStatusID.OPTIMAL:
         for row in rows:
-            row.prices[row.idx] = model.dual(row.constraint) / row.vessel_count
+            dual = get_annual_dual(alg, row.block, row.constraint)
+            row.prices[row.block.idx] = dual / row.vessel_count
 
     return status

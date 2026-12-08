@@ -92,6 +92,7 @@ from navigate.simulation.bunker._variables import (
     add_vessel_variables,
 )
 from navigate.simulation.bunker._year_block import YearBlock
+from navigate.simulation.bunker._year_weights import calculate_year_weights
 from navigate.simulation.bunker.solver_backend import create_solver
 from navigate.util import timed
 
@@ -113,7 +114,7 @@ if TYPE_CHECKING:
         Solver,
     )
     from navigate.util import Timings
-    from navigate.util.types_ import DateArray, FloatLike
+    from navigate.util.types_ import DateArray, FloatArray, FloatLike
 
 
 def _is_admitted(count: FloatLike) -> bool:
@@ -152,7 +153,7 @@ class BunkerAlgorithm:
 
     The LP of a time-step holds a year block for each year the scope bunkers: the
     existing scope the step's own year, the expected scope every year from the step
-    to the last date.
+    to the last date, each weighted by its discount to the step (``_year_weights``).
 
     Parameters
     ----------
@@ -179,6 +180,10 @@ class BunkerAlgorithm:
         Whether the algorithm bunkers the existing or the expected fleet.
     dates
         Dates of the timeline, which name the LP's rows and columns.
+    timeline
+        The dates in years from the first, which the years' weights are counted in.
+    discount_rate
+        Rate per year the expected scope discounts its later years at.
     infeasible_lp_file
         File an infeasible model is written to, in LP format; its IIS is written
         beside it with the '.ilp' extension.
@@ -199,6 +204,8 @@ class BunkerAlgorithm:
         backend: SolverBackendID,
         scope: BunkerScopeID,
         dates: DateArray,
+        timeline: FloatArray,
+        discount_rate: float,
         infeasible_lp_file: Path,
         timings: Timings[TimingID],
     ) -> None:
@@ -210,6 +217,8 @@ class BunkerAlgorithm:
         self.options: BunkerOptions = options
         self.solver: Solver = create_solver(backend, options)
         self.dates: DateArray = dates
+        self.timeline: FloatArray = timeline
+        self.discount_rate: float = discount_rate
         self.infeasible_lp_file: Path = infeasible_lp_file
         self.timings: Timings[TimingID] = timings
 
@@ -250,10 +259,13 @@ class BunkerAlgorithm:
             if value.active:
                 self.active_regulations[key] = value
 
+        steps = self._scope_steps(idx)
+        weights = self._weights(idx)
+
         self.blocks = []
 
-        for step in self._scope_steps(idx):
-            block = YearBlock(step, _format_date(self.dates[step]))
+        for step, weight in zip(steps, weights, strict=True):
+            block = YearBlock(step, _format_date(self.dates[step]), float(weight))
             self._build_block(block)
             self.blocks.append(block)
 
@@ -360,6 +372,26 @@ class BunkerAlgorithm:
             return range(idx, idx + 1)
 
         return range(idx, self.dates.size)
+
+    def _weights(self, idx: int) -> FloatArray:
+        """
+        Return the weight of each year of the LP of a time-step.
+
+        Parameters
+        ----------
+        idx
+            Index of the time-step the LP is built for.
+
+        Returns
+        -------
+        FloatArray
+            Weight 1 of the step's own year if existing, or the discount weight of
+            every year from it if expected.
+        """
+        if self.scope == BunkerScopeID.EXISTING:
+            return np.ones(1)
+
+        return calculate_year_weights(self.timeline, idx, self.discount_rate)
 
     def _vessel_counts(self, steps: int | slice) -> Iterator[tuple[Vessel, FloatLike]]:
         """

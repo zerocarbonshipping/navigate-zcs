@@ -27,6 +27,8 @@ change.
 - The `ModelDefinition` attribute `EndDate` ends the time steps and the results
   at a date of the deck before its last; the expectations the fleets and
   producers decide on still reach the last date. Events after it never apply.
+- The `ModelDefinition` attribute `DiscountRate` discounts the costs of later
+  years in the expected bunkering to the time step it runs at; 0 by default.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply

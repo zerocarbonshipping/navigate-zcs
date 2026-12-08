@@ -36,9 +36,9 @@ largest cost, by where in the band the scale puts it, counts as zero.
 
 The years of an LP share its one scale, that of the largest cost of any year, so
 the tolerance of each year is relative to that cost, not to its own. A year whose
-costs lie far below another year's has a tolerance that much wider against its
-own costs, and a costlier solution of it within that tolerance can be returned as
-optimal.
+costs lie far below another year's, as a later year's do under a discount rate
+(``_year_weights``), has a tolerance that much wider against its own costs, and a
+costlier solution of it within that tolerance can be returned as optimal.
 """
 
 from __future__ import annotations

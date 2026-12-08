@@ -41,6 +41,17 @@ This attribute sets the last date the simulation runs to and writes results for.
   + `"01/01/2050"`
 * **Default**: The last date of the timeline.
 
+### DiscountRate
+
+This attribute sets the rate per year at which the expected bunkering discounts the costs of later years to the time step it runs at. At each time step the fleets and producers decide on the expected bunkering of every year to the last `Date`; with a positive rate, a cost one year later weighs 1/(1 + rate) as much there as the same cost in the time step's own year. The prices they read for each year are that year's own, not discounted.
+
+* **Data type**: `Float`
+* **Example value**: `0.07`
+* **Unit**: Fraction/year
+* **Minimum value**: 0
+* **Maximum value**: 1
+* **Default**: 0
+
 ### EmissionsLifetime
 
 This attribute determines the emission lifetime used to calculate the Global Warming Potential (GWP) value for the computation of CO<sub>2</sub> equivalent emissions.

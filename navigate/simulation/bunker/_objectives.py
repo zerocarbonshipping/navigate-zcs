@@ -1,7 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Set the objective coefficients of the vessel, market and regulation variables."""
+"""
+Set the objective coefficients of the vessel, market and regulation variables.
+
+Each is a variable's cost in its year, weighted by the year's discount
+(``set_annual_cost``).
+"""
 
 from __future__ import annotations
 
@@ -15,6 +20,7 @@ from navigate.simulation.bunker._costs import (
     calculate_shore_power_costs,
 )
 from navigate.simulation.bunker._moved_work import get_moved_work
+from navigate.simulation.bunker._year_weights import set_annual_cost
 from navigate.util import DAYS_PER_YEAR, subtract
 
 if TYPE_CHECKING:
@@ -61,11 +67,12 @@ def set_market_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     for (f, k), supply in block.supply.items():
         costs = alg.produced_fuels[f].expectation.supply_cost[block.idx]
-        alg.model.set_cost(supply, costs[k])
+        set_annual_cost(alg, block, supply, costs[k])
 
     for (producer_name, plant_name), entry in block.entry.items():
         expectation = alg.producers[producer_name].expectation
-        alg.model.set_cost(entry, expectation.entry_cost[plant_name][block.idx])
+        cost = expectation.entry_cost[plant_name][block.idx]
+        set_annual_cost(alg, block, entry, cost)
 
 
 def set_regulation_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
@@ -82,11 +89,12 @@ def set_regulation_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
     for r, v in block.regulation_rhs_individual:
         cost = alg.regulations[r].expectation.remedial_cost[block.idx]
         remedial_factor = block.remedial_factor_individual[r, v]
-        alg.model.set_cost(remedial_factor, block.counts[v] * cost)
+        set_annual_cost(alg, block, remedial_factor, block.counts[v] * cost)
 
     for r in block.regulation_rhs_flexibility:
         cost = alg.regulations[r].expectation.remedial_cost[block.idx]
-        alg.model.set_cost(block.remedial_factor_flexibility[r], cost)
+        remedial_factor = block.remedial_factor_flexibility[r]
+        set_annual_cost(alg, block, remedial_factor, cost)
 
 
 def _set_bunker_costs(alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel) -> None:
@@ -109,7 +117,7 @@ def _set_bunker_costs(alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel) ->
             charge = calculate_port_charge(port, fuel, block.idx)
             cost = charge + calculate_levy_cost(port, v, f, block.idx)
 
-            alg.model.set_cost(block.bunker[key], count * cost)
+            set_annual_cost(alg, block, block.bunker[key], count * cost)
 
             # a zero or negative price on a liquid-market fuel the port can supply is
             # typically unintended
@@ -139,7 +147,7 @@ def _set_shore_power_costs(
         costs = calculate_shore_power_costs(port, v, block.idx)
         total_cost = sum(costs.values())
 
-        alg.model.set_cost(block.shore_power[v, p], count * total_cost)
+        set_annual_cost(alg, block, block.shore_power[v, p], count * total_cost)
 
 
 def _set_moved_work_costs(
@@ -161,4 +169,4 @@ def _set_moved_work_costs(
     ship_years_added = subtract(moved.ship_years, 1.0) / DAYS_PER_YEAR
 
     for k, variable in moved.variables.items():
-        alg.model.set_cost(variable, float(count * cost * ship_years_added[k]))
+        set_annual_cost(alg, block, variable, float(count * cost * ship_years_added[k]))

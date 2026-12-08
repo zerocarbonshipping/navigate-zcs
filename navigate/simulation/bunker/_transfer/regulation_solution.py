@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from navigate.simulation.bunker._solver import evaluate
+from navigate.simulation.bunker._year_weights import get_annual_dual
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._year_block import YearBlock
@@ -58,7 +59,7 @@ def transfer_regulation_solution(alg: BunkerAlgorithm, block: YearBlock) -> None
         units = alg.model.value(remedial_factor)
 
         expectation.pooled_remedial_units[idx] = _drop_residual(units, tolerance)
-        expectation.pooled_shadow_price[idx] = -alg.model.dual(constraint)
+        expectation.pooled_shadow_price[idx] = -get_annual_dual(alg, block, constraint)
 
 
 def _drop_residual(units: float, tolerance: float) -> float:
