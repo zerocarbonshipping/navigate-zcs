@@ -8,8 +8,6 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-import numpy as np
-
 from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.bunker._costs import (
     calculate_levy_cost,
@@ -26,29 +24,28 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def update_vessel_objectives(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def set_vessel_objectives(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     """
-    Update the objective coefficients of a vessel's variables.
+    Set the objective coefficients of a vessel's variables.
 
     Parameters
     ----------
     alg
         The algorithm instance.
     vessel
-        Vessel whose objective coefficients are updated.
+        Vessel whose objective coefficients are set.
     """
-    _update_bunker_costs(alg, vessel)
-    _update_shore_power_costs(alg, vessel)
-    _update_moved_work_costs(alg, vessel)
+    _set_bunker_costs(alg, vessel)
+    _set_shore_power_costs(alg, vessel)
+    _set_moved_work_costs(alg, vessel)
 
 
-def update_market_objectives(alg: BunkerAlgorithm) -> None:
+def set_market_objectives(alg: BunkerAlgorithm) -> None:
     """
-    Update the objective coefficients of the fuel markets' supply variables.
+    Set the objective coefficients of the fuel markets' supply and entry variables.
 
-    A supply variable is a total of the market, in t/year, at the cost of a ton of
-    its tier or entry offer. A tier or offer missing at the time-step has a capacity
-    of zero there, and a cost of zero.
+    A supply or entry variable is a total of the market, in t/year, at the cost of a
+    ton of its tier or entry offer.
 
     Parameters
     ----------
@@ -57,18 +54,16 @@ def update_market_objectives(alg: BunkerAlgorithm) -> None:
     """
     for (f, k), supply in alg.supply.items():
         costs = alg.produced_fuels[f].expectation.supply_cost[alg.idx]
-        cost = costs[k] if k < costs.size else 0.0
-        alg.model.set_cost(supply, cost)
+        alg.model.set_cost(supply, costs[k])
 
     for (producer_name, plant_name), entry in alg.entry.items():
         expectation = alg.producers[producer_name].expectation
-        cost = expectation.entry_cost[plant_name][alg.idx]
-        alg.model.set_cost(entry, cost if np.isfinite(cost) else 0.0)
+        alg.model.set_cost(entry, expectation.entry_cost[plant_name][alg.idx])
 
 
-def update_regulation_objectives(alg: BunkerAlgorithm) -> None:
+def set_regulation_objectives(alg: BunkerAlgorithm) -> None:
     """
-    Update the objective coefficients of the regulations' remedial factors.
+    Set the objective coefficients of the regulations' remedial factors.
 
     Parameters
     ----------
@@ -85,7 +80,7 @@ def update_regulation_objectives(alg: BunkerAlgorithm) -> None:
         alg.model.set_cost(alg.remedial_factor_flexibility[r], cost)
 
 
-def _update_bunker_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def _set_bunker_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     """
     Set each bunker variable's cost: the count times what the port and levies charge.
 
@@ -121,7 +116,7 @@ def _update_bunker_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
                 )
 
 
-def _update_shore_power_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def _set_shore_power_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     """Set each shore-power variable's cost: the count times the cost per GJ."""
     v = vessel.name
     count = alg.counts[v]
@@ -136,7 +131,7 @@ def _update_shore_power_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
         alg.model.set_cost(alg.shore_power[v, p], count * total_cost)
 
 
-def _update_moved_work_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def _set_moved_work_costs(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     """
     Set each moved-work variable's cost: the count times the ship-years it adds.
 

@@ -1,14 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the fleet-pooled threshold constraints of FLEXIBLE-scheme regulations."""
+"""Add the fleet-pooled threshold constraints of FLEXIBLE-scheme regulations."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import RegulationSchemeID
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 from navigate.simulation.bunker._constraints._regulation_terms import (
     calculate_regulation_terms,
     set_moved_allowance_coefficients,
@@ -18,9 +18,9 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) -> None:
+def add_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) -> None:
     r"""
-    Update the constraints that hold the policed vessels to a FLEXIBLE pooled threshold.
+    Add the constraints that hold the policed vessels to a FLEXIBLE pooled threshold.
 
     For each regulation r:
 
@@ -38,8 +38,8 @@ def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) ->
 
         \sum_t \phi_t k_t z_t - T_{r,v} = 0
 
-    so that a vessel joining or leaving the pool adds or removes one column and one
-    row, rather than rewriting each of its terms in the pooled row.
+    so that the dual of that row prices the allowance the vessel earns
+    (dual_solution).
 
     A vessel type that can move work to speed bins takes the moved work's terms of
     its allowance on the left-hand side of its definition, zero unless the
@@ -47,11 +47,6 @@ def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) ->
     its term is then its emissions net of the allowance its moved work adds, and R,
     which sums the allowances of the operating points, holds the pool to the
     allowance of the work at the speeds sailed.
-
-    The rows are rewritten in place each build: every variable the definition of
-    a term has ever held is written again, at weight 0 where its jurisdiction
-    fraction is 0, but for a shore-power variable removed from the LP. The term of
-    a vessel that left the pool is removed with its definition (_cleanup.py).
 
     The flexibility market reads the pooled non-compliance against w within a noise
     bound derived from the form of these rows (flexibility_market.py); a change to
@@ -64,29 +59,47 @@ def update_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) ->
     """
     rows = alg.regulation_threshold_flexibility
     definitions = alg.pooled_term_definition
+
+    for r in alg.regulation_rhs_flexibility:
+        add_constraint(alg, rows, r, "<=", "regulation_threshold_flexibility")
+
+    for key in alg.pooled_term:
+        add_constraint(alg, definitions, key, "==", "pooled_term_definition")
+
+    set_regulation_threshold_flexibility_rows(alg)
+
+
+def set_regulation_threshold_flexibility_rows(alg: BunkerAlgorithm) -> None:
+    """
+    Set the right-hand side and coefficients of each FLEXIBLE pool's rows.
+
+    They follow the regulation inputs, which the threshold adjustment rewrites
+    between two solves (navigate.simulation.policy).
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    rows = alg.regulation_threshold_flexibility
+    definitions = alg.pooled_term_definition
     model = alg.model
 
     for r, rhs in alg.regulation_rhs_flexibility.items():
-        constraint = get_constraint(
-            alg, rows, r, "<=", "regulation_threshold_flexibility"
-        )
-        model.set_rhs(constraint, rhs)
-        model.set_coefficient(constraint, alg.remedial_factor_flexibility[r], -1.0)
+        model.set_rhs(rows[r], rhs)
+        model.set_coefficient(rows[r], alg.remedial_factor_flexibility[r], -1.0)
 
     for key, pooled_term in alg.pooled_term.items():
         r, v = key
         vessel = alg.vessels[v]
         regulation = alg.regulations[r]
+        definition = definitions[key]
 
         terms, emissions, energy = calculate_regulation_terms(alg, vessel, regulation)
 
         # kept for the transfer of the regulation solution
         alg.regulation_emission_terms[key] = emissions
         alg.regulation_energy_terms[key] = energy
-
-        definition = get_constraint(
-            alg, definitions, key, "==", "pooled_term_definition"
-        )
 
         for variable, weight in terms:
             model.set_coefficient(definition, variable, weight)

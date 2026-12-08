@@ -87,6 +87,10 @@ change.
   - A `TRANSPORT` or `TRANSPORT_NOMINAL` regulation holds such a vessel type to
     the allowance of its work at each speed the bunkering can choose, and its
     allowance, compliance and flexibility results are those of the speed sailed.
+- The infeasible-bunkering error message and `bunkering_infeasible.ilp`/`.lp`
+  end the name of each constraint and variable with the date of its year, as
+  `tank_capacity("vessel","port",0,"tank")@2031-01-01`; in the files the date
+  reads `2031_01_01`.
 
 ### Removed
 - The port command `set_bunkering_inertia` is removed, with the floor it set on

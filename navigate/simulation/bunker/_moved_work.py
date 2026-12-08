@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._solver import Constraint, Terms, Variable
+    from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray, FloatLike
 
@@ -145,7 +145,7 @@ def calculate_moved_work_changes(
 
 
 def set_moved_work_coefficients(
-    alg: BunkerAlgorithm,
+    model: Model,
     constraint: Constraint,
     moved: MovedWork,
     quantity_bins: FloatArray,
@@ -161,8 +161,8 @@ def set_moved_work_coefficients(
 
     Parameters
     ----------
-    alg
-        The algorithm instance.
+    model
+        The LP the row belongs to.
     constraint
         Row of the quantity.
     moved
@@ -182,38 +182,7 @@ def set_moved_work_coefficients(
 
     for k, variable in moved.variables.items():
         coefficient = float(changes[k])
-        set_moved_work_coefficient(alg, constraint, variable, coefficient)
+        model.set_coefficient(constraint, variable, coefficient)
         terms.append((variable, coefficient))
 
     return terms
-
-
-def set_moved_work_coefficient(
-    alg: BunkerAlgorithm, constraint: Constraint, variable: Variable, coefficient: float
-) -> None:
-    """
-    Set a moved-work variable's coefficient in a row, noting the row as one it is in.
-
-    A zero in a row the variable is not in is no term, and is neither written nor
-    noted, so that a row whose terms are all zero, as the allowance of a regulation
-    whose measure counts no cargo-miles, costs the build nothing. A coefficient
-    that falls to zero in a row the variable is in is written, so that the row
-    keeps no term of an earlier build.
-
-    Parameters
-    ----------
-    alg
-        The algorithm instance.
-    constraint
-        Row of the coefficient.
-    variable
-        Moved-work variable.
-    coefficient
-        Coefficient of the variable in the row.
-    """
-    rows = alg.moved_work_rows.setdefault(variable, set())
-    if coefficient == 0.0 and constraint not in rows:
-        return
-
-    alg.model.set_coefficient(constraint, variable, coefficient)
-    rows.add(constraint)

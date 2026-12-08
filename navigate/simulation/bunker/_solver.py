@@ -4,8 +4,9 @@
 """
 Solver interface of the bunker algorithm.
 
-The bunker builds, solves and reads its linear program through ``Model``. The HiGHS
-and Gurobi adapters implement it; ``solver_backend`` chooses between them.
+The bunker builds, solves and reads its linear program through ``Model``, which a
+``Solver`` creates. The HiGHS and Gurobi adapters implement both; ``solver_backend``
+chooses between them.
 
 A solve returns the solution the solver ends at. Where the linear program has
 several optimal solutions, or several optimal duals at one, which of them it returns
@@ -45,6 +46,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from navigate.core.enum_ import SolveStatusID
+    from navigate.simulation.bunker._build import ElementName
     from navigate.util.types_ import FloatArray
 
 # a column or row of a model, read and written only through that model
@@ -57,17 +59,30 @@ type Sense = Literal["==", "<=", ">="]
 type Terms = list[tuple[Variable, float]]
 
 
-class Model(Protocol):
-    """A linear program the bunker builds incrementally, solves and reads."""
+class Solver(Protocol):
+    """A solver backend set up with the settings of the bunker, creating its models."""
 
-    def add_variable(self, name: str, *, free: bool = False) -> Variable:
+    def create_model(self, name: str) -> Model:
+        """Create an empty linear program."""
+
+
+class Model(Protocol):
+    """
+    A linear program the bunker builds, solves and changes between solves.
+
+    Rows and columns are added before the first solve. Between solves the
+    coefficients, right-hand sides and costs may change, and the next solve starts
+    from the last solve that ended optimal.
+    """
+
+    def add_variable(self, name: ElementName, *, free: bool = False) -> Variable:
         """
         Add a continuous variable with a zero cost.
 
         The variable is non-negative, or without a bound either way where it is free.
         """
 
-    def add_constraint(self, sense: Sense, name: str) -> Constraint:
+    def add_constraint(self, sense: Sense, name: ElementName) -> Constraint:
         """Add an empty constraint, ``0 <sense> 0``."""
 
     def set_coefficient(
@@ -80,12 +95,6 @@ class Model(Protocol):
 
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable."""
-
-    def remove_variable(self, variable: Variable) -> None:
-        """Remove a variable from the linear program."""
-
-    def remove_constraint(self, constraint: Constraint) -> None:
-        """Remove a constraint from the linear program."""
 
     def solve(self) -> None:
         """
@@ -102,7 +111,7 @@ class Model(Protocol):
         """Status of the last solve."""
 
     def value(self, variable: Variable) -> float:
-        """Return the value of a variable at the last solution; zero if removed."""
+        """Return the value of a variable at the last solution."""
 
     def dual(self, constraint: Constraint) -> float:
         """
@@ -110,8 +119,7 @@ class Model(Protocol):
 
         It is a change of the total cost per unit its right-hand side rises by.
         Where the cost has a kink there, it is an optimal dual the solver ended at:
-        either end of the interval of optimal duals, or between them. A removed
-        constraint holds at every solution, and its dual is zero.
+        either end of the interval of optimal duals, or between them.
         """
 
     def rhs(self, constraint: Constraint) -> float:

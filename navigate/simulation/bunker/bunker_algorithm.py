@@ -15,57 +15,51 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.core.enum_ import BunkerScopeID, TimingID
-from navigate.simulation.bunker._cleanup import (
-    remove_redundant_feed_gaps,
-    remove_redundant_fuels_from_ports,
-    remove_redundant_moved_work,
-    remove_redundant_regulations,
-    remove_redundant_shore_power,
-    remove_redundant_vessel,
-)
 from navigate.simulation.bunker._constraints.bunkered_equals_spent import (
-    update_bunkered_equals_spent_constraints,
+    add_bunkered_equals_spent_constraints,
 )
 from navigate.simulation.bunker._constraints.bunkering_limit import (
-    update_bunkering_limit_constraints,
+    add_bunkering_limit_constraints,
 )
 from navigate.simulation.bunker._constraints.energy_conservation import (
-    update_energy_conservation_constraints,
+    add_energy_conservation_constraints,
 )
 from navigate.simulation.bunker._constraints.entry_offer import (
-    update_entry_offer_constraints,
+    add_entry_offer_constraints,
 )
 from navigate.simulation.bunker._constraints.fuel_balance import (
-    update_fuel_balance_constraints,
+    add_fuel_balance_constraints,
 )
 from navigate.simulation.bunker._constraints.mass_conservation import (
-    update_mass_conservation_constraints,
+    add_mass_conservation_constraints,
 )
 from navigate.simulation.bunker._constraints.mass_sufficient import (
-    update_mass_sufficient_constraints,
+    add_mass_sufficient_constraints,
 )
 from navigate.simulation.bunker._constraints.moved_work_within_year import (
-    update_moved_work_within_year_constraints,
+    add_moved_work_within_year_constraints,
 )
 from navigate.simulation.bunker._constraints.pilot_fuel import (
-    update_pilot_fuel_constraints,
+    add_pilot_fuel_constraints,
 )
 from navigate.simulation.bunker._constraints.regulation_threshold_flexibility import (
+    add_regulation_threshold_flexibility_constraints,
+    set_regulation_threshold_flexibility_rows,
     update_regulation_rhs_flexibility,
-    update_regulation_threshold_flexibility_constraints,
 )
 from navigate.simulation.bunker._constraints.regulation_threshold_individual import (
+    add_regulation_threshold_individual_constraints,
+    set_regulation_threshold_individual_rows,
     update_regulation_rhs_individual,
-    update_regulation_threshold_individual_constraints,
 )
 from navigate.simulation.bunker._constraints.shore_power_limit import (
-    update_shore_power_limit_constraints,
+    add_shore_power_limit_constraints,
 )
 from navigate.simulation.bunker._constraints.supply_capacity import (
-    update_supply_capacity_constraints,
+    add_supply_capacity_constraints,
 )
 from navigate.simulation.bunker._constraints.tank_capacity import (
-    update_tank_capacity_constraints,
+    add_tank_capacity_constraints,
 )
 from navigate.simulation.bunker._costs import calculate_bunker_prices
 from navigate.simulation.bunker._energy_without_demand import (
@@ -73,9 +67,9 @@ from navigate.simulation.bunker._energy_without_demand import (
 )
 from navigate.simulation.bunker._indices import get_scope_steps
 from navigate.simulation.bunker._objectives import (
-    update_market_objectives,
-    update_regulation_objectives,
-    update_vessel_objectives,
+    set_market_objectives,
+    set_regulation_objectives,
+    set_vessel_objectives,
 )
 from navigate.simulation.bunker._optimize import check_solve_status, solve_lp
 from navigate.simulation.bunker._transfer.bunker import transfer_bunker
@@ -91,11 +85,11 @@ from navigate.simulation.bunker._transfer.regulation_solution import (
 from navigate.simulation.bunker._transfer.shore_power import transfer_shore_power
 from navigate.simulation.bunker._transfer.spend import transfer_spend
 from navigate.simulation.bunker._variables import (
-    update_market_variables,
-    update_regulation_variables,
-    update_vessel_variables,
+    add_market_variables,
+    add_regulation_variables,
+    add_vessel_variables,
 )
-from navigate.simulation.bunker.solver_backend import create_model
+from navigate.simulation.bunker.solver_backend import create_solver
 from navigate.util import timed
 
 if TYPE_CHECKING:
@@ -112,9 +106,15 @@ if TYPE_CHECKING:
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._indices import ScopeSteps
-    from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
+    from navigate.simulation.bunker._solver import (
+        Constraint,
+        Model,
+        Solver,
+        Terms,
+        Variable,
+    )
     from navigate.util import Timings
-    from navigate.util.types_ import FloatLike
+    from navigate.util.types_ import DateArray, FloatLike
 
 
 def _is_admitted(count: FloatLike) -> bool:
@@ -165,9 +165,12 @@ class BunkerAlgorithm:
     options
         Settings of the bunker algorithm.
     backend
-        Solver backend the LP model is created on, as ``select_backend()`` resolves it.
+        Solver backend the LP models are created on, as ``select_backend()`` resolves
+        it.
     scope
         Whether the algorithm bunkers the existing or the expected fleet.
+    dates
+        Dates of the timeline, which name the LP's rows and columns.
     infeasible_lp_file
         File an infeasible model is written to, in LP format; its IIS is written
         beside it with the '.ilp' extension.
@@ -187,6 +190,7 @@ class BunkerAlgorithm:
         options: BunkerOptions,
         backend: SolverBackendID,
         scope: BunkerScopeID,
+        dates: DateArray,
         infeasible_lp_file: Path,
         timings: Timings[TimingID],
     ) -> None:
@@ -196,11 +200,10 @@ class BunkerAlgorithm:
         # miscellaneous
         self.scope: BunkerScopeID = scope
         self.options: BunkerOptions = options
+        self.solver: Solver = create_solver(backend, options)
+        self.dates: DateArray = dates
         self.infeasible_lp_file: Path = infeasible_lp_file
         self.timings: Timings[TimingID] = timings
-
-        # time
-        self.idx: int
 
         # global node references
         self.emissions: dict[str, Emission] = emissions
@@ -211,11 +214,16 @@ class BunkerAlgorithm:
         self.producers: dict[str, Producer] = producers
         self.regulations: dict[str, Regulation] = regulations
 
-        # auxiliary
-        self.vessels: dict[str, Vessel] = {}
-        self.counts: dict[str, float] = {}
+        # the LP of the last build -----------------------------------------------------
 
-        # dynamic properties updated at every time-step --------------------------------
+        # the model, and the time-step it is built for, by its index and its date
+        self.model: Model
+        self.idx: int
+        self.date: str
+
+        # auxiliary
+        self.vessels: dict[str, Vessel]
+        self.counts: dict[str, float]
 
         # policies
         self.active_regulations: dict[str, Regulation]
@@ -231,109 +239,93 @@ class BunkerAlgorithm:
         # can move work, for the energy the row delivered
         self.moved_work_energy_terms: dict[Constraint, Terms]
 
-        # primary model attributes -----------------------------------------------------
-
-        self.model: Model = create_model(scope.name.lower(), backend, options)
-
         # vessel variables
-        self.bunker: dict[tuple[str, int, str], Variable] = {}
-        self.spend_sea: dict[tuple[str, str, str, int, int], Variable] = {}
-        self.spend_port: dict[tuple[str, str, str, int], Variable] = {}
-        self.mass_tank: dict[tuple[str, int, str], Variable] = {}
-        self.shore_power: dict[tuple[str, int], Variable] = {}
-        self.moved_work: dict[tuple[str, int], Variable] = {}
-
-        # every row a moved-work variable has had a coefficient set in, so that a
-        # coefficient that falls to zero is written and one never set is not
-        self.moved_work_rows: dict[Variable, set[Constraint]] = {}
+        self.bunker: dict[tuple[str, int, str], Variable]
+        self.spend_sea: dict[tuple[str, str, str, int, int], Variable]
+        self.spend_port: dict[tuple[str, str, str, int], Variable]
+        self.mass_tank: dict[tuple[str, int, str], Variable]
+        self.shore_power: dict[tuple[str, int], Variable]
+        self.moved_work: dict[tuple[str, int], Variable]
 
         # fuel-market variables: the supply of each tier of a fuel, and the fuel taken
         # from the entry offer of a producer's plant type
-        self.supply: dict[tuple[str, int], Variable] = {}
-        self.entry: dict[tuple[str, str], Variable] = {}
+        self.supply: dict[tuple[str, int], Variable]
+        self.entry: dict[tuple[str, str], Variable]
 
         # regulation variables
-        self.remedial_factor_individual: dict[tuple[str, str], Variable] = {}
-        self.remedial_factor_flexibility: dict[str, Variable] = {}
-        self.pooled_term: dict[tuple[str, str], Variable] = {}
+        self.remedial_factor_individual: dict[tuple[str, str], Variable]
+        self.remedial_factor_flexibility: dict[str, Variable]
+        self.pooled_term: dict[tuple[str, str], Variable]
 
         # vessel constraints
         self.energy_conservation_sea: dict[
             tuple[str, int, int, EnergyDemandID], Constraint
-        ] = {}
-        self.energy_conservation_port: dict[
-            tuple[str, int, EnergyDemandID], Constraint
-        ] = {}
-        self.pilot_fuel_sea: dict[tuple[str, str, int, int], Constraint] = {}
-        self.pilot_fuel_port: dict[tuple[str, str, int], Constraint] = {}
-        self.shore_power_limit: dict[tuple[str, int], Constraint] = {}
-        self.mass_conservation: dict[tuple[str, int, str], Constraint] = {}
-        self.mass_sufficient: dict[tuple[str, int, str], Constraint] = {}
-        self.tank_capacity: dict[tuple[str, int, str], Constraint] = {}
-        self.bunkered_equals_spent: dict[tuple[str, str], Constraint] = {}
-        self.moved_work_within_year: dict[str, Constraint] = {}
+        ]
+        self.energy_conservation_port: dict[tuple[str, int, EnergyDemandID], Constraint]
+        self.pilot_fuel_sea: dict[tuple[str, str, int, int], Constraint]
+        self.pilot_fuel_port: dict[tuple[str, str, int], Constraint]
+        self.shore_power_limit: dict[tuple[str, int], Constraint]
+        self.mass_conservation: dict[tuple[str, int, str], Constraint]
+        self.mass_sufficient: dict[tuple[str, int, str], Constraint]
+        self.tank_capacity: dict[tuple[str, int, str], Constraint]
+        self.bunkered_equals_spent: dict[tuple[str, str], Constraint]
+        self.moved_work_within_year: dict[str, Constraint]
 
         # fuel-market constraints
-        self.fuel_balance: dict[str, Constraint] = {}
-        self.bunkering_limit: dict[tuple[str, str], Constraint] = {}
-        self.supply_capacity: dict[tuple[str, int], Constraint] = {}
-        self.entry_capacity: dict[tuple[str, str], Constraint] = {}
-        self.entry_development: dict[str, Constraint] = {}
-        self.entry_feed_gap: dict[tuple[str, str], Constraint] = {}
+        self.fuel_balance: dict[str, Constraint]
+        self.bunkering_limit: dict[tuple[str, str], Constraint]
+        self.supply_capacity: dict[tuple[str, int], Constraint]
+        self.entry_capacity: dict[tuple[str, str], Constraint]
+        self.entry_development: dict[str, Constraint]
+        self.entry_feed_gap: dict[tuple[str, str], Constraint]
 
         # regulation constraints
-        self.regulation_threshold_individual: dict[tuple[str, str], Constraint] = {}
-        self.regulation_threshold_flexibility: dict[str, Constraint] = {}
-        self.pooled_term_definition: dict[tuple[str, str], Constraint] = {}
+        self.regulation_threshold_individual: dict[tuple[str, str], Constraint]
+        self.regulation_threshold_flexibility: dict[str, Constraint]
+        self.pooled_term_definition: dict[tuple[str, str], Constraint]
 
     @timed(TimingID.LP_BUILD)
     def build(self, idx: int) -> None:
         """
-        Build the LP model for a time-step.
-
-        The first call adds every variable and constraint; later calls update them and
-        add or remove those whose vessels, fuels, shore power, limits or regulations
-        came or went.
+        Build the LP model for a time-step, on a model of its own.
 
         Parameters
         ----------
         idx
             Index of the time-step the LP is built for.
         """
+        self.model = self.solver.create_model(self.scope.name.lower())
         self.idx = idx
+        self.date = str(np.datetime_as_string(self.dates[idx], unit="D"))
 
-        self._reset_dynamic_properties()
-        remove_redundant_fuels_from_ports(self)
-        remove_redundant_shore_power(self)
-        remove_redundant_moved_work(self)
-        remove_redundant_feed_gaps(self)
+        self._clear_records()
 
         for vessel, count in self._vessel_counts(self.idx):
-            self._update_vessel(vessel, count)
+            if _is_admitted(count):
+                self._add_vessel(vessel, count)
 
-        update_market_variables(self)
-        update_market_objectives(self)
-        update_fuel_balance_constraints(self)
-        update_bunkering_limit_constraints(self)
-        update_supply_capacity_constraints(self)
-        update_entry_offer_constraints(self)
+        add_market_variables(self)
+        set_market_objectives(self)
+        add_fuel_balance_constraints(self)
+        add_bunkering_limit_constraints(self)
+        add_supply_capacity_constraints(self)
+        add_entry_offer_constraints(self)
 
         update_regulation_rhs_individual(self)
         update_regulation_rhs_flexibility(self)
-        remove_redundant_regulations(self)
 
-        update_regulation_variables(self)
-        update_regulation_objectives(self)
-        update_regulation_threshold_individual_constraints(self)
-        update_regulation_threshold_flexibility_constraints(self)
+        add_regulation_variables(self)
+        set_regulation_objectives(self)
+        add_regulation_threshold_individual_constraints(self)
+        add_regulation_threshold_flexibility_constraints(self)
 
     @timed(TimingID.LP_BUILD)
     def update_regulation_constraints(self) -> None:
         """Update the regulation constraints to the regulation inputs of the step."""
         update_regulation_rhs_individual(self)
         update_regulation_rhs_flexibility(self)
-        update_regulation_threshold_individual_constraints(self)
-        update_regulation_threshold_flexibility_constraints(self)
+        set_regulation_threshold_individual_rows(self)
+        set_regulation_threshold_flexibility_rows(self)
 
     def solve(self) -> None:
         """Solve the LP and check that the solve ended optimal."""
@@ -421,13 +413,10 @@ class BunkerAlgorithm:
                 count = expectation.count[vessel.name, self.scope][steps]
                 yield vessel, count
 
-    def _reset_dynamic_properties(self) -> None:
-        """Reset the containers recalculated at every time-step, so none goes stale."""
-        self.regulation_rhs_individual = {}
-        self.regulation_rhs_flexibility = {}
-        self.regulation_emission_terms = {}
-        self.regulation_energy_terms = {}
-        self.moved_work_energy_terms = {}
+    def _clear_records(self) -> None:
+        """Start the records of the LP's inputs, rows and columns empty, for a build."""
+        self.vessels = {}
+        self.counts = {}
 
         self.active_regulations = {}
 
@@ -435,50 +424,69 @@ class BunkerAlgorithm:
             if value.active:
                 self.active_regulations[key] = value
 
-    def _update_vessel(self, vessel: Vessel, count: FloatLike) -> None:
-        """
-        Update a vessel in the LP if its count admits it, or else drop it.
+        self.regulation_rhs_individual = {}
+        self.regulation_rhs_flexibility = {}
+        self.regulation_emission_terms = {}
+        self.regulation_energy_terms = {}
+        self.moved_work_energy_terms = {}
 
-        A zero count, which only existing bunkering gives, drops a vessel that was in
-        the model at an earlier time-step.
+        self.bunker = {}
+        self.spend_sea = {}
+        self.spend_port = {}
+        self.mass_tank = {}
+        self.shore_power = {}
+        self.moved_work = {}
+        self.supply = {}
+        self.entry = {}
+        self.remedial_factor_individual = {}
+        self.remedial_factor_flexibility = {}
+        self.pooled_term = {}
+
+        self.energy_conservation_sea = {}
+        self.energy_conservation_port = {}
+        self.pilot_fuel_sea = {}
+        self.pilot_fuel_port = {}
+        self.shore_power_limit = {}
+        self.mass_conservation = {}
+        self.mass_sufficient = {}
+        self.tank_capacity = {}
+        self.bunkered_equals_spent = {}
+        self.moved_work_within_year = {}
+        self.fuel_balance = {}
+        self.bunkering_limit = {}
+        self.supply_capacity = {}
+        self.entry_capacity = {}
+        self.entry_development = {}
+        self.entry_feed_gap = {}
+        self.regulation_threshold_individual = {}
+        self.regulation_threshold_flexibility = {}
+        self.pooled_term_definition = {}
+
+    def _add_vessel(self, vessel: Vessel, count: FloatLike) -> None:
+        """
+        Add a vessel admitted by its count to the LP.
 
         Parameters
         ----------
         vessel
-            Vessel whose variables, objectives and constraints are updated.
+            Vessel whose variables, objectives and constraints are added.
         count
             Number of vessels of the type at the time-step being built.
         """
-        v = vessel.name
+        self.vessels[vessel.name] = vessel
+        self.counts[vessel.name] = float(count)
 
-        if _is_admitted(count):
-            self.vessels[v] = vessel
-            self.counts[v] = float(count)
+        add_vessel_variables(self, vessel)
+        set_vessel_objectives(self, vessel)
 
-            update_vessel_variables(self, vessel)
-            update_vessel_objectives(self, vessel)
-            self._update_vessel_constraints(vessel)
+        add_energy_conservation_constraints(self, vessel)
+        add_pilot_fuel_constraints(self, vessel)
+        add_shore_power_limit_constraints(self, vessel)
 
-        elif v in self.vessels:
-            remove_redundant_vessel(self, v)
+        add_mass_conservation_constraints(self, vessel)
+        add_mass_sufficient_constraints(self, vessel)
+        add_tank_capacity_constraints(self, vessel)
 
-    def _update_vessel_constraints(self, vessel: Vessel) -> None:
-        """
-        Update all constraints of a vessel.
+        add_bunkered_equals_spent_constraints(self, vessel)
 
-        Parameters
-        ----------
-        vessel
-            Vessel whose constraints are updated.
-        """
-        update_energy_conservation_constraints(self, vessel)
-        update_pilot_fuel_constraints(self, vessel)
-        update_shore_power_limit_constraints(self, vessel)
-
-        update_mass_conservation_constraints(self, vessel)
-        update_mass_sufficient_constraints(self, vessel)
-        update_tank_capacity_constraints(self, vessel)
-
-        update_bunkered_equals_spent_constraints(self, vessel)
-
-        update_moved_work_within_year_constraints(self, vessel)
+        add_moved_work_within_year_constraints(self, vessel)

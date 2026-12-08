@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Choose the solver backend and build models on it."""
+"""Choose the solver backend and set it up for the bunker."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ import logging
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import SolverBackendID
-from navigate.simulation.bunker._solver_gurobi import GurobiModel, is_gurobi_licensed
-from navigate.simulation.bunker._solver_highs import HighsModel
+from navigate.simulation.bunker._solver_gurobi import GurobiSolver, is_gurobi_licensed
+from navigate.simulation.bunker._solver_highs import HighsSolver
 
 if TYPE_CHECKING:
     from navigate.core.general_nodes.bunker_options import BunkerOptions
-    from navigate.simulation.bunker._solver import Model
+    from navigate.simulation.bunker._solver import Solver
 
 logger = logging.getLogger(__name__)
 
@@ -54,14 +54,12 @@ def select_backend(preference: SolverBackendID) -> SolverBackendID:
     return SolverBackendID.GUROBI if is_licensed else SolverBackendID.HIGHS
 
 
-def create_model(name: str, backend: SolverBackendID, options: BunkerOptions) -> Model:
+def create_solver(backend: SolverBackendID, options: BunkerOptions) -> Solver:
     """
-    Create an empty linear program on a backend, set up with the solver options.
+    Set up a solver backend with the solver options, to create linear programs on.
 
     Parameters
     ----------
-    name
-        Name of the model.
     backend
         GUROBI or HIGHS, as ``select_backend()`` returns it.
     options
@@ -69,10 +67,10 @@ def create_model(name: str, backend: SolverBackendID, options: BunkerOptions) ->
 
     Returns
     -------
-    Model
-        The new model.
+    Solver
+        The solver.
     """
     if backend == SolverBackendID.GUROBI:
-        return GurobiModel(name, options)
+        return GurobiSolver(options)
 
-    return HighsModel(name, options)
+    return HighsSolver(options)

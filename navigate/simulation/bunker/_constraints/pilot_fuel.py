@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the constraints that dual-fuel converters burn their minimum pilot fuel."""
+"""Add the constraints that dual-fuel converters burn their minimum pilot fuel."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.core.nodes.converter import Converter
@@ -15,9 +15,9 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_pilot_fuel_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def add_pilot_fuel_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     r"""
-    Update the constraints that dual-fuel converters burn enough pilot fuel.
+    Add the constraints that dual-fuel converters burn enough pilot fuel.
 
     For each dual-fuel converter c and leg (i, e), and analogously per port p
     with the port spend y (vessel index omitted):
@@ -36,7 +36,7 @@ def update_pilot_fuel_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     alg
         The algorithm instance.
     vessel
-        Vessel whose constraints are updated.
+        Vessel whose constraints are added.
     """
     route = vessel.route
 
@@ -49,14 +49,14 @@ def update_pilot_fuel_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
 
         c = converter.name
         coefficients = _calculate_pilot_coefficients(vessel, converter)
-        _update_sea_rows(alg, vessel, c, coefficients, legs)
+        _add_sea_rows(alg, vessel, c, coefficients, legs)
 
         # the propulsion converter serves no port energy demand
         if c in vessel.fuels_per_port_converter:
-            _update_port_rows(alg, vessel, c, coefficients, stops)
+            _add_port_rows(alg, vessel, c, coefficients, stops)
 
 
-def _update_sea_rows(
+def _add_sea_rows(
     alg: BunkerAlgorithm,
     vessel: Vessel,
     c: str,
@@ -64,14 +64,14 @@ def _update_sea_rows(
     legs: tuple[tuple[int, int], ...],
 ) -> None:
     """
-    Update the sea pilot-fuel rows of one converter.
+    Add the sea pilot-fuel rows of one converter.
 
     Parameters
     ----------
     alg
         The algorithm instance.
     vessel
-        Vessel whose constraints are updated.
+        Vessel whose constraints are added.
     c
         Converter name.
     coefficients
@@ -88,13 +88,13 @@ def _update_sea_rows(
 
     for i, e in legs:
         key = (v, c, i, e)
-        constraint = get_constraint(alg, rows, key, ">=", "pilot_fuel_sea", route)
+        constraint = add_constraint(alg, rows, key, ">=", "pilot_fuel_sea", route)
 
         for f, coefficient in coefficients.items():
             model.set_coefficient(constraint, spend_sea[v, c, f, i, e], coefficient)
 
 
-def _update_port_rows(
+def _add_port_rows(
     alg: BunkerAlgorithm,
     vessel: Vessel,
     c: str,
@@ -102,14 +102,14 @@ def _update_port_rows(
     stops: range,
 ) -> None:
     """
-    Update the port pilot-fuel rows of one converter.
+    Add the port pilot-fuel rows of one converter.
 
     Parameters
     ----------
     alg
         The algorithm instance.
     vessel
-        Vessel whose constraints are updated.
+        Vessel whose constraints are added.
     c
         Converter name.
     coefficients
@@ -126,7 +126,7 @@ def _update_port_rows(
 
     for p in stops:
         key = (v, c, p)
-        constraint = get_constraint(alg, rows, key, ">=", "pilot_fuel_port", route)
+        constraint = add_constraint(alg, rows, key, ">=", "pilot_fuel_port", route)
 
         for f, coefficient in coefficients.items():
             model.set_coefficient(constraint, spend_port[v, c, f, p], coefficient)

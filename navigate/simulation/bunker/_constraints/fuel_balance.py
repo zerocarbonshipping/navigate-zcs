@@ -1,21 +1,21 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the constraints that the vessels bunker no more of a fuel than its market."""
+"""Add the constraints that the vessels bunker no more of a fuel than its market."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_fuel_balance_constraints(alg: BunkerAlgorithm) -> None:
+def add_fuel_balance_constraints(alg: BunkerAlgorithm) -> None:
     r"""
-    Update the constraints that the vessels bunker no more of a fuel than is supplied.
+    Add the constraints that the vessels bunker no more of a fuel than is supplied.
 
     For each fuel f from producers:
 
@@ -52,7 +52,7 @@ def update_fuel_balance_constraints(alg: BunkerAlgorithm) -> None:
     model = alg.model
 
     for f in alg.produced_fuels:
-        constraint = get_constraint(alg, rows, f, "<=", "fuel_balance")
+        constraint = add_constraint(alg, rows, f, "<=", "fuel_balance")
         model.set_rhs(constraint, 0.0)
 
     for (v, _, f), bunker in alg.bunker.items():

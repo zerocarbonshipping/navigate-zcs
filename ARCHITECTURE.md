@@ -283,17 +283,11 @@ the layering changed changes the table with the code.
     cargo-miles stay the work the fleet was sized for, and the ship-years that
     work took are reported beside them.
   - The next step starts at the mean speed the existing scope sailed.
-- A `BunkerAlgorithm` keeps its LP between solves: the first build adds every
-  row and column, later builds update them and remove those no longer needed
-  (`bunker/_cleanup.py`). A later build writes every coefficient a kept row
-  holds, a zero included, so that none stays from an earlier build; a zero of
-  a moved-work column in a row it is not in is no term, and is not written
-  (`set_moved_work_coefficient`). A row or column leaves the record the build
-  reaches it through before it leaves the model, so no later build writes to
-  it. The HiGHS model keeps a removed row in place, always holding, and a
-  removed column fixed at zero, both with their entries, and takes a later
-  write to either without a word, while the Gurobi model deletes them and
-  stops the run. CI runs HiGHS alone.
+- A `BunkerAlgorithm` builds each LP on a model of its own, created by its
+  `Solver` (`bunker/_solver.py`), so nothing of an earlier build stays in it.
+  Rows and columns are added during the build alone; between its solves the LP
+  changes only in coefficients and right-hand sides. Each row and column is
+  named with the date of its time step.
 - A solve is one run of the solver, and the values and duals it ends at are
   the step's, whichever of several optimal solutions they are
   (`bunker/_solver.py`). In the expected scope, `BunkerAlgorithm.transfer`

@@ -4,7 +4,7 @@
 """
 HiGHS adapter of the bunker solver interface.
 
-``create_model()`` in ``navigate.simulation.bunker.solver_backend`` builds it.
+``create_solver()`` in ``navigate.simulation.bunker.solver_backend`` builds it.
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ from navigate.simulation.bunker._solver import (
 
 if TYPE_CHECKING:
     from navigate.core.general_nodes.bunker_options import BunkerOptions
+    from navigate.simulation.bunker._build import ElementName
     from navigate.simulation.bunker._solver import Sense
     from navigate.util.types_ import FloatArray, IntArray
 
@@ -75,6 +76,24 @@ class _Highs(highspy.Highs):
         ) -> HighsStatus: ...
 
 
+class HighsSolver:
+    """
+    HiGHS, set up with the settings of the bunker.
+
+    Parameters
+    ----------
+    options
+        Settings of the bunker algorithm.
+    """
+
+    def __init__(self, options: BunkerOptions) -> None:
+        self._options: BunkerOptions = options
+
+    def create_model(self, name: str) -> HighsModel:
+        """Create an empty linear program."""
+        return HighsModel(name, self._options)
+
+
 class HighsModel:
     """
     A linear program solved by HiGHS.
@@ -112,11 +131,11 @@ class HighsModel:
 
         # the names of the columns and rows, passed to HiGHS only where it reads
         # them, into an IIS or a file: HiGHS copies the names it holds in every run
-        self._column_names: list[str] = []
-        self._row_names: list[str] = []
+        self._column_names: list[ElementName] = []
+        self._row_names: list[ElementName] = []
 
-        # the last-written coefficients of each row, to skip redundant changeCoeff
-        # calls
+        # the coefficients of each row, to skip changeCoeff calls that change nothing,
+        # writing a zero where there is no coefficient among them
         self._row_coefficients: list[dict[Variable, float]] = []
 
         # status of the last solve, and the values and duals of the last that ended
@@ -134,15 +153,14 @@ class HighsModel:
         # the IIS of the last compute_iis, None where HiGHS vouched for none
         self._iis_model: highspy.HighsModel | None = None
 
-        # whether rows or columns were added since the last solve; removing only
-        # changes bounds and so does not count as growth
+        # whether rows or columns were added since the last solve
         self._model_grew: bool = True
 
         # deferred row-bound and cost changes, applied when the model is next solved
         self._pending_row_bounds: dict[Constraint, tuple[float, float]] = {}
         self._pending_cost: dict[Variable, float] = {}
 
-    def add_variable(self, name: str, *, free: bool = False) -> Variable:
+    def add_variable(self, name: ElementName, *, free: bool = False) -> Variable:
         """Add a continuous variable with a zero cost, non-negative unless free."""
         variable = Variable(len(self._column_names))
         lower_bound = -highspy.kHighsInf if free else 0.0
@@ -154,7 +172,7 @@ class HighsModel:
 
         return variable
 
-    def add_constraint(self, sense: Sense, name: str) -> Constraint:
+    def add_constraint(self, sense: Sense, name: ElementName) -> Constraint:
         """Add an empty constraint, ``0 <sense> 0``."""
         constraint = Constraint(len(self._row_names))
         lower_bound, upper_bound = _row_bounds(sense, 0.0)
@@ -174,7 +192,7 @@ class HighsModel:
     ) -> None:
         """Set the coefficient of a variable in a constraint."""
         coefficients = self._row_coefficients[constraint]
-        if coefficients.get(variable) == value:
+        if coefficients.get(variable, 0.0) == value:
             return
 
         coefficients[variable] = value
@@ -190,31 +208,6 @@ class HighsModel:
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable."""
         self._pending_cost[variable] = value
-
-    def remove_variable(self, variable: Variable) -> None:
-        """
-        Remove a variable from the linear program.
-
-        The column stays in place, fixed to zero at zero cost, with its
-        coefficients. It is named after its index, so a variable added later may
-        take its name.
-        """
-        self._highs.changeColBounds(variable, 0.0, 0.0)
-        self._highs.changeColCost(variable, 0.0)
-        self._column_names[variable] = f"removed_{variable}"
-
-        self._pending_cost.pop(variable, None)
-
-    def remove_constraint(self, constraint: Constraint) -> None:
-        """
-        Remove a constraint from the linear program.
-
-        The row stays in place with infinite bounds. It is named after its index, so
-        a constraint added later may take its name.
-        """
-        self._highs.changeRowBounds(constraint, -highspy.kHighsInf, highspy.kHighsInf)
-        self._row_names[constraint] = f"removed_{constraint}"
-        self._pending_row_bounds.pop(constraint, None)
 
     def solve(self) -> None:
         """Solve the linear program with HiGHS, by the method ``_run`` chooses."""
@@ -289,7 +282,7 @@ class HighsModel:
         if rows or iis.col_index_:
             self._iis_model = iis.model_
 
-        return [self._row_names[row] for row in sorted(rows)]
+        return [str(self._row_names[row]) for row in sorted(rows)]
 
     def write(self, path: Path) -> None:
         """
@@ -386,10 +379,10 @@ class HighsModel:
         highs = self._highs
 
         for column, name in enumerate(self._column_names):
-            highs.passColName(column, _lp_name(name))
+            highs.passColName(column, _lp_name(str(name)))
 
         for row, name in enumerate(self._row_names):
-            highs.passRowName(row, _lp_name(name))
+            highs.passRowName(row, _lp_name(str(name)))
 
     def _flush_pending(self) -> None:
         """Apply the deferred row-bound and cost changes."""

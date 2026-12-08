@@ -1,14 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the per-vessel threshold constraints of INDIVIDUAL-scheme regulations."""
+"""Add the per-vessel threshold constraints of INDIVIDUAL-scheme regulations."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import RegulationSchemeID
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 from navigate.simulation.bunker._constraints._regulation_terms import (
     calculate_regulation_terms,
     set_moved_allowance_coefficients,
@@ -18,9 +18,9 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> None:
+def add_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> None:
     r"""
-    Update the constraints that hold each policed vessel to its INDIVIDUAL threshold.
+    Add the constraints that hold each policed vessel to its INDIVIDUAL threshold.
 
     For each regulation r and policed vessel v:
 
@@ -39,9 +39,25 @@ def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> 
     its cargo-miles, so that it is held to the allowance of the work at the speeds
     it sails (set_moved_allowance_coefficients).
 
-    The row is rewritten in place each build: every variable it has ever held is
-    written again, at weight 0 where its jurisdiction fraction is 0, but for a
-    shore-power variable removed from the LP (_cleanup.py).
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    rows = alg.regulation_threshold_individual
+
+    for key in alg.regulation_rhs_individual:
+        add_constraint(alg, rows, key, "<=", "regulation_threshold_individual")
+
+    set_regulation_threshold_individual_rows(alg)
+
+
+def set_regulation_threshold_individual_rows(alg: BunkerAlgorithm) -> None:
+    """
+    Set the right-hand side and coefficients of each INDIVIDUAL threshold row.
+
+    They follow the regulation inputs, which the threshold adjustment rewrites
+    between two solves (navigate.simulation.policy).
 
     Parameters
     ----------
@@ -56,6 +72,7 @@ def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> 
         r, v = key
         vessel = alg.vessels[v]
         regulation = alg.regulations[r]
+        constraint = rows[key]
 
         terms, emissions, energy = calculate_regulation_terms(alg, vessel, regulation)
 
@@ -63,9 +80,6 @@ def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> 
         alg.regulation_emission_terms[key] = emissions
         alg.regulation_energy_terms[key] = energy
 
-        constraint = get_constraint(
-            alg, rows, key, "<=", "regulation_threshold_individual"
-        )
         model.set_rhs(constraint, rhs)
 
         for variable, weight in terms:

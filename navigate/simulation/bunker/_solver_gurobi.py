@@ -4,7 +4,7 @@
 """
 Gurobi adapter of the bunker solver interface, and the Gurobi licence check.
 
-``select_backend()`` and ``create_model()`` in
+``select_backend()`` and ``create_solver()`` in
 ``navigate.simulation.bunker.solver_backend`` use them. gurobipy is optional and
 untyped (mypy.ini skips it), so its objects are ``Any`` here.
 """
@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from navigate.core.general_nodes.bunker_options import BunkerOptions
+    from navigate.simulation.bunker._build import ElementName
     from navigate.simulation.bunker._solver import Sense
     from navigate.util.types_ import FloatArray
 
@@ -73,6 +74,32 @@ def _start_environment() -> Any:
     return env
 
 
+class GurobiSolver:
+    """
+    Gurobi, set up with the settings of the bunker, in an environment of its own.
+
+    The environment is started once, as a start checks the licence, and every model
+    is created in it.
+
+    Parameters
+    ----------
+    options
+        Settings of the bunker algorithm.
+    """
+
+    def __init__(self, options: BunkerOptions) -> None:
+        self._options: BunkerOptions = options
+        self._env: Any = _start_environment()
+
+    def create_model(self, name: str) -> GurobiModel:
+        """Create an empty linear program."""
+        return GurobiModel(name, self._options, self._env)
+
+    def __del__(self) -> None:
+        with contextlib.suppress(Exception):
+            self._env.dispose()
+
+
 class GurobiModel:
     """
     A linear program solved by Gurobi.
@@ -83,24 +110,21 @@ class GurobiModel:
         Name of the model.
     options
         Settings of the bunker algorithm.
+    env
+        Started Gurobi environment the model is created in.
     """
 
-    def __init__(self, name: str, options: BunkerOptions) -> None:
-        self._env: Any = _start_environment()
-
-        self._model: Any = grb.Model(name, env=self._env)
+    def __init__(self, name: str, options: BunkerOptions, env: Any) -> None:
+        self._model: Any = grb.Model(name, env=env)
         params = self._model.Params
         params.Method = options.solver_method.value
         params.Threads = options.threads
         params.FeasibilityTol = options.solution_tolerance
         params.OptimalityTol = options.solution_tolerance
 
-        # the gurobipy columns and rows, indexed by handle, and whether each is
-        # still in the model
+        # the gurobipy columns and rows, indexed by handle
         self._columns: list[Any] = []
         self._rows: list[Any] = []
-        self._column_is_live: list[bool] = []
-        self._row_is_live: list[bool] = []
 
         # status of the last solve, and the values and duals of the last that ended
         # optimal, indexed by handle; Gurobi discards its own on every change of the
@@ -109,24 +133,22 @@ class GurobiModel:
         self._values: FloatArray
         self._duals: FloatArray
 
-    def add_variable(self, name: str, *, free: bool = False) -> Variable:
+    def add_variable(self, name: ElementName, *, free: bool = False) -> Variable:
         """Add a continuous variable with a zero cost, non-negative unless free."""
         variable = Variable(len(self._columns))
         lower = -grb.GRB.INFINITY if free else 0.0
-        column = self._model.addVar(lb=lower, vtype=grb.GRB.CONTINUOUS, name=name)
+        column = self._model.addVar(lb=lower, name=str(name))
 
         self._columns.append(column)
-        self._column_is_live.append(True)
 
         return variable
 
-    def add_constraint(self, sense: Sense, name: str) -> Constraint:
+    def add_constraint(self, sense: Sense, name: ElementName) -> Constraint:
         """Add an empty constraint, ``0 <sense> 0``."""
         constraint = Constraint(len(self._rows))
-        row = self._model.addLConstr(grb.LinExpr(), _SENSES[sense], 0.0, name=name)
+        row = self._model.addLConstr(grb.LinExpr(), _SENSES[sense], 0.0, str(name))
 
         self._rows.append(row)
-        self._row_is_live.append(True)
 
         return constraint
 
@@ -145,16 +167,6 @@ class GurobiModel:
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable."""
         self._columns[variable].Obj = value
-
-    def remove_variable(self, variable: Variable) -> None:
-        """Remove a variable from the linear program."""
-        self._model.remove(self._columns[variable])
-        self._column_is_live[variable] = False
-
-    def remove_constraint(self, constraint: Constraint) -> None:
-        """Remove a constraint from the linear program."""
-        self._model.remove(self._rows[constraint])
-        self._row_is_live[constraint] = False
 
     def solve(self) -> None:
         """
@@ -252,38 +264,12 @@ class GurobiModel:
         if self._status != grb.GRB.OPTIMAL:
             return
 
-        values = model.getAttr("X", model.getVars())
-        duals = model.getAttr("Pi", model.getConstrs())
-
-        self._values = _by_handle(values, self._column_is_live)
-        self._duals = _by_handle(duals, self._row_is_live) / scale
+        self._values = np.array(model.getAttr("X", self._columns))
+        self._duals = np.array(model.getAttr("Pi", self._rows)) / scale
 
     def __del__(self) -> None:
         with contextlib.suppress(Exception):
             self._model.dispose()
-        with contextlib.suppress(Exception):
-            self._env.dispose()
-
-
-def _by_handle(values: list[float], is_live: list[bool]) -> FloatArray:
-    """
-    Return the values of a model's columns or rows as a vector indexed by handle.
-
-    Parameters
-    ----------
-    values
-        Value of each column or row in the model, in the model's order.
-    is_live
-        Whether each handle's column or row is still in the model.
-
-    Returns
-    -------
-    FloatArray
-        One value per handle, zero at that of a removed column or row.
-    """
-    by_handle = np.zeros(len(is_live))
-    by_handle[np.flatnonzero(is_live)] = values
-    return by_handle
 
 
 def _solve_status(status: int) -> SolveStatusID:

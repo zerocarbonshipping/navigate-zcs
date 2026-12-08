@@ -60,10 +60,6 @@ def calculate_regulation_terms(
     the threshold constraints; M and Q are evaluated at the solution, for the
     regulation's compliance and flexibility market.
 
-    A variable whose fraction is 0 stays in the list at weight 0, so between
-    builds the list changes only as the vessel's variables do: it grows with them,
-    and loses a shore-power variable removed from the LP (_cleanup.py).
-
     Parameters
     ----------
     alg
@@ -153,12 +149,10 @@ def set_moved_allowance_coefficients(
     l earns, read from the regulation's expectation, and C_{k,l} and C'_{k,l} the
     bin's actual and nominal cargo-miles on the leg.
 
-    Every regulation sets the terms, at every build, so that a row the LP keeps
-    between builds never holds those of an allowance per cargo-mile no longer
-    given. R_op is the allowance of the operating point's cargo-miles, not the
-    vessel's allowance: under ABSOLUTE and INTENSITY every a is zero, so every
-    coefficient is an exact zero and an allowance not earned by the work stays at
-    the vessels in service; under a transport measure the two agree to rounding.
+    R_op is the allowance of the operating point's cargo-miles, not the vessel's
+    allowance: under ABSOLUTE and INTENSITY every a is zero, so every coefficient
+    is an exact zero and an allowance not earned by the work stays at the vessels
+    in service; under a transport measure the two agree to rounding.
 
     Parameters
     ----------
@@ -186,7 +180,7 @@ def set_moved_allowance_coefficients(
     allowance = a @ cargo_miles + a_nominal @ cargo_miles_nominal
     allowance_bins = a @ bins.cargo_miles_leg + a_nominal @ bins.cargo_miles_leg_nominal
 
-    set_moved_work_coefficients(alg, constraint, moved, allowance_bins, allowance)
+    set_moved_work_coefficients(alg.model, constraint, moved, allowance_bins, allowance)
 
 
 def _calculate_weights(

@@ -24,16 +24,16 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_vessel_variables(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def add_vessel_variables(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     """
-    Add the LP variables of a vessel that do not exist yet.
+    Add the LP variables of a vessel.
 
     Parameters
     ----------
     alg
         The algorithm instance.
     vessel
-        Vessel whose variables are updated.
+        Vessel whose variables are added.
     """
     v = vessel.name
     route = vessel.route
@@ -43,7 +43,7 @@ def update_vessel_variables(alg: BunkerAlgorithm, vessel: Vessel) -> None:
 
     for p in stops:
         for f in vessel.usable_fuels:
-            if can_bunker(vessel, p, f, alg.idx):
+            if _can_bunker(vessel, p, f, alg.idx):
                 add_variable(alg, alg.bunker, (v, p, f), "bunker", route)
 
     for c, fuels in fuels_per_converter.items():
@@ -72,18 +72,14 @@ def update_vessel_variables(alg: BunkerAlgorithm, vessel: Vessel) -> None:
             add_variable(alg, alg.moved_work, (v, k), "moved_work")
 
 
-def update_market_variables(alg: BunkerAlgorithm) -> None:
+def add_market_variables(alg: BunkerAlgorithm) -> None:
     """
-    Add the supply variables of the fuel markets that do not exist yet.
+    Add the supply and entry variables of the fuel markets.
 
     A fuel from producers has a supply variable per tier of its supply, and in the
     expected scope an entry variable per plant type of a producer that offers it.
     The existing scope has no entry variables: a time-step being realised is
     supplied by the plants that exist.
-
-    The variables stay once added, as the number of tiers and the entry offers
-    change from one time-step to the next; a tier or offer missing at a time-step
-    has a capacity of zero there (supply_capacity, entry_offer).
 
     Parameters
     ----------
@@ -108,9 +104,9 @@ def update_market_variables(alg: BunkerAlgorithm) -> None:
                 add_variable(alg, alg.entry, key, "entry")
 
 
-def update_regulation_variables(alg: BunkerAlgorithm) -> None:
+def add_regulation_variables(alg: BunkerAlgorithm) -> None:
     """
-    Add the regulation variables that do not exist yet.
+    Add the regulation variables.
 
     A regulation has a remedial factor per policed vessel or per pool. A FLEXIBLE
     one also has the term of each vessel it pools, a free variable, as the term of
@@ -138,7 +134,7 @@ def update_regulation_variables(alg: BunkerAlgorithm) -> None:
                 add_variable(alg, pooled_terms, (r, v), "pooled_term", free=True)
 
 
-def can_bunker(vessel: Vessel, p: int, f: str, idx: int) -> bool:
+def _can_bunker(vessel: Vessel, p: int, f: str, idx: int) -> bool:
     """
     Check whether a vessel can bunker a fuel at a stop of its route.
 
