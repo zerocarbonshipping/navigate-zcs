@@ -138,7 +138,7 @@ class HighsModel:
         self._column_names: list[ElementName] = []
         self._row_names: list[ElementName] = []
 
-        # whether HiGHS holds the model, from the first solve on
+        # whether HiGHS holds the model, from the first solve it accepts it at
         self._is_passed: bool = False
 
         # row-bound changes after the first solve, applied at the next
@@ -209,12 +209,23 @@ class HighsModel:
         """
         Solve the linear program with HiGHS, by the method ``_run`` chooses.
 
-        HiGHS holds the costs as set between solves, and scaled during each.
+        HiGHS holds the costs as set between solves, and scaled during each. A
+        linear program HiGHS rejects ends in its load error, and one without columns
+        is solved here, as HiGHS solves none.
         """
         if self._is_passed:
             self._apply_row_bounds()
         else:
             self._pass_model()
+
+        if not self._is_passed:
+            self._status = HighsModelStatus.kLoadError
+            return
+
+        # passed all the same, for the IIS and the file of an infeasible one
+        if not self._column_names:
+            self._record_empty_solution()
+            return
 
         costs = np.array(self._column_cost)
         scale = calculate_cost_scale(costs)
@@ -358,10 +369,6 @@ class HighsModel:
         """
         self._status = self._highs.getModelStatus()
 
-        if self._status == HighsModelStatus.kModelEmpty:
-            self._record_empty_solution()
-            return
-
         if self._status != HighsModelStatus.kOptimal:
             return
 
@@ -373,7 +380,7 @@ class HighsModel:
 
     def _record_empty_solution(self) -> None:
         """
-        Record the solution of a linear program without columns, which HiGHS leaves.
+        Record the solution of a linear program without columns.
 
         Its one solution sets nothing, and is optimal where every row holds at zero,
         with a zero dual on each.
@@ -399,7 +406,12 @@ class HighsModel:
             highs.passRowName(row, format_file_name(name))
 
     def _pass_model(self) -> None:
-        """Pass HiGHS the linear program collected, in one call."""
+        """
+        Pass HiGHS the linear program collected, in one call.
+
+        HiGHS rejects a linear program with a value outside the range it accepts,
+        such as an infinite coefficient, which is logged as a warning.
+        """
         column_count = len(self._column_names)
         row_bounds = np.array(
             [
@@ -427,8 +439,14 @@ class HighsModel:
         matrix.value_ = value
         lp.a_matrix_ = matrix
 
-        self._highs.passModel(lp)
-        self._is_passed = True
+        status = self._highs.passModel(lp)
+        self._is_passed = status != HighsStatus.kError
+
+        if not self._is_passed:
+            logger.warning(
+                "HiGHS rejected the bunkering LP: a coefficient, bound or cost lies "
+                "outside the range it accepts."
+            )
 
     def _apply_row_bounds(self) -> None:
         """Pass HiGHS the right-hand sides set since the last solve."""
