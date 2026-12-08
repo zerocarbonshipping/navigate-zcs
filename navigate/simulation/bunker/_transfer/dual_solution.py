@@ -1,13 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Transfer the energy prices and the energy delivered, and the shore-power prices."""
+"""Transfer the energy, shore-power and allowance prices, and the energy delivered."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
+import numpy as np
+
 from navigate.core.enum_ import BunkerScopeID
+from navigate.simulation.bunker._allowance import get_allowance_per_cargo_mile
 from navigate.simulation.bunker._solver import evaluate
 
 if TYPE_CHECKING:
@@ -27,7 +30,7 @@ class EnergyRow(NamedTuple):
 
 def transfer_dual_solution(alg: BunkerAlgorithm) -> None:
     """
-    Transfer the energy prices and the energy delivered, and the shore-power prices.
+    Transfer the energy, shore-power and allowance prices, and the energy delivered.
 
     The energy price is the dual of the energy-conservation row: the change of the
     total cost per GJ more demand. A row that delivers no energy is priced again
@@ -42,6 +45,11 @@ def transfer_dual_solution(alg: BunkerAlgorithm) -> None:
     The price of a shore-power limit is the dual of its row, divided likewise: the
     change of the cost per GJ the limit rises by. It is zero or negative, and zero
     at a stop where the vessel has no such row, as it cannot draw shore power there.
+
+    The price of the allowance a cargo-mile on each leg earns, actual and nominal,
+    sums the duals of the rows holding the vessel's terms against its allowances,
+    divided likewise, times what the cargo-mile earns under each regulation
+    (``_transfer_allowance_prices``). It is zero or negative.
 
     A vessel type outside the LP gets nothing: its prices and energies at the time
     step stay zero, as ``reset_expected_bunkering`` left them.
@@ -70,6 +78,8 @@ def transfer_dual_solution(alg: BunkerAlgorithm) -> None:
             limit = limits.get((v, p))
             pi = 0.0 if limit is None else model.dual(limit) / alg.counts[v]
             expectation.shore_power_limit_pi_port[p][idx] = pi
+
+    _transfer_allowance_prices(alg)
 
 
 def list_energy_rows(alg: BunkerAlgorithm) -> list[EnergyRow]:
@@ -141,3 +151,53 @@ def _calculate_delivered(alg: BunkerAlgorithm, constraint: Constraint) -> float:
         return rhs
 
     return rhs - evaluate(alg.model, terms)
+
+
+def _transfer_allowance_prices(alg: BunkerAlgorithm) -> None:
+    r"""
+    Transfer the price of the allowance an actual and a nominal cargo-mile earns.
+
+    A vessel's term under a regulation is held against its allowance in one row: its
+    INDIVIDUAL threshold row, T - w <= R, or in a FLEXIBLE pool the definition of
+    its pooled term, \sum_t \phi_t k_t z_t - T = 0. In either, the right-hand side
+    rising by a unit is the vessel earning a unit more allowance: R rises in the
+    first, T falls in the second. The row's dual divided by the number of vessels,
+    \pi_r, is so the change of the total cost per unit of allowance a vessel earns,
+    zero or negative. The price of an actual cargo-mile on leg l sums over the
+    vessel's rows
+
+        \pi_l = \sum_r \pi_r a_{r,l}
+
+    with a_{r,l} the allowance the cargo-mile earns under regulation r
+    (``get_allowance_per_cargo_mile``), and that of a nominal cargo-mile likewise.
+    It is zero where no row holds the vessel, and where the regulations' measures
+    count no cargo-miles.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    """
+    idx = alg.idx
+    model = alg.model
+    rows = alg.regulation_threshold_individual | alg.pooled_term_definition
+
+    for v, vessel in alg.vessels.items():
+        legs = len(vessel.route.get_legs())
+        prices = np.zeros(legs)
+        prices_nominal = np.zeros(legs)
+
+        for r, regulation in alg.active_regulations.items():
+            row = rows.get((r, v))
+            if row is None:
+                continue
+
+            pi = model.dual(row) / alg.counts[v]
+            a, a_nominal = get_allowance_per_cargo_mile(vessel, regulation, idx)
+
+            prices += pi * a
+            prices_nominal += pi * a_nominal
+
+        expectation = vessel.expectation
+        expectation.allowance_pi_leg.at[idx] = prices
+        expectation.allowance_pi_leg_nominal.at[idx] = prices_nominal

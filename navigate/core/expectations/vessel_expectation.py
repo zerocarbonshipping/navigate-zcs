@@ -119,6 +119,12 @@ class VesselExpectation(_Expectation):
         self.energy_delivered_port = per_port_call()  # GJ/year
         self.shore_power_limit_pi_port = self._path_list(port_calls)  # currency/GJ
 
+        # the price of the allowance an actual and a nominal cargo-mile on each leg
+        # earns the vessel under the regulations: zero or negative, and zero where no
+        # solve held the vessel type, or no regulation its term, at the date
+        self.allowance_pi_leg = self._path_list(legs)  # currency/cargo-mile
+        self.allowance_pi_leg_nominal = self._path_list(legs)  # currency/cargo-mile
+
         self.effective_lhv = unset(converter_fuels)  # GJ/t
         self.ttw_consumption = unset(converter_fuel_emissions)  # t/t
         self.ttw_slip = unset(converter_fuel_emissions)  # t/t
@@ -178,6 +184,8 @@ class VesselExpectation(_Expectation):
         self.energy_delivered_sea = per_leg()
         self.energy_delivered_port = per_port_call()
         self.shore_power_limit_pi_port = self._path_list(port_calls)
+        self.allowance_pi_leg = self._path_list(legs)
+        self.allowance_pi_leg_nominal = self._path_list(legs)
 
     def reset_spend_energy(self) -> None:
         """Zero the energy each converter spent."""
