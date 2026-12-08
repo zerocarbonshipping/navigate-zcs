@@ -8,10 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from navigate.simulation.bunker._build import get_constraint
-from navigate.simulation.bunker._moved_work import (
-    get_moved_work,
-    set_moved_work_coefficient,
-)
+from navigate.simulation.bunker._moved_work import get_moved_work
 from navigate.util import DAYS_PER_YEAR
 
 if TYPE_CHECKING:
@@ -50,4 +47,4 @@ def update_moved_work_within_year_constraints(
     alg.model.set_rhs(constraint, DAYS_PER_YEAR)
 
     for variable in moved.variables.values():
-        set_moved_work_coefficient(alg, constraint, variable, 1.0)
+        alg.model.set_coefficient(constraint, variable, 1.0)
