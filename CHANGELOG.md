@@ -119,6 +119,11 @@ change.
 - The `Producer` attribute `JumpStart` is removed with the producer's forecast
   of its own newbuilds: the fleets expect the plants it orders in the bunkering
   they foresee. Delete it from a deck.
+- The `Producer` attributes `MinimumOfftakeDuration`, `FuelSensitivity` and
+  `VariantSensitivity` are removed: a producer orders the plants whose fuel
+  pays for them, not a split of its development by demand and cost. A deck
+  setting one fails at that line; delete it. `DefaultCalibration` no longer
+  sets them.
 - The results `bunker_supply_mass` and `bunker_supply_energy`, of `port` and
   `global`, are removed: a fuel from producers has one supply for all the ports
   selling it, not one per port.

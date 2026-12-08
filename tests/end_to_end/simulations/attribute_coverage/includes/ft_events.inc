@@ -196,9 +196,6 @@ Process "methanol_synthesis" {
 }
 
 Producer "producer_global" {
-	MinimumOfftakeDuration = 2
-	FuelSensitivity = 1.3
-	VariantSensitivity = 0.6
 	MaximumDevelopment = 6
 	set_allow_plant("plant_methanol", TRUE)
 	set_feed_limit("water", INF)

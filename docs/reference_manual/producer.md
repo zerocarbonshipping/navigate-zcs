@@ -35,9 +35,7 @@ Example:
 ```python
 Producer "engineering_procurement_construction" {
     Plants = [Plant("plant_methane_electro"), Plant("plant_ammonia_blue")]
-
-    FuelSensitivity = 1.25
-    VariantSensitivity = 0.5
+    MaximumDevelopment = 10
 }
 ```
 
@@ -53,44 +51,6 @@ All 'Plants' must be unique, i.e., a plant cannot be duplicated in the input lis
 * **Example values**:
   + `[Plant("name1"), Plant("name2")]`
   + `[Plant("*")]`
-* **Default**: None. Must be provided by the user.
-
-### MinimumOfftakeDuration
-
-This attribute sets the minimum offtake duration required for building new plants: the producer orders no more plants of a type than the demand for its new plants of the fuel keeps busy in every year of this duration from their delivery. The duration is rounded up to whole years, so a duration under one year counts as one year.
-
-* **Data type**: `Float`, `Forecast`, `Variable`
-* **Example values**:
-  + `7`
-  + `Forecast("name")`
-* **Unit**: Years
-* **Minimum value**: >0
-* **Default**: 1
-
-### FuelSensitivity
-
-Set how strongly the split between plants producing different fuel pathways responds to the demand for the producer's new plants of each fuel (see the introduction), over the operating years of a plant ordered now.
-
-The value is an odds ratio against a 10% increase: a pathway whose demand is 10% higher receives this many times the odds of an otherwise identical pathway. For example `1.25` means a 10%-higher demand gives 1.25 times the odds, and `1` means no preference. Demand is higher-is-better, so use a value above `1`.
-
-* **Data type**: `Float`, `Forecast`, `Variable`
-* **Example values**:
-  + `1.25`
-  + `Forecast("name")`
-* **Minimum value**: >0
-* **Default**: None. Must be provided by the user.
-
-### VariantSensitivity
-
-Set how strongly the split between plants producing the same fuel responds to the levelized cost of fuel (LCoF).
-
-The value is an odds ratio against a 10% increase: a plant whose LCoF is 10% higher receives this many times the odds of an otherwise identical plant. For example `0.5` means a 10%-higher LCoF halves the odds, and `1` means no preference. LCoF is lower-is-better, so use a value below `1`.
-
-* **Data type**: `Float`, `Forecast`, `Variable`
-* **Example values**:
-  + `0.5`
-  + `Forecast("name")`
-* **Minimum value**: >0
 * **Default**: None. Must be provided by the user.
 
 ### InitialCapacity

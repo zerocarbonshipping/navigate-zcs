@@ -128,13 +128,12 @@ There are multiple different ways/logics of how you could split the content of t
 10.	`route.inc`
 11.	`port.inc`
 12.	`producer.inc`
-13.	`producer_uptake.inc`
-14.	`plant.inc`
-15.	`fuel.inc`
-16.	`emissions.inc`
-17.	`process.inc`
-18.	`feedstock.inc`
-19.	`region.inc`
+13.	`plant.inc`
+14.	`fuel.inc`
+15.	`emissions.inc`
+16.	`process.inc`
+17.	`feedstock.inc`
+18.	`region.inc`
 20.	`source.inc`
 21.	`time_steps_yearly.inc`
 
@@ -378,12 +377,11 @@ Feedstock "natural_gas" {
 3. Copy the relevant section from T2DEF into the corresponding empty file.
 Follow the principle of Fuels, copy the Plant nodes for every fuel and place them into the file plant.inc in `0_includes_global`. Copy the node `“region”` into the `region.inc` file. Copy the nodes Source `"renewable"` and `"grid"` into the file `source.inc`.
 
-### DEFINE File: Definition of `Producer` and `producer_uptake`
+### DEFINE File: Definition of `Producer`
 
 1. Create the listed files in your Tutorial 3 `0_includes_global` folder.
 2. For producer, copy the node Producer `"engineering_procurement_construction"` and past into file `producer.inc` in `0_includes_global`
-This assigns the attribute `"engineering_procurement_construction"`   
-And the decision sensitivities to all fuel production plants.
+This assigns the attribute `"engineering_procurement_construction"`.
 
 ```python
 Producer "engineering_procurement_construction" {
@@ -391,14 +389,8 @@ Producer "engineering_procurement_construction" {
               Plant("plant_methanol_bio_gasification"),
               Plant("plant_ammonia_blue")]
     MaximumDevelopment = 10
-    FuelSensitivity = 1.5
-    VariantSensitivity = 0.5
 }
 ```
-
-`FuelSensitivity = 1.5` favours the fuel pathways with the largest demand for new plants (a 10% higher demand gives 1.5x the odds), while `VariantSensitivity = 0.5` favours the cheaper plants within a pathway (a 10% higher levelized cost of fuel halves the odds).
-
-3. The decision sensitivities are now set directly on the `Producer`, so the `producer_uptake.inc` file is left empty — there are no separate uptake nodes to define.
 
 ## Create `.nav` file for Baseline Scenario
 
@@ -470,7 +462,6 @@ DEFINE {
 
     # producer
     Include "../../0_includes_global/producer.inc"
-    Include "../../0_includes_global/producer_uptake.inc"
     Include "../../0_includes_global/source.inc"
 
     # costs and emissions of fuels
@@ -571,7 +562,6 @@ DEFINE {
 
     # producer
     Include "../../0_includes_global/producer.inc"
-    Include "../../0_includes_global/producer_uptake.inc"
     Include "../../0_includes_global/source.inc"
 
     # costs and emissions of fuels
@@ -667,7 +657,6 @@ DEFINE {
 
     # producer
     Include "../../0_includes_global/producer.inc"
-    Include "../../0_includes_global/producer_uptake.inc"
     Include "../../0_includes_global/source.inc"
 
     # costs and emissions of fuels
@@ -749,7 +738,6 @@ DEFINE {
 
 	# producer
 	Include "../../0_includes_global/producer.inc"
-	Include "../../0_includes_global/producer_uptake.inc"
 }
 
 
@@ -805,7 +793,6 @@ DEFINE {
 
 	# producer
 	Include "../../0_includes_global/producer.inc"
-	Include "../../0_includes_global/producer_uptake.inc"
 
 
 	Include "../0_includes_local/scenario_100.inc"
@@ -863,7 +850,6 @@ DEFINE {
 
 	# producer
 	Include "../../0_includes_global/producer.inc"
-	Include "../../0_includes_global/producer_uptake.inc"
 
 	Include "../0_includes_local/scenario_170.inc"
 }
@@ -1253,18 +1239,8 @@ Process "nitrogen_air_seperation" {
 
 Producer "engineering_procurement_construction" {
 	Plants = [Plant("plant_methane_electro"), Plant("plant_methanol_bio_gasification"), Plant("plant_ammonia_blue")]
-	FuelSensitivity = 1.5
-	VariantSensitivity = 0.5
-
 	MaximumDevelopment = 10
 }
-```
-:::
-
-:::{dropdown} 0_includes_global/producer_uptake.inc
-```python
-# Producer decision sensitivities are now set directly on the Producer in producer.inc
-# (FuelSensitivity, VariantSensitivity), so no separate uptake definitions are needed here.
 ```
 :::
 
