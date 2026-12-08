@@ -13,8 +13,9 @@ import logging
 import re
 import shutil
 import tempfile
+from itertools import chain
 from pathlib import Path
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 import highspy
 import numpy as np
@@ -40,21 +41,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-
-class _Strategy(NamedTuple):
-    """The options of HiGHS that differ between two runs, as one run takes them."""
-
-    solver: str
-    presolve: str
-    run_crossover: str
-
-
-# interior point needs no basis, so it runs on a model that grew; dual simplex
-# starts from the basis of the last solve, in few pivots. Dual simplex is also the
-# run before an IIS. The interior point is IPX, which runs on one thread: "ipm"
-# leaves HiGHS the choice of its multithreaded HiPO in a build that has it.
-_INTERIOR_POINT = _Strategy(solver="ipx", presolve="on", run_crossover="on")
-_DUAL_SIMPLEX = _Strategy(solver="simplex", presolve="off", run_crossover="off")
 
 # the IIS and the simplex run before it can take minutes on a large model and only
 # delay the error message; a minute is long enough for the models that finish
@@ -98,13 +84,22 @@ class HighsModel:
     """
     A linear program solved by HiGHS.
 
+    The rows, columns, coefficients, right-hand sides and costs are collected until
+    the first solve, which passes them to HiGHS in one call: HiGHS inserts a
+    coefficient into its matrix one by one far slower. Changes after it go to the
+    model HiGHS holds.
+
+    The first solve is cold, dual simplex after presolve. The solves after it start
+    from the basis of the last solve that ended optimal, by dual simplex without
+    presolve, which takes few pivots after a change of coefficients or right-hand
+    sides; where such a solve does not end optimal, it is made again cold.
+
     Parameters
     ----------
     name
         Unused; highspy has no call to name the model.
     options
-        Settings of the bunker algorithm; the method is chosen per solve, and the
-        solver method is not read.
+        Settings of the bunker algorithm; the solver method is not read.
     """
 
     def __init__(self, name: str, options: BunkerOptions) -> None:
@@ -113,6 +108,7 @@ class HighsModel:
         self._highs: _Highs = _Highs()
         self._highs.setOptionValue("output_flag", False)
         self._highs.setOptionValue("threads", options.threads)
+        self._highs.setOptionValue("solver", "simplex")
         self._highs.setOptionValue("primal_feasibility_tolerance", tolerance)
         self._highs.setOptionValue("dual_feasibility_tolerance", tolerance)
 
@@ -126,17 +122,27 @@ class HighsModel:
 
         self._highs.setOptionValue("iis_time_limit", _IIS_SECONDS)
 
+        # the lower bound and the cost of each column, and the sense, right-hand
+        # side and coefficients of each row, as collected for the first solve; the
+        # right-hand sides and coefficients stay up to date after it, for rhs and to
+        # skip changes that change nothing
+        self._column_lower: list[float] = []
+        self._column_cost: list[float] = []
         self._row_senses: list[Sense] = []
         self._row_rhs: list[float] = []
+        self._row_coefficients: list[dict[Variable, float]] = []
 
         # the names of the columns and rows, passed to HiGHS only where it reads
         # them, into an IIS or a file: HiGHS copies the names it holds in every run
         self._column_names: list[ElementName] = []
         self._row_names: list[ElementName] = []
 
-        # the coefficients of each row, to skip changeCoeff calls that change nothing,
-        # writing a zero where there is no coefficient among them
-        self._row_coefficients: list[dict[Variable, float]] = []
+        # whether HiGHS holds the model, from the first solve on
+        self._is_passed: bool = False
+
+        # row-bound and cost changes after the first solve, applied at the next
+        self._pending_row_bounds: dict[Constraint, tuple[float, float]] = {}
+        self._pending_cost: dict[Variable, float] = {}
 
         # status of the last solve, and the values and duals of the last that ended
         # optimal; HiGHS resets its own on every change of the model, such as the
@@ -153,21 +159,12 @@ class HighsModel:
         # the IIS of the last compute_iis, None where HiGHS vouched for none
         self._iis_model: highspy.HighsModel | None = None
 
-        # whether rows or columns were added since the last solve
-        self._model_grew: bool = True
-
-        # deferred row-bound and cost changes, applied when the model is next solved
-        self._pending_row_bounds: dict[Constraint, tuple[float, float]] = {}
-        self._pending_cost: dict[Variable, float] = {}
-
     def add_variable(self, name: ElementName, *, free: bool = False) -> Variable:
         """Add a continuous variable with a zero cost, non-negative unless free."""
         variable = Variable(len(self._column_names))
-        lower_bound = -highspy.kHighsInf if free else 0.0
 
-        self._highs.addVar(lower_bound, highspy.kHighsInf)
-        self._model_grew = True
-
+        self._column_lower.append(-highspy.kHighsInf if free else 0.0)
+        self._column_cost.append(0.0)
         self._column_names.append(name)
 
         return variable
@@ -175,15 +172,11 @@ class HighsModel:
     def add_constraint(self, sense: Sense, name: ElementName) -> Constraint:
         """Add an empty constraint, ``0 <sense> 0``."""
         constraint = Constraint(len(self._row_names))
-        lower_bound, upper_bound = _row_bounds(sense, 0.0)
-
-        self._highs.addRow(lower_bound, upper_bound, 0, [], [])
-        self._model_grew = True
 
         self._row_senses.append(sense)
         self._row_rhs.append(0.0)
-        self._row_names.append(name)
         self._row_coefficients.append({})
+        self._row_names.append(name)
 
         return constraint
 
@@ -196,22 +189,31 @@ class HighsModel:
             return
 
         coefficients[variable] = value
-        self._highs.changeCoeff(constraint, variable, value)
+
+        if self._is_passed:
+            self._highs.changeCoeff(constraint, variable, value)
 
     def set_rhs(self, constraint: Constraint, value: float) -> None:
         """Set the right-hand side of a constraint."""
-        sense = self._row_senses[constraint]
-
         self._row_rhs[constraint] = value
-        self._pending_row_bounds[constraint] = _row_bounds(sense, value)
+
+        if self._is_passed:
+            sense = self._row_senses[constraint]
+            self._pending_row_bounds[constraint] = _row_bounds(sense, value)
 
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable."""
-        self._pending_cost[variable] = value
+        if self._is_passed:
+            self._pending_cost[variable] = value
+        else:
+            self._column_cost[variable] = value
 
     def solve(self) -> None:
         """Solve the linear program with HiGHS, by the method ``_run`` chooses."""
-        self._flush_pending()
+        if self._is_passed:
+            self._apply_pending()
+        else:
+            self._pass_model()
 
         costs = self._read_costs()
         scale = calculate_cost_scale(costs)
@@ -259,9 +261,8 @@ class HighsModel:
         # the IIS takes its names where HiGHS returns it, not where it is written
         self._pass_names()
 
-        # after an interior point run HiGHS only narrows the IIS down to candidate
-        # rows, a simplex run lets it prove the irreducible set
-        self._set_strategy(_DUAL_SIMPLEX)
+        # a simplex run lets HiGHS prove the irreducible set
+        self._highs.setOptionValue("presolve", "off")
         self._highs.setOptionValue("time_limit", _IIS_SECONDS)
         self._highs.run()
         self._highs.setOptionValue("time_limit", highspy.kHighsInf)
@@ -325,25 +326,25 @@ class HighsModel:
 
     def _run(self) -> None:
         """
-        Run HiGHS on the linear program.
+        Run HiGHS on the linear program, cold or from the last optimal basis.
 
-        When rows or columns were added since the last solve, or no solve has ended
-        optimal yet, the run is interior point with crossover. When only data
-        changed, it is dual simplex from the basis of the last optimal solve, which
-        needs few pivots, and interior point after it where it ends non-optimal.
+        The run is cold where no solve has ended optimal yet, and where the run from
+        the basis does not end optimal: dual simplex after presolve, from no basis.
         """
-        if self._model_grew or self._basis is None:
-            self._set_strategy(_INTERIOR_POINT)
-            self._highs.run()
-            self._model_grew = False
-        else:
-            self._set_strategy(_DUAL_SIMPLEX)
-            self._highs.setBasis(self._basis)
-            self._highs.run()
+        highs = self._highs
 
-            if self._highs.getModelStatus() != HighsModelStatus.kOptimal:
-                self._set_strategy(_INTERIOR_POINT)
-                self._highs.run()
+        if self._basis is not None:
+            highs.setOptionValue("presolve", "off")
+            highs.setBasis(self._basis)
+            highs.run()
+
+            if highs.getModelStatus() == HighsModelStatus.kOptimal:
+                return
+
+            highs.clearSolver()
+
+        highs.setOptionValue("presolve", "on")
+        highs.run()
 
     def _record_solution(self, scale: float) -> None:
         """
@@ -384,8 +385,40 @@ class HighsModel:
         for row, name in enumerate(self._row_names):
             highs.passRowName(row, _lp_name(str(name)))
 
-    def _flush_pending(self) -> None:
-        """Apply the deferred row-bound and cost changes."""
+    def _pass_model(self) -> None:
+        """Pass HiGHS the linear program collected, in one call."""
+        column_count = len(self._column_names)
+        row_bounds = np.array(
+            [
+                _row_bounds(*row)
+                for row in zip(self._row_senses, self._row_rhs, strict=True)
+            ]
+        ).reshape(-1, 2)
+        start, index, value = _rowwise_matrix(self._row_coefficients)
+
+        lp = highspy.HighsLp()
+        lp.num_col_ = column_count
+        lp.num_row_ = len(self._row_names)
+        lp.col_cost_ = np.array(self._column_cost)
+        lp.col_lower_ = np.array(self._column_lower)
+        lp.col_upper_ = np.full(column_count, highspy.kHighsInf)
+        lp.row_lower_ = row_bounds[:, 0]
+        lp.row_upper_ = row_bounds[:, 1]
+
+        matrix = lp.a_matrix_
+        matrix.format_ = highspy.MatrixFormat.kRowwise
+        matrix.num_col_ = lp.num_col_
+        matrix.num_row_ = lp.num_row_
+        matrix.start_ = start
+        matrix.index_ = index
+        matrix.value_ = value
+        lp.a_matrix_ = matrix
+
+        self._highs.passModel(lp)
+        self._is_passed = True
+
+    def _apply_pending(self) -> None:
+        """Apply the row-bound and cost changes since the last solve."""
         if self._pending_row_bounds:
             pending = self._pending_row_bounds
             count = len(pending)
@@ -403,14 +436,6 @@ class HighsModel:
             costs = np.array(list(pending.values()), dtype=np.float64)
             self._highs.changeColsCost(count, indices, costs)
             pending.clear()
-
-    def _set_strategy(self, strategy: _Strategy) -> None:
-        """Set every option of a strategy, so that the next run inherits none."""
-        highs = self._highs
-
-        highs.setOptionValue("solver", strategy.solver)
-        highs.setOptionValue("presolve", strategy.presolve)
-        highs.setOptionValue("run_crossover", strategy.run_crossover)
 
 
 def _solve_status(status: HighsModelStatus) -> SolveStatusID:
@@ -440,6 +465,39 @@ def _lp_name(name: str) -> str:
     of ``kLegalLpFileColRowNameChar`` in HiGHS, without its two curly quotes.
     """
     return re.sub(r'[^A-Za-z0-9.!"#$%&(),;?@_{}~]', "_", name)
+
+
+def _rowwise_matrix(
+    rows: list[dict[Variable, float]],
+) -> tuple[IntArray, IntArray, FloatArray]:
+    """
+    Return the nonzero coefficients of the rows as a row-wise sparse matrix.
+
+    Parameters
+    ----------
+    rows
+        Coefficient of each variable in each row.
+
+    Returns
+    -------
+    tuple[IntArray, IntArray, FloatArray]
+        The start of each row's entries and the end of the last, then the column
+        and the value of each entry.
+    """
+    sizes = np.fromiter(map(len, rows), np.int64, count=len(rows))
+    size = int(sizes.sum())
+
+    index = np.fromiter(chain.from_iterable(rows), np.int32, count=size)
+    values = (row.values() for row in rows)
+    value = np.fromiter(chain.from_iterable(values), np.float64, count=size)
+
+    # a coefficient set back to zero is no entry
+    is_entry = value != 0.0
+    entry_rows = np.repeat(np.arange(len(rows)), sizes)[is_entry]
+    start = np.zeros(len(rows) + 1, dtype=np.int32)
+    np.cumsum(np.bincount(entry_rows, minlength=len(rows)), out=start[1:])
+
+    return start, index[is_entry], value[is_entry]
 
 
 def _warn_if_unwritten(status: HighsStatus, path: Path) -> None:
