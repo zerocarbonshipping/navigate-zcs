@@ -10,6 +10,7 @@ the other modules of the package build, solve and transfer through it.
 
 from __future__ import annotations
 
+from itertools import pairwise
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -60,6 +61,9 @@ from navigate.simulation.bunker._constraints.regulation_threshold_individual imp
 )
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     add_shore_power_limit_constraints,
+)
+from navigate.simulation.bunker._constraints.speed_change import (
+    add_speed_change_constraints,
 )
 from navigate.simulation.bunker._constraints.supply_capacity import (
     add_supply_capacity_constraints,
@@ -278,6 +282,9 @@ class BunkerAlgorithm:
             block = YearBlock(step, _format_date(self.dates[step]), float(weight))
             self.blocks.append(block)
             self._build_block(block)
+
+        for previous, block in pairwise(self.blocks):
+            add_speed_change_constraints(self, previous, block)
 
         set_order_objectives(self)
 

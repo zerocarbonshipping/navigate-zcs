@@ -101,7 +101,9 @@ def calculate_reaches(fleet: Fleet, timeline: FloatArray, idx: int) -> FloatArra
     A vessel's mean speed may change by its fleet's maximum speed change over each
     step, at the limit of the step's date, so the reach of a year, the change it can
     make from the speed the time-step starts at, is the sum over the steps from the
-    time-step to it. Each year is held to its reach alone, not to the year before it.
+    time-step to it. The bins hold each year to its reach alone; the bunkering LP also
+    holds a later year within its limit of the year before (``speed_change`` in
+    navigate.simulation.bunker).
 
     Parameters
     ----------

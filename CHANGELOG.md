@@ -96,7 +96,8 @@ change.
     count the charter of the ship-years its expected speeds take.
   - The bunkering the fleets and producers foresee for a later year may move the
     speed `MaximumSpeedChange` further for each year ahead, out to the technical
-    speed limits.
+    speed limits, and its mean over the year's work by no more than
+    `MaximumSpeedChange` from the year before.
   - A `TRANSPORT` or `TRANSPORT_NOMINAL` regulation holds such a vessel type to
     the allowance of its work at each speed the bunkering can choose, and its
     allowance, compliance and flexibility results are those of the speed sailed.
