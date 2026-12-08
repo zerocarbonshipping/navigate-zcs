@@ -18,6 +18,7 @@ from navigate.core.enum_ import ExpenseID
 if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.port import Port
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
@@ -77,7 +78,9 @@ def calculate_levy_cost(
     return float(sum(levy.expectation.cost[key][idx] for levy in levies))
 
 
-def calculate_bunker_prices(alg: BunkerAlgorithm) -> dict[tuple[str, str], float]:
+def calculate_bunker_prices(
+    alg: BunkerAlgorithm, block: YearBlock
+) -> dict[tuple[str, str], float]:
     """
     Calculate the price of a ton of each fuel at each port selling it, as the LP set it.
 
@@ -90,6 +93,8 @@ def calculate_bunker_prices(alg: BunkerAlgorithm) -> dict[tuple[str, str], float
     ----------
     alg
         The algorithm instance, solved.
+    block
+        The year block.
 
     Returns
     -------
@@ -101,17 +106,17 @@ def calculate_bunker_prices(alg: BunkerAlgorithm) -> dict[tuple[str, str], float
 
     for port_name, port in alg.ports.items():
         for f, fuel in alg.fuels.items():
-            if not port.expectation.on_sale[f][alg.idx]:
+            if not port.expectation.on_sale[f][block.idx]:
                 continue
 
             key = (port_name, f)
-            price = calculate_port_charge(port, fuel, alg.idx)
+            price = calculate_port_charge(port, fuel, block.idx)
 
-            if f in alg.fuel_balance:
-                price -= model.dual(alg.fuel_balance[f])
+            if f in block.fuel_balance:
+                price -= model.dual(block.fuel_balance[f])
 
-            if key in alg.bunkering_limit:
-                price -= model.dual(alg.bunkering_limit[key])
+            if key in block.bunkering_limit:
+                price -= model.dual(block.bunkering_limit[key])
 
             prices[key] = price
 

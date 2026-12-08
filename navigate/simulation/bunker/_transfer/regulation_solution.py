@@ -10,10 +10,11 @@ from typing import TYPE_CHECKING
 from navigate.simulation.bunker._solver import evaluate
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_regulation_solution(alg: BunkerAlgorithm) -> None:
+def transfer_regulation_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Transfer the LP solution of each active regulation to its expectation.
 
@@ -31,27 +32,29 @@ def transfer_regulation_solution(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
-    idx = alg.idx
+    idx = block.idx
     tolerance = alg.options.solution_tolerance
 
-    for r, v in alg.regulation_emission_terms:
+    for r, v in block.regulation_emission_terms:
         expectation = alg.regulations[r].expectation
-        emissions = evaluate(alg.model, alg.regulation_emission_terms[r, v])
-        energy = evaluate(alg.model, alg.regulation_energy_terms[r, v])
+        emissions = evaluate(alg.model, block.regulation_emission_terms[r, v])
+        energy = evaluate(alg.model, block.regulation_energy_terms[r, v])
 
         expectation.vessel_emissions[v][idx] = emissions
         expectation.vessel_energy[v][idx] = energy
 
-    for (r, v), remedial_factor in alg.remedial_factor_individual.items():
+    for (r, v), remedial_factor in block.remedial_factor_individual.items():
         expectation = alg.regulations[r].expectation
         units = alg.model.value(remedial_factor)
 
         expectation.vessel_remedial_units[v][idx] = _drop_residual(units, tolerance)
 
-    for r, remedial_factor in alg.remedial_factor_flexibility.items():
+    for r, remedial_factor in block.remedial_factor_flexibility.items():
         expectation = alg.regulations[r].expectation
-        constraint = alg.regulation_threshold_flexibility[r]
+        constraint = block.regulation_threshold_flexibility[r]
         units = alg.model.value(remedial_factor)
 
         expectation.pooled_remedial_units[idx] = _drop_residual(units, tolerance)

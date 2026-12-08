@@ -20,10 +20,13 @@ if TYPE_CHECKING:
     from navigate.core.nodes.converter import Converter
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._moved_work import MovedWork
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_energy_conservation_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def add_energy_conservation_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+) -> None:
     r"""
     Add the constraints that converter fuel spend covers each energy demand.
 
@@ -50,6 +53,8 @@ def add_energy_conservation_constraints(alg: BunkerAlgorithm, vessel: Vessel) ->
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     """
@@ -59,23 +64,26 @@ def add_energy_conservation_constraints(alg: BunkerAlgorithm, vessel: Vessel) ->
     legs = route.get_legs()
     stops = route.get_stops()
 
-    demands_sea = expectation.energy_sea_leg.at[alg.idx]
-    demands_port = expectation.energy_port.at[alg.idx]
+    demands_sea = expectation.energy_sea_leg.at[block.idx]
+    demands_port = expectation.energy_port.at[block.idx]
 
     for demand_type in EnergyDemandID:
-        _add_sea_rows(alg, vessel, demand_type, demands_sea[demand_type], legs)
+        _add_sea_rows(alg, block, vessel, demand_type, demands_sea[demand_type], legs)
 
     for demand_type in PORT_ENERGY_DEMANDS:
-        _add_port_rows(alg, vessel, demand_type, demands_port[demand_type], stops)
+        _add_port_rows(
+            alg, block, vessel, demand_type, demands_port[demand_type], stops
+        )
 
-    moved = get_moved_work(alg, vessel)
+    moved = get_moved_work(block, vessel)
 
     if moved is not None:
-        _set_moved_work_terms(alg, vessel, moved, demands_sea, demands_port)
+        _set_moved_work_terms(alg, block, vessel, moved, demands_sea, demands_port)
 
 
 def _add_sea_rows(
     alg: BunkerAlgorithm,
+    block: YearBlock,
     vessel: Vessel,
     demand_type: EnergyDemandID,
     demand: list[float],
@@ -88,6 +96,8 @@ def _add_sea_rows(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     demand_type
@@ -103,14 +113,14 @@ def _add_sea_rows(
     c = converter.name
     energy_per_ton = _calculate_energy_per_ton(vessel, converter)
 
-    rows = alg.energy_conservation_sea
-    spend_sea = alg.spend_sea
+    rows = block.energy_conservation_sea
+    spend_sea = block.spend_sea
     model = alg.model
 
     for leg, (i, e) in enumerate(legs):
         key = (v, i, e, demand_type)
         constraint = add_constraint(
-            alg, rows, key, "==", "energy_conservation_sea", route
+            alg, block, rows, key, "==", "energy_conservation_sea", route
         )
         model.set_rhs(constraint, demand[leg])
 
@@ -120,6 +130,7 @@ def _add_sea_rows(
 
 def _add_port_rows(
     alg: BunkerAlgorithm,
+    block: YearBlock,
     vessel: Vessel,
     demand_type: EnergyDemandID,
     demand: list[float],
@@ -132,6 +143,8 @@ def _add_port_rows(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     demand_type
@@ -147,15 +160,15 @@ def _add_port_rows(
     c = converter.name
     energy_per_ton = _calculate_energy_per_ton(vessel, converter)
 
-    rows = alg.energy_conservation_port
-    spend_port = alg.spend_port
-    shore_power = alg.shore_power
+    rows = block.energy_conservation_port
+    spend_port = block.spend_port
+    shore_power = block.shore_power
     model = alg.model
 
     for p in stops:
         key = (v, p, demand_type)
         constraint = add_constraint(
-            alg, rows, key, "==", "energy_conservation_port", route
+            alg, block, rows, key, "==", "energy_conservation_port", route
         )
         model.set_rhs(constraint, demand[p])
 
@@ -168,6 +181,7 @@ def _add_port_rows(
 
 def _set_moved_work_terms(
     alg: BunkerAlgorithm,
+    block: YearBlock,
     vessel: Vessel,
     moved: MovedWork,
     demands_sea: Mapping[EnergyDemandID, list[float]],
@@ -180,6 +194,8 @@ def _set_moved_work_terms(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose rows the terms are set in.
     moved
@@ -194,9 +210,9 @@ def _set_moved_work_terms(
     v = vessel.name
     route = vessel.route
 
-    rows_sea = alg.energy_conservation_sea
-    rows_port = alg.energy_conservation_port
-    terms = alg.moved_work_energy_terms
+    rows_sea = block.energy_conservation_sea
+    rows_port = block.energy_conservation_port
+    terms = block.moved_work_energy_terms
     model = alg.model
 
     for demand_type, demand in demands_sea.items():

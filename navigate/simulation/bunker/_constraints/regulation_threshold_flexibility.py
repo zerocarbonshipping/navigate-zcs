@@ -15,10 +15,13 @@ from navigate.simulation.bunker._constraints._regulation_terms import (
 )
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) -> None:
+def add_regulation_threshold_flexibility_constraints(
+    alg: BunkerAlgorithm, block: YearBlock
+) -> None:
     r"""
     Add the constraints that hold the policed vessels to a FLEXIBLE pooled threshold.
 
@@ -56,20 +59,24 @@ def add_regulation_threshold_flexibility_constraints(alg: BunkerAlgorithm) -> No
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
-    rows = alg.regulation_threshold_flexibility
-    definitions = alg.pooled_term_definition
+    rows = block.regulation_threshold_flexibility
+    definitions = block.pooled_term_definition
 
-    for r in alg.regulation_rhs_flexibility:
-        add_constraint(alg, rows, r, "<=", "regulation_threshold_flexibility")
+    for r in block.regulation_rhs_flexibility:
+        add_constraint(alg, block, rows, r, "<=", "regulation_threshold_flexibility")
 
-    for key in alg.pooled_term:
-        add_constraint(alg, definitions, key, "==", "pooled_term_definition")
+    for key in block.pooled_term:
+        add_constraint(alg, block, definitions, key, "==", "pooled_term_definition")
 
-    set_regulation_threshold_flexibility_rows(alg)
+    set_regulation_threshold_flexibility_rows(alg, block)
 
 
-def set_regulation_threshold_flexibility_rows(alg: BunkerAlgorithm) -> None:
+def set_regulation_threshold_flexibility_rows(
+    alg: BunkerAlgorithm, block: YearBlock
+) -> None:
     """
     Set the right-hand side and coefficients of each FLEXIBLE pool's rows.
 
@@ -80,37 +87,41 @@ def set_regulation_threshold_flexibility_rows(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
-    rows = alg.regulation_threshold_flexibility
-    definitions = alg.pooled_term_definition
+    rows = block.regulation_threshold_flexibility
+    definitions = block.pooled_term_definition
     model = alg.model
 
-    for r, rhs in alg.regulation_rhs_flexibility.items():
+    for r, rhs in block.regulation_rhs_flexibility.items():
         model.set_rhs(rows[r], rhs)
-        model.set_coefficient(rows[r], alg.remedial_factor_flexibility[r], -1.0)
+        model.set_coefficient(rows[r], block.remedial_factor_flexibility[r], -1.0)
 
-    for key, pooled_term in alg.pooled_term.items():
+    for key, pooled_term in block.pooled_term.items():
         r, v = key
-        vessel = alg.vessels[v]
+        vessel = block.vessels[v]
         regulation = alg.regulations[r]
         definition = definitions[key]
 
-        terms, emissions, energy = calculate_regulation_terms(alg, vessel, regulation)
+        terms, emissions, energy = calculate_regulation_terms(block, vessel, regulation)
 
         # kept for the transfer of the regulation solution
-        alg.regulation_emission_terms[key] = emissions
-        alg.regulation_energy_terms[key] = energy
+        block.regulation_emission_terms[key] = emissions
+        block.regulation_energy_terms[key] = energy
 
         for variable, weight in terms:
             model.set_coefficient(definition, variable, weight)
 
         model.set_coefficient(definition, pooled_term, -1.0)
-        set_moved_allowance_coefficients(alg, definition, vessel, regulation)
+        set_moved_allowance_coefficients(alg, block, definition, vessel, regulation)
 
-        model.set_coefficient(rows[r], pooled_term, alg.counts[v])
+        model.set_coefficient(rows[r], pooled_term, block.counts[v])
 
 
-def is_pooled(alg: BunkerAlgorithm, regulation_name: str, vessel_name: str) -> bool:
+def is_pooled(
+    alg: BunkerAlgorithm, block: YearBlock, regulation_name: str, vessel_name: str
+) -> bool:
     """
     Check whether a regulation of the LP pools a vessel of the LP.
 
@@ -118,6 +129,8 @@ def is_pooled(alg: BunkerAlgorithm, regulation_name: str, vessel_name: str) -> b
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     regulation_name
         Name of the regulation.
     vessel_name
@@ -129,16 +142,16 @@ def is_pooled(alg: BunkerAlgorithm, regulation_name: str, vessel_name: str) -> b
         True if the regulation is active and FLEXIBLE, the vessel is in the LP and
         the regulation polices it.
     """
-    if regulation_name not in alg.regulation_rhs_flexibility:
+    if regulation_name not in block.regulation_rhs_flexibility:
         return False
 
-    if vessel_name not in alg.vessels:
+    if vessel_name not in block.vessels:
         return False
 
     return alg.regulations[regulation_name].vessel_is_policed(vessel_name)
 
 
-def update_regulation_rhs_flexibility(alg: BunkerAlgorithm) -> None:
+def update_regulation_rhs_flexibility(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Update the pooled right-hand sides of FLEXIBLE regulations.
 
@@ -148,17 +161,19 @@ def update_regulation_rhs_flexibility(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
     for r, regulation in alg.active_regulations.items():
         if regulation.scheme != RegulationSchemeID.FLEXIBLE:
             continue
 
         rhs = 0.0
-        for v in alg.vessels:
+        for v in block.vessels:
             if not regulation.vessel_is_policed(v):
                 continue
 
-            allowance = regulation.expectation.vessel_allowance[v][alg.idx]
-            rhs += allowance * alg.counts[v]
+            allowance = regulation.expectation.vessel_allowance[v][block.idx]
+            rhs += allowance * block.counts[v]
 
-        alg.regulation_rhs_flexibility[r] = rhs
+        block.regulation_rhs_flexibility[r] = rhs

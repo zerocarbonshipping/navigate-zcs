@@ -722,7 +722,10 @@ class Simulation:
         self, bunker: BunkerAlgorithm
     ) -> bool:
         return calculate_adjusted_regulation_thresholds(
-            self.nodes.regulations, self.nodes.vessels, bunker.counts, bunker.idx
+            self.nodes.regulations,
+            self.nodes.vessels,
+            bunker.block.counts,
+            bunker.block.idx,
         )
 
     @timed(TimingID.POLICY)
@@ -730,9 +733,9 @@ class Simulation:
         calculate_individual_remedial_expenses(
             self.nodes.regulations,
             self.nodes.vessels,
-            bunker.counts,
+            bunker.block.counts,
             bunker.scope,
-            bunker.idx,
+            bunker.block.idx,
         )
 
     @timed(TimingID.POLICY)
@@ -740,10 +743,10 @@ class Simulation:
         calculate_flexibility_markets(
             self.nodes.regulations,
             self.nodes.vessels,
-            bunker.counts,
+            bunker.block.counts,
             bunker.options.solution_tolerance,
             bunker.scope,
-            bunker.idx,
+            bunker.block.idx,
         )
 
     @timed(TimingID.TECHNOLOGY_INSTALLATION)
@@ -820,7 +823,10 @@ class Simulation:
     @timed(TimingID.POLICY)
     def _calculate_regulation_compliance(self, bunker: BunkerAlgorithm) -> None:
         calculate_regulation_compliance(
-            self.nodes.regulations, self.nodes.vessels, bunker.counts, bunker.idx
+            self.nodes.regulations,
+            self.nodes.vessels,
+            bunker.block.counts,
+            bunker.block.idx,
         )
 
     def _calculate_fuel_type_spare(self) -> None:

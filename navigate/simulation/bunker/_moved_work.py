@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
-    from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.util.types_ import FloatArray, FloatLike
 
 
@@ -80,14 +80,14 @@ def get_moved_bins(bins: SpeedBins) -> list[int]:
     return [k for k, o_k in enumerate(bins.operating_shares) if o_k != 1.0]
 
 
-def get_moved_work(alg: BunkerAlgorithm, vessel: Vessel) -> MovedWork | None:
+def get_moved_work(block: YearBlock, vessel: Vessel) -> MovedWork | None:
     """
     Return the moved-work variables of a vessel type in the LP, with its bins' t.
 
     Parameters
     ----------
-    alg
-        The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel type in the LP.
 
@@ -103,7 +103,7 @@ def get_moved_work(alg: BunkerAlgorithm, vessel: Vessel) -> MovedWork | None:
         return None
 
     v = vessel.name
-    variables = {k: alg.moved_work[v, k] for k in get_moved_bins(bins)}
+    variables = {k: block.moved_work[v, k] for k in get_moved_bins(bins)}
 
     if not variables:
         return None

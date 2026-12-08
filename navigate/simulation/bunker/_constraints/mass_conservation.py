@@ -11,10 +11,13 @@ from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_mass_conservation_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def add_mass_conservation_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+) -> None:
     r"""
     Add the constraints that balance tank fuel mass from tank stop to tank stop.
 
@@ -47,21 +50,23 @@ def add_mass_conservation_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> N
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     """
     v = vessel.name
     route = vessel.route
-    voyages = vessel.expectation.voyages[alg.idx]
+    voyages = vessel.expectation.voyages[block.idx]
 
     tank_stops = route.get_tank_stops()
     previous = {e: i for i, e in route.get_tank_legs()}
 
-    rows = alg.mass_conservation
-    mass_tank = alg.mass_tank
-    bunker = alg.bunker
-    spend_sea = alg.spend_sea
-    spend_port = alg.spend_port
+    rows = block.mass_conservation
+    mass_tank = block.mass_tank
+    bunker = block.bunker
+    spend_sea = block.spend_sea
+    spend_port = block.spend_port
     model = alg.model
 
     for f, converters in vessel.converters_per_fuel.items():
@@ -70,7 +75,7 @@ def add_mass_conservation_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> N
         for p in tank_stops:
             key = (v, p, f)
             constraint = add_constraint(
-                alg, rows, key, "==", "mass_conservation", route
+                alg, block, rows, key, "==", "mass_conservation", route
             )
 
             model.set_coefficient(constraint, mass_tank[v, p, f], voyages)

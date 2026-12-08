@@ -14,11 +14,12 @@ from navigate.util import DAYS_PER_YEAR, subtract
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
 
-def transfer_moved_work_shares(alg: BunkerAlgorithm) -> None:
+def transfer_moved_work_shares(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Transfer the share of each vessel type's work the LP moved to each speed bin.
 
@@ -39,16 +40,20 @@ def transfer_moved_work_shares(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
-    idx = alg.idx
+    idx = block.idx
 
     for fleet in alg.fleets.values():
         for vessel in fleet.vessels:
-            shares = _calculate_shares(alg, vessel)
+            shares = _calculate_shares(alg, block, vessel)
             vessel.expectation.moved_work_shares[idx] = shares
 
 
-def _calculate_shares(alg: BunkerAlgorithm, vessel: Vessel) -> FloatArray:
+def _calculate_shares(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+) -> FloatArray:
     """
     Calculate the share of a vessel type's work the LP moved to each of its bins.
 
@@ -63,6 +68,8 @@ def _calculate_shares(alg: BunkerAlgorithm, vessel: Vessel) -> FloatArray:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel type whose shares are calculated.
 
@@ -75,10 +82,10 @@ def _calculate_shares(alg: BunkerAlgorithm, vessel: Vessel) -> FloatArray:
     if bins is None:
         return np.zeros(0)
 
-    if vessel.name not in alg.vessels:
+    if vessel.name not in block.vessels:
         return np.zeros_like(bins.operating_shares)
 
-    moved = get_moved_work(alg, vessel)
+    moved = get_moved_work(block, vessel)
     if moved is None:
         return np.zeros_like(bins.operating_shares)
 

@@ -19,11 +19,14 @@ from navigate.simulation.bunker._moved_work import (
 if TYPE_CHECKING:
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
 
-def add_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def add_shore_power_limit_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+) -> None:
     r"""
     Add the constraints that the shore power drawn at each port fits its limit.
 
@@ -45,16 +48,18 @@ def add_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> N
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     """
     v = vessel.name
     route = vessel.route
-    limits = vessel.expectation.shore_power_limit_port.at[alg.idx]
-    moved = get_moved_work(alg, vessel)
+    limits = vessel.expectation.shore_power_limit_port.at[block.idx]
+    moved = get_moved_work(block, vessel)
 
-    rows = alg.shore_power_limit
-    shore_power = alg.shore_power
+    rows = block.shore_power_limit
+    shore_power = block.shore_power
     model = alg.model
 
     for p, limit in enumerate(limits):
@@ -62,12 +67,14 @@ def add_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> N
         if key not in shore_power:
             continue
 
-        constraint = add_constraint(alg, rows, key, "<=", "shore_power_limit", route)
+        constraint = add_constraint(
+            alg, block, rows, key, "<=", "shore_power_limit", route
+        )
         model.set_rhs(constraint, limit)
         model.set_coefficient(constraint, shore_power[key], 1.0)
 
         if moved is not None:
-            limit_bins = _calculate_limit_bins(vessel, moved.bins, p, alg.idx)
+            limit_bins = _calculate_limit_bins(vessel, moved.bins, p, block.idx)
             set_moved_work_coefficients(model, constraint, moved, limit_bins, limit)
 
 

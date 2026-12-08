@@ -11,10 +11,11 @@ from navigate.core.enum_ import BunkerScopeID
 from navigate.util import subtract
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_fuel_market(alg: BunkerAlgorithm) -> None:
+def transfer_fuel_market(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Transfer the fuel markets' solution to the producer, fuel and port expectations.
 
@@ -27,16 +28,18 @@ def transfer_fuel_market(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
     if alg.scope == BunkerScopeID.EXPECTED:
-        _transfer_entry_demand(alg)
+        _transfer_entry_demand(alg, block)
         return
 
-    _transfer_spare_supply(alg)
-    _transfer_spare_bunkering_limits(alg)
+    _transfer_spare_supply(alg, block)
+    _transfer_spare_bunkering_limits(alg, block)
 
 
-def _transfer_entry_demand(alg: BunkerAlgorithm) -> None:
+def _transfer_entry_demand(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """Write the fuel taken from each producer's entry offers, per fuel it makes."""
     tolerance = alg.options.solution_tolerance
 
@@ -45,19 +48,19 @@ def _transfer_entry_demand(alg: BunkerAlgorithm) -> None:
 
         for plant in producer.plants:
             key = (producer.name, plant.name)
-            if key not in alg.entry:
+            if key not in block.entry:
                 continue
 
-            taken = alg.model.value(alg.entry[key])
+            taken = alg.model.value(block.entry[key])
             if taken < tolerance:
                 continue
 
             demand[plant.fuel.name] += taken
 
-        producer.expectation.entry_demand.at[alg.idx] = demand
+        producer.expectation.entry_demand.at[block.idx] = demand
 
 
-def _transfer_spare_supply(alg: BunkerAlgorithm) -> None:
+def _transfer_spare_supply(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Write the supply of each fuel from producers the vessels left unbunkered.
 
@@ -70,23 +73,23 @@ def _transfer_spare_supply(alg: BunkerAlgorithm) -> None:
     bunkered = dict.fromkeys(alg.produced_fuels, 0.0)
     counts = dict.fromkeys(alg.produced_fuels, 0.0)
 
-    for (v, _, f), bunker in alg.bunker.items():
+    for (v, _, f), bunker in block.bunker.items():
         if f not in bunkered:
             continue
 
-        count = alg.counts[v]
+        count = block.counts[v]
         bunkered[f] += count * alg.model.value(bunker)
         counts[f] += count
 
     for f, fuel in alg.produced_fuels.items():
-        capacities = fuel.expectation.supply_capacity[alg.idx]
+        capacities = fuel.expectation.supply_capacity[block.idx]
         noise = tolerance * (counts[f] + capacities.size)
 
         spare = subtract(capacities.sum(), bunkered[f], tolerance=noise)
-        fuel.expectation.spare_supply[alg.idx] = max(float(spare), 0.0)
+        fuel.expectation.spare_supply[block.idx] = max(float(spare), 0.0)
 
 
-def _transfer_spare_bunkering_limits(alg: BunkerAlgorithm) -> None:
+def _transfer_spare_bunkering_limits(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Write what the vessels left of each port's finite bunkering limit of a fuel.
 
@@ -95,23 +98,23 @@ def _transfer_spare_bunkering_limits(alg: BunkerAlgorithm) -> None:
     """
     tolerance = alg.options.solution_tolerance
 
-    bunkered = dict.fromkeys(alg.bunkering_limit, 0.0)
-    counts = dict.fromkeys(alg.bunkering_limit, 0.0)
+    bunkered = dict.fromkeys(block.bunkering_limit, 0.0)
+    counts = dict.fromkeys(block.bunkering_limit, 0.0)
 
-    for (v, p, f), bunker in alg.bunker.items():
-        key = (alg.vessels[v].route.ports[p].name, f)
+    for (v, p, f), bunker in block.bunker.items():
+        key = (block.vessels[v].route.ports[p].name, f)
         if key not in bunkered:
             continue
 
-        count = alg.counts[v]
+        count = block.counts[v]
         bunkered[key] += count * alg.model.value(bunker)
         counts[key] += count
 
-    for key, constraint in alg.bunkering_limit.items():
+    for key, constraint in block.bunkering_limit.items():
         port_name, f = key
         limit = alg.model.rhs(constraint)
         noise = tolerance * counts[key]
 
         spare = subtract(limit, bunkered[key], tolerance=noise)
         expectation = alg.ports[port_name].expectation
-        expectation.spare_bunkering_limit[f][alg.idx] = max(float(spare), 0.0)
+        expectation.spare_bunkering_limit[f][block.idx] = max(float(spare), 0.0)

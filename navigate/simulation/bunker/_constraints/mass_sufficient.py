@@ -11,10 +11,13 @@ from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_mass_sufficient_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def add_mass_sufficient_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+) -> None:
     r"""
     Add the constraints that fuel spent on a leg is on board when the leg starts.
 
@@ -31,25 +34,29 @@ def add_mass_sufficient_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> Non
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     """
     v = vessel.name
     route = vessel.route
-    voyages = vessel.expectation.voyages[alg.idx]
+    voyages = vessel.expectation.voyages[block.idx]
 
     tank_stops = route.get_tank_stops()
     tank_departures = [(i, e) for i, e in route.get_legs() if i in tank_stops]
 
-    rows = alg.mass_sufficient
-    mass_tank = alg.mass_tank
-    spend_sea = alg.spend_sea
+    rows = block.mass_sufficient
+    mass_tank = block.mass_tank
+    spend_sea = block.spend_sea
     model = alg.model
 
     for f, converters in vessel.converters_per_fuel.items():
         for i, e in tank_departures:
             key = (v, i, f)
-            constraint = add_constraint(alg, rows, key, ">=", "mass_sufficient", route)
+            constraint = add_constraint(
+                alg, block, rows, key, ">=", "mass_sufficient", route
+            )
 
             model.set_coefficient(constraint, mass_tank[v, i, f], voyages)
 

@@ -12,10 +12,13 @@ from navigate.simulation.bunker._build import add_constraint
 if TYPE_CHECKING:
     from navigate.core.nodes.converter import Converter
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_pilot_fuel_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def add_pilot_fuel_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+) -> None:
     r"""
     Add the constraints that dual-fuel converters burn enough pilot fuel.
 
@@ -35,6 +38,8 @@ def add_pilot_fuel_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     """
@@ -49,15 +54,16 @@ def add_pilot_fuel_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
 
         c = converter.name
         coefficients = _calculate_pilot_coefficients(vessel, converter)
-        _add_sea_rows(alg, vessel, c, coefficients, legs)
+        _add_sea_rows(alg, block, vessel, c, coefficients, legs)
 
         # the propulsion converter serves no port energy demand
         if c in vessel.fuels_per_port_converter:
-            _add_port_rows(alg, vessel, c, coefficients, stops)
+            _add_port_rows(alg, block, vessel, c, coefficients, stops)
 
 
 def _add_sea_rows(
     alg: BunkerAlgorithm,
+    block: YearBlock,
     vessel: Vessel,
     c: str,
     coefficients: dict[str, float],
@@ -70,6 +76,8 @@ def _add_sea_rows(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     c
@@ -82,13 +90,15 @@ def _add_sea_rows(
     v = vessel.name
     route = vessel.route
 
-    rows = alg.pilot_fuel_sea
-    spend_sea = alg.spend_sea
+    rows = block.pilot_fuel_sea
+    spend_sea = block.spend_sea
     model = alg.model
 
     for i, e in legs:
         key = (v, c, i, e)
-        constraint = add_constraint(alg, rows, key, ">=", "pilot_fuel_sea", route)
+        constraint = add_constraint(
+            alg, block, rows, key, ">=", "pilot_fuel_sea", route
+        )
 
         for f, coefficient in coefficients.items():
             model.set_coefficient(constraint, spend_sea[v, c, f, i, e], coefficient)
@@ -96,6 +106,7 @@ def _add_sea_rows(
 
 def _add_port_rows(
     alg: BunkerAlgorithm,
+    block: YearBlock,
     vessel: Vessel,
     c: str,
     coefficients: dict[str, float],
@@ -108,6 +119,8 @@ def _add_port_rows(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     c
@@ -120,13 +133,15 @@ def _add_port_rows(
     v = vessel.name
     route = vessel.route
 
-    rows = alg.pilot_fuel_port
-    spend_port = alg.spend_port
+    rows = block.pilot_fuel_port
+    spend_port = block.spend_port
     model = alg.model
 
     for p in stops:
         key = (v, c, p)
-        constraint = add_constraint(alg, rows, key, ">=", "pilot_fuel_port", route)
+        constraint = add_constraint(
+            alg, block, rows, key, ">=", "pilot_fuel_port", route
+        )
 
         for f, coefficient in coefficients.items():
             model.set_coefficient(constraint, spend_port[v, c, f, p], coefficient)

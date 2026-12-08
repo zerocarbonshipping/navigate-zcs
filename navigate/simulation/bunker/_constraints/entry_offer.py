@@ -13,10 +13,11 @@ from navigate.util import divide_nonzero
 
 if TYPE_CHECKING:
     from navigate.core.nodes.producer import Producer
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_entry_offer_constraints(alg: BunkerAlgorithm) -> None:
+def add_entry_offer_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
     r"""
     Add the constraints that hold the fuel taken from entry offers to the offers.
 
@@ -38,78 +39,90 @@ def add_entry_offer_constraints(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
     for producer in alg.producers.values():
-        if _has_entry(alg, producer):
-            _add_capacity_rows(alg, producer)
-            _add_development_row(alg, producer)
-            _add_feed_gap_rows(alg, producer)
+        if _has_entry(block, producer):
+            _add_capacity_rows(alg, block, producer)
+            _add_development_row(alg, block, producer)
+            _add_feed_gap_rows(alg, block, producer)
 
 
-def _has_entry(alg: BunkerAlgorithm, producer: Producer) -> bool:
+def _has_entry(block: YearBlock, producer: Producer) -> bool:
     """Check whether any plant type of a producer has an entry variable."""
-    return any((producer.name, plant.name) in alg.entry for plant in producer.plants)
+    return any((producer.name, plant.name) in block.entry for plant in producer.plants)
 
 
-def _add_capacity_rows(alg: BunkerAlgorithm, producer: Producer) -> None:
+def _add_capacity_rows(
+    alg: BunkerAlgorithm, block: YearBlock, producer: Producer
+) -> None:
     """Add the rows that hold each plant type's entry to the plants offered."""
     expectation = producer.expectation
     model = alg.model
 
     for plant in producer.plants:
         key = (producer.name, plant.name)
-        if key not in alg.entry:
+        if key not in block.entry:
             continue
 
-        count = expectation.entry_count[plant.name][alg.idx]
-        production = expectation.entry_production[plant.name][alg.idx]
+        count = expectation.entry_count[plant.name][block.idx]
+        production = expectation.entry_production[plant.name][block.idx]
 
         constraint = add_constraint(
-            alg, alg.entry_capacity, key, "<=", "entry_capacity"
+            alg, block, block.entry_capacity, key, "<=", "entry_capacity"
         )
         model.set_rhs(constraint, count * production)
-        model.set_coefficient(constraint, alg.entry[key], 1.0)
+        model.set_coefficient(constraint, block.entry[key], 1.0)
 
 
-def _add_development_row(alg: BunkerAlgorithm, producer: Producer) -> None:
+def _add_development_row(
+    alg: BunkerAlgorithm, block: YearBlock, producer: Producer
+) -> None:
     """Add the row that holds the plants entering to the producer's development."""
     expectation = producer.expectation
     model = alg.model
 
-    rows = alg.entry_development
-    constraint = add_constraint(alg, rows, producer.name, "<=", "entry_development")
-    model.set_rhs(constraint, expectation.entry_development[alg.idx])
+    rows = block.entry_development
+    constraint = add_constraint(
+        alg, block, rows, producer.name, "<=", "entry_development"
+    )
+    model.set_rhs(constraint, expectation.entry_development[block.idx])
 
     for plant in producer.plants:
         key = (producer.name, plant.name)
-        if key not in alg.entry:
+        if key not in block.entry:
             continue
 
-        production = expectation.entry_production[plant.name][alg.idx]
+        production = expectation.entry_production[plant.name][block.idx]
         plants_per_ton = float(divide_nonzero(1.0, production))
 
-        model.set_coefficient(constraint, alg.entry[key], plants_per_ton)
+        model.set_coefficient(constraint, block.entry[key], plants_per_ton)
 
 
-def _add_feed_gap_rows(alg: BunkerAlgorithm, producer: Producer) -> None:
+def _add_feed_gap_rows(
+    alg: BunkerAlgorithm, block: YearBlock, producer: Producer
+) -> None:
     """Add the rows that hold the feed the plants entering take to its gap."""
     expectation = producer.expectation
     model = alg.model
 
     for feed_name, gaps in expectation.entry_feed_gap.items():
-        if not math.isfinite(gaps[alg.idx]):
+        if not math.isfinite(gaps[block.idx]):
             continue
 
         key = (producer.name, feed_name)
         constraint = add_constraint(
-            alg, alg.entry_feed_gap, key, "<=", "entry_feed_gap"
+            alg, block, block.entry_feed_gap, key, "<=", "entry_feed_gap"
         )
-        model.set_rhs(constraint, gaps[alg.idx])
+        model.set_rhs(constraint, gaps[block.idx])
 
         for plant in producer.plants:
             entry_key = (producer.name, plant.name)
-            if entry_key not in alg.entry:
+            if entry_key not in block.entry:
                 continue
 
             conversion = expectation.entry_feed_conversion[plant.name, feed_name]
-            model.set_coefficient(constraint, alg.entry[entry_key], conversion[alg.idx])
+            model.set_coefficient(
+                constraint, block.entry[entry_key], conversion[block.idx]
+            )

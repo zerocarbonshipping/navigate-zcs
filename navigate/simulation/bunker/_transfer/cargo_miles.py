@@ -16,11 +16,12 @@ from navigate.simulation.bunker._moved_work import (
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._moved_work import MovedWork
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
 
-def transfer_cargo_miles(alg: BunkerAlgorithm) -> None:
+def transfer_cargo_miles(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Transfer the cargo-miles on each leg, actual and nominal, each vessel type sailed.
 
@@ -39,16 +40,18 @@ def transfer_cargo_miles(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
-    idx = alg.idx
+    idx = block.idx
     model = alg.model
 
-    for vessel in alg.vessels.values():
+    for vessel in block.vessels.values():
         expectation = vessel.expectation
 
         actual = expectation.cargo_miles_leg.at[idx]
         nominal = expectation.cargo_miles_leg_nominal.at[idx]
-        moved = get_moved_work(alg, vessel)
+        moved = get_moved_work(block, vessel)
 
         if moved is not None:
             bins = moved.bins

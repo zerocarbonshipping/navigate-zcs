@@ -13,12 +13,13 @@ from navigate.simulation.bunker._optimize import solve_lp
 from navigate.simulation.bunker._transfer.dual_solution import list_energy_rows
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 logger = logging.getLogger(__name__)
 
 
-def update_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
+def update_energy_prices_without_demand(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Price the energy of the rows that deliver none at the cost of their first GJ.
 
@@ -53,13 +54,15 @@ def update_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
     if alg.scope != BunkerScopeID.EXPECTED:
         return
 
-    idx = alg.idx
+    idx = block.idx
     tolerance = alg.options.solution_tolerance
-    rows = [row for row in list_energy_rows(alg) if row.delivered[idx] < tolerance]
+    rows = [row for row in list_energy_rows(block) if row.delivered[idx] < tolerance]
 
     if not rows:
         return

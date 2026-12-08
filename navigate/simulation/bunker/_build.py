@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from navigate.core.nodes.route import Route
     from navigate.simulation.bunker._solver import Constraint, Sense, Variable
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 # a part of an LP element's key: a node name, a stop or tier index or an energy demand
@@ -59,6 +60,7 @@ class ElementName(NamedTuple):
 
 def add_variable[K: _ElementKey](
     alg: BunkerAlgorithm,
+    block: YearBlock,
     container: dict[K, Variable],
     key: K,
     family: str,
@@ -73,8 +75,12 @@ def add_variable[K: _ElementKey](
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
+    block
+        Year block the variable belongs to.
     container
-        Variable dict of the family on the algorithm (e.g. ``alg.bunker``).
+        Variable dict of the family on the block (e.g. ``block.bunker``).
     key
         Key of the variable within the family.
     family
@@ -85,12 +91,13 @@ def add_variable[K: _ElementKey](
     free
         Whether the variable has no bound either way; it is non-negative otherwise.
     """
-    name = ElementName(family, key, route, alg.date)
+    name = ElementName(family, key, route, block.date)
     container[key] = alg.model.add_variable(name, free=free)
 
 
 def add_constraint[K: _ElementKey](
     alg: BunkerAlgorithm,
+    block: YearBlock,
     container: dict[K, Constraint],
     key: K,
     sense: Sense,
@@ -104,8 +111,12 @@ def add_constraint[K: _ElementKey](
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
+    block
+        Year block the constraint belongs to.
     container
-        Constraint dict of the family on the algorithm (e.g. ``alg.tank_capacity``).
+        Constraint dict of the family on the block (e.g. ``block.tank_capacity``).
     key
         Key of the constraint within the family.
     sense
@@ -121,7 +132,7 @@ def add_constraint[K: _ElementKey](
     Constraint
         The new constraint.
     """
-    name = ElementName(family, key, route, alg.date)
+    name = ElementName(family, key, route, block.date)
     constraint = alg.model.add_constraint(sense, name)
     container[key] = constraint
     return constraint

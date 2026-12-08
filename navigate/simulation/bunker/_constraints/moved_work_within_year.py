@@ -13,11 +13,12 @@ from navigate.util import DAYS_PER_YEAR
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 def add_moved_work_within_year_constraints(
-    alg: BunkerAlgorithm, vessel: Vessel
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
 ) -> None:
     r"""
     Add the constraint that a vessel type moves at most its year's work to bins.
@@ -34,15 +35,22 @@ def add_moved_work_within_year_constraints(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraint is added.
     """
-    moved = get_moved_work(alg, vessel)
+    moved = get_moved_work(block, vessel)
     if moved is None:
         return
 
     constraint = add_constraint(
-        alg, alg.moved_work_within_year, vessel.name, "<=", "moved_work_within_year"
+        alg,
+        block,
+        block.moved_work_within_year,
+        vessel.name,
+        "<=",
+        "moved_work_within_year",
     )
     alg.model.set_rhs(constraint, DAYS_PER_YEAR)
 

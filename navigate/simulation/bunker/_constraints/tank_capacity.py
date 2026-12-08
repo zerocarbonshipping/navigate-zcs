@@ -12,10 +12,13 @@ from navigate.simulation.bunker._build import add_constraint
 if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_tank_capacity_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def add_tank_capacity_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+) -> None:
     r"""
     Add the constraints that the fuel stored in each tank fits its volume.
 
@@ -37,6 +40,8 @@ def add_tank_capacity_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel whose constraints are added.
     """
@@ -50,15 +55,17 @@ def add_tank_capacity_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
     for t, fuels in vessel.fuels_per_tank.items():
         volume_per_ton[t] = _calculate_volume_per_ton(fuels)
 
-    rows = alg.tank_capacity
-    mass_tank = alg.mass_tank
+    rows = block.tank_capacity
+    mass_tank = block.mass_tank
     model = alg.model
 
     for p in tank_stops:
         for tank in tanks:
             t = tank.name
             key = (v, p, t)
-            constraint = add_constraint(alg, rows, key, "<=", "tank_capacity", route)
+            constraint = add_constraint(
+                alg, block, rows, key, "<=", "tank_capacity", route
+            )
             model.set_rhs(constraint, tank.volume.get())
 
             for f, coefficient in volume_per_ton[t].items():

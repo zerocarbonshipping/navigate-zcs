@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._solver import Constraint, Terms, Variable
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
@@ -40,7 +41,7 @@ class _Term(NamedTuple):
 
 
 def calculate_regulation_terms(
-    alg: BunkerAlgorithm, vessel: Vessel, regulation: Regulation
+    block: YearBlock, vessel: Vessel, regulation: Regulation
 ) -> tuple[Terms, Terms, Terms]:
     r"""
     Calculate the three regulated terms of a vessel under a regulation.
@@ -62,8 +63,8 @@ def calculate_regulation_terms(
 
     Parameters
     ----------
-    alg
-        The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel for which regulatory impact is calculated.
     regulation
@@ -76,7 +77,7 @@ def calculate_regulation_terms(
         keyed by a distinct converter, fuel and port or leg; then M and Q.
     """
     v = vessel.name
-    idx = alg.idx
+    idx = block.idx
     route = vessel.route
     ports = route.ports
     expectation = regulation.expectation
@@ -93,25 +94,25 @@ def calculate_regulation_terms(
     # in ports
     for p, fraction in enumerate(port_fractions):
         for (c, f), weights in port_weights.items():
-            terms.append(_Term(alg.spend_port[v, c, f, p], fraction, weights))
+            terms.append(_Term(block.spend_port[v, c, f, p], fraction, weights))
 
     # at sea
     for (i, e), leg in zip(route.get_legs(), route.get_leg_keys(), strict=True):
         fraction = expectation.leg_fraction[leg][idx]
 
         for (c, f), weights in sea_weights.items():
-            terms.append(_Term(alg.spend_sea[v, c, f, i, e], fraction, weights))
+            terms.append(_Term(block.spend_sea[v, c, f, i, e], fraction, weights))
 
     # shore power, at each port where the vessel has the variable
     for p, (port, fraction) in enumerate(zip(ports, port_fractions, strict=True)):
-        if (v, p) not in alg.shore_power:
+        if (v, p) not in block.shore_power:
             continue
 
         spend = expectation.shore_power_spend_coefficient[v, port.name][idx]
         emission = expectation.shore_power_emission_coefficient[port.name][idx]
         weights = _Weights(spend, emission, 1.0)
 
-        terms.append(_Term(alg.shore_power[v, p], fraction, weights))
+        terms.append(_Term(block.shore_power[v, p], fraction, weights))
 
     variables = [term.variable for term in terms]
     spends = [term.fraction * term.weights.spend for term in terms]
@@ -127,6 +128,7 @@ def calculate_regulation_terms(
 
 def set_moved_allowance_coefficients(
     alg: BunkerAlgorithm,
+    block: YearBlock,
     constraint: Constraint,
     vessel: Vessel,
     regulation: Regulation,
@@ -158,6 +160,8 @@ def set_moved_allowance_coefficients(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     constraint
         Row holding the vessel's term against its allowance.
     vessel
@@ -165,11 +169,11 @@ def set_moved_allowance_coefficients(
     regulation
         Regulation giving the allowance.
     """
-    moved = get_moved_work(alg, vessel)
+    moved = get_moved_work(block, vessel)
     if moved is None:
         return
 
-    idx = alg.idx
+    idx = block.idx
     bins = moved.bins
     operating_point = vessel.expectation
     a, a_nominal = get_allowance_per_cargo_mile(vessel, regulation, idx)
