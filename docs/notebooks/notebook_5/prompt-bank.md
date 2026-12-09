@@ -44,7 +44,7 @@ its model's first.
 
 | Family | Entry | The question it answers | Scale | Ships | Policy | What the case changes | Tested on 1.1.0 |
 |---|---|---|---|---|---|---|---|
-| Specific trade | Session 1's copper trade: one long trade under EU rules (worked through in Session 5) | Which fuels do owners choose on one long trade under EU policy? | One long trade: Chile to Rotterdam | 300 Panamax bulk carriers | EU ETS and FuelEU on half the voyage | One run: the fuel choice under policy | 2026-12-04, Haiku; chain on Haiku |
+| Specific trade | Session 1's copper trade: one long trade under EU rules (worked through in Session 5) | Which fuels do owners choose on one long trade under EU policy? | One long trade: Chile to Rotterdam | 300 Panamax bulk carriers | EU ETS and FuelEU on half the voyage | One run: the fuel choice under policy | 2026-12-04, Haiku; chain on Haiku and Sonnet, 2026-12-09 |
 | Specific trade | One trade, two ports: what the model does when nothing pushes it (variant) | What does the model do on one trade when nothing pushes it? | One trade: Saudi Arabia to China | 200 Suezmax tankers | None | Nothing: the fuel choice on cost alone | 2026-12-04, Haiku and Sonnet, through the start-up prompt |
 | Specific trade | LNG carriers from Qatar to Japan: which fuel wins on cost alone (variant) | Which fuel wins on cost alone on a gas-carrier trade? | One trade: Ras Laffan to Futtsu | 100 gas carriers | None | Nothing: the fuel choice on cost alone | not yet |
 | Specific trade | EU short-sea feeders: what EU ETS and FuelEU make the owners do (variant) | How do owners comply with EU ETS and FuelEU, and at what cost? | One trade, both ports in the EU: Rotterdam to Gothenburg | 1,500 TEU feeders | EU ETS and FuelEU on the whole voyage | A policy: with and without it | 2026-12-03, Haiku, through the start-up prompt |
@@ -53,10 +53,10 @@ its model's first.
 | Specific trade | Inland waterways in Germany: what e-fuel price and CO2 price make owners and operators switch | What e-fuel price and CO2 price lead fleet owners and operators to switch fuel? | One river trade in Germany: five ports, Duisburg to Mannheim | 300 Rhine cargo vessels | National CO2 price (a copied EU ETS Regulation) | One deck; the CO2 price and the fuel prices are the user's levers | 2026-12-04, Haiku |
 | Specific trade | Coastal shipping in Norway: two ship classes under a national CO2 tax (variant) | What biofuel and e-fuel price and CO2 tax lead fleet owners and operators to switch fuel? | One coastal trade: Bergen to Tromsø | 100 general cargo ships and 50 ferries | National CO2 tax (a copied EU ETS Regulation) | One deck; two classes on one trade; every fuel bought at a set price | not yet |
 | Regional network | A mainline and its feeders: two ship sizes on connected routes | How do two ship sizes on connected routes choose fuels when the ports supply them unevenly? | Two connected routes: Singapore to Rotterdam, then Rotterdam, Hamburg and Aalborg | 5 mainline ships of 15,000 TEU and 50 feeders of 1,500 TEU (GIVEN) | CII, EU ETS, FuelEU, a net-zero framework (the deck's own settings) | One run: the fuel choice where ports supply unevenly | 2026-12-04, Haiku |
-| Regional network | Island trade in the South Pacific: biodiesel sold at two ports only | Can a regional bulk trade switch to biodiesel when only its main ports supply it? | A region: five ports in the South Pacific, no fixed order | 6 Handysize bulk carriers (GIVEN) | CII (tracked only) and a net-zero framework with the deck's own values | One run: the fuel choice when FAME is sold at two ports only | 2026-12-04, Haiku |
+| Regional network | Island trade in the South Pacific: biodiesel sold at two ports only | Can a regional bulk trade switch to biodiesel when only its main ports supply it? | A region: five ports in the South Pacific, no fixed order | 6 Handysize bulk carriers (GIVEN) | CII (tracked only) and a net-zero framework with the deck's own values | One run: the fuel choice when FAME is sold at two ports only | 2026-12-04, Haiku; chain on Haiku, 2026-12-09 |
 | Regional network | Two fleets in the Baltic: what the owners' efficiency choices are worth | How much do the owners' efficiency choices matter on the same trades? | A region: four Baltic ports, two `TRAMP` routes | Two groups of owners, each 2 mid-range (47,000 DWT) and 3 coastal (7,500 DWT) tankers (GIVEN) | CII, net-zero framework, EU ETS, FuelEU (the deck's own) | Technology: eight efficiency measures, fitted by one group only | 2026-12-04, Haiku |
 | Regional network | Caribbean shipping under global and EU rules | How are a region's own ships affected by global and EU rules, today and if extended to them? | A region: the Caribbean | 330 regional ships and 40 feeders | Global fuel standard (two tiers), EU ETS, FuelEU | Coverage: the feeders only, then the regional ships too | 2026-12-04, Haiku |
-| Global case | The world fleet under an IMO proposal: MEPC 85/3/8 by default, or another proposal from `simulations/scenarios/` | What does the world fleet burn to 2050 under an IMO proposal? | The world | The library's fleets, split international and domestic | EU ETS, FuelEU, the IMO Net-Zero Framework's fuel intensity requirement as proposed | One run, or one proposal against another | 2026-12-09, Haiku |
+| Global case | The world fleet under an IMO proposal: MEPC 85/3/8 by default, or another proposal from `simulations/scenarios/` | What does the world fleet burn to 2050 under an IMO proposal? | The world | The library's fleets, split international and domestic | EU ETS, FuelEU, the IMO Net-Zero Framework's fuel intensity requirement as proposed | One run, or one proposal against another | 2026-12-09, Haiku; chain on Haiku |
 | Global case | Session 2's global case: the world fleet from the library's modules (variant) | What does the world fleet burn to 2050 under a global fuel standard? | The world | The library's whole fleet | EU ETS, FuelEU, global fuel standard | One run: no comparison | 2026-12-04, Haiku, as a full prompt |
 | Global case | No or strong global regulation (variant) | What does the world fleet burn under EU rules only, or a strict global standard? | The world | The library's whole fleet | EU ETS and FuelEU; with or without a strict global standard | The policy's strength | not yet |
 | Global case | Business as usual: international and domestic fleets (variant) | What do international and domestic ships burn under today's rules? | The world | The library's fleets, split international and domestic | EU ETS and FuelEU | The fleets' split by coverage | not yet |
@@ -159,7 +159,12 @@ the prompt allows). Through Session 5's start-up prompt from a different case
 (150 Supramax bulk carriers, Santos to Qingdao, under the global fuel standard),
 Haiku took this entry as its model, wrote a full prompt, and a fresh Haiku built
 and ran two decks with no error and an explanation notebook that executed
-cleanly.
+cleanly. 2026-12-09, through the start-up prompt with the policy step split off,
+two cases took this entry as their model, and a fresh assistant rebuilt each from
+its full prompt to the same numbers (PASS): chemical tankers from Houston to
+Antwerp under EU rules at Antwerp (Haiku), and Capesize bulk carriers from Brazil
+to China with a levy of the person's own (Sonnet), which the case sheet left for
+the second step, building the deck without it and adding no policy.
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
@@ -550,7 +555,11 @@ as example_2 (63.4 kt CO2e in 2026, 72.3 in 2035, 118.0 in 2050, fuel oil only).
 The builder added a fuel delivery and a plant cost of capital that example_2 does
 not have; they change nothing here, as no FAME is made, and the prompt now says
 to keep the example's choices. Built cold again with that wording, on Haiku: the
-same results as example_2, with its departures listed in the header.
+same results as example_2, with its departures listed in the header. 2026-12-09,
+through Session 5's start-up prompt from a different case (300 ro-pax ferries
+between five Indonesian islands, no policy), Haiku took this entry as its model,
+wrote a full prompt, and a fresh Haiku rebuilt the deck from it to the same
+numbers (PASS).
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
@@ -691,6 +700,9 @@ its `.unc` at every lever 1 and every switch 0 gave the same results to the digi
 and the IMO switch and target lever both move them. 2026-12-09, the prompt built
 cold on Haiku: only the library's expected warnings, and the reference deck's
 results to the digit (1,193 Mt in 2026, 594 Mt in 2050, 51 % alternative fuels).
+2026-12-09, through Session 5's start-up prompt from a different case (Liberia's
+proposal against MEPC 85/3/8), Haiku took this entry as its model, wrote a full
+prompt for two decks, and a fresh Haiku rebuilt both to the same numbers (PASS).
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.

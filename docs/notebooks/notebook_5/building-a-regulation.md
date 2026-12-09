@@ -116,9 +116,8 @@ run fails to converge and the person agrees.
   bank).
 - Name every Regulation, Levy, Forecast and Variable once across the deck: a
   Regulation cannot share its name with the Forecast that sets its price.
-- A copied or imported library regulation brings every reference it makes: copying
-  `eu_ets` needs all the fuels it names to exist, so import every one your deck does
-  not already have rather than deleting lines from the copy.
+- A copied regulation brings every reference it makes: import the fuels it names
+  (`building-a-deck.md`, Deck rules, *Policy*).
 - Check the time grid against the policy's dates: a coarse grid with no step in the
   first target year never simulates it (`building-a-deck.md`, Deck rules).
 - A Levy with `UpperThreshold` below `LowerThreshold` at any active date stops the

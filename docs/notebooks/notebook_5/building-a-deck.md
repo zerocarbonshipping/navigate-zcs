@@ -172,7 +172,8 @@ or delete any file already in the repository.
 
 When the question is whether something makes a difference (a policy, a price, a
 technology), build the deck without it as well, differing in one Include line,
-and propose both in the case sheet.
+and propose both in the case sheet. A policy left for the second step (Deck
+rules, *Policy*) is not compared here: build the deck without it alone.
 
 ## Numbers
 
@@ -277,9 +278,14 @@ and listed in the `.nav` header.
 - A deck on a trade of its own imports the library's Fleet for its class and
   restates what makes it this trade: `InitialVessels`, and `Orderbooks` at 0 (one
   per vessel), as copper_trade's `fleet.inc` does: the library's are sized for the
-  whole world. When the case renames its fleets or vessels, or leaves out a design
-  the library Fleet holds, `Copy Vessel` the designs it keeps and write the Fleet
-  block from the library's Fleet file instead. A vessel's engine power sits in the Converters it names
+  whole world. Orderbooks at 0 do not hold the fleet at its size: its newbuilds
+  follow its `TradeGrowth`, the library's forecast, so a fleet held at its size
+  also sets `TradeGrowth = 0`. When the case renames its fleets or vessels, or
+  leaves out a design the library Fleet holds, `Copy Vessel` the designs it keeps
+  and write the Fleet block from the library's Fleet file instead, with an
+  `InitialSplit` of one share per vessel it lists: without one, the ships start
+  split evenly over the designs. A case whose ships all start on one design ("all
+  on fuel oil") gives that design 1 and the others 0. A vessel's engine power sits in the Converters it names
   (`PropulsionConverter`, ...): to resize a copied vessel, copy its Converters too
   and point the copy at them.
 - The library's operational profiles are world-average patterns between two
@@ -330,12 +336,16 @@ and listed in the `.nav` header.
     its own plant names. Set all three on every plant, as copper_trade's
     `fuel_production.inc` does; a plant without a cost of capital is financed at
     0 %. The regional plants (`plant_*_europe` and the like) are not files either:
-    write the same `Copy Plant` lines.
+    write the same `Copy Plant` lines. The FAME plant takes
+    `cost_of_capital_plant_bio_europe`, as the library's `*methyl_ester_europe`
+    does; example_2's `plant_fatty_acid_methyl_ester` sets none.
   - Give the fuel producers a share of the library's feedstock ceilings
     (`set_feed_limit`), marked INVENTED, as copper_trade's `producer.inc` does. The
     library's ceilings are what all shipping may use, so size the share to the
     fleet: roughly its first-year energy divided by world shipping's, about
-    13,000 PJ in 2026. A larger share hands a small fleet the world's biomass, and
+    13,000 PJ in 2026, both in PJ. The share is a plain fraction: it multiplies
+    each ceiling in the ceiling's own unit (tonnes of CO2, tonnes of biomass), so
+    never compare a ceiling's tonnes with the fleet's energy. A larger share hands a small fleet the world's biomass, and
     the answer follows the feedstock rather than the question. Never raise it to
     make a fuel appear. Estimate the first-year energy from the class's fuel use
     before the first run; after it, check the estimate against the results and
@@ -362,11 +372,16 @@ and listed in the `.nav` header.
   - a policy the prompt spells out in full, every setting and number, as some
     full prompts of the prompt bank do.
 
+  An imported or copied regulation brings every reference it makes: `eu_ets`
+  needs all the fuels it names to exist, so import every one your deck does not
+  already have rather than deleting lines from it.
+
   Any other policy (a price, target, start date or set of ships of the person's
   own, a national carbon price, tiers, credits for some fuels) is the second step.
-  Say so in the case sheet, build the deck with the closest choice above, and once
-  it runs, offer the second step, which follows `building-a-regulation.md` (on
-  Colab, say that the second step is not set up there yet).
+  Say so in the case sheet and build one deck, with the closest choice above: the
+  deck with the policy, and the comparison with it, come in the second step, which
+  follows `building-a-regulation.md`. Once the deck runs, offer it (*Then offer an
+  explanation notebook*).
 - With AllowSpeedManagement on, the ships may sail faster than the route's speeds,
   not only slower. Check `fleet.actual_speed` before reading energy use or ship
   counts.
@@ -426,7 +441,8 @@ Things that are easy to misread:
   metadata.
 - Newbuilds, speed management and plant building start at the second time step:
   quote the second step if the first is asked for. Whether a plant was built shows
-  in `producer.development`.
+  in `producer.development`; a producer that built none has no such series at
+  all, not a series of zeros.
 - The Log summary does not count a bunkering step that failed to converge: it is
   logged as INFO. `_report.py` lists those years: report them.
 - Fuel burnt in tonnes is `consumed_energy` divided by the fuel's
@@ -454,11 +470,16 @@ bank's full prompts.
 
 On a local install, once the deck runs and you have reported, end your message with this question,
 as its last line, on its own: *"Your deck runs. Shall I draw its results as Session 1 does: the case, its emissions, transport costs and fuel mix in Lantern charts, a cell of levers to change your inputs, and a Horizon study?"* Build the notebook only if they say yes;
-the deck is finished either way.
+the deck is finished either way. When the case sheet left a policy for the second
+step, the question offers that step first: *"Your deck runs, without <the
+policy>. Shall I add <the policy> as a second step, following
+building-a-regulation.md, and compare the two? Or draw its results as Session 1
+does: ...?"*, the rest as above.
 
 On Colab, ask nothing and write no notebook: `colab-rules.md` gives the Lantern
-cell, the comparison of two cases and the Horizon study. The rest of this section
-is for a local install.
+cell and the comparison of two cases. When the case sheet left a policy for the
+second step, say in your report, in one line, that the second step is not set up
+on Colab yet. The rest of this section is for a local install.
 
 The notebook, `explore.ipynb` in the deck's folder, follows Session 1,
 `docs/notebooks/notebook_1/notebook_1.ipynb`: copy its cells and adapt them to
