@@ -98,7 +98,7 @@ cannot be a lever until it is a Variable.
 
 | Lever set | Levers (multipliers, 1.0 = the deck) | Switches (0 or 1) |
 |---|---|---|
-| Session 1, `docs/notebooks/notebook_1/copper_trade/` (`example_4.unc`, `includes/levers.inc`) | OIL_PRICE, LNG_PRICE, EU_ETS_PRICE, FUELEU_TARGET, FUELEU_PENALTY, CHILE_ELECTRICITY_PRICE, EUROPE_ELECTRICITY_PRICE, BIOMASS_AVAILABILITY, BIOGENIC_CO2_AVAILABILITY, TRADE_GROWTH | EU_RULES_WHOLE_VOYAGE, FREEZE_EFFICIENCY, NO_FUELEU, NO_EU_ETS |
+| Session 1, `docs/notebooks/notebook_1/copper_trade/` (`copper_trade.unc`, `includes/levers.inc`) | OIL_PRICE, LNG_PRICE, EU_ETS_PRICE, FUELEU_TARGET, FUELEU_PENALTY, CHILE_ELECTRICITY_PRICE, EUROPE_ELECTRICITY_PRICE, BIOMASS_AVAILABILITY, BIOGENIC_CO2_AVAILABILITY, TRADE_GROWTH | EU_RULES_WHOLE_VOYAGE, FREEZE_EFFICIENCY, NO_FUELEU, NO_EU_ETS |
 | Session 2, `docs/notebooks/notebook_2/global_case/` (`basecase_*.unc`, `includes/*levers.inc`) | OIL_PRICE, LNG_PRICE, EU_ETS_PRICE, FUELEU_TARGET, FUELEU_PENALTY, GLOBAL_STANDARD_TARGET, GLOBAL_STANDARD_PENALTY, EFUEL_ELECTRICITY_PRICE, BIOMASS_SHARE_FOR_SHIPPING, PLANT_BUILD_LIMIT, TRADE_GROWTH | NO_EU_ETS, NO_FUELEU, NO_GLOBAL_STANDARD, EU_RULES_WORLDWIDE, FREEZE_EFFICIENCY; GRID (`coarse` or `yearly`) |
 
 Tested on 1.1.0 (2026-12-04, Haiku, local install) on the crude oil case of

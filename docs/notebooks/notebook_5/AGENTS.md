@@ -45,7 +45,7 @@ instruction of the start-up prompt; then hands that full prompt to another fresh
 assistant and checks the build.
 
 A prompt whose deck is in the repository is checked against that deck: the copper
-trade against `docs/notebooks/notebook_1/copper_trade/example_4.nav`, Session 2's
+trade against `docs/notebooks/notebook_1/copper_trade/copper_trade.nav`, Session 2's
 against `docs/notebooks/notebook_2/global_case/basecase_mid_regulation.nav` with
 `--set GRID=coarse`, the three example rebuilds against `simulations/examples/`.
 Compare the headline numbers of the two results files with
@@ -84,8 +84,8 @@ comparison prints PASS. Run the reference in a code cell of the same session, th
 compare, for example for the copper trade:
 
 ```
-!python -m navigate docs/notebooks/notebook_1/copper_trade/example_4.nav
-!python docs/notebooks/notebook_5/_compare_runs.py simulations/user/my_simulation/<deck>.parquet docs/notebooks/notebook_1/copper_trade/example_4.parquet
+!python -m navigate docs/notebooks/notebook_1/copper_trade/copper_trade.nav
+!python docs/notebooks/notebook_5/_compare_runs.py simulations/user/my_simulation/<deck>.parquet docs/notebooks/notebook_1/copper_trade/copper_trade.parquet
 ```
 
 Session 2's reference is `docs/notebooks/notebook_2/global_case/basecase_mid_regulation.nav`

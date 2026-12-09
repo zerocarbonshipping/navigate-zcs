@@ -249,7 +249,7 @@ and listed in the `.nav` header.
 
   | Entry | Folder to copy | Its deck |
   |---|---|---|
-  | Session 1's copper trade, and its variants | `docs/notebooks/notebook_1/copper_trade/` | `example_4.nav` |
+  | Session 1's copper trade, and its variants | `docs/notebooks/notebook_1/copper_trade/` | `copper_trade.nav` |
   | Session 2's global case, and its variants | `docs/notebooks/notebook_2/global_case/` | `basecase_mid_regulation.nav` (keep this one, delete the other `.nav` and `.unc` files) |
   | The example rebuilds | `simulations/examples/example_1/` to `example_3/` | `example_1.nav` to `example_3.nav` |
 
@@ -506,7 +506,7 @@ under each figure, and no explanations of Navigate (the sessions give those).
    `!{PY} -m lantern <deck>.parquet --scale 0.8` with its three plots in this order
    (emissions, transport costs, fuel consumed), `show(...)` and `open_viewer(...)`.
    Copy `docs/notebooks/notebook_1/copper_trade/plots.yaml` into the deck's folder
-   and replace `example_4` in its `customize_runs` with the deck's name. When the
+   and replace `copper_trade` in its `customize_runs` with the deck's name. When the
    case has several decks, run each one and show them side by side.
 5. **STEP 3: Local sensitivity analysis**: Session 1's lever cell: `SCENARIO`,
    `RESET`, one multiplier per lever under the header comment `suggested span  what

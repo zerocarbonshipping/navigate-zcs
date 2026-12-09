@@ -9,13 +9,14 @@ Print a cell for Session 5's Colab notebook, to paste unchanged as a code cell.
 CELL is one of:
 
 - lantern: opens the case's results in Lantern, and its other cases in parquets/;
-- study:   writes levers.hor: Session 1's Horizon study cell (Session 2's for a deck
-           with its time grid), fitted to my_simulation.unc: the parameters whose
-           %NAME% the deck still uses, one for each %NAME% the session lacks,
-           15 samples (5 for the world fleet), every switch inactive: 15 runs; with
-           no lever active, the first one is made active;
+           the person runs it, and it waits for Lantern before showing the link;
+- study:   writes levers.hor, and prints the cell that writes it: Session 1's Horizon
+           study cell (Session 2's for a deck with its time grid), fitted to
+           my_simulation.unc: the parameters whose %NAME% the deck still uses, one for
+           each %NAME% the session lacks, 15 samples (5 for the world fleet), every
+           switch inactive: 15 runs; with no lever active, the first one is made active;
 - test:    runs levers.hor with 3 samples in study_test/, then removes them;
-- run:     runs the full study and draws it against the case;
+- run:     runs the full study and draws it against the case; the person runs it;
 - compare: runs my_simulation.unc with every lever at 1.0 and every switch at its
            default, except the NAME=VALUE given (a switch at 1, say), then reads the
            run with _report.py; its results go to parquets/, which the Lantern cell
@@ -43,22 +44,38 @@ INCLUDE = re.compile(r'^\s*Include\s+"([^"]+)"', re.M)
 PARAMETER = re.compile(r'^(ContinuousParameter|ScenarioParameter)\s+"([A-Z][A-Z0-9_]*)"')
 DEFAULT = re.compile(r'default\s*=\s*"([^"]*)"')
 
-LANTERN = '''# @title Open your case's results in Lantern
+LANTERN = '''# @title ▶ YOUR CELL: run it, then click "Open Lantern" to see your case's charts
 import os
+import socket
 import subprocess
+import time
 from google.colab import output
 CASE = "{case}"
-if "lantern" in globals():  # stop the Lantern of an earlier run
-    lantern.terminate()
-    lantern.wait()
+# stop any Lantern already running: it would hold the port the new one needs
+subprocess.run(["pkill", "-f", "python -m lantern"])
+time.sleep(1)
 log = f"{{CASE}}/my_simulation.log"
 if not (os.path.exists(log) and "Simulation completed successfully" in open(log, encoding="utf-8", errors="replace").read()):
     print("my_simulation.nav has not run to the end: fix the deck and run it again first")
 else:
     # the case, and its other cases in parquets/ when there are any
     paths = [f"{{CASE}}/my_simulation.parquet"] + ([f"{{CASE}}/parquets"] if os.path.isdir(f"{{CASE}}/parquets") else [])
-    lantern = subprocess.Popen(["python", "-m", "lantern", *paths])
-    output.serve_kernel_port_as_window(8050, anchor_text="Open Lantern")'''
+    messages = open("/tmp/lantern.log", "w")
+    viewer = subprocess.Popen(["python", "-m", "lantern", *paths], stdout=messages, stderr=subprocess.STDOUT)
+    # wait until Lantern answers on its port, for a minute at most
+    for _ in range(60):
+        if viewer.poll() is not None:
+            break
+        try:
+            socket.create_connection(("localhost", 8050), timeout=1).close()
+            break
+        except OSError:
+            time.sleep(1)
+    if viewer.poll() is None:
+        output.serve_kernel_port_as_window(8050, anchor_text="Open Lantern")
+    else:
+        print("Lantern did not start:")
+        print(open("/tmp/lantern.log", encoding="utf-8", errors="replace").read()[-3000:])'''
 
 TEST = '''# @title Check the study with 3 samples (the assistant runs this once)
 # a copy of levers.hor with 3 samples (the reference and the two corners), run in study_test/ and then removed
@@ -71,7 +88,7 @@ if not os.path.exists("levers.hor"):
 !python -m horizon run levers_test.hor
 !rm -rf study_test levers_test.hor'''
 
-RUN = '''# @title Run the Horizon study and draw it against your case
+RUN = '''# @title ▶ YOUR CELL: run the Horizon study (several minutes) and draw it against your case
 # check the study, run it, one solve per sample, and gather the runs into study/levers.parquet
 %cd {case}
 import os
@@ -97,7 +114,7 @@ def show(*pages):
 # Lantern's plots: the plots.yaml of the copied deck, or Session 1's, with this deck as the reference
 source = "plots.yaml" if os.path.exists("plots.yaml") else "{root}/docs/notebooks/notebook_1/copper_trade/plots.yaml"
 with open(source, encoding="utf-8") as file:
-    catalogue = file.read().replace("example_4:", "my_simulation:").replace("basecase_mid_regulation:", "my_simulation:")
+    catalogue = file.read().replace("copper_trade:", "my_simulation:").replace("basecase_mid_regulation:", "my_simulation:")
 with open("plots.yaml", "w", encoding="utf-8") as file:
     file.write(catalogue)
 
@@ -240,8 +257,7 @@ def main() -> int:
         sys.stderr.write(f"no {DECK} in {case.as_posix()}: write it first, as colab-rules.md says\n")
         return 2
     if cell in ("test", "run") and not (case / "levers.hor").is_file():
-        sys.stderr.write("no levers.hor yet: the study cell writes it. Run the study cell you pasted (it starts with "
-                         "%%writefile .../levers.hor), then print this cell again\n")
+        sys.stderr.write("no levers.hor yet: print the study cell first (_colab_cell.py study), which writes it\n")
         return 2
     if cell == "test":
         print(TEST.format(case=case.as_posix()))
@@ -260,6 +276,9 @@ def main() -> int:
     if not any(line.startswith("ContinuousParameter") for line in lines):
         sys.stderr.write(f"{DECK} has no lever: add one to includes/levers.inc first, as colab-rules.md says\n")
         return 2
+    # the study is written now, so that the test cell can run straight after; the cell
+    # printed writes it again when the person changes the study and runs it
+    (case / "levers.hor").write_text("\n".join(lines[1:]) + "\n", encoding="utf-8")
     print("\n".join(lines))
     return 0
 

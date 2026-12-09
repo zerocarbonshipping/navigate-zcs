@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parents[3]
 USER = ROOT / "simulations" / "user"
 CASE = USER / "my_simulation"
 
-SESSION_1 = ("docs/notebooks/notebook_1/copper_trade", "example_4")
+SESSION_1 = ("docs/notebooks/notebook_1/copper_trade", "copper_trade")
 SESSION_2 = ("docs/notebooks/notebook_2/global_case", "basecase_mid_regulation")
 
 # each bank entry: the folder of the deck it builds from, and that deck's name; None: no deck to copy
