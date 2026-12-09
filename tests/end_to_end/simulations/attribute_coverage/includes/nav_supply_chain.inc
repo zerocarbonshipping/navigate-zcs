@@ -89,6 +89,8 @@ Plant "plant_methanol_grid" {
 	Uptime = 0.9
 	Lifetime = 25
 	LeadTime = 4
+	SiteCapacity = [100000, INF]
+	SiteCapexFactor = [1, 1.2]
 }
 
 Producer "producer_global" {

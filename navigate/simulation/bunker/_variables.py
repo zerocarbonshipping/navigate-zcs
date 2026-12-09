@@ -19,6 +19,8 @@ from navigate.simulation.bunker._moved_work import get_moved_bins
 from navigate.simulation.bunker._orders import is_orderable, list_running_orders
 
 if TYPE_CHECKING:
+    from navigate.core.nodes.plant import Plant
+    from navigate.core.nodes.producer import Producer
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
@@ -86,9 +88,10 @@ def add_market_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
     A fuel from producers has a supply variable per tier of its supply. In the
     expected scope, a producer also has an order variable per plant type it can
-    order at the block's step, and an output variable per order of the step or an
-    earlier one whose plants run in the year (``_orders``). The existing scope has
-    neither: a time-step being realised is supplied by the plants that exist.
+    order at the block's step, with a site-order variable per site tier of a type
+    that has site tiers, and an output variable per order of the step or an earlier
+    one whose plants run in the year (``_orders``). The existing scope has neither:
+    a time-step being realised is supplied by the plants that exist.
 
     Parameters
     ----------
@@ -109,8 +112,7 @@ def add_market_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
     for producer in alg.producers.values():
         for plant in producer.plants:
             if is_orderable(producer, plant, block.idx):
-                key = (producer.name, plant.name)
-                add_variable(alg, block, block.order, key, "order")
+                _add_order_variables(alg, block, producer, plant)
 
     block.running_orders = list_running_orders(alg.producers, alg.blocks, block)
 
@@ -177,3 +179,17 @@ def _can_bunker(vessel: Vessel, p: int, f: str, idx: int) -> bool:
     port = vessel.route.ports[p]
 
     return f in vessel.usable_fuels and bool(port.expectation.on_sale[f][idx])
+
+
+def _add_order_variables(
+    alg: BunkerAlgorithm, block: YearBlock, producer: Producer, plant: Plant
+) -> None:
+    """Add the order of a plant type by a producer, with its site orders."""
+    key = (producer.name, plant.name)
+    add_variable(alg, block, block.order, key, "order")
+
+    if not plant.has_site_tiers:
+        return
+
+    for tier in range(len(plant.site_capacity)):
+        add_variable(alg, block, block.site_order, (*key, tier), "site_order")

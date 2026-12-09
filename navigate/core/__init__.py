@@ -20,6 +20,8 @@ from navigate.core.assign import (
     assign_integer,
     assign_list,
     assign_member,
+    assign_nondecreasing_list,
+    assign_open_list,
     assign_reference,
     assign_reference_list,
     assign_unit_label,

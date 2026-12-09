@@ -62,6 +62,12 @@ from navigate.simulation.bunker._constraints.regulation_threshold_individual imp
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     add_shore_power_limit_constraints,
 )
+from navigate.simulation.bunker._constraints.site_capacity import (
+    add_site_capacity_constraints,
+)
+from navigate.simulation.bunker._constraints.site_split import (
+    add_site_split_constraints,
+)
 from navigate.simulation.bunker._constraints.speed_change import (
     add_speed_change_constraints,
 )
@@ -286,6 +292,7 @@ class BunkerAlgorithm:
         for previous, block in pairwise(self.blocks):
             add_speed_change_constraints(self, previous, block)
 
+        add_site_capacity_constraints(self)
         set_order_objectives(self)
 
     @timed(TimingID.LP_BUILD)
@@ -454,6 +461,7 @@ class BunkerAlgorithm:
         add_supply_capacity_constraints(self, block)
         add_output_capacity_constraints(self, block)
         add_ordering_slot_constraints(self, block)
+        add_site_split_constraints(self, block)
         add_feed_limit_constraints(self, block)
 
         self._calculate_regulation_rhs(block)

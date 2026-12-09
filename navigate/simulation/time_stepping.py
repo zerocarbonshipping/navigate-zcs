@@ -810,10 +810,12 @@ class Simulation:
         expected bunkering ran them. The fuel markets then follow the plants just
         committed.
         """
-        time = self.timeline[self._idx]
+        idx = self._idx
+        time = self.timeline[idx]
+        tolerance = self.general_nodes.bunker_options.solution_tolerance
 
         for producer in self.nodes.producers.values():
-            commit_orders(producer, self.timeline, self._time_step, self._idx)
+            commit_orders(producer, self.timeline, self._time_step, idx, tolerance)
             perform_pipeline_delivery(producer, time)
             perform_decommissioning(producer, time)
 

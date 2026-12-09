@@ -23,6 +23,9 @@ def record_plant_results(plant: Plant, idx: int) -> None:
     """
     Write the cost and WTT per ton of the plant invested in at the step to its results.
 
+    The cost is that of a plant at a site of factor 1, beside the factor of the next
+    site, from the sites the step's orders left.
+
     Parameters
     ----------
     plant
@@ -35,9 +38,39 @@ def record_plant_results(plant: Plant, idx: int) -> None:
 
     cost = expectation.levelized_production_cost[idx]
     results.investment_cost[idx] = cost
+    results.site_capex_factor[idx] = _get_marginal_capex_factor(plant, idx)
 
     for emission_name, wtt in expectation.production_wtt.items():
         results.investment_wtt[emission_name][idx] = wtt[idx]
+
+
+def _get_marginal_capex_factor(plant: Plant, idx: int) -> float:
+    """
+    Return the factor of the cheapest site tier of a plant type with sites left.
+
+    The factors never fall, so the first tier with room is the cheapest. A full
+    tier's room is exact zero (``commit_orders``).
+
+    Parameters
+    ----------
+    plant
+        The plant type.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    float
+        The factor on the capital cost of the next plant, NaN where every tier is
+        full.
+    """
+    rooms = plant.expectation.site_room.at[idx]
+
+    for factor, room in zip(plant.site_capex_factor, rooms, strict=True):
+        if room > 0.0:
+            return factor
+
+    return np.nan
 
 
 def record_producer_results(producer: Producer, timeline: FloatArray, idx: int) -> None:
@@ -146,8 +179,8 @@ def _transfer_plant_tied_capital(producer: Producer, time: float, idx: int) -> N
     """
     Transfer the remaining tied-up capital per plant increment.
 
-    An increment ties up the capital of a plant decided when it was, averaged over
-    the ages of its plants since delivery.
+    An increment ties up the capital of a plant decided when it was, times the factor
+    of its site tiers, averaged over the ages of its plants since delivery.
 
     Parameters
     ----------
@@ -167,7 +200,8 @@ def _transfer_plant_tied_capital(producer: Producer, time: float, idx: int) -> N
         tied_capital_flow = plant.expectation.tied_capital[increment.origin]
         tied_capital = average_yearly_flow(tied_capital_flow, youngest, oldest)
 
-        results.plant_tied_capital[idx] += tied_capital * increment.count
+        capital = tied_capital * increment.capex_factor
+        results.plant_tied_capital[idx] += capital * increment.count
 
 
 def _transfer_instantaneous_production(plants: list[Plant], idx: int) -> None:

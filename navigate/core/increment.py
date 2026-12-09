@@ -93,7 +93,7 @@ class VesselIncrement(Increment):
 @dataclass(slots=True)
 class PlantIncrement(Increment):
     """
-    One cohort of plants, with the time it was decided.
+    One cohort of plants, with the time it was decided and the factor on its capital.
 
     Its origin is the time step nearest its decision.
 
@@ -110,6 +110,10 @@ class PlantIncrement(Increment):
         Time-step index whose plant attributes the cohort carries.
     decided
         Time the cohort was decided.
+    capex_factor
+        Factor on the capital cost of the cohort's plants, from the site tiers they
+        took.
     """
 
     decided: float
+    capex_factor: float = 1.0

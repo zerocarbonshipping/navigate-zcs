@@ -5,14 +5,19 @@
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 from navigate.core import (
     SECTION_DEFINE,
     Scalar,
+    as_list,
     as_scalar,
+    assign_nondecreasing_list,
+    assign_open_list,
     assign_reference,
     assign_value,
+    check_lengths_match,
     deck_attribute,
     deck_command,
     write_matching_keys,
@@ -56,6 +61,9 @@ class Plant(Node):
 
         self.cost_of_capital: ForecastInput = Scalar(0.0)
 
+        self.site_capacity: list[float] = [math.inf]
+        self.site_capex_factor: list[float] = [1.0]
+
         self.feed_transports: dict[str, Transport | None] = {}
         self.feed_distances: dict[str, ForecastInput | None] = {}
 
@@ -65,6 +73,8 @@ class Plant(Node):
         # internal variables -----------------------------------------------------------
         self.expectation: PlantExpectation
         self.results: PlantResults = PlantResults()
+
+        self.has_site_tiers: bool
 
         self.feed_deliveries: dict[str, tuple[Transport, ForecastInput] | None] = {}
         self.fuel_deliveries: dict[str, tuple[Transport, ForecastInput] | None] = {}
@@ -139,6 +149,18 @@ class Plant(Node):
             lower=0.0,
         )
 
+    @deck_attribute(SECTION_DEFINE)
+    def set_site_capacity(self, value: float | list[float]) -> None:
+        """Set the capacity of each site tier of the plant."""
+        entries: list[float] = as_list(value)
+        self.site_capacity = assign_open_list(entries, lower=0.0, inclusive_lower=False)
+
+    @deck_attribute(SECTION_DEFINE)
+    def set_site_capex_factor(self, value: float | list[float]) -> None:
+        """Set the factor on the capital cost of each site tier of the plant."""
+        entries: list[float] = as_list(value)
+        self.site_capex_factor = assign_nondecreasing_list(entries, lower=1.0)
+
     # external methods (DSL commands) --------------------------------------------------
     @deck_command()
     def set_feed_transport(self, key: str, value: Transport) -> None:
@@ -181,6 +203,13 @@ class Plant(Node):
         )
 
     # internal methods -----------------------------------------------------------------
+    def apply_defaults(self) -> None:
+        # the site tiers are DEFINE-only, so whether they differ from the default, one
+        # tier without limit at the plant's own capital cost, is fixed from here on
+        limited = self.site_capacity != [math.inf]
+        priced = self.site_capex_factor != [1.0]
+        self.has_site_tiers = limited or priced
+
     def apply_command_defaults(self) -> None:
         self.feed_deliveries = self._deliveries(
             self.feed_transports, self.feed_distances
@@ -198,6 +227,14 @@ class Plant(Node):
 
         self._check_distances_have_transport(self.feed_transports, self.feed_distances)
         self._check_distances_have_transport(self.fuel_transports, self.fuel_distances)
+
+        check_lengths_match(
+            self,
+            "SiteCapacity",
+            self.site_capacity,
+            "SiteCapexFactor",
+            self.site_capex_factor,
+        )
 
     def initialize_dependencies(
         self,
@@ -234,7 +271,7 @@ class Plant(Node):
         processes: dict[str, Process],
     ) -> None:
         self.expectation = PlantExpectation(
-            length, emissions, feedstocks, ports, processes
+            length, emissions, feedstocks, ports, processes, self.site_capacity
         )
 
     def initialize_results(self, context: ResultsContext) -> None:
