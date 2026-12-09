@@ -21,10 +21,10 @@ if TYPE_CHECKING:
 
 def record_plant_results(plant: Plant, idx: int) -> None:
     """
-    Write the cost and WTT per ton of the plant invested in at the step to its results.
+    Write the cost, WTT and capex factor of the plant invested in at the step.
 
-    The cost is that of a plant at a site of factor 1, beside the factor of the next
-    site, from the sites the step's orders left.
+    The cost is a plant's at a site of factor 1; the factor is the next plant's, from
+    the sites left after the step's orders.
 
     Parameters
     ----------
@@ -38,18 +38,18 @@ def record_plant_results(plant: Plant, idx: int) -> None:
 
     cost = expectation.levelized_production_cost[idx]
     results.investment_cost[idx] = cost
-    results.site_capex_factor[idx] = _get_marginal_capex_factor(plant, idx)
+    results.site_capex_factor[idx] = _get_next_capex_factor(plant, idx)
 
     for emission_name, wtt in expectation.production_wtt.items():
         results.investment_wtt[emission_name][idx] = wtt[idx]
 
 
-def _get_marginal_capex_factor(plant: Plant, idx: int) -> float:
+def _get_next_capex_factor(plant: Plant, idx: int) -> float:
     """
-    Return the factor of the cheapest site tier of a plant type with sites left.
+    Return the capex factor of a type's next plant, its cheapest tier's with sites left.
 
-    The factors never fall, so the first tier with room is the cheapest. A full
-    tier's room is exact zero (``commit_orders``).
+    The factors never fall, so the first tier with sites left is the cheapest. A full
+    tier has exact zero left (``commit_orders``).
 
     Parameters
     ----------

@@ -87,6 +87,6 @@ def _list_site_orders(
 
     site_orders = [block.site_order[*key, tier] for tier in tiers]
 
-    # the site orders of a kept order are its split, so each is kept whole, but for
-    # a negative residual
+    # the parts sum to the order kept, so none is dropped as a residual; a negative
+    # one is zero
     return [max(alg.model.value(site_order), 0.0) for site_order in site_orders]

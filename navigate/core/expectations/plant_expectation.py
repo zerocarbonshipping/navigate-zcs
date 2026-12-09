@@ -67,9 +67,9 @@ class PlantExpectation(_Expectation):
         # per time step, the share of the plants ordered then running at each step
         self.order_running_share = self._path_list(length)  # -
 
-        # per site tier, a total of the type: the sites the plants committed up to a
-        # step leave, the step's own from its commitment on, and the capacity the
-        # expected bunkering of a step orders there then
+        # per site tier, totals of the type: the sites left by the plants committed
+        # up to each step, a step's own once committed, and the capacity each step's
+        # expected bunkering orders there
         self.site_room = self._path_list_of(site_capacity)  # t/day
         self.site_orders = self._path_list(len(site_capacity))  # t/year
 

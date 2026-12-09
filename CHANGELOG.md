@@ -31,9 +31,8 @@ change.
   years in the bunkering the fleets and producers foresee, and so what a plant
   earns in its later years against its capital; 0 by default.
 - The plant attributes `SiteCapacity` and `SiteCapexFactor` give a plant type
-  site tiers, bands of capacity in tons/day at a rising multiple of its capital
-  cost, which its orders fill cheapest first and keep; `plant.site_capex_factor`
-  reports the next one. By default one tier without limit at factor 1, as before.
+  site tiers, bands of sites at a rising factor on its CAPEX that its orders
+  fill cheapest first; `plant.site_capex_factor` reports the next one's factor.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply

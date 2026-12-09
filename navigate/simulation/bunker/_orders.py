@@ -39,9 +39,9 @@ where \zeta_{g,u,h,\ell} >= 0 in t/year, the part at the sites of tier \ell, is 
 column of the block of step h beside the order, and costs the capital its tier
 adds, (m_{u,\ell} - 1) times the order's charge. A site stays taken once ordered,
 so the orders of every step of the LP take a tier's sites from what the plants
-committed before the LP's step t leave of it, K_{u,\ell}(t) in t/day,
+committed before the LP's step leave of it, K_{u,\ell} in t/day,
 
-    \sum_h n_{u,h} \zeta_{g,u,h,\ell} <= K_{u,\ell}(t)               (site_capacity)
+    \sum_h n_{u,h} \zeta_{g,u,h,\ell} <= K_{u,\ell}                  (site_capacity)
 
 with n_{u,h} the nameplate capacity a plant decided at h has per t/year it
 produces. A plant type without site tiers has no site orders and neither row.

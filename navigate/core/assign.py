@@ -273,7 +273,7 @@ def assign_list[T: _Assignment](
     return assignment
 
 
-def assign_open_list(
+def assign_open_ended_list(
     assignment: list[float], lower: float, *, inclusive_lower: bool = True
 ) -> list[float]:
     """

@@ -14,7 +14,7 @@ from navigate.core import (
     as_list,
     as_scalar,
     assign_nondecreasing_list,
-    assign_open_list,
+    assign_open_ended_list,
     assign_reference,
     assign_value,
     check_lengths_match,
@@ -153,7 +153,9 @@ class Plant(Node):
     def set_site_capacity(self, value: float | list[float]) -> None:
         """Set the capacity of each site tier of the plant."""
         entries: list[float] = as_list(value)
-        self.site_capacity = assign_open_list(entries, lower=0.0, inclusive_lower=False)
+        self.site_capacity = assign_open_ended_list(
+            entries, lower=0.0, inclusive_lower=False
+        )
 
     @deck_attribute(SECTION_DEFINE)
     def set_site_capex_factor(self, value: float | list[float]) -> None:

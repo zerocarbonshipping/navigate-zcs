@@ -9,13 +9,14 @@ A `Plant` node defines a fuel production plant which is part of the modeling of 
 Examples of plants are e-methanol plants and blue ammonia plants.
 
 A plant type may have site tiers: bands of the capacity its plants can be built at, each at a multiple of the
-plant's capital cost ([SiteCapacity](#sitecapacity), [SiteCapexFactor](#sitecapexfactor)). The orders a producer
-foresees of the type, at every step it looks ahead over, take the sites of the cheapest tier with room first, and a
-site stays taken after its plant retires. The plants of the initial capacity and the existing pipeline
-([Producer](producer.md)) take none. A plant's capital is its CAPEX times the factor of the tier it was built in,
-which `plant.instantaneous_cost` and `plant_tied_capital` include and `plant.investment_cost` does not
-([Results file](results_file.md#plant)). Where the sites left of two plant types pay alike, which of them takes the
-orders is one of the equally cheap solutions ([BunkerOptions](bunker_options.md#equally-cheap-solutions)).
+plant's CAPEX ([SiteCapacity](#sitecapacity), [SiteCapexFactor](#sitecapexfactor)). The orders a producer foresees of
+the type, at every step it looks ahead over, take the sites of the cheapest tier with sites left first, and a site
+stays taken after its plant retires. The plants of the initial capacity and the existing pipeline
+([Producer](producer.md)) take none. Where every tier is finite and has no sites left, the type can be ordered no
+more, and its `plant.site_capex_factor` is missing. A plant's capital is its CAPEX times the factor of the tier it was
+built in, which `plant.instantaneous_cost` and `producer.plant_tied_capital` include and `plant.investment_cost` does
+not ([Results file](results_file.md#plant)). Where the sites left of two plant types pay alike, which of them takes
+the orders is one of the equally cheap solutions ([BunkerOptions](bunker_options.md#equally-cheap-solutions)).
 
 Example:
 
@@ -136,8 +137,7 @@ This attribute sets the cost of capital used to calculate the costs associated w
 
 ### SiteCapacity
 
-This attribute sets the capacity of the sites of each site tier of the plant in tons/day, cheapest tier first: the
-nameplate capacity (`Capacity`) of the plants that can be built there, counted from the start of the run.
+This attribute sets the capacity of the sites of each site tier of the plant in tons/day, cheapest tier first: the nameplate capacity (`Capacity`) of the plants that can be built there, counted from the start of the run.
 
 Only the last entry may be `INF`. The list must have the same length as `SiteCapexFactor`.
 
@@ -147,12 +147,11 @@ This attribute is only allowed in the `DEFINE` section.
 * **Example value**: `[8000, 8000, INF]`
 * **Unit**: tons / day
 * **Minimum value**: >0
-* **Default**: `[INF]`, one tier without limit
+* **Default**: `[INF]`: no site tiers, sites without limit at the plant's own CAPEX
 
 ### SiteCapexFactor
 
-This attribute sets the factor on the capital cost of a plant built at the sites of each site tier, cheapest tier
-first. A factor may not be lower than the one before it. `INF` is rejected.
+This attribute sets the factor on the CAPEX of a plant built at the sites of each site tier, cheapest tier first. A factor may not be lower than the one before it. `INF` is rejected.
 
 The list must have the same length as `SiteCapacity`.
 
@@ -160,7 +159,7 @@ This attribute is only allowed in the `DEFINE` section.
 
 * **Data type**: List of `Float`
 * **Example value**: `[1, 1.15, 1.3]`
-* **Unit**: -
+* **Unit**: Multiple of CAPEX
 * **Minimum value**: 1
 * **Default**: `[1]`
 

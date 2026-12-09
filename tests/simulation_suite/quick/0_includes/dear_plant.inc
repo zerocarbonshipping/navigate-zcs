@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: CC-BY-4.0
 
-# A second e-diesel plant type for the producer of orders.inc, alike its plant
+# A second e-diesel plant type for the producer of orders.inc, like its plant
 # but for a CAPEX of 7,500 USD per t/year, 375 USD/t of capital: a new plant of
 # it pays at 775 USD/t. It is built in a copy of the plant's region, which
 # carries the dearer CAPEX, so the two types share the process and its feeds.

@@ -1,12 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""
-Plants moving through the pipeline: the orders committed to it, and delivery.
-
-The plants of a type with site tiers take sites as they are committed, and keep
-them after they retire.
-"""
+"""Plants moving through the pipeline: the orders committed to it, and delivery."""
 
 from __future__ import annotations
 
@@ -84,10 +79,10 @@ def commit_orders(
     Each order is a capacity in t/year, made by as many plants of the step's vintage
     as it takes. The orders enter the pipeline one lead time ahead, delivered over
     the step, as they ran in the expected bunkering (``build_order_increment``), so
-    that the plants committed are those it foresaw. The plants of a type with site
-    tiers take their sites for good, at the factor on their capital of the tiers
-    their order took. The step's delivery and decommissioning follow, so that plants
-    delivered within the step run, and retire, from it.
+    that the plants committed are those it foresaw. Plants of a type with site tiers
+    take their sites for good and carry the capex factor of the tiers their order
+    took. The step's delivery and decommissioning follow, so that plants delivered
+    within the step run, and retire, from it.
 
     Parameters
     ----------
@@ -130,12 +125,9 @@ def commit_orders(
         if count == 0.0:
             continue
 
-        capex_factor = 1.0
-
-        if plant.has_site_tiers:
-            order = expectation.orders[plant.name][idx]
-            _take_sites(plant, count, order, idx, tolerance)
-            capex_factor = _calculate_capex_factor(plant, idx)
+        order = expectation.orders[plant.name][idx]
+        _take_sites(plant, count, order, idx, tolerance)
+        capex_factor = _calculate_capex_factor(plant, idx)
 
         increment = build_order_increment(
             plant, count, time, time_step, idx, capex_factor=capex_factor
@@ -150,11 +142,11 @@ def _take_sites(
     plant: Plant, count: float, order: float, idx: int, tolerance: float
 ) -> None:
     """
-    Take the sites of the plants committed of a type from the room of its site tiers.
+    Take the sites of the plants committed of a type from those its site tiers have.
 
     Each tier gives the plants the share of their nameplate capacity the LP's order
-    took at its sites, whatever share of the order the commitment kept, and the room
-    it has left falls by that from the step on.
+    took at its sites, whatever share of the order the commitment kept, and the sites
+    it has left fall by that from the step on.
 
     Parameters
     ----------
@@ -179,9 +171,9 @@ def _take_sites(
 
         use = nameplate * site_order[idx] / order
 
-        # the LP holds the site row only to its tolerance, and its scaling can leave
-        # noise past that, so a use past the room is set onto it, and a room left
-        # within the tolerance is none, the exact zero results read as a full tier
+        # the LP holds the site row to its tolerance, and its scaling can leave more:
+        # sites left within the tolerance are none, the exact zero results read as a
+        # full tier, and a use past the sites left takes them all
         left = subtract(room[idx], use, tolerance=tolerance)
         room[idx:] = np.maximum(left, 0.0)
 
@@ -208,6 +200,7 @@ def _calculate_capex_factor(plant: Plant, idx: int) -> float:
     site_orders = np.array(plant.expectation.site_orders.at[idx])
     factors = np.array(plant.site_capex_factor)
 
-    return float(
-        divide_nonzero(factors @ site_orders, np.sum(site_orders), default=1.0)
-    )
+    weighted = factors @ site_orders
+    total = np.sum(site_orders)
+
+    return float(divide_nonzero(weighted, total, default=1.0))
