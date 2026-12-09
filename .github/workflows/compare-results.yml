@@ -30,7 +30,7 @@ jobs:
     steps:
       # by branch name, so the tip is the one at run time
       - name: Check out the base
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           path: head
@@ -47,17 +47,19 @@ jobs:
             || { echo "::error::the pull request conflicts with its base; merge or rebase it first"; exit 1; }
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
-      # one venv per side, so neither imports the other's package
+      # one venv per side, so neither imports the other's package; with the dev
+      # extras, so each side runs on its own numpy and highspy pins and a pull
+      # request that bumps them is compared across the bump
       - name: Install both sides
         run: |
           python -m venv base-env
-          base-env/bin/pip install -q ./base
+          base-env/bin/pip install -q './base[dev]'
           python -m venv head-env
-          head-env/bin/pip install -q ./head
+          head-env/bin/pip install -q './head[dev]'
 
       # each side runs its own script and decks against its own package and
       # assumptions, so a change that migrates the decks to new DSL still
