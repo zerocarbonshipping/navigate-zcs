@@ -165,7 +165,8 @@ def accumulate(
     Parameters
     ----------
     target
-        Field added into: a timeline, or a dict of timelines or of such dicts.
+        Field added into: an array over the reported dates, or a dict of such arrays
+        or of such dicts.
     source
         Field added, keyed as the target.
     weight
@@ -185,10 +186,10 @@ class BaseResults:
     context: ResultsContext = field(init=False)
 
     def _default_array(self, default: float = 0.0) -> FloatArray:
-        return np.full(self.context.timeline.shape, default, dtype=np.float64)
+        return np.full(self.context.reported_timeline.shape, default, dtype=np.float64)
 
     def _default_bool_array(self) -> BoolArray:
-        return np.zeros(self.context.timeline.shape, dtype=bool)
+        return np.zeros(self.context.reported_timeline.shape, dtype=bool)
 
     def _default_dict[K](
         self, keys: Iterable[K], default: float = 0.0

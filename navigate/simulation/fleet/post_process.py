@@ -68,7 +68,7 @@ def complete_vessel_results(vessel: Vessel) -> None:
     _complete_fuel_consumer(results)
 
 
-def complete_fleet_results(fleet: Fleet, timeline: FloatArray) -> None:
+def complete_fleet_results(fleet: Fleet) -> None:
     """
     Fold the vessels into the fleet results and write the fleet's results.
 
@@ -83,12 +83,10 @@ def complete_fleet_results(fleet: Fleet, timeline: FloatArray) -> None:
     ----------
     fleet
         Fleet, its vessels' results written for the whole run.
-    timeline
-        Simulation timeline, in years.
     """
     _fold_vessels(fleet)
     _derive_fleet(fleet.results)
-    _calculate_fleet_rates(fleet, timeline)
+    _calculate_fleet_rates(fleet)
 
 
 def complete_global_fleet_results(results: GlobalResults) -> None:
@@ -161,14 +159,15 @@ def _transfer_fuel_consumer_results(fleet: Fleet) -> None:
 
 def _transfer_fuel_conversion_expenses(fleet: Fleet) -> None:
     """
-    Transfer the fleet's fuel conversion expenses to its results.
+    Transfer the fleet's fuel conversion expenses on the reported dates to its results.
 
     Parameters
     ----------
     fleet
         Fleet whose fuel conversion expenses are transferred.
     """
-    fleet.results.fuel_conversion_expenses[:] += fleet.fuel_conversion_expenses
+    expenses = fleet.results.fuel_conversion_expenses
+    expenses[:] += fleet.fuel_conversion_expenses[: expenses.size]
 
 
 def _transfer_power_totals(fleet: Fleet) -> None:
@@ -332,7 +331,7 @@ def _transfer_transport_work(fleet: Fleet) -> None:
 
     for vessel in fleet.vessels:
         count = counts[vessel.name]
-        cargo_miles += count * vessel.expectation.cargo_miles
+        cargo_miles += count * vessel.results.cargo_miles
 
     results.cargo_miles[:] = cargo_miles
 
@@ -366,7 +365,7 @@ def _complete_baseline_energy(results: VesselResults | FleetResults) -> None:
 
 
 def _complete_energy(results: _ConsumerResults) -> None:
-    shape = results.context.timeline.shape
+    shape = results.context.reported_timeline.shape
 
     raw_sea = sum_values(results.raw_energy_sea, shape)
     raw_port = sum_values(results.raw_energy_port, shape)
@@ -439,7 +438,7 @@ def _complete_fuel_consumer(results: _ConsumerResults) -> None:
 
 def _complete_consumption(results: _ConsumerResults) -> None:
     context = results.context
-    shape = context.timeline.shape
+    shape = context.reported_timeline.shape
     mass = results.consumed_mass
 
     converter_energy: dict[tuple[FuelTypeID, str], FloatArray] = {}
@@ -460,7 +459,7 @@ def _pilot_fuel_share(results: _ConsumerResults) -> dict[FuelTypeID, FloatArray]
     # the share of a vessel fuel type's converter energy from fuels of other types
     # TODO: may not work when using multiple main fuel types
     context = results.context
-    shape = context.timeline.shape
+    shape = context.reported_timeline.shape
     share: dict[FuelTypeID, FloatArray] = {}
 
     for vessel_fuel_type, mass in results.converter_mass.items():
@@ -490,7 +489,7 @@ def _complete_expenses(results: _ConsumerResults) -> None:
 
 
 def _sum_fuel_and_policy_expenses(results: _ConsumerResults) -> FloatArray:
-    shape = results.context.timeline.shape
+    shape = results.context.reported_timeline.shape
     return sum_values(_achieved_expenses(results), shape)
 
 
@@ -501,7 +500,7 @@ def _achieved_expenses(results: _ConsumerResults) -> dict[ExpenseID, FloatArray]
 def _achieved_expense(results: _ConsumerResults, expense: ExpenseID) -> FloatArray:
     # the results that hold each term; mypy reports a missing return for a term
     # without its case
-    shape = results.context.timeline.shape
+    shape = results.context.reported_timeline.shape
 
     match expense:
         case ExpenseID.FUEL:
@@ -520,7 +519,7 @@ def _achieved_expense(results: _ConsumerResults, expense: ExpenseID) -> FloatArr
 
 def _complete_emissions(results: _ConsumerResults) -> None:
     context = results.context
-    shape = context.timeline.shape
+    shape = context.reported_timeline.shape
     consumed = results.total_consumed_energy
     wtt = results.wtt
     ttw = results.ttw
@@ -587,7 +586,7 @@ def _intensity(emission: FloatArray, energy: FloatLike) -> FloatArray:
     return divide_nonzero(emission, energy / 1e3)
 
 
-def _calculate_fleet_rates(fleet: Fleet, timeline: FloatArray) -> None:
+def _calculate_fleet_rates(fleet: Fleet) -> None:
     """
     Calculate the achieved charter and freight rates of the vessels, then the fleet's.
 
@@ -595,28 +594,28 @@ def _calculate_fleet_rates(fleet: Fleet, timeline: FloatArray) -> None:
     ----------
     fleet
         Fleet whose charter and freight rates are calculated.
-    timeline
-        Simulation timeline, in years.
     """
     for vessel in fleet.vessels:
-        _calculate_achieved_rates(vessel, timeline)
+        _calculate_achieved_rates(vessel)
 
     _aggregate_fleet_freight_rate(fleet)
 
 
-def _calculate_achieved_rates(vessel: Vessel, timeline: FloatArray) -> None:
+def _calculate_achieved_rates(vessel: Vessel) -> None:
     """
-    Calculate the vessel's achieved charter and freight rates at each time-step.
+    Calculate the vessel's achieved charter and freight rates at each reported step.
+
+    The expenses and cargo-miles are those reported; past the end date they are held
+    at the last reported ones.
 
     Parameters
     ----------
     vessel
         Vessel whose rates are calculated.
-    timeline
-        Simulation timeline, in years.
     """
     results = vessel.results
-    cargo_miles = vessel.expectation.cargo_miles
+    timeline = results.context.reported_timeline
+    cargo_miles = results.cargo_miles
     expenses = _sum_operating_expenses(vessel)
 
     for idx, time in enumerate(timeline):
@@ -695,7 +694,7 @@ def _aggregate_fleet_freight_rate(fleet: Fleet) -> None:
     for vessel in fleet.vessels:
         count = counts[vessel.name]
         charter_rate = vessel.results.cargo_charter_rate
-        cargo_miles = vessel.expectation.cargo_miles
+        cargo_miles = vessel.results.cargo_miles
 
         # a NaN count stays active so it surfaces in the rate instead of being
         # dropped silently

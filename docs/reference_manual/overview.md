@@ -116,7 +116,9 @@ A time step is written as a date:
 
 `Date "dd-mm-yyyy"`, `Date "dd/mm/yyyy"` or `Date "yyyy-mm-dd"`.
 
-For convenience the keyword `Start` stands for the `StartDate` defined in the `ModelDefinition`. Every `Start` and `Date` read in the `EVENTS` section becomes a time step of the simulation; the start date is always one, whether or not a file names it.
+For convenience the keyword `Start` stands for the `StartDate` defined in the `ModelDefinition`. Every `Start` and `Date` read in the `EVENTS` section becomes a date of the timeline; the start date is always one, whether or not a file names it.
+
+The simulation takes a time step at each date of the timeline up to the [EndDate](model_definition.md#enddate) of the `ModelDefinition`, the last date by default, and writes its results for those dates. The dates after the end date are only looked ahead over: the expectations the fleets and producers decide on reach the last date, but no time step is taken there and an event dated there is never applied.
 
 Changes to nodes apply at the last date read before them in the file, so a node block must follow a `Start` or a `Date`. There is no order to keep: the dates of all `EVENTS` files are collected and sorted, and a file may name its dates in any order. Where two files change the same attribute at the same date, the file included later wins, and a block under `Start` runs before a block dated on the start date. A date earlier than the start date is an error.
 

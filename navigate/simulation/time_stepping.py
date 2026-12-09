@@ -129,7 +129,9 @@ class Simulation:
     general_nodes
         General nodes of the deck.
     dateline
-        Dates of the simulation timeline, the start date first.
+        Dates of the timeline the simulation looks ahead over, the start date first.
+    reported_dates
+        Dates the simulation steps through and reports, the dateline to the end date.
     infeasible_lp_file
         File the bunkering LP writes an infeasible model to, its IIS beside it.
     """
@@ -139,6 +141,7 @@ class Simulation:
         nodes: Nodes,
         general_nodes: GeneralNodes,
         dateline: DateArray,
+        reported_dates: DateArray,
         infeasible_lp_file: Path,
     ) -> None:
         check_runnable(nodes)
@@ -147,11 +150,14 @@ class Simulation:
         self.general_nodes: GeneralNodes = general_nodes
         self._infeasible_lp_file: Path = infeasible_lp_file
 
-        # the simulation's dates, the elapsed time in years since the start date, and
-        # the size in years of the time step ending at each date
+        # the dates the simulation looks ahead over, the elapsed time in years since the
+        # start date, and the size in years of the time step ending at each date
         self.dateline: DateArray = dateline
         self.timeline: FloatArray = dates_to_years(self.dateline, self.dateline[0])
         self._step_lengths: FloatArray = step_lengths(self.timeline)
+
+        # the time steps the simulation runs and reports, the timeline to the end date
+        self._reported_timeline: FloatArray = self.timeline[: reported_dates.size]
 
         # the index of the current time step, and its size in years
         self._idx: int = 0
@@ -183,7 +189,7 @@ class Simulation:
 
     def step(self, inputs_changed: bool) -> None:
         """
-        Perform the time step of the next date in the dateline, its events applied.
+        Perform the time step of the next reported date, its events applied.
 
         Parameters
         ----------
@@ -214,7 +220,7 @@ class Simulation:
             complete_vessel_results(vessel)
 
         for fleet in self.nodes.fleets.values():
-            complete_fleet_results(fleet, self.timeline)
+            complete_fleet_results(fleet)
             self._global_results.add_vessel_aggregate_results(fleet.results)
 
         for port in self.nodes.ports.values():
@@ -280,7 +286,7 @@ class Simulation:
         nodes = self.nodes
 
         context = ResultsContext.from_nodes(
-            self.timeline,
+            self._reported_timeline,
             nodes.fuels,
             nodes.emissions,
             self.general_nodes.model_definition.emissions_lifetime,

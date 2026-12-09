@@ -21,12 +21,12 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True, eq=False)
 class ResultsContext:
     """
-    The timeline, fuels and emissions of a run, shared by all of its results.
+    The reported timeline, fuels and emissions of a run, shared by all of its results.
 
     Parameters
     ----------
-    timeline
-        Simulation timeline, in years.
+    reported_timeline
+        Time steps the run reports, the timeline to the end date, in years.
     lower_heating_value
         Lower heating value per fuel, in GJ/t; its keys are the fuels of the run.
     fuel_type
@@ -38,7 +38,7 @@ class ResultsContext:
         keys are the emissions of the run.
     """
 
-    timeline: FloatArray
+    reported_timeline: FloatArray
     lower_heating_value: dict[str, float]
     fuel_type: dict[str, FuelTypeID]
     liquid_market_fuels: frozenset[str]
@@ -47,7 +47,7 @@ class ResultsContext:
     @classmethod
     def from_nodes(
         cls,
-        timeline: FloatArray,
+        reported_timeline: FloatArray,
         fuels: dict[str, Fuel],
         emissions: dict[str, Emission],
         emissions_lifetime: float,
@@ -57,8 +57,8 @@ class ResultsContext:
 
         Parameters
         ----------
-        timeline
-            Simulation timeline, in years.
+        reported_timeline
+            Time steps the run reports, the timeline to the end date, in years.
         fuels
             All fuels in the simulation.
         emissions
@@ -91,7 +91,7 @@ class ResultsContext:
             global_warming_potential[name] = float(potential)
 
         return cls(
-            timeline=timeline,
+            reported_timeline=reported_timeline,
             lower_heating_value=lower_heating_value,
             fuel_type=fuel_type,
             liquid_market_fuels=frozenset(liquid_market_fuels),
@@ -146,7 +146,8 @@ class ResultsContext:
         dict[FuelTypeID, FloatArray]
             Energy per fuel type, in GJ; 0 for a type no fuel of the run has.
         """
-        energy = {fuel_type: np.zeros(self.timeline.shape) for fuel_type in FuelTypeID}
+        shape = self.reported_timeline.shape
+        energy = {fuel_type: np.zeros(shape) for fuel_type in FuelTypeID}
 
         for fuel_name, fuel_energy in self.calculate_energy(mass).items():
             energy[self.fuel_type[fuel_name]] += fuel_energy

@@ -166,7 +166,7 @@ aside.
 - An expectation class has a method only for what an assignment cannot say:
   a `reset_*` clears the fields one event clears together.
 - The results classes (`navigate/core/results/`) are dataclasses written and
-  read as plain fields, sharing the run-wide timeline, fuel and emission
+  read as plain fields, sharing the reported timeline, fuel and emission
   constants and the conversions by them in `ResultsContext`. A time step
   writes a result in the quantity it computed (a mass, a ton of each
   emission, a price per ton), for `post_process` to convert and combine
