@@ -114,7 +114,7 @@ def show(*pages):
 # Lantern's plots: the plots.yaml of the copied deck, or Session 1's, with this deck as the reference
 source = "plots.yaml" if os.path.exists("plots.yaml") else "{root}/docs/notebooks/notebook_1/copper_trade/plots.yaml"
 with open(source, encoding="utf-8") as file:
-    catalogue = file.read().replace("copper_trade:", "my_simulation:").replace("basecase_mid_regulation:", "my_simulation:")
+    catalogue = file.read().replace("copper_trade:", "my_simulation:").replace("basecase_mid_regulation:", "my_simulation:").replace("imo_proposal:", "my_simulation:")
 with open("plots.yaml", "w", encoding="utf-8") as file:
     file.write(catalogue)
 

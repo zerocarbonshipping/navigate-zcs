@@ -32,7 +32,8 @@ fleet or a worldwide policy, from the library's modules). Each family's decks ar
 built the same way, so look first for an entry of the same family. An entry
 marked "variant" has no full prompt of its own: take the full prompt of the entry
 it names, and change what its list of differences says. Everything the list does
-not change comes from that full prompt.
+not change comes from that full prompt. A variant of a variant applies both lists,
+its model's first.
 
 | Family | Entry | The question it answers | Scale | Ships | Policy | What the case changes | Tested on 1.1.0 |
 |---|---|---|---|---|---|---|---|
@@ -48,7 +49,8 @@ not change comes from that full prompt.
 | Regional network | Island trade in the South Pacific: biodiesel sold at two ports only | Can a regional bulk trade switch to biodiesel when only its main ports supply it? | A region: five ports in the South Pacific, no fixed order | 6 Handysize bulk carriers (GIVEN) | CII (tracked only) and a net-zero framework with the deck's own values | One run: the fuel choice when FAME is sold at two ports only | 2026-12-04, Haiku |
 | Regional network | Two fleets in the Baltic: what the owners' efficiency choices are worth | How much do the owners' efficiency choices matter on the same trades? | A region: four Baltic ports, two `TRAMP` routes | Two groups of owners, each 2 mid-range (47,000 DWT) and 3 coastal (7,500 DWT) tankers (GIVEN) | CII, net-zero framework, EU ETS, FuelEU (the deck's own) | Technology: eight efficiency measures, fitted by one group only | 2026-12-04, Haiku |
 | Regional network | Caribbean shipping under global and EU rules | How are a region's own ships affected by global and EU rules, today and if extended to them? | A region: the Caribbean | 330 regional ships and 40 feeders | Global fuel standard (two tiers), EU ETS, FuelEU | Coverage: the feeders only, then the regional ships too | 2026-12-04, Haiku |
-| Global case | Session 2's global case: the world fleet from the library's modules | What does the world fleet burn to 2050 under a global fuel standard? | The world | The library's whole fleet | EU ETS, FuelEU, global fuel standard | One run: no comparison | 2026-12-04, Haiku |
+| Global case | The world fleet under an IMO proposal: MEPC 85/3/8 by default, or another proposal from `simulations/scenarios/` | What does the world fleet burn to 2050 under an IMO proposal? | The world | The library's fleets, split international and domestic | EU ETS, FuelEU, the IMO Net-Zero Framework's fuel intensity requirement as proposed | One run, or one proposal against another | 2026-12-09, Haiku |
+| Global case | Session 2's global case: the world fleet from the library's modules (variant) | What does the world fleet burn to 2050 under a global fuel standard? | The world | The library's whole fleet | EU ETS, FuelEU, global fuel standard | One run: no comparison | 2026-12-04, Haiku, as a full prompt |
 | Global case | No or strong global regulation (variant) | What does the world fleet burn under EU rules only, or a strict global standard? | The world | The library's whole fleet | EU ETS and FuelEU; with or without a strict global standard | The policy's strength | not yet |
 | Global case | Business as usual: international and domestic fleets (variant) | What do international and domestic ships burn under today's rules? | The world | The library's fleets, split international and domestic | EU ETS and FuelEU | The fleets' split by coverage | not yet |
 | Global case | A global study: the cost of waiting (variant) | What does starting a global fuel standard late cost? | The world | The library's whole fleet | Global fuel standard, EU ETS, FuelEU | Timing: the standard on time vs delayed | 2026-12-04, Haiku, through the start-up prompt and rebuilt from its entry |
@@ -90,7 +92,7 @@ and the entry says so up front:
 ## Levers and Horizon studies
 
 Read this only for a Horizon study: on Colab, always; locally, when the person
-has said yes to levers and a Horizon study. Two
+has said yes to levers and a Horizon study. Three
 decks carry a working set: copy the one your deck was copied from, then keep
 the levers whose nodes your deck has, drop the others, and rename a regional
 lever to your deck's region. A number written as a literal in an `.inc` file
@@ -99,7 +101,8 @@ cannot be a lever until it is a Variable.
 | Lever set | Levers (multipliers, 1.0 = the deck) | Switches (0 or 1) |
 |---|---|---|
 | Session 1, `docs/notebooks/notebook_1/copper_trade/` (`copper_trade.unc`, `includes/levers.inc`) | OIL_PRICE, LNG_PRICE, EU_ETS_PRICE, FUELEU_TARGET, FUELEU_PENALTY, CHILE_ELECTRICITY_PRICE, EUROPE_ELECTRICITY_PRICE, BIOMASS_AVAILABILITY, BIOGENIC_CO2_AVAILABILITY, TRADE_GROWTH | EU_RULES_WHOLE_VOYAGE, FREEZE_EFFICIENCY, NO_FUELEU, NO_EU_ETS |
-| Session 2, `docs/notebooks/notebook_2/global_case/` (`basecase_*.unc`, `includes/*levers.inc`) | OIL_PRICE, LNG_PRICE, EU_ETS_PRICE, FUELEU_TARGET, FUELEU_PENALTY, GLOBAL_STANDARD_TARGET, GLOBAL_STANDARD_PENALTY, EFUEL_ELECTRICITY_PRICE, BIOMASS_SHARE_FOR_SHIPPING, PLANT_BUILD_LIMIT, TRADE_GROWTH | NO_EU_ETS, NO_FUELEU, NO_GLOBAL_STANDARD, EU_RULES_WORLDWIDE, FREEZE_EFFICIENCY; GRID (`coarse` or `yearly`) |
+| Session 2, `docs/notebooks/notebook_2/global_case/` (`basecase_*.unc`, `includes/*levers.inc`) | OIL_PRICE, LNG_PRICE, EU_ETS_PRICE, FUELEU_TARGET, FUELEU_PENALTY, GLOBAL_STANDARD_TARGET, GLOBAL_STANDARD_PENALTY, EFUEL_ELECTRICITY_PRICE, BIOMASS_SHARE_FOR_SHIPPING, BIOGENIC_CO2_AVAILABILITY, PLANT_BUILD_LIMIT, TRADE_GROWTH | NO_EU_ETS, NO_FUELEU, NO_GLOBAL_STANDARD, EU_RULES_WORLDWIDE, FREEZE_EFFICIENCY; GRID (`coarse` or `yearly`) |
+| IMO proposal, `docs/notebooks/notebook_5/imo_proposal/` (`imo_proposal.unc`, `includes/*levers.inc`) | Session 2's; GLOBAL_STANDARD_TARGET and GLOBAL_STANDARD_PENALTY scale the proposal's `imo_nzf_threshold` and `imo_nzf_remedial_cost`, which every proposal in `simulations/scenarios/0_includes/` names alike | Session 2's; NO_GLOBAL_STANDARD takes every ship out of `imo_nzf` |
 
 Tested on 1.1.0 (2026-12-04, Haiku, local install) on the crude oil case of
 Session 5 (no policy, plants in the library's `middle_east`), copied from
@@ -660,39 +663,82 @@ Run the deck three ways, one after the other, by changing its policy Include lin
 ````
 <!-- /bank:caribbean -->
 
-### Session 2's global case: the world fleet from the library's modules
-<!-- bank:world-fleet -->
-<!-- tested-prompt: 8408606c5bbd -->
-**The global case of Session 2, rebuilt from scratch.** The world
-fleet, as the data library describes it, from 2026 to 2050 on Session 2's coarse
-grid, under EU ETS, FuelEU and a moderate global fuel standard: Session 2's
-`basecase_mid_regulation` deck.
+### The world fleet under an IMO proposal
+<!-- bank:imo-proposal -->
+<!-- tested-prompt: 1a7efbe3ed2f -->
+**The base of the global family.** The world fleet, split into international and
+domestic ships as the data library describes them, from 2026 to 2050 on Session
+2's coarse grid, under the EU ETS, FuelEU and the GHG Fuel Intensity requirement of
+the IMO Net-Zero Framework as MEPC 85/3/8 proposes it. The repository runs this
+proposal and three others year by year in `simulations/scenarios/`; this deck is
+`docs/notebooks/notebook_5/imo_proposal/`, with Session 2's levers in its `.unc`.
+Another proposal replaces one file: `includes/imo_proposal.inc` becomes a copy of
+its file in `simulations/scenarios/0_includes/` (`iswg_ghg_23_2_6`, Norway, with
+credits for zero- and near-zero-emission fuels; `mepc_85_3_17`, Liberia, and
+`mepc_85_7_30`, Djibouti et al., both with detention in place of remedial units).
+On Colab, `_new_case.py imo-proposal PROPOSAL` does the copy.
 
-**Tested:** 2026-12-03 on Navigate 1.1.0, built cold on Haiku: only the library's
-expected warnings, and the same results as Session 2's deck on the coarse grid to
-the digit. A first version that said "DefaultFleet: international shipping only"
-was read as the international and domestic pair: say "the world fleet".
+**Tested:** the deck in `docs/notebooks/notebook_5/imo_proposal/` ran on Navigate
+1.1.0 (2026-12-09) on the coarse grid with only the library's expected warnings,
+its `.unc` at every lever 1 and every switch 0 gave the same results to the digit,
+and the IMO switch and target lever both move them. 2026-12-09, the prompt built
+cold on Haiku: only the library's expected warnings, and the reference deck's
+results to the digit (1,193 Mt in 2026, 594 Mt in 2050, 51 % alternative fuels).
 
 ````text
 You are helping me build and run a simulation deck for Navigate, the shipping decarbonisation model. Write the files yourself; do not only describe them.
 
-Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. docs/notebooks/notebook_2/global_case/ holds this case, already built: take its structure, and the numbers this prompt gives. Where this prompt and the guide disagree, this prompt wins.
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md in it and follow it. docs/notebooks/notebook_5/imo_proposal/ holds this case, already built, and simulations/scenarios/mepc_85_3_8/ the same proposal year by year: take their structure. Where this prompt and the guide disagree, this prompt wins.
 
 THE DECK
 A new folder, simulations/user/my_simulation/, with my_simulation.nav and its includes/.
 
 THE CASE
-The world fleet, 2026 to 2050, as the data library describes it, under EU ETS, FuelEU Maritime and a moderate global fuel standard.
-1. DEFINE: one Load line for each library module: the model definition, the fleets (Load DefaultFleet, the library's world fleet; not the DefaultFleetInternational and DefaultFleetDomestic pair, and no voyage module), the ports, emissions, feedstocks, fuels, producers, plants, regions, sources, transport and regulations (DefaultRegulation: EU ETS and FuelEU); then your includes/regulation.inc; then DefaultCalibration. Do not restate any of their nodes.
-2. includes/regulation.inc, the global fuel standard: Regulation "gfs" with Measure = INTENSITY, Scheme = FLEXIBLE, Scope = WTW, IncludeSlip = TRUE, every emission and fuel, Jurisdiction = Port("port_global") and Port("port_europe"), set_include_vessel("*", TRUE), set_vessel_threshold("*", Forecast("gfs_target_reduction")), RemedialCost = Forecast("gfs_remedial_unit"). Two Forecasts, Extrapolate = FLAT:
-   gfs_target_reduction, a fraction of 93.3 gCO2eq/MJ (Multiplier = 93.3): 01-01-2025 1.00, 31-12-2027 1.00, 01-01-2028 0.96, 01-01-2029 0.94, 01-01-2030 0.95, 01-01-2035 0.75, 01-01-2050 0.30
-   gfs_remedial_unit, USD per t of excess emission: 01-01-2025 0, 31-12-2027 0, 01-01-2028 300, 01-01-2050 300
-3. EVENTS: Load DefaultConverterAvailable, then includes/time_steps.inc, a coarse grid: Start, a Date on 01-01 of 2027, 2030, 2034, 2038, 2042, 2046 and 2050, and End. No DefaultTimeStepYearly. This is Session 2's grid: add no 2028 step, though the standard starts then.
+The world fleet, 2026 to 2050, as the data library describes it, split into international and domestic ships, under EU ETS, FuelEU Maritime and the IMO Net-Zero Framework's GHG Fuel Intensity requirement as MEPC 85/3/8 proposes it.
+1. DEFINE: one Load line for each library module: the model definition, the fleets (DefaultFleetInternational and DefaultFleetDomestic), the ports and the voyages (DefaultPort, DefaultVoyageInternational and DefaultVoyageDomestic), emissions, feedstocks, fuels, producers, plants, regions, sources, transport and regulations (DefaultRegulation: EU ETS and FuelEU); then your includes/imo_proposal.inc; then DefaultCalibration. Do not restate any of their nodes.
+2. includes/imo_proposal.inc: a copy of simulations/scenarios/0_includes/mepc_85_3_8.inc, unchanged, with a comment line saying so after its licence header. Its numbers are the proposal's, sourced in its comments: they are neither GIVEN nor INVENTED.
+3. EVENTS: Load DefaultConverterAvailable, then includes/time_steps.inc, a coarse grid: Start, a Date on 01-01 of 2027, 2030, 2034, 2038, 2042, 2046 and 2050, and End. No DefaultTimeStepYearly. This is Session 2's grid: add no step for the proposal's own dates.
 A run takes a few minutes; if it runs past thirty, stop it and tell me.
 
 BEFORE YOU TELL ME IT WORKS
-Report as the guide says, then tell me, from the results file: the well-to-wake emissions of all the fleets in 2026 and in 2050 (Mt CO2e per year); the share of alternative fuels (everything but fuel oil and LNG) in the energy consumed in 2050; the three biggest fuels in 2050. For comparison, Session 2's deck on the same grid gives about 1,187 Mt in 2026, 657 Mt in 2050 and 48 % alternative fuels in 2050, with fuel oil, blue ammonia and bio-methanol the three biggest fuels. Say how close you are, and if you are far off, what in your deck could explain it.
+Report as the guide says, then tell me, from the results file: the well-to-wake emissions of all the fleets in 2026 and in 2050 (Mt CO2e per year); the share of alternative fuels (everything but fuel oil and LNG) in the energy consumed in 2050; the three biggest fuels in 2050. For comparison, the deck in docs/notebooks/notebook_5/imo_proposal/ on the same grid gives about 1,193 Mt in 2026, 594 Mt in 2050 and 51 % alternative fuels in 2050, with fuel oil, blue ammonia and bio-methanol the three biggest fuels. Say how close you are, and if you are far off, what in your deck could explain it.
 ````
+<!-- /bank:imo-proposal -->
+
+### Session 2's global case: the world fleet from the library's modules
+<!-- bank:world-fleet -->
+
+**Variant of "The world fleet under an IMO proposal" above.** The global case of
+Session 2, rebuilt from scratch: the world fleet as one, under EU ETS, FuelEU and
+a moderate global fuel standard of Session 2's own (`gfs`, after the MEPC 83 draft):
+Session 2's `basecase_mid_regulation` deck.
+
+**Build it from the full prompt of "The world fleet under an IMO proposal", with these differences:**
+- docs/notebooks/notebook_2/global_case/ holds this case, already built: take its
+  structure, and the numbers this variant gives.
+- Fleets: Load DefaultFleet, the library's world fleet; not the
+  DefaultFleetInternational and DefaultFleetDomestic pair, and no voyage module
+  (keep DefaultPort).
+- Regulation: your includes/regulation.inc in place of includes/imo_proposal.inc,
+  the global fuel standard: Regulation "gfs" with Measure = INTENSITY, Scheme =
+  FLEXIBLE, Scope = WTW, IncludeSlip = TRUE, every emission and fuel, Jurisdiction =
+  Port("port_global") and Port("port_europe"), set_include_vessel("*", TRUE),
+  set_vessel_threshold("*", Forecast("gfs_target_reduction")), RemedialCost =
+  Forecast("gfs_remedial_unit"). Two Forecasts, Extrapolate = FLAT:
+  gfs_target_reduction, a fraction of 93.3 gCO2eq/MJ (Multiplier = 93.3):
+  01-01-2025 1.00, 31-12-2027 1.00, 01-01-2028 0.96, 01-01-2029 0.94, 01-01-2030
+  0.95, 01-01-2035 0.75, 01-01-2050 0.30;
+  gfs_remedial_unit, USD per t of excess emission: 01-01-2025 0, 31-12-2027 0,
+  01-01-2028 300, 01-01-2050 300.
+- Comparison: Session 2's deck on the same grid gives about 1,187 Mt in 2026,
+  657 Mt in 2050 and 48 % alternative fuels in 2050, with fuel oil, blue ammonia
+  and bio-methanol the three biggest fuels.
+
+**Tested:** 2026-12-03 on Navigate 1.1.0, as a full prompt, built cold on Haiku:
+only the library's expected warnings, and the same results as Session 2's deck on
+the coarse grid to the digit. A first version that said "DefaultFleet:
+international shipping only" was read as the international and domestic pair: say
+"the world fleet". Not yet built as this variant.
 <!-- /bank:world-fleet -->
 
 ### No or strong global regulation
@@ -717,14 +763,12 @@ standard as well.
 ### Business as usual: international and domestic fleets
 <!-- bank:business-as-usual -->
 
-**Variant of "Session 2's global case" above.** Session 2's business-as-usual
-deck: each ship class split into an international and a domestic fleet, which
-sail and are covered differently, under the EU ETS and FuelEU only.
+**Variant of "The world fleet under an IMO proposal" above.** Session 2's
+business-as-usual deck: each ship class split into an international and a domestic
+fleet, which sail and are covered differently, under the EU ETS and FuelEU only.
 
-**Build it from the full prompt of "Session 2's global case", with these differences:**
-- Fleets: DefaultFleetInternational and DefaultFleetDomestic instead of
-  DefaultFleet, with DefaultVoyageInternational and DefaultVoyageDomestic.
-- No global fuel standard: leave out `includes/regulation.inc`.
+**Build it from the full prompt of "The world fleet under an IMO proposal", with these differences:**
+- No IMO measure: leave out `includes/imo_proposal.inc`.
 - Compare with Session 2's `business_as_usual` on the same grid.
 
 **Tested:** not yet built.

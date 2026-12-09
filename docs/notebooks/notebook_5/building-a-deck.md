@@ -91,6 +91,9 @@ A `.inc` file also takes `Import <Type> "<name>"` (a node from the library) and
     template for named ports (fleet, route, ports, fuel production, regions,
     producers, fuel delivery, EU policy), which the specific-trade prompts follow.
     Its `.unc` file and `includes/levers.inc` show how a deck takes levers;
+  - `docs/notebooks/notebook_5/imo_proposal/`: the world fleet, international and
+    domestic, under an IMO proposal copied from `simulations/scenarios/0_includes/`
+    (MEPC 85/3/8), with Session 2's levers, on Session 2's grids;
   - `docs/notebooks/notebook_2/global_case/`: Session 2's world fleet from the
     library's modules, under no, mid and strong global regulation, on a yearly or
     a coarse time grid (`--set GRID=yearly` or `coarse`);
@@ -250,7 +253,9 @@ and listed in the `.nav` header.
   | Entry | Folder to copy | Its deck |
   |---|---|---|
   | Session 1's copper trade, and its variants | `docs/notebooks/notebook_1/copper_trade/` | `copper_trade.nav` |
+  | The world fleet under an IMO proposal | `docs/notebooks/notebook_5/imo_proposal/` | `imo_proposal.nav` (another proposal: copy its file in `simulations/scenarios/0_includes/` over `includes/imo_proposal.inc`) |
   | Session 2's global case, and its variants | `docs/notebooks/notebook_2/global_case/` | `basecase_mid_regulation.nav` (keep this one, delete the other `.nav` and `.unc` files) |
+  | Business as usual | `docs/notebooks/notebook_2/global_case/` | `business_as_usual.nav` (keep this one, delete the other `.nav` and `.unc` files) |
   | The example rebuilds | `simulations/examples/example_1/` to `example_3/` | `example_1.nav` to `example_3.nav` |
 
   The Rhine and Caribbean entries name no deck to copy: their full prompts give

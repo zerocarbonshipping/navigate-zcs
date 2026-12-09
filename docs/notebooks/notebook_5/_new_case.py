@@ -4,16 +4,21 @@
 """
 Start a case in simulations/user/my_simulation from the deck of a prompt bank entry.
 
-    python docs/notebooks/notebook_5/_new_case.py ENTRY
+    python docs/notebooks/notebook_5/_new_case.py ENTRY [PROPOSAL]
 
 ENTRY is the bank entry the case follows, as prompt-bank.md marks it
-(<!-- bank:ENTRY -->): copper, gulf-china, world-fleet, rhine, ... The script
+(<!-- bank:ENTRY -->): copper, gulf-china, imo-proposal, world-fleet, rhine, ...
+PROPOSAL, for imo-proposal only, is the IMO proposal the case starts from: the
+name of a file in simulations/scenarios/0_includes/ (mepc_85_3_8 by default,
+iswg_ghg_23_2_6, mepc_85_3_17, mepc_85_7_30). The script
 
 - moves a case already in my_simulation to my_simulation_1 (or the next free number);
 - copies the entry's working deck into my_simulation, without the outputs of
   earlier runs, and names it my_simulation.nav (and its levers deck
-  my_simulation.unc); Session 2's deck is fixed to its coarse time grid, so that
-  the .nav runs without --set;
+  my_simulation.unc); a deck with a %GRID% time grid (Session 2, imo-proposal) is
+  fixed to its coarse grid, so that the .nav runs without --set;
+- for imo-proposal with another PROPOSAL, copies that proposal's file over
+  includes/imo_proposal.inc;
 - for an entry whose full prompt gives every file (rhine, norway, caribbean),
   makes an empty my_simulation/includes/ instead;
 - prints what it did.
@@ -33,6 +38,8 @@ CASE = USER / "my_simulation"
 
 SESSION_1 = ("docs/notebooks/notebook_1/copper_trade", "copper_trade")
 SESSION_2 = ("docs/notebooks/notebook_2/global_case", "basecase_mid_regulation")
+IMO = ("docs/notebooks/notebook_5/imo_proposal", "imo_proposal")
+PROPOSALS = ROOT / "simulations" / "scenarios" / "0_includes"
 
 # each bank entry: the folder of the deck it builds from, and that deck's name; None: no deck to copy
 ENTRIES = {
@@ -45,6 +52,7 @@ ENTRIES = {
     "mainline-feeders": ("simulations/examples/example_1", "example_1"),
     "south-pacific": ("simulations/examples/example_2", "example_2"),
     "baltic-tankers": ("simulations/examples/example_3", "example_3"),
+    "imo-proposal": IMO,
     "world-fleet": SESSION_2,
     "other-regulation": SESSION_2,
     "cost-of-waiting": SESSION_2,
@@ -60,11 +68,17 @@ OUTPUTS = shutil.ignore_patterns("*.parquet", "*.log", "*.prof", "*.lp", "plots"
 
 
 def main() -> int:
-    if len(sys.argv) != 2 or sys.argv[1] not in ENTRIES:
+    proposals = sorted(path.stem for path in PROPOSALS.glob("*.inc"))
+    arguments = sys.argv[1:]
+    usable = (len(arguments) == 1 and arguments[0] in ENTRIES) or (
+        len(arguments) == 2 and arguments[0] == "imo-proposal" and arguments[1] in proposals
+    )
+    if not usable:
         sys.stderr.write(__doc__ or "")
         sys.stderr.write("\nentries: " + ", ".join(ENTRIES) + "\n")
+        sys.stderr.write("proposals, for imo-proposal: " + ", ".join(proposals) + "\n")
         return 2
-    entry = sys.argv[1]
+    entry = arguments[0]
 
     if CASE.exists():
         number = 1
@@ -94,6 +108,10 @@ def main() -> int:
         nav.write_text(text.replace("%GRID%", "coarse"), encoding="utf-8")
         print("fixed my_simulation.nav to the coarse time grid (my_simulation.unc keeps %GRID% for Horizon)")
     print(f"{entry}: copied {folder}/{deck}.nav to simulations/user/my_simulation/my_simulation.nav")
+    if len(arguments) == 2 and arguments[1] != "mepc_85_3_8":
+        proposal = PROPOSALS / f"{arguments[1]}.inc"
+        shutil.copyfile(proposal, CASE / "includes" / "imo_proposal.inc")
+        print(f"replaced includes/imo_proposal.inc with a copy of simulations/scenarios/0_includes/{proposal.name}")
     if (CASE / "my_simulation.unc").exists():
         print("its levers deck is my_simulation.unc")
     else:
