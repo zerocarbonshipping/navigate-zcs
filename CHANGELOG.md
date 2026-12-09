@@ -22,6 +22,11 @@ change.
   would meet and the default calculators nothing references, and exits with 1
   on an error.
 
+### Changed
+- The Producers `epc_global`, `epc_bio` and `epc_fame_europe` are declared in
+  `DefaultProducer`, no longer as default nodes: a deck that names one loads
+  `DefaultProducer`, as well as `DefaultPlant`, whose regional Plants they read.
+
 ## [1.1.0] - 2026-12-02
 
 Writes results schema 1.
