@@ -15,6 +15,13 @@ ships or a share of a library class, never one company's fleet or a single ship,
 except the three that rebuild examples 1 to 3: they take those decks' few ships
 and own numbers as the person's, marked GIVEN.
 
+A deck takes its policy from the list in building-a-deck.md's Deck rules
+(*Policy*), or from its prompt when the prompt spells the policy out in full, as
+the entries for the Rhine, Norway, the Caribbean and the example rebuilds do. Any
+other policy is a second step, after the deck runs: [Building a regulation with an
+AI assistant](building-a-regulation.md), whose tested prompts are in the
+[regulation bank](regulation-bank.md).
+
 [Session 5](notebook_5.ipynb) teaches the process on one case, Session 1's
 copper trade, and shows a regional and a global case as cards. This bank holds
 every tested prompt, so that assistants can start from the closest one and the
@@ -91,8 +98,8 @@ and the entry says so up front:
 
 ## Levers and Horizon studies
 
-Read this only for a Horizon study: on Colab, always; locally, when the person
-has said yes to levers and a Horizon study. Three
+Read this only for a Horizon study, when the person has asked for one: it is not
+part of the start-up prompt (on Colab, `horizon-rules.md` gives the steps). Three
 decks carry a working set: copy the one your deck was copied from, then keep
 the levers whose nodes your deck has, drop the others, and rename a regional
 lever to your deck's region. A number written as a literal in an `.inc` file

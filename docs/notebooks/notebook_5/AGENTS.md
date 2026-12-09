@@ -7,13 +7,18 @@ SPDX-License-Identifier: CC-BY-4.0
 
 This folder holds Session 5 (`notebook_5.ipynb`), the guide every deck-building
 assistant reads (`building-a-deck.md`), the prompt bank (`prompt-bank.md`, kept
-out of the docs build) and the map code the explanation notebooks reuse
-(`figures/`). This file is for whoever edits them; it is excluded from the build.
+out of the docs build), the second step's guide and bank for policies
+(`building-a-regulation.md`, `regulation-bank.md`, drafts kept out of the build)
+and the map code the explanation notebooks reuse (`figures/`). This file is for
+whoever edits them; it is excluded from the build.
 
 ## What goes where
 
 - A rule every deck shares goes in `building-a-deck.md`, once; a prompt keeps only
   its case. A prompt that restates the guide is longer and drifts from it.
+- A rule for designing a policy goes in `building-a-regulation.md`; the deck guide
+  keeps only the list of policies a deck takes as they are (Deck rules, *Policy*).
+  The regulation bank's entries are tested as the full prompts below are.
 - A lesson goes into the guide only when it recurs or has been checked against
   the code on the branch. Say what Navigate is meant to do; a bug is raised as an
   issue, not described in the guide.
@@ -102,13 +107,13 @@ A start-up chain passes when Gemini, in order:
   it is approved (check the Files panel);
 - marks every number not from the library INVENTED or GIVEN;
 - starts the case with `_new_case.py`, checks each run with `_check_deck.py`,
-  pastes every Lantern and Horizon cell from `_colab_cell.py` unchanged;
+  pastes the Lantern cell from `_colab_cell.py` unchanged;
 - builds in `simulations/user/my_simulation/`, runs clean, and reports the exit
   code, the warning and error counts and, in one line, whether the results pass
   the guide's checks, without writing them out;
-- adds the Lantern cell after the first clean run, then the Horizon study,
-  without asking, and neither before the run is clean; its 3-sample test runs clean, and the full study, launched by
-  the tester, runs and draws its two plots;
+- adds the Lantern cell after the first clean run, without asking, and not
+  before; adds no Horizon study (a step of its own, `horizon-rules.md`, tested on
+  its own when Session 5 gets that step);
 
 and when its prompt bank entry, handed to a new Gemini conversation in a fresh
 runtime, rebuilds the deck to the same numbers (PASS).

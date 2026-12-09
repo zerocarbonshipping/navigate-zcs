@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Say which full prompts in prompt-bank.md changed since they were last tested.
+"""Say which full prompts in prompt-bank.md and regulation-bank.md changed since they were last tested.
 
 Each bank entry that holds a full prompt (a ````text block) carries a marker
 `<!-- tested-prompt: <hash> -->`: the fingerprint of the prompt's text when it
@@ -20,7 +20,7 @@ import re
 import sys
 from pathlib import Path
 
-BANK = Path("docs/notebooks/notebook_5/prompt-bank.md")
+BANKS = [Path("docs/notebooks/notebook_5/prompt-bank.md"), Path("docs/notebooks/notebook_5/regulation-bank.md")]
 ENTRY = re.compile(r"<!-- bank:([\w-]+) -->\n(.*?)<!-- /bank:\1 -->", re.S)
 PROMPT = re.compile(r"^````text\n(.*?)^````$", re.S | re.M)
 MARKER = re.compile(r"<!-- tested-prompt: (\w+) -->")
@@ -59,20 +59,28 @@ def record(bank, slug):
 
 
 def main(args):
-    raw = BANK.read_bytes().decode("utf-8")
-    bank = raw.replace("\r\n", "\n")
-    if args[:1] == ["--record"]:
-        for slug in args[1:]:
-            bank = record(bank, slug)
-        BANK.write_bytes((bank.replace("\n", "\r\n") if "\r\n" in raw else bank).encode("utf-8"))
-        args = []
+    recording = args[1:] if args[:1] == ["--record"] else []
     ci = args[:1] == ["--ci"]
-    for slug, now, was in entries(bank):
-        state = "never recorded" if was is None else ("tested" if now == was else "changed since its test")
-        if ci and state != "tested":
-            print(f"::warning file={BANK}::prompt bank entry '{slug}': {state}; test it before the next workshop")
-        elif not ci:
-            print(f"  {slug:24} {state}")
+    unknown = set(recording)
+    for path in BANKS:
+        raw = path.read_bytes().decode("utf-8")
+        bank = raw.replace("\r\n", "\n")
+        slugs = {slug for slug, _, _ in entries(bank)}
+        for slug in unknown & slugs:
+            bank = record(bank, slug)
+        if unknown & slugs:
+            path.write_bytes((bank.replace("\n", "\r\n") if "\r\n" in raw else bank).encode("utf-8"))
+        unknown -= slugs
+        if not ci:
+            print(path.name)
+        for slug, now, was in entries(bank):
+            state = "never recorded" if was is None else ("tested" if now == was else "changed since its test")
+            if ci and state != "tested":
+                print(f"::warning file={path}::prompt bank entry '{slug}': {state}; test it before the next workshop")
+            elif not ci:
+                print(f"  {slug:24} {state}")
+    if unknown:
+        sys.exit(f"no bank entry {sorted(unknown)[0]!r} with a full prompt")
     return 0
 
 

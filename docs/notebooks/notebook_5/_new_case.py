@@ -115,7 +115,7 @@ def main() -> int:
     if (CASE / "my_simulation.unc").exists():
         print("its levers deck is my_simulation.unc")
     else:
-        print("it has no levers deck: write my_simulation.unc and includes/levers.inc before the Horizon study, as colab-rules.md says")
+        print("it has no levers deck: write my_simulation.unc and includes/levers.inc before a comparison or a Horizon study, as colab-rules.md and horizon-rules.md say")
     print("the case is copied and named: change only its .inc files, and never copy, rename or move its files")
     return 0
 

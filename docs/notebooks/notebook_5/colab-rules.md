@@ -20,10 +20,11 @@ it, and do not do the step another way.
   fails, the session has restarted: run the notebook's setup cell (its first code
   cell) again, unchanged.
 - Write no analysis or plotting code of your own: the tools below read the runs,
-  and Lantern and Horizon draw them.
+  and Lantern draws them.
 - Keep the notebook readable: delete every cell you added that failed, or that a
   later cell replaces or repeats. What stays is the working deck's `%%writefile`
-  cells, its last check-run-read cell, the Lantern cell and the Horizon study.
+  cells, its last check-run-read cell and the Lantern cell.
+- Add no Horizon study: it is a step of its own, which the person asks for later.
 
 ## Reading the guide
 
@@ -63,7 +64,7 @@ and "Then offer an explanation notebook": this page replaces them on Colab.
    stop, and tell the person what fails.
 5. **Report**, once the run is clean: the exit code, the warning and error
    counts, and in one line whether the results pass the checks of "Before you say
-   it works". Write out no results (Lantern and Horizon show them), except a
+   it works". Write out no results (Lantern shows them), except a
    number that shows something wrong, and no prompt bank entry unless the person
    asks for one.
 
@@ -82,32 +83,13 @@ until the deck's last run is clean, and says why.
    first case) or `<switch>_1.inc` (the other). Then `_colab_cell.py compare
    <SWITCH>=1` prints the cell that runs the other case and reads it. Run it,
    check it as the first, then ask the person to run the Lantern cell again: it
-   opens both.
-8. **The Horizon study**, under a markdown heading `## Horizon study`, in three
-   cells, in this order:
-   - `_colab_cell.py study`: writes `levers.hor`, Session 1's study (Session 2's
-     for the world fleet) fitted to `my_simulation.unc`: 15 runs, and prints the
-     cell that writes it, which the person can change and run again. Paste it.
-   - `_colab_cell.py test`: runs the study with 3 samples, then removes them. Run
-     it, and fix `my_simulation.unc`, the levers or the study until it runs clean.
-   - `_colab_cell.py run`: the full study, a cell whose title starts with *YOUR
-     CELL*. Do not run it: it takes several minutes, and the person launches it.
-
-   A deck without `my_simulation.unc` (an example's, or one written whole) needs
-   one first: the `.nav` with `Include "includes/levers.inc"` last, and in
-   `levers.inc` a `%NAME%` multiplier on each INVENTED value and on the inputs the
-   question turns on, three to six levers, as `copper_trade`'s do (a lever
-   multiplies a Forecast or a Variable). A copied deck keeps only the levers and
-   switches whose nodes the case still has, as the prompt bank's "Levers and
-   Horizon studies" says. `_colab_cell.py compare`, with no `NAME=VALUE`, runs the
-   `.unc` at its reference: it must give the `.nav`'s results.
-
-   Run Horizon only through these cells: never import it in Python, and never give
-   it a `.nav`, `.unc`, `-d`, `--set` or `--parameter`.
-9. **End**: delete the cells you added that failed or that a later cell replaces,
+   opens both. A deck without `my_simulation.unc` (an example's, or one written
+   whole) gets one first, written with `%%writefile`: the `.nav`'s lines and the
+   switch line. A copied deck
+   keeps only the switches whose nodes the case still has.
+8. **End**: delete the cells you added that failed or that a later cell replaces,
    as "Where you work" says. Then end with this line, on its own:
-   *Your deck runs. Run the two cells marked YOUR CELL: the Lantern cell, then
-   click "Open Lantern" to see the charts; and the Horizon study's last cell, to
-   launch it (several minutes).*
+   *Your deck runs. Run the cell marked YOUR CELL, the Lantern cell, then click
+   "Open Lantern" to see the charts.*
    Then remind the person that Colab forgets the session's files when it ends:
    download `simulations/user/my_simulation/` before closing.

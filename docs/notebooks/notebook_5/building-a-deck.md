@@ -41,8 +41,9 @@ commands for you.
 - **On Colab** (Session 5's setup cell has run when `/content/navigate-zcs`
   exists): follow `docs/notebooks/notebook_5/colab-rules.md`. It comes before
   this page there, says which sections of it to read, and gives the tools for
-  each step (starting the case, checking and running it, the Lantern and Horizon
-  cells).
+  each step (starting the case, checking and running it, the Lantern cell). A
+  Horizon study is not part of the build there: `horizon-rules.md` gives its
+  steps, when the person asks for one.
 
 ## How Navigate works
 
@@ -179,11 +180,7 @@ Every number must come from `assumptions/` and be referenced by name
 (`Forecast("...")`, `Curve("...")`, `Variable("...")`), never copied in as a
 literal. Where the library itself stores a plain number (the conversion costs in a
 Fleet file, the time at sea in a Route file), copy it with a comment naming the
-file it came from. The global fuel standard has no library file: copy its
-Regulation and Forecasts from `docs/notebooks/notebook_2/global_case/includes/`
-(`mid_regulation.inc`, `strong_regulation.inc`) or from a proposal in
-`simulations/scenarios/0_includes/`, with a comment naming the file, and set their
-Jurisdiction to your own ports; they count as sourced, not INVENTED.
+file it came from. A policy's numbers come as the Deck rules' *Policy* says.
 
 The person may give numbers of their own, in the prompt or when they review the
 case sheet, and ask for them to be used. Use those as given, in place of the
@@ -350,16 +347,26 @@ and listed in the `.nav` header.
   declare a Region of your own with the lines of the nearest library region,
   marked INVENTED. The library makes FAME in Europe only: elsewhere it is a
   European import, or a copy of Europe's lines marked INVENTED.
-- A Regulation or Levy you write covers no ship unless it says
-  `set_include_vessel("*", TRUE)` (or names the vessels). The library's `eu_ets` and
-  `fuel_eu` already cover every ship: to cover only some, write
-  `set_include_vessel("*", FALSE)` first, then the vessels it covers. The simplest national
-  carbon price is a copy of the library's `eu_ets` Regulation with its Jurisdiction
-  and RemedialCost changed. A copied or imported library node brings every
-  reference it makes: copying `eu_ets` needs all the fuels it names to exist, so
-  import every one your deck does not already have rather than deleting lines from
-  the copy. Node names are unique across node types: a Regulation cannot share its
-  name with the Forecast that sets its price.
+- **Policy.** Building a deck sets its policy; designing a policy is a second
+  step. A deck takes its policy from one of these, as it is:
+  - none;
+  - the library's EU ETS and FuelEU: `Load DefaultRegulation` on a deck of the
+    library's modules, or, on a deck with its own ports, `Import Regulation
+    "eu_ets"` and `Import Regulation "fuel_eu"` with their Jurisdiction set to the
+    deck's EU ports. Both cover every ship;
+  - a fuel standard copied from a file, unchanged but for its Jurisdiction, set
+    to the deck's ports: an IMO proposal in `simulations/scenarios/0_includes/`, or
+    Session 2's (`docs/notebooks/notebook_2/global_case/includes/mid_regulation.inc`,
+    `strong_regulation.inc`), with a comment naming the file. Its numbers count as
+    sourced, not INVENTED;
+  - a policy the prompt spells out in full, every setting and number, as some
+    full prompts of the prompt bank do.
+
+  Any other policy (a price, target, start date or set of ships of the person's
+  own, a national carbon price, tiers, credits for some fuels) is the second step.
+  Say so in the case sheet, build the deck with the closest choice above, and once
+  it runs, offer the second step, which follows `building-a-regulation.md` (on
+  Colab, say that the second step is not set up there yet).
 - With AllowSpeedManagement on, the ships may sail faster than the route's speeds,
   not only slower. Check `fleet.actual_speed` before reading energy use or ship
   counts.

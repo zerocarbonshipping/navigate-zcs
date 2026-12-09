@@ -7,16 +7,23 @@ SPDX-License-Identifier: CC-BY-4.0
 
 This page is written for the AI assistant that turns a policy, described in a
 prompt or in a text such as an IMO submission or a national law, into a Navigate
-regulation, and for the person checking its work. It comes after [Building a deck
-with an AI assistant](building-a-deck.md): that page's rules on finding Navigate,
-numbers, deck rules and reporting all apply here; this one adds what a policy needs.
-Read both before writing any file. Where the prompt and this page disagree, the
-prompt wins.
+regulation, and for the person checking its work. It is the second step of a case:
+the first, [Building a deck with an AI assistant](building-a-deck.md), builds a deck
+that runs, with a policy taken as it is from the list in its Deck rules (*Policy*);
+this step designs any other policy, in that deck. The first page's rules on
+finding Navigate, numbers, deck rules and reporting all apply here; this one adds
+what a policy needs. Read both before writing any file. Where the prompt and this
+page disagree, the prompt wins.
+
+The deck of the first step stays as it is: its run is the case without the new
+policy, to compare with. Keep its results file under another name (for example
+`no_policy.parquet`) before the first run of this step.
 
 The attributes and commands, with their units, limits and defaults, are on the
 reference manual's [Regulation](../../reference_manual/regulation.md) and
 [Levy](../../reference_manual/levy.md) pages: read both. This page does not repeat
-them; it says which to use for which part of a policy.
+them; it says which to use for which part of a policy. Tested prompts that
+describe a policy are in the [regulation bank](regulation-bank.md).
 
 ## Where the regulation goes
 
@@ -100,10 +107,18 @@ run fails to converge and the person agrees.
 
 ## Rules for every regulation
 
+- A Regulation or Levy you write covers no ship unless it says
+  `set_include_vessel("*", TRUE)` (or names the vessels). The library's `eu_ets` and
+  `fuel_eu` already cover every ship: to cover only some, write
+  `set_include_vessel("*", FALSE)` first, then the vessels it covers.
+- The simplest national carbon price is a copy of the library's `eu_ets` Regulation
+  with its Jurisdiction and RemedialCost changed (the Rhine entry of the prompt
+  bank).
 - Name every Regulation, Levy, Forecast and Variable once across the deck: a
   Regulation cannot share its name with the Forecast that sets its price.
-- A copied library regulation brings every fuel and emission it names: import the
-  missing ones rather than deleting lines.
+- A copied or imported library regulation brings every reference it makes: copying
+  `eu_ets` needs all the fuels it names to exist, so import every one your deck does
+  not already have rather than deleting lines from the copy.
 - Check the time grid against the policy's dates: a coarse grid with no step in the
   first target year never simulates it (`building-a-deck.md`, Deck rules).
 - A Levy with `UpperThreshold` below `LowerThreshold` at any active date stops the
@@ -128,9 +143,8 @@ compliance* and *Regulation*):
 - the remedial units and the regulation's cost (`remedial_units`,
   `regulation_expenses`, or `levy_expenses` for a Levy), and under FLEXIBLE the
   surplus unit price (`regulation.flexibility_cost`);
-- the same deck run without the policy (the IMO deck's `NO_GLOBAL_STANDARD=1` in
-  its `.unc`, or the Include line removed), side by side: emissions, transport
-  costs and fuel mix in 2050.
+- the first step's run, without the new policy, side by side: emissions,
+  transport costs and fuel mix in 2050.
 
 A regulation whose remedial units stay large to the end means the ships cannot
 meet it at its price: say so, rather than read its emissions as the policy's
