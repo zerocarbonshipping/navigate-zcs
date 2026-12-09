@@ -23,11 +23,13 @@ the state before the change and against a frozen baseline.
 Every quick deck reads the fossil oil price through the `%OIL_PRICE_FACTOR%`
 placeholder, so the probe shows how smoothly each deck follows a 1 % higher
 price. Quick decks come as `<feature>_on` and `<feature>_off` pairs, which the
-report contrasts, and as single decks. They read the library in
-`assumptions/` and, through `Include`, files in `development_assumptions/`.
-Every deck of the suite includes `development_assumptions/discount_rate.inc`,
-so the large decks are copies of the scenarios with that include added, which
-do not follow later edits to the scenarios.
+report contrasts, as single decks, and as one family of four `horizon` decks,
+which it does not contrast ([quick/README.md](quick/README.md)). They read the
+library in `assumptions/` and, through `Include`, files in
+`development_assumptions/`. Every deck of the suite includes
+`development_assumptions/discount_rate.inc`, so the large decks are copies of
+the scenarios with that include added, which do not follow later edits to the
+scenarios.
 
 Each deck runs as a subprocess of the interpreter that runs the suite, against
 the checkout's own `assumptions/`, with HiGHS on 4 threads, three decks at a

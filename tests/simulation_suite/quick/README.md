@@ -18,6 +18,13 @@ returned can change with any change to the model
 ([Equally cheap solutions](../../../docs/reference_manual/bunker_options.md#equally-cheap-solutions)).
 A claim below that rests on a tie names it as one.
 
+The end of the look-ahead comes as a family of four, `horizon_00`,
+`horizon_05`, `horizon_10` and `horizon_25`, that differ only in their
+`dates.inc`, the years their grid runs past the `EndDate` they share. The
+report contrasts `_on` and `_off` pairs alone: it compares each member with
+its own run on the other side, never with the other members, which their
+headers and row below compare instead.
+
 - `<deck>/<deck>.nav` is a deck; its header says what it isolates, what its
   partner differs in and which result shows the feature working.
 - `0_includes/` is not a deck. `base.inc` is the base every deck shares: the
@@ -28,7 +35,8 @@ A claim below that rests on a tie names it as one.
   layers the decks share.
 - Every deck runs yearly from 2026 to 2050 (`DefaultTimeStepYearly`), long
   enough for a regulation to tighten, plants to be built and vessels to reach
-  retrofit windows and scrapping age.
+  retrofit windows and scrapping age. The `horizon` decks report to 2050 too,
+  and add yearly `Date`s after it to look ahead over.
 - Every deck reads the fossil oil price through `%OIL_PRICE_FACTOR%`, a
   multiplier on `fossil_fuel_oil_price_global`, so a run must set it:
 
@@ -51,6 +59,7 @@ on HiGHS.
 | `order_cheaper_later` | the plant's CAPEX halving from 2030 to 2040 / flat, under a tightening intensity standard | the timing of orders as plants get cheaper | `producer.development` 3.25 a year from 2028 on and off; `plant.investment_cost` from 700 USD/t to 550 by 2040 on, 700 off |
 | `feed_limit_rise` | biogenic CO2 for the plants limited to 0, 1, 2 and 3 Mt a year from 2026, 2030, 2035 and 2040 / unlimited, under a tightening intensity standard | a feed limit on the plants ordered | on, e-diesel `global.bunker_mass` held at 312.5, 625 and 937.5 kt a year from 2033, 2035 and 2040, `producer.development` 8.56 in 2032 and 2037, `remedial_units` and `bunker_price` 4,435 USD/t where short; off, 3.25 plants a year |
 | `order_slots` | one plant a year of three types alike but for a lead time of 3, 3 and 1 years, under a tightening intensity standard; no partner | which plant type takes the producer's limited orders | `producer.development` 1 a year; e-diesel `global.bunker_mass` 73 kt in 2030, the 2027 slot's three-year plant and the 2029 slot's one-year plant, then 36.5 kt more a year; `bunker_price` 4,435 USD/t from 2031 |
+| `horizon_00`, `_05`, `_10`, `_25` | the `Date` grid running 0 / 5 / 10 / 25 years past `EndDate` 2050, with e-diesel plants of round costs taking three years to deliver, one ship design living 25 years and 3% trade growth, under an intensity standard that tightens on past 2050 to 0 in 2065 | the end of the look-ahead, which has no tail | `producer.development` 9.87 plants in 2046 and 12.26 in 2047 in all; in 2048-2050 9.02, 9.44 and 9.87 from `horizon_05` on, 0 in `horizon_00`, whose plants ordered then would be delivered after its last `Date` and have no column; `vessel.investment_freight_rate` below `horizon_25`'s from the first newbuild whose 25 years reach past the grid, whose valuation holds the last `Date`'s expenses for those years: `horizon_00` from 2027, 10.6-10.8% in 2048-2050, where it holds the near years' tie-priced e-diesel for a ship's whole life, so the size rests on the tie; `horizon_05` from 2032, at most 0.37%; `horizon_10` from 2037, at most 0.13%, in 2050; e-diesel `port.bunker_price` a tie, today 503 USD/t, in all; every other result equal to the bit in all four |
 | `speed` | `AllowSpeedManagement` TRUE / FALSE, under a tightening intensity standard with e-diesel in unlimited supply | speed management | `fleet.actual_speed` on: 16 knots in 2027, a tie between 16 and the load table's 15.5 in 2028-2029, as the route's speed leaves the calibrated cost of a ship-year no slack, and 15.5 in 2030-2031, before the standard binds; from 2032, as the standard makes the fuel dearer, down to about 13.3 by 2038; absent off |
 | `speed_supply_step` | `AllowSpeedManagement` TRUE / FALSE on the base fleet, with the scarce e-diesel of `scarcity_on` shared by two fleets under a tightening intensity standard | speed management where a fuel's supply binds | `fleet.actual_speed` of the base fleet on: 16 knots in 2027, a tie between 16 and 15.5 in 2028-2029 as in `speed`, 15.5 in 2030-2031, then half a knot a year down to about 13.3 from 2036, never rising; e-diesel `port.bunker_price` a tie up to 2,041 USD/t to 2029, while no vessel buys it, 2,041 in 2030-2032, 4,435 from 2033, on and off |
 | `speed_orders` | `AllowSpeedManagement` TRUE / FALSE, with e-diesel from plants of round costs taking three years to deliver, under a tightening intensity standard | the speed producers foresee when they order | `fleet.actual_speed` on: 15.5 knots in 2030-2043, 15 in 2044, 14.5 from 2045; `producer.development` 3.1 plants a year in 2029-2040, then 1.27 in 2041 and 1.02 in 2042, with `regulation.remedial_units` of 8,800 tCO2e and e-diesel `port.bunker_price` 4,435 USD/t in 2044 alone: the limit the manual states under `AllowSpeedManagement`, a foreseen year held to the year before by its speed over its work, not over its time, so a change that removes those remedial units without holding a foreseen year's speed over its time is a finding; off, `producer.development` 3.25 plants a year from 2028 and no `remedial_units` |
