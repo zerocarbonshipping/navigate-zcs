@@ -86,9 +86,13 @@ until the deck's last run is clean, and says why.
    opens both. A deck without `my_simulation.unc` (an example's, or one written
    whole) gets one first, written with `%%writefile`: the `.nav`'s lines and the
    switch line. A copied deck
-   keeps only the switches whose nodes the case still has.
+   keeps only the switches whose nodes the case still has. A policy the case
+   sheet left for the second step (`building-a-deck.md`, Deck rules, *Policy*) is
+   not compared: build the deck without it alone.
 8. **End**: delete the cells you added that failed or that a later cell replaces,
-   as "Where you work" says. Then end with this line, on its own:
+   as "Where you work" says. When the case sheet left a policy for the second
+   step, say in one line that the deck runs without it, and that the second step,
+   which adds it, is not set up on Colab yet. Then end with this line, on its own:
    *Your deck runs. Run the cell marked YOUR CELL, the Lantern cell, then click
    "Open Lantern" to see the charts.*
    Then remind the person that Colab forgets the session's files when it ends:

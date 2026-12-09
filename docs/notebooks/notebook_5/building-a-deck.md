@@ -477,9 +477,8 @@ building-a-regulation.md, and compare the two? Or draw its results as Session 1
 does: ...?"*, the rest as above.
 
 On Colab, ask nothing and write no notebook: `colab-rules.md` gives the Lantern
-cell and the comparison of two cases. When the case sheet left a policy for the
-second step, say in your report, in one line, that the second step is not set up
-on Colab yet. The rest of this section is for a local install.
+cell and the comparison of two cases. The rest of this section is for a local
+install.
 
 The notebook, `explore.ipynb` in the deck's folder, follows Session 1,
 `docs/notebooks/notebook_1/notebook_1.ipynb`: copy its cells and adapt them to
