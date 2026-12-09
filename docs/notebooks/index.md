@@ -16,7 +16,6 @@ notebook_1/notebook_1
 notebook_2/notebook_2
 notebook_3/notebook_3
 notebook_5/notebook_5
-notebook_5/building-a-deck
 ```
 
 ## Running a notebook on your own machine

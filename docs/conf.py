@@ -35,6 +35,8 @@ exclude_patterns = ['_build', '_generated', 'Thumbs.db', '.DS_Store', 'AGENTS.md
                     # Session 5's workbench: read by assistants, not a page of the site
                     'notebooks/notebook_5/AGENTS.md', 'notebooks/notebook_5/prompt-bank.md',
                     'notebooks/notebook_5/colab-rules.md', 'notebooks/notebook_5/figures',
+                    'notebooks/notebook_5/building-a-deck.md',
+                    'notebooks/notebook_5/test-log.md',
                     # drafts, until they pass their tests
                     'notebooks/notebook_5/building-a-regulation.md',
                     'notebooks/notebook_5/regulation-bank.md',
