@@ -20,9 +20,9 @@ from pathlib import Path
 
 NOTEBOOKS = Path(__file__).parent / "notebooks"
 
-# a shell command such as !navigate prints its error as plain text, and Horizon
-# logs it at the ERROR level
-ERROR_TEXT = re.compile(r"^(Traceback|Error:)|- ERROR -", re.MULTILINE)
+# a shell command such as !navigate or %pip prints its error as plain text, and
+# Horizon logs it at the ERROR level
+ERROR_TEXT = re.compile(r"^(Traceback|Error:|ERROR:)|- ERROR -", re.MULTILINE)
 
 # a line of a cell that runs a shell command or a magic, such as !navigate or
 # %pip, and a line that calls show() rather than defining it
