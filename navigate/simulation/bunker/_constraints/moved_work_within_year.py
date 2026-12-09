@@ -1,26 +1,27 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the constraints that a vessel type moves at most its year's work to bins."""
+"""Add the constraints that a vessel type moves at most its year's work to bins."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 from navigate.simulation.bunker._moved_work import get_moved_work
 from navigate.util import DAYS_PER_YEAR
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_moved_work_within_year_constraints(
-    alg: BunkerAlgorithm, vessel: Vessel
+def add_moved_work_within_year_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
 ) -> None:
     r"""
-    Update the constraint that a vessel type moves at most its year's work to bins.
+    Add the constraint that a vessel type moves at most its year's work to bins.
 
     For a vessel type that can move work to speed bins (vessel index omitted):
 
@@ -34,17 +35,21 @@ def update_moved_work_within_year_constraints(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
-        Vessel whose constraint is updated.
+        Vessel whose constraint is added.
     """
-    moved = get_moved_work(alg, vessel)
+    moved = get_moved_work(block, vessel)
     if moved is None:
         return
 
-    constraint = get_constraint(
-        alg, alg.moved_work_within_year, vessel.name, "<=", "moved_work_within_year"
-    )
-    alg.model.set_rhs(constraint, DAYS_PER_YEAR)
+    v = vessel.name
+    rows = block.moved_work_within_year
+    model = alg.model
+
+    constraint = add_constraint(alg, block, rows, v, "<=", "moved_work_within_year")
+    model.set_rhs(constraint, DAYS_PER_YEAR)
 
     for variable in moved.variables.values():
-        alg.model.set_coefficient(constraint, variable, 1.0)
+        model.set_coefficient(constraint, variable, 1.0)

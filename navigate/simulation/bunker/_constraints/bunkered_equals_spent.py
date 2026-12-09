@@ -1,24 +1,25 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the constraints that all fuel bunkered over a vessel's route is spent."""
+"""Add the constraints that all fuel bunkered over a vessel's route is spent."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_bunkered_equals_spent_constraints(
-    alg: BunkerAlgorithm, vessel: Vessel
+def add_bunkered_equals_spent_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
 ) -> None:
     r"""
-    Update the constraints that all fuel bunkered over the route is spent.
+    Add the constraints that all fuel bunkered over the route is spent.
 
     For each usable fuel f (vessel index omitted):
 
@@ -34,8 +35,10 @@ def update_bunkered_equals_spent_constraints(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
-        Vessel whose constraints are updated.
+        Vessel whose constraints are added.
     """
     v = vessel.name
     route = vessel.route
@@ -43,17 +46,19 @@ def update_bunkered_equals_spent_constraints(
     legs = route.get_legs()
     stops = route.get_stops()
 
-    rows = alg.bunkered_equals_spent
-    bunker = alg.bunker
-    spend_sea = alg.spend_sea
-    spend_port = alg.spend_port
+    rows = block.bunkered_equals_spent
+    bunker = block.bunker
+    spend_sea = block.spend_sea
+    spend_port = block.spend_port
     model = alg.model
 
     for f, converters in vessel.converters_per_fuel.items():
         port_converters = vessel.port_converters_per_fuel[f]
 
         key = (v, f)
-        constraint = get_constraint(alg, rows, key, "==", "bunkered_equals_spent")
+        constraint = add_constraint(
+            alg, block, rows, key, "==", "bunkered_equals_spent"
+        )
 
         for p in stops:
             if (v, p, f) in bunker:

@@ -87,6 +87,19 @@ change.
   - A `TRANSPORT` or `TRANSPORT_NOMINAL` regulation holds such a vessel type to
     the allowance of its work at each speed the bunkering can choose, and its
     allowance, compliance and flexibility results are those of the speed sailed.
+- An infeasible bunkering problem:
+  - names the date of the time step in its error message;
+  - ends each constraint and variable name, in the message and in
+    `bunkering_infeasible.ilp`/`.lp`, with the date of its year, as
+    `tank_capacity("vessel","port",0,"tank")@2031-01-01`, `2031_01_01` in files;
+  - writes every year from the time step on into the `bunkering_infeasible.lp`
+    of expected bunkering.
+- The log line on energy rows without demand that keep their first prices
+  names the date of the time step and the years of those rows.
+- `AUTOMATIC` uses HiGHS where Gurobi has only a size-limited license, such as
+  the one `pip install gurobipy` installs: an expected bunkering problem holds
+  every year from the time step on, which takes even the example decks above
+  its limit of 2,000 constraints or variables. `GUROBI` still uses it.
 
 ### Removed
 - The port command `set_bunkering_inertia` is removed, with the floor it set on

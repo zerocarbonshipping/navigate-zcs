@@ -34,7 +34,7 @@ Whether two solutions are equally cheap is judged within the [SolutionTolerance]
 
 ### Solver
 
-This attribute selects the solver backend for the bunker algorithm. AUTOMATIC uses Gurobi when a license is available and HiGHS otherwise. GUROBI also falls back to HiGHS, with a warning, when no Gurobi license is available. HIGHS uses HiGHS without trying Gurobi. It can also be set from the command line with `--solver`, which accepts lowercase values (`auto`, `gurobi`, `highs`) and takes precedence over the deck setting.
+This attribute selects the solver backend for the bunker algorithm. AUTOMATIC uses Gurobi when a full license is available and HiGHS otherwise, also with a size-limited license, such as the one installed with `pip install gurobipy`, which stops a run at a bunkering problem above its limit of 2,000 constraints or variables. GUROBI uses Gurobi with any license, a size-limited one included, and falls back to HiGHS, with a warning, when no Gurobi license is available. HIGHS uses HiGHS without trying Gurobi. It can also be set from the command line with `--solver`, which accepts lowercase values (`auto`, `gurobi`, `highs`) and takes precedence over the deck setting.
 
 * **Data type**: `ID`
 * **Legal values**: [SolverBackendID](appendix_ids.md#solverbackendid)
@@ -50,7 +50,7 @@ This attribute selects the LP solution method. It is passed to Gurobi as its `Me
 
 ### SolutionTolerance
 
-This attribute sets the tolerance of the solution for the bunker algorithm. The SolutionTolerance defines the lower tolerance for what to consider in results, i.e., if a fuel is bunkered in an amount smaller than the SolutionTolerance, it is rounded to 0 and thus not brought into reports and plots. Remedial units smaller than the SolutionTolerance likewise count as none, and the `Regulation` as complied with. On costs it is relative: a difference in cost per unit counts as none where it is below the SolutionTolerance times a 16,000th to a 33,000th of the largest cost per unit in the bunkering problem, so that it means the same in a small deck as in a large one. The same value is passed to the LP solver as its feasibility and optimality tolerance, so it also affects how the solver converges.
+This attribute sets the tolerance of the solution for the bunker algorithm. The SolutionTolerance defines the lower tolerance for what to consider in results, i.e., if a fuel is bunkered in an amount smaller than the SolutionTolerance, it is rounded to 0 and thus not brought into reports and plots. Remedial units smaller than the SolutionTolerance likewise count as none, and the `Regulation` as complied with. On costs it is relative: a difference in cost per unit counts as none where it is below the SolutionTolerance times a 16,000th to a 33,000th of the largest cost per unit in the bunkering problem of a time step, so that it means the same in a small deck as in a large one. The problem of expected bunkering holds every year from the time step on, so a year whose costs lie far below another year's has a wider tolerance against its own costs, and a costlier choice in it can count as equally cheap. The same value is passed to the LP solver as its feasibility and optimality tolerance, so it also affects how the solver converges.
 
 * **Data type**: `Float`
 * **Example value**: `1e-6`

@@ -4,8 +4,9 @@
 """
 Solver interface of the bunker algorithm.
 
-The bunker builds, solves and reads its linear program through ``Model``. The HiGHS
-and Gurobi adapters implement it; ``solver_backend`` chooses between them.
+The bunker builds, solves and reads its linear program through ``Model``, which a
+``Solver`` creates. The HiGHS and Gurobi adapters implement both; ``solver_backend``
+chooses between them.
 
 A solve returns the solution the solver ends at. Where the linear program has
 several optimal solutions, or several optimal duals at one, which of them it returns
@@ -32,11 +33,18 @@ about 100 times above that rounding and at least 14 times below that real value;
 moving the band by a power of two doubles one of the two margins and halves the
 other. At the default tolerance, a real reduced cost below 3e-11 to 6e-11 of the
 largest cost, by where in the band the scale puts it, counts as zero.
+
+The years of an LP share its one scale, that of the largest cost of any year, so
+the tolerance of each year is relative to that cost, not to its own. A year whose
+costs lie far below another year's has a tolerance that much wider against its
+own costs, and a costlier solution of it within that tolerance can be returned as
+optimal.
 """
 
 from __future__ import annotations
 
 import math
+import re
 from typing import TYPE_CHECKING, Literal, NewType, Protocol
 
 import numpy as np
@@ -45,6 +53,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from navigate.core.enum_ import SolveStatusID
+    from navigate.simulation.bunker._build import ElementName
     from navigate.util.types_ import FloatArray
 
 # a column or row of a model, read and written only through that model
@@ -57,17 +66,30 @@ type Sense = Literal["==", "<=", ">="]
 type Terms = list[tuple[Variable, float]]
 
 
-class Model(Protocol):
-    """A linear program the bunker builds incrementally, solves and reads."""
+class Solver(Protocol):
+    """A solver backend set up with the settings of the bunker, creating its models."""
 
-    def add_variable(self, name: str, *, free: bool = False) -> Variable:
+    def create_model(self, name: str) -> Model:
+        """Create an empty linear program."""
+
+
+class Model(Protocol):
+    """
+    A linear program the bunker builds, solves and changes between solves.
+
+    Rows, columns and costs are set before the first solve. Between solves only the
+    coefficients and right-hand sides may change, and a solve may start from where
+    an earlier one ended, as each adapter says.
+    """
+
+    def add_variable(self, name: ElementName, *, free: bool = False) -> Variable:
         """
         Add a continuous variable with a zero cost.
 
         The variable is non-negative, or without a bound either way where it is free.
         """
 
-    def add_constraint(self, sense: Sense, name: str) -> Constraint:
+    def add_constraint(self, sense: Sense, name: ElementName) -> Constraint:
         """Add an empty constraint, ``0 <sense> 0``."""
 
     def set_coefficient(
@@ -79,13 +101,7 @@ class Model(Protocol):
         """Set the right-hand side of a constraint."""
 
     def set_cost(self, variable: Variable, value: float) -> None:
-        """Set the objective coefficient of a variable."""
-
-    def remove_variable(self, variable: Variable) -> None:
-        """Remove a variable from the linear program."""
-
-    def remove_constraint(self, constraint: Constraint) -> None:
-        """Remove a constraint from the linear program."""
+        """Set the objective coefficient of a variable, before the first solve."""
 
     def solve(self) -> None:
         """
@@ -102,7 +118,7 @@ class Model(Protocol):
         """Status of the last solve."""
 
     def value(self, variable: Variable) -> float:
-        """Return the value of a variable at the last solution; zero if removed."""
+        """Return the value of a variable at the last solution."""
 
     def dual(self, constraint: Constraint) -> float:
         """
@@ -110,12 +126,11 @@ class Model(Protocol):
 
         It is a change of the total cost per unit its right-hand side rises by.
         Where the cost has a kink there, it is an optimal dual the solver ended at:
-        either end of the interval of optimal duals, or between them. A removed
-        constraint holds at every solution, and its dual is zero.
+        either end of the interval of optimal duals, or between them.
         """
 
     def rhs(self, constraint: Constraint) -> float:
-        """Return the right-hand side of a constraint."""
+        """Return the right-hand side of a constraint as last set, solved or not."""
 
     def compute_iis(self) -> list[str]:
         """
@@ -125,10 +140,18 @@ class Model(Protocol):
         """
 
     def write(self, path: Path) -> None:
-        """Write the model to a file, in the format its extension names."""
+        """
+        Write the model to a file, in the format its extension names.
+
+        Each row and column is named in it by ``format_file_name``.
+        """
 
     def write_iis(self, path: Path) -> None:
-        """Write the IIS of the last ``compute_iis`` to a file, in LP format."""
+        """
+        Write the IIS of the last ``compute_iis`` to a file, in LP format.
+
+        Each row and column is named in it by ``format_file_name``.
+        """
 
 
 def calculate_cost_scale(costs: FloatArray) -> float:
@@ -153,6 +176,20 @@ def calculate_cost_scale(costs: FloatArray) -> float:
     _, e = math.frexp(largest)
 
     return math.ldexp(1.0, 15 - e)
+
+
+def format_file_name(name: ElementName) -> str:
+    """
+    Return the name of an LP element as a file of either solver can hold it.
+
+    Each character an LP file cannot hold is replaced by an underscore, so that the
+    date ``2031-01-01`` reads ``2031_01_01``. The characters kept are those of
+    ``kLegalLpFileColRowNameChar`` in HiGHS, without its two curly quotes: its LP
+    writer drops every row name once one holds another character, and every column
+    name likewise. They leave out the operators of Gurobi's LP format, such as
+    ``-``, ``+``, ``:`` and ``=``, which may not stand in a name there.
+    """
+    return re.sub(r'[^A-Za-z0-9.!"#$%&(),;?@_{}~]', "_", str(name))
 
 
 def evaluate(model: Model, terms: Terms) -> float:

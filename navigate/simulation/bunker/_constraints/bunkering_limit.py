@@ -1,23 +1,24 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the constraints that what the vessels bunker at a port fits its limit."""
+"""Add the constraints that what the vessels bunker at a port fits its limit."""
 
 from __future__ import annotations
 
 import math
 from typing import TYPE_CHECKING
 
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.core.nodes.port import Port
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_bunkering_limit_constraints(alg: BunkerAlgorithm) -> None:
+def add_bunkering_limit_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
     r"""
-    Update the constraints that what the vessels bunker at a port fits its limit.
+    Add the constraints that what the vessels bunker at a port fits its limit.
 
     For each port q and fuel f the port sells under a finite bunkering limit L:
 
@@ -35,30 +36,32 @@ def update_bunkering_limit_constraints(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
-    rows = alg.bunkering_limit
+    rows = block.bunkering_limit
     model = alg.model
 
     for port_name, port in alg.ports.items():
         limits = port.expectation.bunkering_limit
 
         for f in alg.fuels:
-            if not is_limited(port, f, alg.idx):
+            if not _is_limited(port, f, block.idx):
                 continue
 
             key = (port_name, f)
-            constraint = get_constraint(alg, rows, key, "<=", "bunkering_limit")
-            model.set_rhs(constraint, limits[f][alg.idx])
+            constraint = add_constraint(alg, block, rows, key, "<=", "bunkering_limit")
+            model.set_rhs(constraint, limits[f][block.idx])
 
-    for (v, p, f), bunker in alg.bunker.items():
-        port = alg.vessels[v].route.ports[p]
+    for (v, p, f), bunker in block.bunker.items():
+        port = block.vessels[v].route.ports[p]
         key = (port.name, f)
 
         if key in rows:
-            model.set_coefficient(rows[key], bunker, alg.counts[v])
+            model.set_coefficient(rows[key], bunker, block.counts[v])
 
 
-def is_limited(port: Port, fuel_name: str, idx: int) -> bool:
+def _is_limited(port: Port, fuel_name: str, idx: int) -> bool:
     """
     Check whether a port sells a fuel under a finite bunkering limit.
 

@@ -120,8 +120,8 @@ These IDs select the solver backend used to solve the bunker algorithm's linear 
 
 | ID | Description |
 | --- | --- |
-| AUTOMATIC | Tries Gurobi first. If Gurobi is not installed or licensed, falls back to HiGHS. |
-| GUROBI | Prefers Gurobi. If Gurobi is not available, falls back to HiGHS. |
+| AUTOMATIC | Tries Gurobi first. If Gurobi is not installed or has only a size-limited license, falls back to HiGHS. |
+| GUROBI | Prefers Gurobi, with any license. If Gurobi is not installed or licensed, falls back to HiGHS. |
 | HIGHS | Skips Gurobi entirely and uses HiGHS directly. |
 
 ## SolverMethodID

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the constraints that the shore power drawn at each port fits its limit."""
+"""Add the constraints that the shore power drawn at each port fits its limit."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.core.enum_ import EnergyDemandID
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 from navigate.simulation.bunker._moved_work import (
     get_moved_work,
     set_moved_work_coefficients,
@@ -19,13 +19,16 @@ from navigate.simulation.bunker._moved_work import (
 if TYPE_CHECKING:
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
 
-def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -> None:
+def add_shore_power_limit_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+) -> None:
     r"""
-    Update the constraints that the shore power drawn at each port fits its limit.
+    Add the constraints that the shore power drawn at each port fits its limit.
 
     For each port p where the vessel has a shore-power variable (vessel index
     omitted):
@@ -45,16 +48,18 @@ def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
-        Vessel whose constraints are updated.
+        Vessel whose constraints are added.
     """
     v = vessel.name
     route = vessel.route
-    limits = vessel.expectation.shore_power_limit_port.at[alg.idx]
-    moved = get_moved_work(alg, vessel)
+    limits = vessel.expectation.shore_power_limit_port.at[block.idx]
+    moved = get_moved_work(block, vessel)
 
-    rows = alg.shore_power_limit
-    shore_power = alg.shore_power
+    rows = block.shore_power_limit
+    shore_power = block.shore_power
     model = alg.model
 
     for p, limit in enumerate(limits):
@@ -62,13 +67,15 @@ def update_shore_power_limit_constraints(alg: BunkerAlgorithm, vessel: Vessel) -
         if key not in shore_power:
             continue
 
-        constraint = get_constraint(alg, rows, key, "<=", "shore_power_limit", route)
+        constraint = add_constraint(
+            alg, block, rows, key, "<=", "shore_power_limit", route
+        )
         model.set_rhs(constraint, limit)
         model.set_coefficient(constraint, shore_power[key], 1.0)
 
         if moved is not None:
-            limit_bins = _calculate_limit_bins(vessel, moved.bins, p, alg.idx)
-            set_moved_work_coefficients(alg, constraint, moved, limit_bins, limit)
+            limit_bins = _calculate_limit_bins(vessel, moved.bins, p, block.idx)
+            set_moved_work_coefficients(model, constraint, moved, limit_bins, limit)
 
 
 def _calculate_limit_bins(
@@ -115,10 +122,9 @@ def can_draw_shore_power(vessel: Vessel, p: int, idx: int) -> bool:
     vessel to it.
 
     The port offers shore power where its availability is positive at any time-step,
-    not only at the given one. The expected bunkering builds the LP of every step
-    ahead, so a port that offers shore power from a later date on would otherwise
-    lose and regain its variables at every time-step, and a removed variable stays
-    in the model as a dead column. At a step without availability the limit is zero.
+    not only at the given one. At a step without availability the vessel so keeps
+    its shore power with a limit of zero, whose price says what a GJ more of limit
+    there would save, as at a step with availability (dual_solution).
 
     The demand is that of the given step: with no demand to cover, the shore-power
     limit and the energy-conservation row bind only together, and which of the two

@@ -1,26 +1,29 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the per-vessel threshold constraints of INDIVIDUAL-scheme regulations."""
+"""Add the per-vessel threshold constraints of INDIVIDUAL-scheme regulations."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import RegulationSchemeID
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 from navigate.simulation.bunker._constraints._regulation_terms import (
     calculate_regulation_terms,
     set_moved_allowance_coefficients,
 )
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> None:
+def add_regulation_threshold_individual_constraints(
+    alg: BunkerAlgorithm, block: YearBlock
+) -> None:
     r"""
-    Update the constraints that hold each policed vessel to its INDIVIDUAL threshold.
+    Add the constraints that hold each policed vessel to its INDIVIDUAL threshold.
 
     For each regulation r and policed vessel v:
 
@@ -39,58 +42,93 @@ def update_regulation_threshold_individual_constraints(alg: BunkerAlgorithm) -> 
     its cargo-miles, so that it is held to the allowance of the work at the speeds
     it sails (set_moved_allowance_coefficients).
 
-    The row is rewritten in place each build: every variable it has ever held is
-    written again, at weight 0 where its jurisdiction fraction is 0, but for a
-    shore-power variable removed from the LP (_cleanup.py).
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    block
+        The year block.
+    """
+    rows = block.regulation_threshold_individual
+
+    for key in block.regulation_rhs_individual:
+        add_constraint(alg, block, rows, key, "<=", "regulation_threshold_individual")
+
+    set_regulation_threshold_individual_rows(alg, block)
+
+
+def set_regulation_threshold_individual_rows(
+    alg: BunkerAlgorithm, block: YearBlock
+) -> None:
+    """
+    Set the right-hand side and coefficients of each INDIVIDUAL threshold row.
+
+    They follow the regulation inputs, which the threshold adjustment rewrites
+    between two solves (navigate.simulation.policy).
 
     Parameters
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
-    rows = alg.regulation_threshold_individual
-    remedial_factor_individual = alg.remedial_factor_individual
+    rows = block.regulation_threshold_individual
+    remedial_factor_individual = block.remedial_factor_individual
     model = alg.model
 
-    for key, rhs in alg.regulation_rhs_individual.items():
+    for key, rhs in block.regulation_rhs_individual.items():
         r, v = key
-        vessel = alg.vessels[v]
+        vessel = block.vessels[v]
         regulation = alg.regulations[r]
+        constraint = rows[key]
 
-        terms, emissions, energy = calculate_regulation_terms(alg, vessel, regulation)
+        terms, emissions, energy = calculate_regulation_terms(block, vessel, regulation)
 
         # kept for the transfer of the regulation solution
-        alg.regulation_emission_terms[key] = emissions
-        alg.regulation_energy_terms[key] = energy
+        block.regulation_emission_terms[key] = emissions
+        block.regulation_energy_terms[key] = energy
 
-        constraint = get_constraint(
-            alg, rows, key, "<=", "regulation_threshold_individual"
-        )
         model.set_rhs(constraint, rhs)
 
         for variable, weight in terms:
             model.set_coefficient(constraint, variable, weight)
 
         model.set_coefficient(constraint, remedial_factor_individual[key], -1.0)
-        set_moved_allowance_coefficients(alg, constraint, vessel, regulation)
+        set_moved_allowance_coefficients(
+            alg.model, block, constraint, vessel, regulation
+        )
 
 
-def update_regulation_rhs_individual(alg: BunkerAlgorithm) -> None:
+def calculate_regulation_rhs_individual(
+    alg: BunkerAlgorithm, block: YearBlock
+) -> dict[tuple[str, str], float]:
     """
-    Update the per-vessel right-hand sides of INDIVIDUAL regulations.
+    Calculate the per-vessel right-hand sides of INDIVIDUAL regulations in a year.
 
     Parameters
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
+
+    Returns
+    -------
+    dict[tuple[str, str], float]
+        The allowance of each policed vessel in the block, per regulation and vessel
+        name.
     """
+    rhs: dict[tuple[str, str], float] = {}
+
     for r, regulation in alg.active_regulations.items():
         if regulation.scheme != RegulationSchemeID.INDIVIDUAL:
             continue
 
-        for v in alg.vessels:
+        for v in block.vessels:
             if not regulation.vessel_is_policed(v):
                 continue
 
-            allowance = regulation.expectation.vessel_allowance[v][alg.idx]
-            alg.regulation_rhs_individual[r, v] = allowance
+            rhs[r, v] = regulation.expectation.vessel_allowance[v][block.idx]
+
+    return rhs

@@ -10,12 +10,16 @@ from typing import TYPE_CHECKING
 from navigate.core.enum_ import BunkerScopeID
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_spend(alg: BunkerAlgorithm) -> None:
+def reset_spend_energy(alg: BunkerAlgorithm) -> None:
     """
-    Transfer the fuel spend at sea and in port to the vessel expectations and results.
+    Start the spent energy of every fleet vessel from zero, also one out of the LP.
+
+    Only the existing scope transfers spend, of the step's year, which is its one
+    year block.
 
     Parameters
     ----------
@@ -25,24 +29,42 @@ def transfer_spend(alg: BunkerAlgorithm) -> None:
     if alg.scope != BunkerScopeID.EXISTING:
         return
 
-    # every fleet vessel restarts its spent energy from zero, also one out of the LP
     for fleet in alg.fleets.values():
         for vessel in fleet.vessels:
             vessel.expectation.reset_spend_energy()
 
-    for (v, c, f, _, _), spend_sea in alg.spend_sea.items():
-        _transfer_spend(alg, v, c, f, alg.model.value(spend_sea))
 
-    for (v, c, f, _), spend_port in alg.spend_port.items():
-        _transfer_spend(alg, v, c, f, alg.model.value(spend_port))
+def transfer_spend(alg: BunkerAlgorithm, block: YearBlock) -> None:
+    """
+    Transfer the fuel spend at sea and in port to the vessel expectations and results.
+
+    The spent energy adds to what ``reset_spend_energy`` started from zero.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    block
+        The year block.
+    """
+    if alg.scope != BunkerScopeID.EXISTING:
+        return
+
+    for (v, c, f, _, _), spend_sea in block.spend_sea.items():
+        _transfer_spend(alg, block, v, c, f, alg.model.value(spend_sea))
+
+    for (v, c, f, _), spend_port in block.spend_port.items():
+        _transfer_spend(alg, block, v, c, f, alg.model.value(spend_port))
 
 
-def _transfer_spend(alg: BunkerAlgorithm, v: str, c: str, f: str, spend: float) -> None:
+def _transfer_spend(
+    alg: BunkerAlgorithm, block: YearBlock, v: str, c: str, f: str, spend: float
+) -> None:
     """Transfer one spend entry to the vessel expectation and results."""
     if spend < alg.options.solution_tolerance:
         return
 
-    vessel = alg.vessels[v]
+    vessel = block.vessels[v]
     expectation = vessel.expectation
 
     # the effective LHV accounts for slip
@@ -55,4 +77,4 @@ def _transfer_spend(alg: BunkerAlgorithm, v: str, c: str, f: str, spend: float) 
         ttw_slip = expectation.ttw_slip[c, f, emission_name]
 
         ttw_emissions = (ttw_consumption + ttw_slip) * spend
-        vessel.results.ttw[emission_name][alg.idx] += ttw_emissions
+        vessel.results.ttw[emission_name][block.idx] += ttw_emissions

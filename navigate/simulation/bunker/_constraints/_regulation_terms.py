@@ -19,8 +19,8 @@ if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._solver import Constraint, Terms, Variable
-    from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
+    from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
+    from navigate.simulation.bunker._year_block import YearBlock
 
 
 class _Weights(NamedTuple):
@@ -40,7 +40,7 @@ class _Term(NamedTuple):
 
 
 def calculate_regulation_terms(
-    alg: BunkerAlgorithm, vessel: Vessel, regulation: Regulation
+    block: YearBlock, vessel: Vessel, regulation: Regulation
 ) -> tuple[Terms, Terms, Terms]:
     r"""
     Calculate the three regulated terms of a vessel under a regulation.
@@ -60,14 +60,10 @@ def calculate_regulation_terms(
     the threshold constraints; M and Q are evaluated at the solution, for the
     regulation's compliance and flexibility market.
 
-    A variable whose fraction is 0 stays in the list at weight 0, so between
-    builds the list changes only as the vessel's variables do: it grows with them,
-    and loses a shore-power variable removed from the LP (_cleanup.py).
-
     Parameters
     ----------
-    alg
-        The algorithm instance.
+    block
+        The year block.
     vessel
         Vessel for which regulatory impact is calculated.
     regulation
@@ -80,7 +76,7 @@ def calculate_regulation_terms(
         keyed by a distinct converter, fuel and port or leg; then M and Q.
     """
     v = vessel.name
-    idx = alg.idx
+    idx = block.idx
     route = vessel.route
     ports = route.ports
     expectation = regulation.expectation
@@ -97,25 +93,25 @@ def calculate_regulation_terms(
     # in ports
     for p, fraction in enumerate(port_fractions):
         for (c, f), weights in port_weights.items():
-            terms.append(_Term(alg.spend_port[v, c, f, p], fraction, weights))
+            terms.append(_Term(block.spend_port[v, c, f, p], fraction, weights))
 
     # at sea
     for (i, e), leg in zip(route.get_legs(), route.get_leg_keys(), strict=True):
         fraction = expectation.leg_fraction[leg][idx]
 
         for (c, f), weights in sea_weights.items():
-            terms.append(_Term(alg.spend_sea[v, c, f, i, e], fraction, weights))
+            terms.append(_Term(block.spend_sea[v, c, f, i, e], fraction, weights))
 
     # shore power, at each port where the vessel has the variable
     for p, (port, fraction) in enumerate(zip(ports, port_fractions, strict=True)):
-        if (v, p) not in alg.shore_power:
+        if (v, p) not in block.shore_power:
             continue
 
         spend = expectation.shore_power_spend_coefficient[v, port.name][idx]
         emission = expectation.shore_power_emission_coefficient[port.name][idx]
         weights = _Weights(spend, emission, 1.0)
 
-        terms.append(_Term(alg.shore_power[v, p], fraction, weights))
+        terms.append(_Term(block.shore_power[v, p], fraction, weights))
 
     variables = [term.variable for term in terms]
     spends = [term.fraction * term.weights.spend for term in terms]
@@ -130,7 +126,8 @@ def calculate_regulation_terms(
 
 
 def set_moved_allowance_coefficients(
-    alg: BunkerAlgorithm,
+    model: Model,
+    block: YearBlock,
     constraint: Constraint,
     vessel: Vessel,
     regulation: Regulation,
@@ -153,17 +150,17 @@ def set_moved_allowance_coefficients(
     l earns, read from the regulation's expectation, and C_{k,l} and C'_{k,l} the
     bin's actual and nominal cargo-miles on the leg.
 
-    Every regulation sets the terms, at every build, so that a row the LP keeps
-    between builds never holds those of an allowance per cargo-mile no longer
-    given. R_op is the allowance of the operating point's cargo-miles, not the
-    vessel's allowance: under ABSOLUTE and INTENSITY every a is zero, so every
-    coefficient is an exact zero and an allowance not earned by the work stays at
-    the vessels in service; under a transport measure the two agree to rounding.
+    R_op is the allowance of the operating point's cargo-miles, not the vessel's
+    allowance: under ABSOLUTE and INTENSITY every a is zero, so every coefficient
+    is an exact zero and an allowance not earned by the work stays at the vessels
+    in service; under a transport measure the two agree to rounding.
 
     Parameters
     ----------
-    alg
-        The algorithm instance.
+    model
+        The LP the row belongs to.
+    block
+        The year block.
     constraint
         Row holding the vessel's term against its allowance.
     vessel
@@ -171,11 +168,11 @@ def set_moved_allowance_coefficients(
     regulation
         Regulation giving the allowance.
     """
-    moved = get_moved_work(alg, vessel)
+    moved = get_moved_work(block, vessel)
     if moved is None:
         return
 
-    idx = alg.idx
+    idx = block.idx
     bins = moved.bins
     operating_point = vessel.expectation
     a, a_nominal = get_allowance_per_cargo_mile(vessel, regulation, idx)
@@ -186,7 +183,7 @@ def set_moved_allowance_coefficients(
     allowance = a @ cargo_miles + a_nominal @ cargo_miles_nominal
     allowance_bins = a @ bins.cargo_miles_leg + a_nominal @ bins.cargo_miles_leg_nominal
 
-    set_moved_work_coefficients(alg, constraint, moved, allowance_bins, allowance)
+    set_moved_work_coefficients(model, constraint, moved, allowance_bins, allowance)
 
 
 def _calculate_weights(

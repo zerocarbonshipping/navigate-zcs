@@ -1,14 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Update the constraints that fuel spend and shore power cover each energy demand."""
+"""Add the constraints that fuel spend and shore power cover each energy demand."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import PORT_ENERGY_DEMANDS, EnergyDemandID
-from navigate.simulation.bunker._build import get_constraint
+from navigate.simulation.bunker._build import add_constraint
 from navigate.simulation.bunker._moved_work import (
     get_moved_work,
     set_moved_work_coefficients,
@@ -20,14 +20,15 @@ if TYPE_CHECKING:
     from navigate.core.nodes.converter import Converter
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._moved_work import MovedWork
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def update_energy_conservation_constraints(
-    alg: BunkerAlgorithm, vessel: Vessel
+def add_energy_conservation_constraints(
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
 ) -> None:
     r"""
-    Update the constraints that converter fuel spend covers each energy demand.
+    Add the constraints that converter fuel spend covers each energy demand.
 
     Each energy demand is served by its own converter c: propulsion, electrical,
     and heat at sea; electrical and heat in port. For each demand d and leg (i, e)
@@ -52,8 +53,10 @@ def update_energy_conservation_constraints(
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
-        Vessel whose constraints are updated.
+        Vessel whose constraints are added.
     """
     expectation = vessel.expectation
     route = vessel.route
@@ -61,37 +64,42 @@ def update_energy_conservation_constraints(
     legs = route.get_legs()
     stops = route.get_stops()
 
-    demands_sea = expectation.energy_sea_leg.at[alg.idx]
-    demands_port = expectation.energy_port.at[alg.idx]
+    demands_sea = expectation.energy_sea_leg.at[block.idx]
+    demands_port = expectation.energy_port.at[block.idx]
 
     for demand_type in EnergyDemandID:
-        _update_sea_rows(alg, vessel, demand_type, demands_sea[demand_type], legs)
+        _add_sea_rows(alg, block, vessel, demand_type, demands_sea[demand_type], legs)
 
     for demand_type in PORT_ENERGY_DEMANDS:
-        _update_port_rows(alg, vessel, demand_type, demands_port[demand_type], stops)
+        _add_port_rows(
+            alg, block, vessel, demand_type, demands_port[demand_type], stops
+        )
 
-    moved = get_moved_work(alg, vessel)
+    moved = get_moved_work(block, vessel)
 
     if moved is not None:
-        _update_moved_work_terms(alg, vessel, moved, demands_sea, demands_port)
+        _set_moved_work_terms(alg, block, vessel, moved, demands_sea, demands_port)
 
 
-def _update_sea_rows(
+def _add_sea_rows(
     alg: BunkerAlgorithm,
+    block: YearBlock,
     vessel: Vessel,
     demand_type: EnergyDemandID,
     demand: list[float],
     legs: tuple[tuple[int, int], ...],
 ) -> None:
     """
-    Update the sea energy-conservation rows of one energy demand.
+    Add the sea energy-conservation rows of one energy demand.
 
     Parameters
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
-        Vessel whose constraints are updated.
+        Vessel whose constraints are added.
     demand_type
         Energy demand the rows conserve.
     demand
@@ -105,14 +113,14 @@ def _update_sea_rows(
     c = converter.name
     energy_per_ton = _calculate_energy_per_ton(vessel, converter)
 
-    rows = alg.energy_conservation_sea
-    spend_sea = alg.spend_sea
+    rows = block.energy_conservation_sea
+    spend_sea = block.spend_sea
     model = alg.model
 
     for leg, (i, e) in enumerate(legs):
         key = (v, i, e, demand_type)
-        constraint = get_constraint(
-            alg, rows, key, "==", "energy_conservation_sea", route
+        constraint = add_constraint(
+            alg, block, rows, key, "==", "energy_conservation_sea", route
         )
         model.set_rhs(constraint, demand[leg])
 
@@ -120,22 +128,25 @@ def _update_sea_rows(
             model.set_coefficient(constraint, spend_sea[v, c, f, i, e], coefficient)
 
 
-def _update_port_rows(
+def _add_port_rows(
     alg: BunkerAlgorithm,
+    block: YearBlock,
     vessel: Vessel,
     demand_type: EnergyDemandID,
     demand: list[float],
     stops: range,
 ) -> None:
     """
-    Update the port energy-conservation rows of one energy demand.
+    Add the port energy-conservation rows of one energy demand.
 
     Parameters
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
-        Vessel whose constraints are updated.
+        Vessel whose constraints are added.
     demand_type
         Energy demand the rows conserve.
     demand
@@ -149,15 +160,15 @@ def _update_port_rows(
     c = converter.name
     energy_per_ton = _calculate_energy_per_ton(vessel, converter)
 
-    rows = alg.energy_conservation_port
-    spend_port = alg.spend_port
-    shore_power = alg.shore_power
+    rows = block.energy_conservation_port
+    spend_port = block.spend_port
+    shore_power = block.shore_power
     model = alg.model
 
     for p in stops:
         key = (v, p, demand_type)
-        constraint = get_constraint(
-            alg, rows, key, "==", "energy_conservation_port", route
+        constraint = add_constraint(
+            alg, block, rows, key, "==", "energy_conservation_port", route
         )
         model.set_rhs(constraint, demand[p])
 
@@ -168,22 +179,25 @@ def _update_port_rows(
             model.set_coefficient(constraint, shore_power[v, p], 1.0)
 
 
-def _update_moved_work_terms(
+def _set_moved_work_terms(
     alg: BunkerAlgorithm,
+    block: YearBlock,
     vessel: Vessel,
     moved: MovedWork,
     demands_sea: Mapping[EnergyDemandID, list[float]],
     demands_port: Mapping[EnergyDemandID, list[float]],
 ) -> None:
     """
-    Update the moved work's terms in a vessel's energy-conservation rows.
+    Set the moved work's terms in a vessel's energy-conservation rows.
 
     Parameters
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     vessel
-        Vessel whose constraints are updated.
+        Vessel whose rows the terms are set in.
     moved
         Moved work of the vessel type.
     demands_sea
@@ -196,9 +210,10 @@ def _update_moved_work_terms(
     v = vessel.name
     route = vessel.route
 
-    rows_sea = alg.energy_conservation_sea
-    rows_port = alg.energy_conservation_port
-    terms = alg.moved_work_energy_terms
+    rows_sea = block.energy_conservation_sea
+    rows_port = block.energy_conservation_port
+    terms = block.moved_work_energy_terms
+    model = alg.model
 
     for demand_type, demand in demands_sea.items():
         demand_bins = moved.bins.energy_sea_leg[demand_type]
@@ -206,7 +221,7 @@ def _update_moved_work_terms(
         for leg, (i, e) in enumerate(route.get_legs()):
             row = rows_sea[v, i, e, demand_type]
             terms[row] = set_moved_work_coefficients(
-                alg, row, moved, demand_bins[leg], demand[leg]
+                model, row, moved, demand_bins[leg], demand[leg]
             )
 
     for demand_type, demand in demands_port.items():
@@ -215,7 +230,7 @@ def _update_moved_work_terms(
         for p in route.get_stops():
             row = rows_port[v, p, demand_type]
             terms[row] = set_moved_work_coefficients(
-                alg, row, moved, demand_bins[p], demand[p]
+                model, row, moved, demand_bins[p], demand[p]
             )
 
 

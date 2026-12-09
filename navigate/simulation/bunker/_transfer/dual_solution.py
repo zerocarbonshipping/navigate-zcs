@@ -15,26 +15,32 @@ from navigate.simulation.bunker._solver import evaluate
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._solver import Constraint
+    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
 
 class EnergyRow(NamedTuple):
-    """An energy-conservation row of a vessel, with the paths its solution goes to."""
+    """
+    An energy-conservation row of a vessel, with the paths its solution goes to.
+
+    The paths are written at the index of the row's year.
+    """
 
     constraint: Constraint
+    idx: int
     vessel_count: float
     prices: FloatArray
     delivered: FloatArray
 
 
-def transfer_dual_solution(alg: BunkerAlgorithm) -> None:
+def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Transfer the energy, shore-power and allowance prices, and the energy delivered.
 
     The energy price is the dual of the energy-conservation row: the change of the
     total cost per GJ more demand. A row that delivers no energy is priced again
-    after the transfer (``update_energy_prices_without_demand``). The objective
+    after the transfer (``transfer_energy_prices_without_demand``). The objective
     scales each vessel's terms by its number of vessels, so the dual divided by that
     number is the price per vessel.
 
@@ -51,80 +57,85 @@ def transfer_dual_solution(alg: BunkerAlgorithm) -> None:
     divided likewise, times what the cargo-mile earns under each regulation
     (``_transfer_allowance_prices``). It is zero or negative.
 
-    A vessel type outside the LP gets nothing: its prices and energies at the time
-    step stay zero, as ``reset_expected_bunkering`` left them.
+    A vessel type outside the year's block gets nothing: its prices and energies at
+    the year stay zero, as ``reset_expected_bunkering`` left them.
 
     Parameters
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
     if alg.scope != BunkerScopeID.EXPECTED:
         return
 
-    idx = alg.idx
+    idx = block.idx
     model = alg.model
 
-    for row in list_energy_rows(alg):
+    for row in list_energy_rows(block):
         row.prices[idx] = model.dual(row.constraint) / row.vessel_count
-        row.delivered[idx] = _calculate_delivered(alg, row.constraint)
+        row.delivered[idx] = _calculate_delivered(alg, block, row.constraint)
 
-    limits = alg.shore_power_limit
+    limits = block.shore_power_limit
 
-    for v, vessel in alg.vessels.items():
+    for v, vessel in block.vessels.items():
         expectation = vessel.expectation
 
         for p in vessel.route.get_stops():
             limit = limits.get((v, p))
-            pi = 0.0 if limit is None else model.dual(limit) / alg.counts[v]
+            pi = 0.0 if limit is None else model.dual(limit) / block.counts[v]
             expectation.shore_power_limit_pi_port[p][idx] = pi
 
-    _transfer_allowance_prices(alg)
+    _transfer_allowance_prices(alg, block)
 
 
-def list_energy_rows(alg: BunkerAlgorithm) -> list[EnergyRow]:
+def list_energy_rows(block: YearBlock) -> list[EnergyRow]:
     """
-    List the energy-conservation rows of the LP, sea rows first.
+    List the energy-conservation rows of a year, sea rows first.
 
     Parameters
     ----------
-    alg
-        The algorithm instance.
+    block
+        The year block.
 
     Returns
     -------
     list[EnergyRow]
-        Each row with its vessel's count and the paths of its price and energy
-        delivered.
+        Each row with the year's index, its vessel's count and the paths of its
+        price and energy delivered.
     """
+    idx = block.idx
     rows = []
 
     # the sea rows are keyed by a leg's stops, the expectation by its route position
     leg_positions: dict[str, dict[tuple[int, int], int]] = {}
 
-    for v, vessel in alg.vessels.items():
+    for v, vessel in block.vessels.items():
         legs = vessel.route.get_legs()
         leg_positions[v] = {(i, e): leg for leg, (i, e) in enumerate(legs)}
 
-    for (v, i, e, demand_type), constraint in alg.energy_conservation_sea.items():
-        expectation = alg.vessels[v].expectation
+    for (v, i, e, demand_type), constraint in block.energy_conservation_sea.items():
+        expectation = block.vessels[v].expectation
         leg = leg_positions[v][i, e]
         prices = expectation.energy_conservation_pi_sea[demand_type][leg]
         delivered = expectation.energy_delivered_sea[demand_type][leg]
 
-        rows.append(EnergyRow(constraint, alg.counts[v], prices, delivered))
+        rows.append(EnergyRow(constraint, idx, block.counts[v], prices, delivered))
 
-    for (v, p, demand_type), constraint in alg.energy_conservation_port.items():
-        expectation = alg.vessels[v].expectation
+    for (v, p, demand_type), constraint in block.energy_conservation_port.items():
+        expectation = block.vessels[v].expectation
         prices = expectation.energy_conservation_pi_port[demand_type][p]
         delivered = expectation.energy_delivered_port[demand_type][p]
 
-        rows.append(EnergyRow(constraint, alg.counts[v], prices, delivered))
+        rows.append(EnergyRow(constraint, idx, block.counts[v], prices, delivered))
 
     return rows
 
 
-def _calculate_delivered(alg: BunkerAlgorithm, constraint: Constraint) -> float:
+def _calculate_delivered(
+    alg: BunkerAlgorithm, block: YearBlock, constraint: Constraint
+) -> float:
     """
     Calculate the energy fuel and shore power delivered in an energy-conservation row.
 
@@ -136,6 +147,8 @@ def _calculate_delivered(alg: BunkerAlgorithm, constraint: Constraint) -> float:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     constraint
         The energy-conservation row.
 
@@ -145,7 +158,7 @@ def _calculate_delivered(alg: BunkerAlgorithm, constraint: Constraint) -> float:
         Energy delivered, in GJ/year.
     """
     rhs = alg.model.rhs(constraint)
-    terms = alg.moved_work_energy_terms.get(constraint)
+    terms = block.moved_work_energy_terms.get(constraint)
 
     if terms is None:
         return rhs
@@ -153,7 +166,7 @@ def _calculate_delivered(alg: BunkerAlgorithm, constraint: Constraint) -> float:
     return rhs - evaluate(alg.model, terms)
 
 
-def _transfer_allowance_prices(alg: BunkerAlgorithm) -> None:
+def _transfer_allowance_prices(alg: BunkerAlgorithm, block: YearBlock) -> None:
     r"""
     Transfer the allowance prices of a cargo-mile on each leg, actual and nominal.
 
@@ -178,12 +191,14 @@ def _transfer_allowance_prices(alg: BunkerAlgorithm) -> None:
     ----------
     alg
         The algorithm instance.
+    block
+        The year block.
     """
-    idx = alg.idx
+    idx = block.idx
     model = alg.model
-    rows = alg.regulation_threshold_individual | alg.pooled_term_definition
+    rows = block.regulation_threshold_individual | block.pooled_term_definition
 
-    for v, vessel in alg.vessels.items():
+    for v, vessel in block.vessels.items():
         legs = len(vessel.route.get_legs())
         prices = np.zeros(legs)
         prices_nominal = np.zeros(legs)
@@ -193,7 +208,7 @@ def _transfer_allowance_prices(alg: BunkerAlgorithm) -> None:
             if row is None:
                 continue
 
-            pi = model.dual(row) / alg.counts[v]
+            pi = model.dual(row) / block.counts[v]
             a, a_nominal = get_allowance_per_cargo_mile(vessel, regulation, idx)
 
             prices += pi * a
