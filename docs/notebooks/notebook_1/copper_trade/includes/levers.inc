@@ -3,7 +3,7 @@
 
 # LEVERS - Session 1's sensitivity levers, as placeholders that navigate fills in
 # from --set NAME=VALUE. Each one re-assigns an input the other includes set, so
-# this file comes last. A multiplier of 1 gives the reference, example_4.nav.
+# this file comes last. A multiplier of 1 gives the reference, copper_trade.nav.
 
 # ---- fuel prices ----
 Port "*" {

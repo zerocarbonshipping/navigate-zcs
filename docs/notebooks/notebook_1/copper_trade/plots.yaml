@@ -6,7 +6,7 @@
 
 # the runs the notebook writes; STEP 3's scenarios show under their own names
 customize_runs:
-  example_4:     {name: reference, color: black_4}
+  copper_trade:  {name: reference, color: black_4}
   your_scenario: {name: your scenario, color: blue_8}
   levers:        {name: study, color: blue_8}
 
