@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# SPEED ORDERS ON - speed management from the route's 16 knots, by at most
+# half a knot a year, with e-diesel from plants that take three years to
+# deliver (orders.inc), under the tightening intensity standard. The bunkering
+# a producer orders by foresees each later year's speed up to half a knot
+# further per year ahead, measured from the speed of the year it orders in.
+# Partner speed_orders_off differs only in switch.inc: AllowSpeedManagement
+# FALSE.
+# Shows: fleet.actual_speed 16 knots in 2027, between 16 and 15.5 in
+# 2028-2029 by the tie of speed_on, 15.5 in 2030-2043, while e-diesel is
+# bought at a tie of 503 USD/t, then 15 in 2044 and 14.5 from 2045.
+# producer.development 3.1 plants a year in 2029-2040 but none in 2041: the
+# bunkering of 2041 foresees 2044 further below 2043's 15.5 knots than the
+# fleet slows in a year, so e-diesel global.consumed_energy in 2044 stays at
+# 2043's, short of what the fleet burns at 15 knots: regulation.remedial_units
+# of 191,000 tCO2e and e-diesel port.bunker_price at 4,435 USD/t in 2044
+# alone. The shortfall is the limit the manual states under
+# AllowSpeedManagement, each foreseen year held only to its distance from last
+# year's speed: a change that removes these remedial units without holding a
+# foreseen year to the year before is a finding. Off: no actual_speed,
+# producer.development 3.25 plants a year from 2028 and no remedial_units.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/speed.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

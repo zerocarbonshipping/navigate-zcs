@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from navigate.core.enum_ import EnergyDemandID
-    from navigate.util.types_ import FloatArray
+    from navigate.util.types_ import FloatArray, IntArray
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -31,9 +31,12 @@ class SpeedBins:
     call has that axis first, in the order of the vessel's expectation. The operating
     point on the vessel's expectation is a mix of the bins: it sails each for a share
     of its year, and is the bin it sails the whole year exactly where there is one.
+    The bunkering of a year may move work to a bin from the bin's first time-step on.
 
     Attributes
     ----------
+    first_steps
+        Index of the first time-step whose year may sail each bin.
     operating_shares
         Share of the operating point's year sailed at each bin, fraction: exactly 1
         at a bin the operating point sails the whole year.
@@ -76,6 +79,7 @@ class SpeedBins:
         available the whole time there, in GJ/year.
     """
 
+    first_steps: IntArray
     operating_shares: FloatArray
     speed_mean: FloatArray
     speed_mean_unclipped: FloatArray

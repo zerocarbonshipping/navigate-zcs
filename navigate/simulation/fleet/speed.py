@@ -10,7 +10,8 @@ A time-step's speeds pass through these steps, in order:
    before, or at the route's speeds (``update_operations``).
 2. Where its fleet manages its speed, the vessel type gets speed bins around them
    (``calculate_speed_bins``), and the expected bunkering of each year may move its
-   work to them at the cost of the ship-years they take (``ship_year_cost``).
+   work to those the year can reach at the cost of the ship-years they take
+   (``ship_year_cost``).
 3. The choice of the time-step's own year becomes the year's operation
    (``apply_speed_decisions``), which the fleet evolution sizes the fleet to.
 4. The energy demand and the bins are rebuilt at the technology the evolution left,
@@ -35,7 +36,11 @@ from navigate.simulation.fleet.operation import (
 )
 from navigate.simulation.fleet.power import calculate_speed_limits
 from navigate.simulation.fleet.ship_year_cost import awaits_calibration
-from navigate.simulation.fleet.speed_bins import build_speed_bins, rebuild_bins
+from navigate.simulation.fleet.speed_bins import (
+    build_speed_bins,
+    calculate_reaches,
+    rebuild_bins,
+)
 from navigate.simulation.fleet.speed_range import (
     calculate_mean_speed,
     derive_speed_range,
@@ -57,6 +62,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.fleet._speed_mix import SpeedMix
     from navigate.simulation.fleet.technology_effect import RetrofitRatios
+    from navigate.util.types_ import FloatArray
 
 
 def update_operations(fleet: Fleet, vessel: Vessel, idx: int) -> None:
@@ -91,20 +97,23 @@ def update_operations(fleet: Fleet, vessel: Vessel, idx: int) -> None:
     transfer_operations(vessel, trip, operations, idx)
 
 
-def calculate_speed_bins(fleets: dict[str, Fleet], time_step: float, idx: int) -> None:
+def calculate_speed_bins(
+    fleets: dict[str, Fleet], timeline: FloatArray, idx: int
+) -> None:
     """
     Calculate the speed bins of every vessel for the expected bunkering.
 
     A vessel whose fleet manages its speed gets bins around the operating point it
-    starts at, unless it awaits the calibration of its cost of a ship-year
-    (``awaits_calibration``). Every other vessel has none.
+    starts at, out to the speeds the last year can reach, unless it awaits the
+    calibration of its cost of a ship-year (``awaits_calibration``). Every other
+    vessel has none.
 
     Parameters
     ----------
     fleets
         All fleets in the simulation.
-    time_step
-        Current time-step size, in years.
+    timeline
+        Simulation timeline, in years.
     idx
         Current time-step index.
     """
@@ -112,7 +121,7 @@ def calculate_speed_bins(fleets: dict[str, Fleet], time_step: float, idx: int) -
 
     for fleet in fleets.values():
         if fleet.allow_speed_management:
-            _calculate_fleet_bins(fleet, ratios, time_step, idx)
+            _calculate_fleet_bins(fleet, ratios, timeline, idx)
             continue
 
         for vessel in fleet.vessels:
@@ -242,7 +251,7 @@ def _find_start_mean(fleet: Fleet, vessel: Vessel) -> float | None:
 
 
 def _calculate_fleet_bins(
-    fleet: Fleet, ratios: RetrofitRatios, time_step: float, idx: int
+    fleet: Fleet, ratios: RetrofitRatios, timeline: FloatArray, idx: int
 ) -> None:
     """
     Calculate the speed bins of every vessel of a fleet that manages its speed.
@@ -257,13 +266,13 @@ def _calculate_fleet_bins(
     ratios
         Ratio of residual to operational energy over the retrofit fleets per energy
         demand type, at sea and in port, fraction.
-    time_step
-        Current time-step size, in years.
+    timeline
+        Simulation timeline, in years.
     idx
         Current time-step index.
     """
     technology = derive_fleet_technology(fleet, ratios)
-    maximum_change = fleet.maximum_speed_change.get() * time_step
+    reaches = calculate_reaches(fleet, timeline, idx)
 
     for vessel, increments in zip(fleet.vessels, fleet.increments, strict=True):
         expectation = vessel.expectation
@@ -282,7 +291,7 @@ def _calculate_fleet_bins(
             increments,
             speed_range,
             mu_start,
-            maximum_change,
+            reaches,
             fleet.speed_bins,
             idx,
         )

@@ -602,7 +602,7 @@ class Simulation:
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _calculate_speed_bins(self) -> None:
-        calculate_speed_bins(self.nodes.fleets, self._time_step, self._idx)
+        calculate_speed_bins(self.nodes.fleets, self.timeline, self._idx)
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _update_ship_year_costs(self) -> None:
@@ -610,7 +610,7 @@ class Simulation:
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _calibrate_ship_year_costs(self) -> None:
-        calibrate_ship_year_costs(self.nodes.fleets, self._time_step, self._idx)
+        calibrate_ship_year_costs(self.nodes.fleets, self.timeline, self._idx)
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _apply_speed_decisions(self) -> None:
