@@ -1,0 +1,423 @@
+<!--
+SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# Prompt bank: test records and notes
+
+For the maintainers of Session 5 and for readers of the prompt bank: what each
+entry's tests showed, and what its results mean. The assistant that builds a deck
+does not read this file. Record a test here, under its entry, as `AGENTS.md`
+("How much to test") says.
+
+## Status on Navigate 1.1.0
+
+| Entry | Tested on 1.1.0 |
+|---|---|
+| `copper` | 2026-12-04, Haiku; chain on Haiku and Sonnet, 2026-12-09 |
+| `gulf-china` | 2026-12-04, Haiku and Sonnet, through the start-up prompt |
+| `qatar-lng` | not yet |
+| `eu-feeders` | 2026-12-03, Haiku, through the start-up prompt |
+| `green-finance` | not yet |
+| `two-fleets` | not yet |
+| `rhine` | 2026-12-04, Haiku |
+| `norway` | not yet |
+| `mainline-feeders` | 2026-12-04, Haiku |
+| `south-pacific` | 2026-12-04, Haiku; chain on Haiku, 2026-12-09 |
+| `baltic-tankers` | 2026-12-04, Haiku |
+| `caribbean` | 2026-12-04, Haiku |
+| `imo-proposal` | 2026-12-09, Haiku; chain on Haiku |
+| `world-fleet` | 2026-12-04, Haiku, as a full prompt |
+| `other-regulation` | not yet |
+| `business-as-usual` | not yet |
+| `cost-of-waiting` | 2026-12-04, Haiku, through the start-up prompt and rebuilt from its entry |
+| `world-simplified` | not yet |
+
+## What "it works" means here
+
+A deck that runs is not yet a deck that answers the question. An entry is marked
+as tested only when a cold build passed all of these:
+
+- **It runs**: exit code 0, no errors, and only the warnings
+  `building-a-deck.md` lists as coming with the library.
+- **Every number is traceable**: it comes from `assumptions/` by name, or it is
+  marked INVENTED (or GIVEN) where it appears and listed in the `.nav` header.
+- **The first year is plausible**: an oil fleet's well-to-wake intensity is close
+  to 92 gCO2e/MJ, and the energy consumed matches the size of the fleet.
+- **The answer moves the right way**: where the case compares runs, the one with
+  the stronger push away from fossil fuels does not burn more of them.
+- **The question is one Navigate can answer**: see the bank's *What the library
+  does not cover* and the entry's Limits.
+
+Entries tested before Navigate 1.1.0 (December 2026) were rewritten for its
+deck language; "not yet" above means the rewritten entry has not been built
+again.
+
+## Adding a case
+
+The bank grows from the cases people build and test. Anyone can propose a case or
+a lesson with a pull request into `dev`, tested as Session 5's *Improve the guide
+and the prompt bank* says: a new conversation, the prompt alone, a clean deck at
+the first attempt, and the assistant, model and Navigate version in the entry's
+record in this file. When a deck
+runs, the assistant ends its report with a **prompt bank entry** (building-a-deck.md
+says what goes in it): the index line, the model it took, the case sheet written
+as the differences from that model, the test result, and its notes for
+building-a-deck.md.
+
+The maintainers then:
+
+- add it as a variant of its model, or as a full entry when it needs a structure
+  or a fix that no entry has;
+- fold its notes into building-a-deck.md, and test the chain again;
+- promote a variant that several people build to a full entry.
+
+## Lever sets
+
+Tested on 1.1.0 (2026-12-04, Haiku, local install) on the crude oil case of
+Session 5 (no policy, plants in the library's `middle_east`), copied from
+Session 1: it kept OIL_PRICE, LNG_PRICE, an ELECTRICITY_PRICE for `middle_east`,
+BIOGENIC_CO2_AVAILABILITY and TRADE_GROWTH, and FREEZE_EFFICIENCY; it dropped the
+EU levers and switches and Session 1's two regional ones. The `.unc` with every
+lever at 1.0 gave the deck's results exactly, and a 3-sample Horizon study ran.
+
+## Entries
+
+### copper
+
+Tested: 2026-12-03 on Navigate 1.1.0, built cold on Haiku: no warning, and the
+same results as Session 1's deck to the digit (it copied the deck's includes, as
+the prompt allows). Through Session 5's start-up prompt from a different case
+(150 Supramax bulk carriers, Santos to Qingdao, under the global fuel standard),
+Haiku took this entry as its model, wrote a full prompt, and a fresh Haiku built
+and ran two decks with no error and an explanation notebook that executed
+cleanly. 2026-12-09, through the start-up prompt with the policy step split off,
+two cases took this entry as their model, and a fresh assistant rebuilt each from
+its full prompt to the same numbers (PASS): chemical tankers from Houston to
+Antwerp under EU rules at Antwerp (Haiku), and Capesize bulk carriers from Brazil
+to China with a levy of the person's own (Sonnet), which the case sheet left for
+the second step, building the deck without it and adding no policy. Again on
+2026-12-09, after the guide and the bank were cut to rules for the assistant, the
+same two cases passed (PASS, the Capesize rebuild on Haiku); the rebuild from the
+full prompt did not offer the levy step, which the guide now ties to the prompt
+as well as the case sheet.
+
+**The study.** 300 Panamax bulk carriers (about 80,000 DWT) carry copper
+concentrate from San Antonio, Chile, to Rotterdam via the Panama Canal, 2026 to
+2050. They can switch to LNG, methanol or ammonia ships, and fit efficiency
+measures; e-fuels are made in Chile or in Europe; EU ETS and FuelEU Maritime cover
+half of the voyage. It is the case of Session 1, which Session 5 works through
+step by step, and the template of the specific-trade family.
+
+### gulf-china
+
+Tested: before 1.1.0, through Session 5's start-up prompt (2026-10-26). Not
+yet built on 1.1.0.
+
+**Variant of "Session 1's copper trade" above.** 200 Suezmax crude tankers (about 127,000
+DWT), about a tenth of the world fleet of that class and owned by many
+companies, on one named route, from Ras Tanura in Saudi Arabia to Ningbo in
+China, sailing laden out and in ballast home. They start on fuel oil. LNG and
+fuel oil are bought on the world market, while e-ammonia and e-methanol can be
+made in the Middle East on dedicated solar and wind power. No regulation applies
+at all, so every fuel choice is made on cost alone: the case shows what the
+model does when nothing pushes it.
+
+### qatar-lng
+
+Tested: before 1.1.0 (2026-10-26): nothing switched; the cheapest
+alternative, blue ammonia, cost about 2.6 times LNG in 2050. Not yet built on
+1.1.0.
+
+**Variant of "Session 1's copper trade" above**, the gas-carrier counterpart of
+"One trade, two ports": its fleet already burns LNG at the start. LNG carriers from Ras Laffan to Futtsu (Tokyo
+Bay), 2026 to 2050, owned by many companies, with no regulation: every fuel
+choice is made on cost alone, with fuels made in the Middle East. The question
+is which fuel wins by 2050.
+
+**Limits.** The library's gas carrier is a 100,000 m3 ship, not a 174,000 m3 LNG
+carrier, and Navigate has no boil-off gas: the ships buy LNG at the port like any
+fuel.
+
+### eu-feeders
+
+Tested: before 1.1.0 (2026-10-19): the owners mostly paid until the
+mid-2030s, then complied through new methanol and ammonia ships. Not yet built
+on 1.1.0.
+
+**Variant of "Session 1's copper trade" above.** Container feeder ships between Rotterdam
+and Gothenburg, 2026 to 2050, run twice: without policy, and under EU ETS and
+FuelEU Maritime at their library settings. Both ports are in the EU, so both
+instruments cover the whole voyage. The question is how the owners comply (which
+fuels, which ships) and what compliance costs them.
+
+**Limits.** FuelEU pooling between companies and the ETS's free allowances are
+not in Navigate.
+
+### green-finance
+
+Tested: before 1.1.0 (2026-10-19 and 2026-10-26): cheaper loans added a few
+ammonia and methanol ships by 2050 but brought nothing forward; without a policy
+they burnt pilot oil. Not yet built on 1.1.0.
+
+**Variant of "Session 1's copper trade" above.** Panamax bulk carriers carrying iron ore from Tubarão (Brazil) to
+Rotterdam, 2026 to 2050, under EU ETS and FuelEU Maritime as the library sets
+them. The voyage leaves the EU, so both cover half of it. Two runs: the library's
+cost of capital, and a green-finance case where ammonia and methanol ships borrow
+two percentage points cheaper. The question is whether cheaper finance alone
+changes when, and how many, such ships are ordered.
+
+**Limits.** Navigate prices finance through the cost of capital only: no
+guarantees, grants or loan terms.
+
+### two-fleets
+
+Tested: before 1.1.0: ran first time as a full prompt; the criteria above were
+not checked. Not yet built on 1.1.0.
+
+**Variant of "Session 1's copper trade" above.** No specific geography: one route that you choose, sailed by two fleets of the same vessel class in the same market, with the same costs, the same fuels and the same regulation. Fleet A's owners fit no energy-efficiency measure. Fleet B's owners fit the technologies the library offers for that class (hull coatings, propeller devices, rotor sails, air lubrication and so on). Whatever separates the two fleets by 2050 (fuel mix, emissions, freight rate, fuel and compliance bill) comes from that one difference.
+
+### rhine
+
+Tested: before 1.1.0 (2026-10-16 to 2026-11-04), cold on Sonnet and Haiku:
+at 65 to 150 USD/t the owners paid the price rather than switch fuel; e-diesel
+took over below about 18 USD/GJ in 2030 and 23 USD/GJ in 2050. 2026-12-03 on
+1.1.0, built cold on Haiku: no warning; 607 kt CO2e in 2026 and 629 kt in 2050,
+as before; e-diesel still breaks even at about 18 and 23 USD/GJ.
+
+**The study.** Dry-cargo motor vessels on the Rhine between Duisburg and
+Mannheim, 2026 to 2050, in one deck with a CO2 price on the fossil fuel they
+burn, standing for Germany's national CO2 price; setting the price to 0 gives
+the case without policy. The price is a copy of the library's EU ETS regulation
+moved to the German ports, so only its price path is invented. Every fuel is
+bought at the bunker ports at a set price, like fuel oil; the prices and upstream
+emissions of FAME, e-diesel and e-methanol are taken from a source outside
+Navigate. The question is what e-fuel price and CO2 price lead fleet owners and
+operators to switch fuel: to e-diesel or biodiesel in the ships they have, or to
+new engines.
+
+**What comes from the library.** The engines, tanks and fuel options of the
+library's general cargo ships, and the fuels and their prices.
+
+**What is INVENTED.** The library has no inland vessel, so the ship is a library
+general cargo ship resized for the Rhine: its capacity, power, propulsion curve,
+price and lifetime are placeholders. The route, fleet size, handling costs at the
+ports and the CO2 price path are invented too. The FAME and e-fuel prices and
+upstream emissions are placeholders for your own source; their defaults are what
+the library's own plants would cost and emit in this deck (computed before 1.1.0).
+Replace the placeholders with sourced data before quoting any result.
+
+**Limits.** Navigate has no river current, locks or low-water periods, and no
+battery-electric ship, which is one of the options German inland operators are
+actually weighing.
+
+### norway
+
+Tested: before 1.1.0 (2026-11-04, Haiku): at 200 USD/t the owners ordered LNG
+and methanol ships and took up no biofuel. Not yet built on 1.1.0.
+
+**Variant of "Inland waterways in Germany" above**, with seagoing library
+classes instead of a resized vessel, and two classes on one trade. Coastal cargo
+ships and ferries between Bergen and Tromsø, 2026 to 2050, owned by many
+companies, in one deck with Norway's CO2 tax on domestic shipping; setting the
+tax to 0 gives the case without policy. As in the model, every fuel is bought
+at the ports at a set price. The question is what biofuel and e-fuel price and
+CO2 tax lead fleet owners and operators to switch fuel: to biofuels in the
+ships they have, or to new ships.
+
+**Limits.** The ships and their operating patterns are the library's world
+averages for the class, not Norwegian coastal vessels. The library has no
+battery-electric ships, which much of Norway's ferry fleet is moving to.
+
+### mainline-feeders
+
+Tested: 2026-12-03 on Navigate 1.1.0, built cold on Haiku: no warning, and
+the same results as example_1 in every series (1.27 Mt CO2e in 2026, 0.92 in
+2035, 0.33 in 2050, when bio-methanol is three quarters of the energy). A first
+version let the builder follow the guide where example_1 departs from it (fuel
+delivery, the plant's cost of capital); the prompt now keeps the example's
+choices and lists them.
+
+**The study.** The deck `simulations/examples/example_1`, rebuilt from a prompt:
+5 container ships of 15,000 TEU on a Singapore - Rotterdam mainline, and 50
+feeders of 1,500 TEU on a Rotterdam - Hamburg - Aalborg loop, 2026 to 2050,
+under CII, EU ETS, FuelEU Maritime and a net-zero framework. Both fleets can
+burn fuel oil or bio-methanol, made in Europe; Aalborg sells no bio-methanol. The
+question is how two ship sizes on connected routes choose fuels when the ports
+supply them unevenly.
+
+**What is GIVEN.** Everything the library does not hold is the example deck's
+own: the fleet sizes and ages, the routes, the handling costs,
+the plant capacity, the producer's feedstock ceiling, the conversion costs, the
+regulations' settings and the net-zero framework's targets and price. The build
+uses them as the person's numbers; none is a source.
+
+**Limits.** A few ships per fleet, not a market segment: Navigate decides in
+fractions of ships.
+
+### south-pacific
+
+Tested: 2026-12-03 on Navigate 1.1.0, built cold on Haiku: the same results
+as example_2 (63.4 kt CO2e in 2026, 72.3 in 2035, 118.0 in 2050, fuel oil only).
+The builder added a fuel delivery and a plant cost of capital that example_2 does
+not have; they change nothing here, as no FAME is made, and the prompt now says
+to keep the example's choices. Built cold again with that wording, on Haiku: the
+same results as example_2, with its departures listed in the header. 2026-12-09,
+through Session 5's start-up prompt from a different case (300 ro-pax ferries
+between five Indonesian islands, no policy), Haiku took this entry as its model,
+wrote a full prompt, and a fresh Haiku rebuilt the deck from it to the same
+numbers (PASS). Again on 2026-12-09, after the guide and the bank were cut to
+rules for the assistant: PASS.
+
+**The study.** A regional bulk trade between Australia, New Zealand, Fiji, Samoa
+and Tonga, 2026 to 2050, yearly steps, in one run. Six Handysize bulk carriers
+call at the five ports in no fixed order. They can burn biodiesel (FAME) in their
+oil engines, but FAME is made in Europe and sold only in Australia and New
+Zealand. The question is whether the trade switches to FAME under a net-zero
+framework when only its main ports supply it. The prompt rebuilds
+`simulations/examples/example_2`.
+
+**What is GIVEN.** Every number the library does not hold is the deck's own: the
+fleet of six ships and its ages, the route, the handling costs, the FAME
+feedstock ceiling, and the CII and net-zero framework values.
+They are not sourced: compare runs of this deck with each other, not with the
+region's real totals.
+
+**Limits.** Six ships are a few ships, not a market segment: Navigate decides in
+fractions of ships.
+
+### baltic-tankers
+
+Tested: 2026-12-03 on Navigate 1.1.0, built cold on Haiku: no warning, and
+the same results as example_3 (143.7 kt CO2e in 2026, 114.8 in 2050, e-ammonia 73 %
+of the energy in 2050; the efficient group 43 kt against 72 kt for the regular one).
+
+**The study.** Product tankers in the Baltic, 2026 to 2050, owned by two groups
+of owners with the same ships on the same trades: mid-range tankers (47,000 DWT)
+and coastal tankers (7,500 DWT) between Helsinki, Stockholm, Tallinn and Gdansk.
+The ships burn fuel oil or e-ammonia made in Europe, which only Helsinki and
+Stockholm sell. One group fits eight efficiency measures, the other none; both are
+under CII, a net-zero framework, the EU ETS and FuelEU. The question is how much
+the efficiency measures change their fuel and their emissions. This prompt
+rebuilds `simulations/examples/example_3`. The "Two fleets, one market" variant
+of the copper trade asks the same question on one trade of your choice, with
+library numbers.
+
+**What is GIVEN.** Everything the library does not hold is example_3's own: the
+fleet sizes and ages, the routes, the ports' fuels and handling costs, the plant
+capacity, the CII and net-zero framework targets, and the
+decision sensitivities. They exist nowhere in the library: treat any result as
+the example's, not the Baltic's.
+
+**Limits.** A few ships per group, so the results come in fractions of ships.
+
+### caribbean
+
+Tested: before 1.1.0 (2026-11-04, Haiku): the regional ships burnt 418.5 kt in
+2026 (CARES: 309 kt), and summed 47.9 Mt without policy against 39.0 Mt extended.
+2026-12-03 on 1.1.0, built cold on Haiku: the three runs ran with no warning;
+418.5 kt in 2026 again, and 45.1 Mt without policy against 37.8 Mt extended;
+today's rules again leave the regional ships where they were.
+
+**A region's own ships, and rules that do not reach them yet.** 330 domestic and intra-Caribbean ships (tugs, ferries, general cargo ships and small tankers), nearly all under 5,000 GT, and 40 container feeders on a Miami - Jamaica - Trinidad - Martinique loop, 2026 to 2050. New fuels are made in Trinidad, on the US Gulf Coast or in Chile, and shipped in. One deck, run three ways: no policy; today's rules, a global fuel standard as drafted at the IMO plus the EU ETS and FuelEU with Martinique as the EU port, which cover the feeders only; and the same rules extended to the regional ships. The question is how the region's own ships are affected, today and if the rules reached them.
+
+**Built on public data, with gaps.** The fleet counts come from the IMO CARES report on domestic shipping (2024). The split of the cargo ships, the distances, speeds, delivery costs and the region's share of plant building are INVENTED, and the prompt marks each one. The regional fleet is not calibrated: with the library's world-average ships it burns more fuel than CARES reports, so compare the decks with each other, not with the region's real totals.
+
+### imo-proposal
+
+Tested: the deck in `docs/notebooks/notebook_5/imo_proposal/` ran on Navigate
+1.1.0 (2026-12-09) on the coarse grid with only the library's expected warnings,
+its `.unc` at every lever 1 and every switch 0 gave the same results to the digit,
+and the IMO switch and target lever both move them. 2026-12-09, the prompt built
+cold on Haiku: only the library's expected warnings, and the reference deck's
+results to the digit (1,193 Mt in 2026, 594 Mt in 2050, 51 % alternative fuels).
+2026-12-09, through Session 5's start-up prompt from a different case (Liberia's
+proposal against MEPC 85/3/8), Haiku took this entry as its model, wrote a full
+prompt for two decks, and a fresh Haiku rebuilt both to the same numbers (PASS).
+Again on 2026-12-09, after the guide and the bank were cut to rules for the
+assistant: PASS on both decks. The builder took the yearly grid to report 2040
+(about fifteen minutes a deck); the guide now keeps the coarse grid and reports
+the steps either side unless the person asks for yearly steps.
+
+**The base of the global family.** The world fleet, split into international and
+domestic ships as the data library describes them, from 2026 to 2050 on Session
+2's coarse grid, under the EU ETS, FuelEU and the GHG Fuel Intensity requirement of
+the IMO Net-Zero Framework as MEPC 85/3/8 proposes it. The repository runs this
+proposal and three others year by year in `simulations/scenarios/`; this deck is
+`docs/notebooks/notebook_5/imo_proposal/`, with Session 2's levers in its `.unc`.
+Another proposal replaces one file: `includes/imo_proposal.inc` becomes a copy of
+its file in `simulations/scenarios/0_includes/` (`iswg_ghg_23_2_6`, Norway, with
+credits for zero- and near-zero-emission fuels; `mepc_85_3_17`, Liberia, and
+`mepc_85_7_30`, Djibouti et al., both with detention in place of remedial units).
+On Colab, `_new_case.py imo-proposal PROPOSAL` does the copy.
+
+### world-fleet
+
+Tested: 2026-12-03 on Navigate 1.1.0, as a full prompt, built cold on Haiku:
+only the library's expected warnings, and the same results as Session 2's deck on
+the coarse grid to the digit. A first version that said "DefaultFleet:
+international shipping only" was read as the international and domestic pair: say
+"the world fleet". Not yet built as this variant.
+
+**Variant of "The world fleet under an IMO proposal" above.** The global case of
+Session 2, rebuilt from scratch: the world fleet as one, under EU ETS, FuelEU and
+a moderate global fuel standard of Session 2's own (`gfs`, after the MEPC 83 draft):
+Session 2's `basecase_mid_regulation` deck.
+
+### other-regulation
+
+Tested: not yet built.
+
+**Variant of "Session 2's global case" above.** Session 2's other two basecases:
+the world fleet under the EU ETS and FuelEU only, or under a strict global fuel
+standard as well.
+
+### business-as-usual
+
+Tested: not yet built.
+
+**Variant of "The world fleet under an IMO proposal" above.** Session 2's
+business-as-usual deck: each ship class split into an international and a domestic
+fleet, which sail and are covered differently, under the EU ETS and FuelEU only.
+
+### cost-of-waiting
+
+Tested: before 1.1.0 (2026-10-26 and 2026-10-28): a five-year delay added about
+1,560 Mt CO2e over 2026-2050 (+6 %). 2026-12-03 on 1.1.0, through Session 5's
+start-up prompt on Sonnet: it took this variant, showed the case sheet before
+writing any file, added a 2033 step to both decks, and both ran with only the
+library's expected warnings. The delay then added about 658 Mt CO2e (+2.6 %), on a
+grid with that extra step, which also moves the on-time run (657 to 669 Mt in 2050).
+2026-12-04, through the start-up prompt on Haiku, on Session 2's coarse grid kept as
+it is: the on-time run gives Session 2's deck exactly (1,187 Mt in 2026, 657 Mt in
+2050); a five-year delay adds about 600 Mt CO2e (+2.4 %) over 2026-2050, and the
+delayed run is below the on-time one from 2046.
+
+**Variant of "Session 2's global case" above.** The mid-regulation deck includes a global fuel standard (`gfs`): a well-to-wake intensity limit that every ship is held to worldwide, tightening from 2028 to 2050. What if it started five years late, but kept the same 2050 target? No deck to build from scratch here: Session 2's deck is run twice, as it is and with every date before 2050 moved later, on the coarse grid, so each run takes a few minutes. The answer is one number worth remembering: the extra megatonnes of CO2e a delay costs, and whether the delayed run catches up by 2050. The change goes in a copy of the regulation file, so Session 2's deck itself stays untouched.
+
+### world-simplified
+
+Tested: before 1.1.0: ran first time, not checked against the criteria above.
+Not yet built on 1.1.0.
+
+**Variant of "Session 2's global case" above.** No geography here: the library models twenty-three vessel classes on its own global operating profiles, and the only "places" are two abstract ports that exist so the EU measures know what they cover. This prompt keeps two or three classes of your choice, imported whole from the library with their own fleets, orderbooks and technologies, against the library's full fuel-supply chain in five regions and under EU ETS and FuelEU. Expect several minutes per run.
+
+**Limits.** Fewer fleets than the library's twenty-three, and EU ETS and FuelEU
+only: no global fuel standard.
+
+## Regulation bank
+
+### reg-mepc-85-3-8
+
+Tested: 2026-12-09 on Navigate 1.1.0, built cold on Haiku from Session 2's
+business-as-usual deck: only the library's expected warnings, and the reference
+deck's results to the digit (1,193 Mt in 2026, 594 Mt in 2050, 51 % alternative
+fuels).
+
+### Testing the regulation guide
+
+The four IMO files carry their own reference: hand a fresh assistant the *What the
+proposal sets, as entered* lines of one file as the policy text, with the IMO deck
+as the base, and compare its run with the shipped file's
+(`python docs/notebooks/notebook_5/_compare_runs.py BUILT.parquet REFERENCE.parquet`,
+PASS within 0.2 %).

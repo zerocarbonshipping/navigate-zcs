@@ -5,12 +5,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # A Horizon study on Colab: the rules
 
-For an assistant adding a Horizon study to a case that already runs in Session 5's
-Colab notebook, when the person asks for one. It is not part of the start-up
-prompt: the case ends with its Lantern cell, and the study is a step of its own.
-`colab-rules.md` still applies ("Where you work", and its tools); this page adds
-the study. A draft, kept out of the docs build until Session 5 has a step that
-uses it.
+Only when the person asks for a Horizon study, on a case that already runs in
+Session 5's Colab notebook. `colab-rules.md` still applies ("Where you work", its
+tools); this page adds the study.
 
 ## The study, in three cells
 

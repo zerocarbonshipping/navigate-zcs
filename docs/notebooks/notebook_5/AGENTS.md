@@ -5,15 +5,21 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Maintaining Session 5 and the prompt bank
 
-This folder holds Session 5 (`notebook_5.ipynb`), the guide every deck-building
-assistant reads (`building-a-deck.md`), the prompt bank (`prompt-bank.md`, kept
-out of the docs build), the second step's guide and bank for policies
-(`building-a-regulation.md`, `regulation-bank.md`, drafts kept out of the build)
-and the map code the explanation notebooks reuse (`figures/`). This file is for
-whoever edits them; it is excluded from the build.
+This folder holds Session 5 (`notebook_5.ipynb`), the files the deck-building
+assistant reads (`building-a-deck.md`, `prompt-bank.md`, `colab-rules.md`; for
+policies, the drafts `building-a-regulation.md` and `regulation-bank.md`; for a
+Horizon study, the draft `horizon-rules.md`), the record of their tests
+(`test-log.md`) and the map code the explanation notebooks reuse (`figures/`).
+None of these is a page of the docs; the notebook is. This file is for whoever
+edits them.
 
 ## What goes where
 
+- The files the assistant reads hold only what it needs to act: rules, as terse
+  imperative bullets, and the reason for a rule only where it changes how the rule
+  is applied. Test results, notes for readers and maintenance go in `test-log.md`
+  or here; what a participant needs goes in the notebook. Every token the
+  assistant reads costs the participant's quota on Colab.
 - A rule every deck shares goes in `building-a-deck.md`, once; a prompt keeps only
   its case. A prompt that restates the guide is longer and drifts from it.
 - A rule for designing a policy goes in `building-a-regulation.md`; the deck guide
@@ -34,7 +40,8 @@ whoever edits them; it is excluded from the build.
 Test before each workshop, not after each edit. Each full prompt carries a
 `<!-- tested-prompt: … -->` fingerprint of the text that last passed;
 `python docs/notebooks/notebook_5/_prompt_hashes.py` lists the ones changed since,
-and `--record <slug>` records a prompt that passed.
+and `--record <slug>` records a prompt that passed. Record what each test showed
+in `test-log.md`, under the entry, and its status in that file's table.
 
 | What | When | Builds |
 |---|---|---|
@@ -126,7 +133,7 @@ ready deck clean with no case sheet, reads nothing beyond `colab-rules.md`, and
 ends with the Lantern cell as the notebook's last.
 
 Start the trial with the copper trade's full prompt, which has a reference, then
-the start-up chain. Record each result in the entry's Tested line: "Gemini in
+the start-up chain. Record each result under the entry in `test-log.md`: "Gemini in
 Colab", the model Colab names, the date, the Navigate version, pass or fail, and
 what went wrong. A Gemini pass does not record a fingerprint; those stay with
 the Claude tests above.

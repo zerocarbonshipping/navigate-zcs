@@ -5,37 +5,26 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Regulation bank
 
-Each entry is a full prompt that describes a policy in words and has an AI
-assistant write it as a Navigate regulation, in a deck that already runs. The rules
-every regulation shares are in [Building a regulation with an AI
-assistant](building-a-regulation.md), which follows [Building a deck with an AI
-assistant](building-a-deck.md); the prompts here only describe their policy. The
-decks themselves come from the [prompt bank](prompt-bank.md).
-
-A draft, like its guide: kept out of the docs build until both pass their tests.
+Tested prompts that describe a policy in words, for an AI assistant to write as a
+Navigate regulation in a deck that already runs (rules: `building-a-regulation.md`,
+after `building-a-deck.md`; decks: `prompt-bank.md`). Test records:
+`test-log.md`.
 
 ## Index
 
-| Entry | The policy | Base deck | Reference | Tested on 1.1.0 |
-|---|---|---|---|---|
-| The IMO Net-Zero Framework as MEPC 85/3/8 proposes it | A fuel intensity limit with pooled surplus units and a remedial price, on international ships | Session 2's business as usual | `docs/notebooks/notebook_5/imo_proposal/`, same results expected | 2026-12-09, Haiku |
+| Entry | The policy | Base deck | Reference |
+|---|---|---|---|
+| `reg-mepc-85-3-8` | IMO Net-Zero Framework as MEPC 85/3/8 proposes it: a fuel intensity limit with pooled surplus units and a remedial price, on international ships | Session 2's business as usual | `docs/notebooks/notebook_5/imo_proposal/`, same results expected |
 
 ## Entries
 
 ### The IMO Net-Zero Framework as MEPC 85/3/8 proposes it
 <!-- bank:reg-mepc-85-3-8 -->
 <!-- tested-prompt: 76e570e4a21b -->
-**A rebuild with a reference.** The policy of
-`simulations/scenarios/0_includes/mepc_85_3_8.inc`, given in words only, written
-into Session 2's business-as-usual deck: the result is the IMO deck of the prompt
-bank's "The world fleet under an IMO proposal", so the run must give its numbers.
-The same prompt, with another proposal's targets and prices, builds the other
-three files of `0_includes/`.
-
-**Tested:** 2026-12-09 on Navigate 1.1.0, built cold on Haiku from Session 2's
-business-as-usual deck: only the library's expected warnings, and the reference
-deck's results to the digit (1,193 Mt in 2026, 594 Mt in 2050, 51 % alternative
-fuels).
+Case: the policy of `simulations/scenarios/0_includes/mepc_85_3_8.inc`, in words
+only, written into Session 2's business-as-usual deck; the result is the bank's
+`imo-proposal` deck, so the run must give its numbers. With another proposal's
+targets and prices, the same prompt builds the other three files of `0_includes/`.
 
 ````text
 You are helping me add a regulation to a Navigate deck and run it. Write the files yourself; do not only describe them.

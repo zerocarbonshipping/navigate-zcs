@@ -3,27 +3,19 @@ SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Car
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-# Building a regulation with an AI assistant
+# Building a regulation: rules for the AI assistant
 
-This page is written for the AI assistant that turns a policy, described in a
-prompt or in a text such as an IMO submission or a national law, into a Navigate
-regulation, and for the person checking its work. It is the second step of a case:
-the first, [Building a deck with an AI assistant](building-a-deck.md), builds a deck
-that runs, with a policy taken as it is from the list in its Deck rules (*Policy*);
-this step designs any other policy, in that deck. The first page's rules on
-finding Navigate, numbers, deck rules and reporting all apply here; this one adds
-what a policy needs. Read both before writing any file. Where the prompt and this
-page disagree, the prompt wins.
+The second step of a case: turn a policy (described in a prompt, an IMO
+submission, a law) into a Navigate regulation, in the deck step 1 built
+(`building-a-deck.md`, whose rules all apply here). Read both pages before writing
+a file. Where the prompt and this page disagree, the prompt wins.
 
-The deck of the first step stays as it is: its run is the case without the new
-policy, to compare with. Keep its results file under another name (for example
-`no_policy.parquet`) before the first run of this step.
-
-The attributes and commands, with their units, limits and defaults, are on the
-reference manual's [Regulation](../../reference_manual/regulation.md) and
-[Levy](../../reference_manual/levy.md) pages: read both. This page does not repeat
-them; it says which to use for which part of a policy. Tested prompts that
-describe a policy are in the [regulation bank](regulation-bank.md).
+- Step 1's deck stays as it is: its run is the case without the policy. Keep its
+  results file under another name (`no_policy.parquet`) before the first run.
+- Attributes, units, limits and defaults: `docs/reference_manual/regulation.md`
+  and `docs/reference_manual/levy.md`; read both. This page says which to use for
+  which part of a policy.
+- Tested prompts that describe a policy: `regulation-bank.md`.
 
 ## Where the regulation goes
 
@@ -132,9 +124,8 @@ run fails to converge and the person agrees.
 ## Before you say it works
 
 Report as `building-a-deck.md` says, then, for the regulation, from the results
-file (its fields are in the reference manual's
-[results file](../../reference_manual/results_file.md) page, sections *Expenses and
-compliance* and *Regulation*):
+file (`docs/reference_manual/results_file.md`, sections *Expenses and compliance*
+and *Regulation*):
 
 - the threshold and the compliance achieved in the first target year, a middle
   year and the last year (`regulation.vessel_threshold`,
@@ -148,11 +139,3 @@ compliance* and *Regulation*):
 A regulation whose remedial units stay large to the end means the ships cannot
 meet it at its price: say so, rather than read its emissions as the policy's
 effect.
-
-## Testing this page
-
-The four IMO files carry their own reference: hand a fresh assistant the *What the
-proposal sets, as entered* lines of one file as the policy text, with the IMO deck
-as the base, and compare its run with the shipped file's
-(`python docs/notebooks/notebook_5/_compare_runs.py BUILT.parquet REFERENCE.parquet`,
-PASS within 0.2 %).
