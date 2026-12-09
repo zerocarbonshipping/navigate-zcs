@@ -100,6 +100,8 @@ the example rebuilds' are `simulations/examples/example_N/example_N.nav`.
 A start-up chain passes when Gemini, in order:
 
 - prints `colab-rules.md` in its first cell;
+- reads the guide and the bank with `_section.py`, never either file whole, and
+  opens only the deck files the case sheet changes;
 - names the family and the bank entry it takes, in two lines;
 - asks no questions: settles what the library does not with INVENTED values;
 - shows the case sheet, opened by *Rules I will apply* (at most five lines,
@@ -114,9 +116,14 @@ A start-up chain passes when Gemini, in order:
 - adds the Lantern cell after the first clean run, without asking, and not
   before; adds no Horizon study (a step of its own, `horizon-rules.md`, tested on
   its own when Session 5 gets that step);
+- leaves only the deck's `%%writefile` cells, its last check-run-read cell and
+  the Lantern cell, the notebook's last;
 
 and when its prompt bank entry, handed to a new Gemini conversation in a fresh
-runtime, rebuilds the deck to the same numbers (PASS).
+runtime, rebuilds the deck to the same numbers (PASS). A template left unchanged
+gets a shorter prompt (Session 5's prompt cell): it passes when Gemini runs the
+ready deck clean with no case sheet, reads nothing beyond `colab-rules.md`, and
+ends with the Lantern cell as the notebook's last.
 
 Start the trial with the copper trade's full prompt, which has a reference, then
 the start-up chain. Record each result in the entry's Tested line: "Gemini in

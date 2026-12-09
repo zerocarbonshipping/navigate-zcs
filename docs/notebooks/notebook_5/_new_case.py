@@ -116,8 +116,29 @@ def main() -> int:
         print("its levers deck is my_simulation.unc")
     else:
         print("it has no levers deck: write my_simulation.unc and includes/levers.inc before a comparison or a Horizon study, as colab-rules.md and horizon-rules.md say")
+    print_map()
     print("the case is copied and named: change only its .inc files, and never copy, rename or move its files")
     return 0
+
+
+def summary(path: Path) -> str:
+    """Return a file's first comment line, without its marks: what the file holds."""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        text = line.strip("#-= \t")
+        if line.startswith("#") and text and not text.startswith("SPDX"):
+            return text[:110]
+    return "(no comment)"
+
+
+def print_map() -> None:
+    """Print what each of the case's include files holds, one line each."""
+    files = sorted((CASE / "includes").glob("*.inc"))
+    if not files:
+        return
+    print("what each include file holds (open only those the case sheet changes):")
+    width = max(len(path.name) for path in files)
+    for path in files:
+        print(f"  {path.name:<{width}}  {summary(path)}")
 
 
 if __name__ == "__main__":

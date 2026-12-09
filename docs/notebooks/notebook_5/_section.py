@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Print one section of building-a-deck.md, short enough to read whole in a cell's output.
+Print one section of building-a-deck.md, or of the prompt bank, short enough to read whole in a cell's output.
 
-    python docs/notebooks/notebook_5/_section.py               # list the sections
-    python docs/notebooks/notebook_5/_section.py "Deck rules"  # print that section
+    python docs/notebooks/notebook_5/_section.py                  # list the guide's sections
+    python docs/notebooks/notebook_5/_section.py "Deck rules"     # print that section
+    python docs/notebooks/notebook_5/_section.py --bank Index     # the prompt bank's index
+    python docs/notebooks/notebook_5/_section.py --bank copper    # one entry, by its name in <!-- bank:copper -->
 
 The heading is matched without regard to case, on any part of it; the section runs
-to the next heading of the same or a higher level.
+to the next heading of the same or a higher level. A bank entry is matched by its
+name first, then by its heading.
 """
 
 from __future__ import annotations
@@ -16,18 +19,39 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-GUIDE = Path(__file__).resolve().parent / "building-a-deck.md"
+HERE = Path(__file__).resolve().parent
+GUIDE = HERE / "building-a-deck.md"
+BANK = HERE / "prompt-bank.md"
+
+
+def entry(lines: list[str], name: str) -> list[str] | None:
+    """Return a bank entry, from its heading to its closing marker, or None."""
+    opening = f"<!-- bank:{name} -->"
+    if opening not in lines:
+        return None
+    start = lines.index(opening)
+    if start > 0 and lines[start - 1].startswith("### "):
+        start -= 1
+    end = lines.index(f"<!-- /bank:{name} -->", start)
+    return lines[start : end + 1]
 
 
 def main() -> int:
-    lines = GUIDE.read_text(encoding="utf-8").splitlines()
-    headings = [(i, len(line) - len(line.lstrip("#"))) for i, line in enumerate(lines) if line.startswith("## ") or line.startswith("### ")]
-    if len(sys.argv) == 1:
+    arguments = sys.argv[1:]
+    bank = arguments[:1] == ["--bank"]
+    if bank:
+        arguments = arguments[1:]
+    lines = (BANK if bank else GUIDE).read_text(encoding="utf-8").splitlines()
+    headings = [(i, len(line) - len(line.lstrip("#"))) for i, line in enumerate(lines) if line.startswith(("## ", "### "))]
+    if not arguments:
         for i, level in headings:
             print(("  " if level == 3 else "") + lines[i].lstrip("# "))
         return 0
-    wanted = " ".join(sys.argv[1:]).lower()
-    found = [(i, level) for i, level in headings if wanted in lines[i].lower()]
+    wanted = " ".join(arguments)
+    if bank and (found_entry := entry(lines, wanted)):
+        print("\n".join(found_entry).rstrip())
+        return 0
+    found = [(i, level) for i, level in headings if wanted.lower() in lines[i].lower()]
     if not found:
         print(f"no section matches '{wanted}'; the sections:")
         for i, level in headings:

@@ -288,6 +288,67 @@ and listed in the `.nav` header.
   on fuel oil") gives that design 1 and the others 0. A vessel's engine power sits in the Converters it names
   (`PropulsionConverter`, ...): to resize a copied vessel, copy its Converters too
   and point the copy at them.
+- **Policy.** Building a deck sets its policy; designing a policy is a second
+  step. A deck takes its policy from one of these, as it is:
+  - none;
+  - the library's EU ETS and FuelEU: `Load DefaultRegulation` on a deck of the
+    library's modules, or, on a deck with its own ports, `Import Regulation
+    "eu_ets"` and `Import Regulation "fuel_eu"` with their Jurisdiction set to the
+    deck's EU ports. Both cover every ship;
+  - a fuel standard copied from a file, unchanged but for its Jurisdiction, set
+    to the deck's ports: an IMO proposal in `simulations/scenarios/0_includes/`, or
+    Session 2's (`docs/notebooks/notebook_2/global_case/includes/mid_regulation.inc`,
+    `strong_regulation.inc`), with a comment naming the file. Its numbers count as
+    sourced, not INVENTED;
+  - a policy the prompt spells out in full, every setting and number, as some
+    full prompts of the prompt bank do.
+
+  An imported or copied regulation brings every reference it makes: `eu_ets`
+  needs all the fuels it names to exist, so import every one your deck does not
+  already have rather than deleting lines from it.
+
+  Any other policy (a price, target, start date or set of ships of the person's
+  own, a national carbon price, tiers, credits for some fuels) is the second step.
+  Say so in the case sheet and build one deck, with the closest choice above: the
+  deck with the policy, and the comparison with it, come in the second step, which
+  follows `building-a-regulation.md`. Once the deck runs, offer it (*Then offer an
+  explanation notebook*).
+- With AllowSpeedManagement on, the ships may sail faster than the route's speeds,
+  not only slower. Check `fleet.actual_speed` before reading energy use or ship
+  counts.
+- A deck that changes a vessel's CostOfCapital should set the Fleet's
+  TechnologyCostOfCapital explicitly: without it, efficiency technology is financed
+  at each vessel's own rate and inherits the change.
+- When the case's ships fall between two library classes, take the nearest class
+  by size and say so in the header; resizing it makes its values INVENTED.
+- When the case states a change that can be read two ways ("20 % stricter": deeper
+  reductions, or a lower limit), say in the case sheet which reading you take,
+  and write it down in a comment.
+- Session 2's coarse grid (`time_steps_coarse.inc`: 2026, 2027, 2030, then every
+  four years) has no step in 2028 or 2029, so a policy that starts or changes then
+  is never simulated. Add a `Date` for that year to every deck you compare, and say
+  so; when the prompt fixes the grid, keep it, and say which policy dates fall
+  between steps. A sum over a coarse grid weights each step by the years until the next step,
+  and the last step by one year: say so next to the sum.
+- A deck built on the library's modules loads what every library deck needs, as
+  the reference scenarios' `.nav` files do: `DefaultModelDefinition` and
+  `DefaultCalibration` (last) in DEFINE, and in EVENTS `DefaultTimeStepYearly`,
+  or the time grid the prompt names.
+  `DefaultCalibration` sets the decision behaviour with wildcards that only match
+  nodes already declared, so it goes after your own includes; a deck that sets its
+  own sensitivities, as examples 1 to 3 do, leaves it out. It fails on a deck
+  with no Producer (every fuel bought at a set price): restate its `Port` and
+  `Fleet` blocks in an `.inc` of your own instead.
+- Load `DefaultConverterAvailable` only on a deck with the library's
+  twenty-three fleets: it phases alternative vessel types in with wildcards like
+  `Fleet "tug*"`, which stop the parse on a cut-down deck. Without it every vessel type is orderable from year one: say so
+  in the `.nav` header.
+
+## Deck rules: routes, ports and fuel supply
+
+Read this section too when the case changes the route, the ports, the plants,
+the regions or the feedstocks of the deck it copies, or writes them.
+
 - The library's operational profiles are world-average patterns between two
   abstract ports (`port_global`, `port_europe`) that exist for regulatory scope,
   not places on a map. A deck on named ports builds a `LINER` route between them
@@ -357,61 +418,6 @@ and listed in the `.nav` header.
   declare a Region of your own with the lines of the nearest library region,
   marked INVENTED. The library makes FAME in Europe only: elsewhere it is a
   European import, or a copy of Europe's lines marked INVENTED.
-- **Policy.** Building a deck sets its policy; designing a policy is a second
-  step. A deck takes its policy from one of these, as it is:
-  - none;
-  - the library's EU ETS and FuelEU: `Load DefaultRegulation` on a deck of the
-    library's modules, or, on a deck with its own ports, `Import Regulation
-    "eu_ets"` and `Import Regulation "fuel_eu"` with their Jurisdiction set to the
-    deck's EU ports. Both cover every ship;
-  - a fuel standard copied from a file, unchanged but for its Jurisdiction, set
-    to the deck's ports: an IMO proposal in `simulations/scenarios/0_includes/`, or
-    Session 2's (`docs/notebooks/notebook_2/global_case/includes/mid_regulation.inc`,
-    `strong_regulation.inc`), with a comment naming the file. Its numbers count as
-    sourced, not INVENTED;
-  - a policy the prompt spells out in full, every setting and number, as some
-    full prompts of the prompt bank do.
-
-  An imported or copied regulation brings every reference it makes: `eu_ets`
-  needs all the fuels it names to exist, so import every one your deck does not
-  already have rather than deleting lines from it.
-
-  Any other policy (a price, target, start date or set of ships of the person's
-  own, a national carbon price, tiers, credits for some fuels) is the second step.
-  Say so in the case sheet and build one deck, with the closest choice above: the
-  deck with the policy, and the comparison with it, come in the second step, which
-  follows `building-a-regulation.md`. Once the deck runs, offer it (*Then offer an
-  explanation notebook*).
-- With AllowSpeedManagement on, the ships may sail faster than the route's speeds,
-  not only slower. Check `fleet.actual_speed` before reading energy use or ship
-  counts.
-- A deck that changes a vessel's CostOfCapital should set the Fleet's
-  TechnologyCostOfCapital explicitly: without it, efficiency technology is financed
-  at each vessel's own rate and inherits the change.
-- When the case's ships fall between two library classes, take the nearest class
-  by size and say so in the header; resizing it makes its values INVENTED.
-- When the case states a change that can be read two ways ("20 % stricter": deeper
-  reductions, or a lower limit), say in the case sheet which reading you take,
-  and write it down in a comment.
-- Session 2's coarse grid (`time_steps_coarse.inc`: 2026, 2027, 2030, then every
-  four years) has no step in 2028 or 2029, so a policy that starts or changes then
-  is never simulated. Add a `Date` for that year to every deck you compare, and say
-  so; when the prompt fixes the grid, keep it, and say which policy dates fall
-  between steps. A sum over a coarse grid weights each step by the years until the next step,
-  and the last step by one year: say so next to the sum.
-- A deck built on the library's modules loads what every library deck needs, as
-  the reference scenarios' `.nav` files do: `DefaultModelDefinition` and
-  `DefaultCalibration` (last) in DEFINE, and in EVENTS `DefaultTimeStepYearly`,
-  or the time grid the prompt names.
-  `DefaultCalibration` sets the decision behaviour with wildcards that only match
-  nodes already declared, so it goes after your own includes; a deck that sets its
-  own sensitivities, as examples 1 to 3 do, leaves it out. It fails on a deck
-  with no Producer (every fuel bought at a set price): restate its `Port` and
-  `Fleet` blocks in an `.inc` of your own instead.
-- Load `DefaultConverterAvailable` only on a deck with the library's
-  twenty-three fleets: it phases alternative vessel types in with wildcards like
-  `Fleet "tug*"`, which stop the parse on a cut-down deck. Without it every vessel type is orderable from year one: say so
-  in the `.nav` header.
 
 ## Before you say it works
 
