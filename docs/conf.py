@@ -37,7 +37,8 @@ exclude_patterns = ['_build', '_generated', 'Thumbs.db', '.DS_Store', 'AGENTS.md
                     'notebooks/notebook_5/colab-rules.md', 'notebooks/notebook_5/figures',
                     # drafts, until they pass their tests
                     'notebooks/notebook_5/building-a-regulation.md',
-                    'notebooks/notebook_5/regulation-bank.md']
+                    'notebooks/notebook_5/regulation-bank.md',
+                    'notebooks/notebook_5/horizon-rules.md']
 
 extensions = [
     # MyST Markdown and notebooks; myst_nb sets up myst_parser itself, which
