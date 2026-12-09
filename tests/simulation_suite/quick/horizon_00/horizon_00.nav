@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# HORIZON 00 - one of four decks, horizon_00, horizon_05, horizon_10 and
+# horizon_25, that differ only in how far the Date grid runs past EndDate 2050:
+# 0, 5, 10 and 25 years, the Dates of their dates.inc; horizon_00 has none.
+# All report to 2050; the expected bunkering of each step looks ahead to the
+# grid's last Date and has no tail after it. E-diesel plants take three years to deliver
+# and run for 20 (orders.inc), under the intensity standard of regulation.inc,
+# with trade growing 3% a year (trade_growth.inc) and one ship design that
+# lives 25 years. Past 2050 the standard keeps tightening, from 10 kg/GJ to 0
+# in 2065 and held after (horizon.inc), trade keeps growing 3% a year, and
+# every other input holds its 2050 value.
+# Shows: producer.development 9.87 plants in 2046 and 12.26 in 2047, as in
+# every member, then 0 in 2048-2050, where the others order 9.02, 9.44 and
+# 9.87: a plant ordered then would be delivered after the last Date, runs in
+# no year of the expected bunkering, and so has no column there.
+# vessel.investment_freight_rate 0.025788 USD/cargo-mile in 2047 and 0.023191
+# in 2048-2050, 0.6% and 10.6-10.8% below horizon_25's, and below it from
+# 2027, the first newbuild whose 25 years reach past 2050: a newbuild's
+# valuation holds the last Date's expected expenses for its years after it,
+# here under a standard held at 10 kg/GJ, and from 2048, when the grid holds
+# no year past a plant lead time, at the 13.7 MUSD a year of the near years
+# for its whole life, against 18.5 or more in the years after them. The near
+# years price e-diesel at 503 USD/t, oil's price per GJ (485 x 42.7 / 41.2),
+# the low end of a tie, as the plants make exactly what meeting the standard
+# takes; the later ones at a new plant's 700. The size of the 2048-2050 drop
+# so rests on that tie. With one design, fleet.newbuilds does not move. Every
+# other result to 2050 equals the other members' to the bit: diesel_electro
+# port.bunker_price at both ports the tie's 503 USD/t, and global.bunker_mass
+# from 3.54 Mt in 2046 to 4.95 Mt in 2050.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/trade_growth.inc"
+	Include "../0_includes/horizon.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}
