@@ -57,8 +57,8 @@ def find_gurobi_license() -> GurobiLicense | None:
     Returns
     -------
     GurobiLicense | None
-        The license, or None where gurobipy is not installed or no environment
-        starts.
+        The license, or None where gurobipy is not installed, no environment
+        starts, or Gurobi fails on the model for another reason than its size.
     """
     if not _IS_INSTALLED:
         return None
@@ -70,6 +70,8 @@ def find_gurobi_license() -> GurobiLicense | None:
 
     try:
         return "size-limited" if _is_size_limited(env) else "full"
+    except grb.GurobiError:
+        return None
     finally:
         env.dispose()
 
@@ -82,7 +84,9 @@ def _is_size_limited(env: Any) -> bool:
         model.addVars(2001)
         model.optimize()
     except grb.GurobiError as error:
-        return bool(error.errno == grb.GRB.Error.SIZE_LIMIT_EXCEEDED)
+        if error.errno != grb.GRB.Error.SIZE_LIMIT_EXCEEDED:
+            raise
+        return True
     finally:
         model.dispose()
 
