@@ -8,15 +8,17 @@ SPDX-License-Identifier: CC-BY-4.0
 A `Plant` node defines a fuel production plant which is part of the modeling of the available fuel supply.
 Examples of plants are e-methanol plants and blue ammonia plants.
 
-A plant type may have site tiers: bands of the capacity its plants can be built at, each at a multiple of the
-plant's CAPEX ([SiteCapacity](#sitecapacity), [SiteCapexFactor](#sitecapexfactor)). The orders a producer foresees of
-the type, at every step it looks ahead over, take the sites of the cheapest tier with sites left first, and a site
-stays taken after its plant retires. The plants of the initial capacity and the existing pipeline
-([Producer](producer.md)) take none. Where every tier is finite and has no sites left, the type can be ordered no
-more, and its `plant.site_capex_factor` is missing. A plant's capital is its CAPEX times the factor of the tier it was
-built in, which `plant.instantaneous_cost` and `producer.plant_tied_capital` include and `plant.investment_cost` does
-not ([Results file](results_file.md#plant)). Where the sites left of two plant types pay alike, which of them takes
-the orders is one of the equally cheap solutions ([BunkerOptions](bunker_options.md#equally-cheap-solutions)).
+A plant type may have site tiers: bands of the capacity its plants can be built at, each at a multiple of the plant's
+CAPEX ([SiteCapacity](#sitecapacity), [SiteCapexFactor](#sitecapexfactor)). The orders a producer foresees of the
+type, at every step it looks ahead over, share the sites left, and the cheaper sites go to the orders they save the
+most capital: the earliest, wherever the capital a plant is charged over the years it is foreseen to run does not rise
+from one step's order to the next's. A site stays taken after its plant retires. The plants of the initial capacity
+and the existing pipeline ([Producer](producer.md)) take none. Where every tier is finite and has no sites left, the
+type can be ordered no more, and its `plant.site_capex_factor` is missing. A plant's capital is its CAPEX times the
+factor of the tier it was built in, which `plant.instantaneous_cost` and `producer.plant_tied_capital` include and
+`plant.investment_cost` does not ([Results file](results_file.md#plant)). Where the sites left of two plant types pay
+alike, or a tier's sites save two orders alike, which of them takes them is one of the equally cheap solutions
+([BunkerOptions](bunker_options.md#equally-cheap-solutions)).
 
 Example:
 

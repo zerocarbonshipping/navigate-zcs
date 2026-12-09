@@ -44,7 +44,9 @@ committed before the LP's step leave of it, K_{u,\ell} in t/day,
     \sum_h n_{u,h} \zeta_{g,u,h,\ell} <= K_{u,\ell}                  (site_capacity)
 
 with n_{u,h} the nameplate capacity a plant decided at h has per t/year it
-produces. A plant type without site tiers has no site orders and neither row.
+produces. The cheaper sites so go to the orders they save the most capital,
+whichever step those are of. A plant type without site tiers has no site orders
+and neither row.
 
 These letters are the subscripts of the orders throughout the package: g the
 producer, u the plant type, h the step ordered at, j the year, \nu the feed and
