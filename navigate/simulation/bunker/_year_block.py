@@ -18,10 +18,13 @@ class YearBlock:
     """
     The rows and columns of one year of the bunkering LP.
 
-    A row of the block holds columns of the block alone, but for the rows that hold
-    the plants of the orders running in the year, which hold the order columns of
-    the blocks they were ordered in, the block's own and earlier ones (``_orders``).
-    Each record keys an element of the LP by its key within its family.
+    A row of the block holds columns of the block alone, but for two kinds of row.
+    The rows that hold the plants of the orders running in the year hold the order
+    columns of the blocks they were ordered in, the block's own and earlier ones
+    (``_orders``). The rows that hold a vessel type's speed within its limit of the
+    year before hold the moved-work columns of the block before too
+    (``speed_change``). Each record keys an element of the LP by its key within its
+    family.
 
     Parameters
     ----------
@@ -95,6 +98,8 @@ class YearBlock:
         self.tank_capacity: dict[tuple[str, int, str], Constraint] = {}
         self.bunkered_equals_spent: dict[tuple[str, str], Constraint] = {}
         self.moved_work_within_year: dict[str, Constraint] = {}
+        self.speed_rise: dict[str, Constraint] = {}
+        self.speed_fall: dict[str, Constraint] = {}
 
         # fuel-market constraints
         self.fuel_balance: dict[str, Constraint] = {}

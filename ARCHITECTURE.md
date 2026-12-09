@@ -112,16 +112,16 @@ starts at the mean speed the existing scope sailed the step before. The fleet
 offers the expected scope one table of speed bins around it, each marked with
 the first year that may sail it: the step's own year the bins within one step's
 `MaximumSpeedChange`, a later year also those out to the limit summed over the
-steps to it, up to the technical limits. Each year is held to its distance from
-the step's start alone, not to the year before it. The expected scope's choice
-for the step's own year becomes the year's operation before the fleet
-evolution, which sizes the fleet to it. The fleet then rebuilds the table at
-the technology the step left, around that choice, for the existing scope, whose
-year may choose again among the bins of the step's own year; its mean speed is
-where the next step starts. Where the fleet takes the route's speed as optimal,
-a vessel type is offered no bins until a step's expected scope holds it in its
-own year with a speed beside the route's within reach, whose prices calibrate
-the cost of a ship-year once.
+steps to it, up to the technical limits. The LP also holds the mean speed of
+each later year's work within one step's limit of the year before. The expected
+scope's choice for the step's own year becomes the year's operation before the
+fleet evolution, which sizes the fleet to it. The fleet then rebuilds the table
+at the technology the step left, around that choice, for the existing scope,
+whose year may choose again among the bins of the step's own year; its mean
+speed is where the next step starts. Where the fleet takes the route's speed as
+optimal, a vessel type is offered no bins until a step's expected scope holds
+it in its own year with a speed beside the route's within reach, whose prices
+calibrate the cost of a ship-year once.
 
 ## Package map
 
@@ -147,7 +147,9 @@ the cost of a ship-year once.
     ship-year, and `_speed_mix.py` holds the arithmetic of a mix of bins; the
     energy of a bin and of the operating point alike comes from
     `technology_effect.py`. In `bunker/`, `_moved_work.py` lets the LP move a
-    vessel type's work to the bins its year may sail.
+    vessel type's work to the bins its year may sail, and
+    `_constraints/speed_change.py` holds a later year's speed within its limit
+    of the year before.
   - `economics/` (valuation and choice) and `cohort.py` serve fleet and fuel.
 - `core/`: the model definition only.
   - Node classes, which hold state and, for the calculators, value semantics.
@@ -297,11 +299,13 @@ the layering changed changes the table with the code.
   `Solver` (`bunker/_solver.py`), so nothing of an earlier build stays in it.
   Rows and columns are added during the build alone; between its solves the LP
   changes only in coefficients and right-hand sides. A row holds the columns of
-  one year block, which reads the inputs of its year alone, but for the two
-  kinds of row that hold the plants a producer orders while they run
+  one year block, which reads the inputs of its year alone, but for three kinds
+  of row. Two hold the plants a producer orders while they run
   (`bunker/_orders.py`): the capacity of an order's output in a year and a
-  feed's limit in a year hold the order columns of the blocks ordered at,
-  the year's own and earlier ones. Every other row links no years.
+  feed's limit in a year hold the order columns of the blocks ordered at, the
+  year's own and earlier ones. The third holds a vessel type's speed in a year
+  (`_constraints/speed_change.py`), and holds the moved-work columns of the
+  year before too. Every other row links no years.
 - A solve is one run of the solver, and the values and duals it ends at are
   the step's, whichever of several optimal solutions they are
   (`bunker/_solver.py`). In the expected scope, `BunkerAlgorithm.transfer`

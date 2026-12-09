@@ -5,22 +5,26 @@
 # half a knot a year, with e-diesel from plants that take three years to
 # deliver (orders.inc), under the tightening intensity standard. The bunkering
 # a producer orders by foresees each later year's speed up to half a knot
-# further per year ahead, measured from the speed of the year it orders in.
+# further per year ahead, measured from the speed of the year it orders in,
+# and within half a knot of the year before.
 # Partner speed_orders_off differs only in switch.inc: AllowSpeedManagement
 # FALSE.
 # Shows: fleet.actual_speed 16 knots in 2027, between 16 and 15.5 in
 # 2028-2029 by the tie of speed_on, 15.5 in 2030-2043, while e-diesel is
 # bought at a tie of 503 USD/t, then 15 in 2044 and 14.5 from 2045.
-# producer.development 3.1 plants a year in 2029-2040 but none in 2041: the
-# bunkering of 2041 foresees 2044 further below 2043's 15.5 knots than the
-# fleet slows in a year, so e-diesel global.consumed_energy in 2044 stays at
-# 2043's, short of what the fleet burns at 15 knots: regulation.remedial_units
-# of 191,000 tCO2e and e-diesel port.bunker_price at 4,435 USD/t in 2044
-# alone. The shortfall is the limit the manual states under
-# AllowSpeedManagement, each foreseen year held only to its distance from last
-# year's speed: a change that removes these remedial units without holding a
-# foreseen year to the year before is a finding. Off: no actual_speed,
-# producer.development 3.25 plants a year from 2028 and no remedial_units.
+# producer.development 3.1 plants a year in 2029-2040, then 1.27 in 2041 and
+# 1.02 in 2042: the bunkering of 2041 and 2042 foresees 2044 half a knot below
+# 2043's 15.5 knots and 2045 half a knot below that, so the plants ordered for
+# those years serve a fleet burning less. 2044 is foreseen by the mean speed
+# over its work, a mix of speeds a little slower over its time than the 15
+# knots the fleet reaches, so its plants make a little less than it burns:
+# regulation.remedial_units of 8,800 tCO2e and e-diesel port.bunker_price at
+# 4,435 USD/t in 2044 alone. The shortfall is the limit the manual states
+# under AllowSpeedManagement, a foreseen year held to the year before by its
+# speed over its work, not over its time: a change that removes these remedial
+# units without holding a foreseen year's speed over its time is a finding.
+# Off: no actual_speed, producer.development 3.25 plants a year from 2028 and
+# no remedial_units.
 
 DEFINE {
 	Load DefaultModelDefinition

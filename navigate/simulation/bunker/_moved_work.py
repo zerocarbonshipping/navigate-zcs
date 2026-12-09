@@ -33,6 +33,14 @@ no row holds: the bunkering evaluates their terms at the solution. With no work
 moved, the LP is the operating point's; a bin the operating point sails the whole
 year has no variable. A year moves work only to the bins it may sail
 (``get_moved_bins``), every bin the operating point sails among them.
+
+The mean speed of a year's work, with \mu_k the mean speed of bin k and \mu_op that
+of the operating point's work,
+
+    \mu_op + \sum_k (\mu_k - \mu_op) w_k / D
+
+is linear in the work moved too: rows hold it within its limit of the year before
+(``speed_change``).
 """
 
 from __future__ import annotations

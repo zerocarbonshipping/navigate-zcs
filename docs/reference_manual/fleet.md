@@ -249,14 +249,14 @@ Speed management has these limits:
 - A `TRANSPORT` or `TRANSPORT_NOMINAL` [Regulation](regulation.md) with [AllowThresholdAdjustment](regulation.md#allowthresholdadjustment) has its threshold adjusted to the speed the bunkering first chose. The adjusted threshold also changes the allowance each speed earns, so on a `TRAMP` route whose sailing conditions differ in utilization the bunkering may then choose another speed, at which the vessel type exceeds the adjusted threshold by a percent or so and pays the remedial cost on that.
 - On a `LINER` route, a [Tank](tank.md) is held to the fuel of the year's average voyage. Where the year is sailed at a mix of two speeds, a voyage at the faster of them carries more than that average.
 - [Technologies](#technologies) are chosen on the energy they save at the speed the year starts at, not at the speed then chosen, nor at the speeds foreseen for later years.
-- The speeds foreseen for later years are each held only to their distance from last year's speed, not to the year before, so a foreseen path can change speed faster than [MaximumSpeedChange](#maximumspeedchange) between two later years, for example around a regulation known to tighten. A vessel type allowed as a newbuild but not yet in service is foreseen from its route's speeds at first, then, as any vessel type, from the speed the bunkering last chose for it.
+- A foreseen year that mixes speeds has another mean speed over its time than over its work. Measured over their time, two consecutive foreseen years can so lie further apart than [MaximumSpeedChange](#maximumspeedchange) allows, the more so the further apart the speeds a year mixes. A vessel type allowed as a newbuild but not yet in service is foreseen from its route's speeds at first, then, as any vessel type, from the speed the bunkering last chose for it.
 
 * **Data type**: `Boolean`
 * **Default**: FALSE
 
 ### MaximumSpeedChange
 
-This attribute sets the largest change of a vessel type's mean speed per year under speed management: the bunkering is offered no speed further than this from last year's. The bunkering the fleets and producers foresee for later years may move the speed this much further for each year ahead, summed over the years where it is a `Forecast`, up to the vessel type's technical speed limits. `INF` means no limit within the vessel type's technical speed limits. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
+This attribute sets the largest change of a vessel type's mean speed per year under speed management: the bunkering is offered no speed further than this from last year's. The bunkering the fleets and producers foresee for later years may move the speed this much further for each year ahead, summed over the years where it is a `Forecast`, up to the vessel type's technical speed limits. Each foreseen year's speed also lies within this of the year before, a year's speed taken as the mean over its work, each speed weighted by the work sailed at it. `INF` means no limit within the vessel type's technical speed limits. It is only used when [AllowSpeedManagement](#allowspeedmanagement) is TRUE.
 
 * **Data type**: `Float`, `Forecast`, `Variable`
 * **Example values**:
