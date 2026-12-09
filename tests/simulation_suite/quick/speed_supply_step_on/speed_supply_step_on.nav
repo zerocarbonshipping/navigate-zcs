@@ -17,6 +17,7 @@
 
 DEFINE {
 	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
 	Include "../0_includes/base.inc"
 	Include "../0_includes/green_fuel_supply.inc"
 	Include "../0_includes/regulation.inc"

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Define the ModelDefinition general node: dates, emission lifetime, currency."""
+"""Define the ModelDefinition general node: dates, discount rate, GWP, currency."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 
 class ModelDefinition(GeneralNode):
-    """Hold the start and end dates, the emission lifetime for GWP and the currency."""
+    """Hold the dates, the discount rate, the emission lifetime and the currency."""
 
     type = NodeTypeID.MODEL_DEFINITION
 
@@ -32,6 +32,7 @@ class ModelDefinition(GeneralNode):
         # external variables -----------------------------------------------------------
         self.start_date: np.datetime64
         self.end_date: np.datetime64 | None = None
+        self.discount_rate: float = 0.0
         self.emissions_lifetime: float = 100.0
         self.currency: str = "USD"
 
@@ -45,6 +46,13 @@ class ModelDefinition(GeneralNode):
     def set_end_date(self, value: np.datetime64) -> None:
         """Set the end date of the simulation."""
         self.end_date = assign_date(value)
+
+    @deck_attribute(SECTION_DEFINE)
+    def set_discount_rate(self, value: float) -> None:
+        """Set the rate the expected bunkering discounts later years at."""
+        self.discount_rate = assign_value(
+            value, lower=0.0, upper=1.0, allow_expression=False
+        )
 
     @deck_attribute(SECTION_DEFINE)
     def set_emissions_lifetime(self, value: float) -> None:

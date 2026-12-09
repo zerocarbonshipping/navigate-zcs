@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import ExpenseID
+from navigate.simulation.bunker._year_weights import get_annual_dual
 
 if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
@@ -85,9 +86,9 @@ def calculate_bunker_prices(
     Calculate the price of a ton of each fuel at each port selling it, as the LP set it.
 
     The price is what the port charges, plus the market price of a fuel from
-    producers and the rent of the port's bunkering limit, each minus the dual of its
-    constraint at the last solution (fuel_balance, bunkering_limit). Levies are not
-    part of it.
+    producers and the rent of the port's bunkering limit, each minus the annual dual
+    of its constraint at the last solution (fuel_balance, bunkering_limit). Levies
+    are not part of it.
 
     Parameters
     ----------
@@ -101,7 +102,6 @@ def calculate_bunker_prices(
     dict[tuple[str, str], float]
         Price per port name and fuel name the port sells, in currency/t.
     """
-    model = alg.model
     prices: dict[tuple[str, str], float] = {}
 
     for port_name, port in alg.ports.items():
@@ -113,10 +113,10 @@ def calculate_bunker_prices(
             price = calculate_port_charge(port, fuel, block.idx)
 
             if f in block.fuel_balance:
-                price -= model.dual(block.fuel_balance[f])
+                price -= get_annual_dual(alg, block, block.fuel_balance[f])
 
             if key in block.bunkering_limit:
-                price -= model.dual(block.bunkering_limit[key])
+                price -= get_annual_dual(alg, block, block.bunkering_limit[key])
 
             prices[key] = price
 

@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ORDER CHEAPER LATER OFF - the partner of order_cheaper_later_on with the
+# plant's CAPEX at 6,000 USD per t/year throughout. Differs only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

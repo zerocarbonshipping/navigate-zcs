@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# FEED LIMIT RISE OFF - the partner of feed_limit_rise_on with the producer's
+# biogenic CO2 unlimited. Differs only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/feed_limit.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

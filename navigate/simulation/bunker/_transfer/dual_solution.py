@@ -12,6 +12,7 @@ import numpy as np
 from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.bunker._allowance import get_allowance_per_cargo_mile
 from navigate.simulation.bunker._solver import evaluate
+from navigate.simulation.bunker._year_weights import get_annual_dual
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._solver import Constraint
@@ -28,7 +29,7 @@ class EnergyRow(NamedTuple):
     """
 
     constraint: Constraint
-    idx: int
+    block: YearBlock
     vessel_count: float
     prices: FloatArray
     delivered: FloatArray
@@ -38,11 +39,11 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Transfer the energy, shore-power and allowance prices, and the energy delivered.
 
-    The energy price is the dual of the energy-conservation row: the change of the
-    total cost per GJ more demand. A row that delivers no energy is priced again
-    after the transfer (``transfer_energy_prices_without_demand``). The objective
-    scales each vessel's terms by its number of vessels, so the dual divided by that
-    number is the price per vessel.
+    The energy price is the annual dual of the energy-conservation row: the change
+    of the year's cost per GJ more demand. A row that delivers no energy is priced
+    again after the transfer (``transfer_energy_prices_without_demand``). The
+    objective scales each vessel's terms by its number of vessels, so the annual
+    dual divided by that number is the price per vessel.
 
     The energy delivered is what fuel and shore power cover in the row, per vessel:
     its right-hand side, the operating point's energy demand, changed by the work
@@ -71,10 +72,11 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
         return
 
     idx = block.idx
-    model = alg.model
 
     for row in list_energy_rows(block):
-        row.prices[idx] = model.dual(row.constraint) / row.vessel_count
+        dual = get_annual_dual(alg, block, row.constraint)
+
+        row.prices[idx] = dual / row.vessel_count
         row.delivered[idx] = _calculate_delivered(alg, block, row.constraint)
 
     limits = block.shore_power_limit
@@ -84,8 +86,8 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
         for p in vessel.route.get_stops():
             limit = limits.get((v, p))
-            pi = 0.0 if limit is None else model.dual(limit) / block.counts[v]
-            expectation.shore_power_limit_pi_port[p][idx] = pi
+            dual = 0.0 if limit is None else get_annual_dual(alg, block, limit)
+            expectation.shore_power_limit_pi_port[p][idx] = dual / block.counts[v]
 
     _transfer_allowance_prices(alg, block)
 
@@ -102,10 +104,9 @@ def list_energy_rows(block: YearBlock) -> list[EnergyRow]:
     Returns
     -------
     list[EnergyRow]
-        Each row with the year's index, its vessel's count and the paths of its
-        price and energy delivered.
+        Each row with its year, its vessel's count and the paths of its price and
+        energy delivered.
     """
-    idx = block.idx
     rows = []
 
     # the sea rows are keyed by a leg's stops, the expectation by its route position
@@ -121,14 +122,14 @@ def list_energy_rows(block: YearBlock) -> list[EnergyRow]:
         prices = expectation.energy_conservation_pi_sea[demand_type][leg]
         delivered = expectation.energy_delivered_sea[demand_type][leg]
 
-        rows.append(EnergyRow(constraint, idx, block.counts[v], prices, delivered))
+        rows.append(EnergyRow(constraint, block, block.counts[v], prices, delivered))
 
     for (v, p, demand_type), constraint in block.energy_conservation_port.items():
         expectation = block.vessels[v].expectation
         prices = expectation.energy_conservation_pi_port[demand_type][p]
         delivered = expectation.energy_delivered_port[demand_type][p]
 
-        rows.append(EnergyRow(constraint, idx, block.counts[v], prices, delivered))
+        rows.append(EnergyRow(constraint, block, block.counts[v], prices, delivered))
 
     return rows
 
@@ -174,10 +175,10 @@ def _transfer_allowance_prices(alg: BunkerAlgorithm, block: YearBlock) -> None:
     INDIVIDUAL threshold row, T - w <= R, or in a FLEXIBLE pool the definition of
     its pooled term, \sum_t \phi_t k_t z_t - T = 0. In either, the right-hand side
     rising by a unit is the vessel earning a unit more allowance: R rises in the
-    first, T falls in the second. The row's dual divided by the number of vessels,
-    \pi_r, is then the change of the total cost per unit of allowance a vessel
-    earns, zero or negative. The prices of an actual and a nominal cargo-mile on leg
-    l sum over the vessel's rows
+    first, T falls in the second. The row's annual dual divided by the number of
+    vessels, \pi_r, is then the change of the year's cost per unit of allowance a
+    vessel earns, zero or negative. The prices of an actual and a nominal cargo-mile
+    on leg l sum over the vessel's rows
 
         \pi_l = \sum_r \pi_r a_{r,l}
         \pi'_l = \sum_r \pi_r a'_{r,l}
@@ -195,7 +196,6 @@ def _transfer_allowance_prices(alg: BunkerAlgorithm, block: YearBlock) -> None:
         The year block.
     """
     idx = block.idx
-    model = alg.model
     rows = block.regulation_threshold_individual | block.pooled_term_definition
 
     for v, vessel in block.vessels.items():
@@ -208,7 +208,7 @@ def _transfer_allowance_prices(alg: BunkerAlgorithm, block: YearBlock) -> None:
             if row is None:
                 continue
 
-            pi = model.dual(row) / block.counts[v]
+            pi = get_annual_dual(alg, block, row) / block.counts[v]
             a, a_nominal = get_allowance_per_cargo_mile(vessel, regulation, idx)
 
             prices += pi * a

@@ -18,6 +18,7 @@
 
 DEFINE {
 	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
 	Include "../0_includes/base.inc"
 	Include "../0_includes/green_fuel_liquid_market.inc"
 	Include "../0_includes/tramp.inc"

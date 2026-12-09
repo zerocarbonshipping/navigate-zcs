@@ -49,8 +49,6 @@ Producer "epc_ammonia" {
 		Plant("plant_ammonia_middle_east")
 	]
 
-	FuelSensitivity = 1.25
-	VariantSensitivity = 0.5
 	InitialCapacity = [5000, 5000]                # ton/day
 	MaximumDevelopment = 1e6
 

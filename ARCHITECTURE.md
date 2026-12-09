@@ -84,7 +84,8 @@ only through `core` expectations and the bunkering LP. `Simulation` in
   existing scope solves the current step for the fleet as it stands, the
   expected scope every year from the step to the horizon for the decisions.
   Each solves one LP per step, of a year block (`YearBlock`) per year it
-  bunkers.
+  bunkers, whose costs weigh by the year's discount to the step
+  (`bunker/_year_weights.py`).
 - Domain: a package under `simulation/`; fleet and fuel are the two sides.
 
 ## A run
@@ -130,8 +131,8 @@ within reach, whose prices calibrate the cost of a ship-year once.
     each fuel's market from those `fuel/` writes on fuels and producers, and
     each vessel type's operating point, speed bins and cost of a ship-year from
     those `fleet/` writes on vessels. It writes back on a fuel's expectation
-    what its solutions leave of the supply, on a producer's what they take from
-    the plants it could still order, and on a vessel's the prices of its
+    what its solutions leave of the supply, on a producer's the capacity it
+    orders of each plant type, and on a vessel's the prices of its
     energy and of the allowance its cargo-miles earn, the work it moved to each
     speed bin and the cargo-miles of the work it sailed.
   - Speed management is split between the two sides of that boundary. In
@@ -165,10 +166,12 @@ Fleet, fuel and policy share a file layout:
   which applies the rules the evolution step applies, through the functions the
   step calls, so that a forecast one step ahead equals what the step then does.
   In fuel, the markets (`market.py`) forecast the delivery and decommissioning
-  of the plants in service and in the pipeline, by the rules the evolution step
-  applies; the producers' planning has no forecast, as each plans on what the
-  expected bunkering takes from the plants it could still order, which the
-  markets offer it.
+  of the plants in service and in the pipeline, and of the plants a producer
+  can still order at each step, by the rules the evolution step applies,
+  through the functions it calls; the expected bunkering decides the orders,
+  and the step commits those of its own year, then delivers and decommissions,
+  so the plants in service are those it foresaw, those delivered within the
+  step included.
 - `results.py` records results at the end of each step.
 - `post_process.py` derives results from the time steps' results after the
   run.
@@ -289,8 +292,11 @@ the layering changed changes the table with the code.
   `Solver` (`bunker/_solver.py`), so nothing of an earlier build stays in it.
   Rows and columns are added during the build alone; between its solves the LP
   changes only in coefficients and right-hand sides. A row holds the columns of
-  one year block, which reads the inputs of its year alone, so the years share
-  only the solve.
+  one year block, which reads the inputs of its year alone, but for the two
+  kinds of row that hold the plants a producer orders while they run
+  (`bunker/_orders.py`): the capacity of an order's output in a year and a
+  feed's limit in a year hold the order columns of the blocks ordered at,
+  the year's own and earlier ones. Every other row links no years.
 - A solve is one run of the solver, and the values and duals it ends at are
   the step's, whichever of several optimal solutions they are
   (`bunker/_solver.py`). In the expected scope, `BunkerAlgorithm.transfer`

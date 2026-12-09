@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# FEED LIMIT RISE ON - the e-diesel plant takes 3.2 t of biogenic CO2 a ton,
+# and the producer's CO2 is limited: none to 2029, 1 Mt a year from 2030,
+# 2 Mt from 2035 and 3 Mt from 2040, under the tightening intensity standard
+# (orders.inc, feed_limit.inc).
+# Partner feed_limit_rise_off differs only in switch.inc: the CO2 is
+# unlimited.
+# Shows: diesel_electro global.bunker_mass held from 2033 at what the CO2
+# allows, 1 Mt / 3.2 = 312.5 kt a year, then 625 from 2035 and 937.5 from
+# 2040, each step's plants ordered three years ahead, producer.development
+# 8.56 plants in 2032 and in 2037; where the fuel is short,
+# regulation.remedial_units and port.bunker_price 4,435 USD/t, oil plus the
+# remedial cost of its CO2. Off: 3.25 plants a year and no remedial units.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/feed_limit.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

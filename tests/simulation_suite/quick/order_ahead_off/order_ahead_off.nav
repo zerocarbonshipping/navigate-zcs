@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ORDER AHEAD OFF - the partner of order_ahead_on in which the intensity
+# standard arrives unannounced: inactive in DEFINE, activated by an event in
+# 2035. Differs only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/trade_growth.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/announcement.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Include "../0_includes/announcement_events.inc"
+}

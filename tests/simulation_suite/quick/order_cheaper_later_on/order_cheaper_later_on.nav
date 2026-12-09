@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ORDER CHEAPER LATER ON - the CAPEX of the e-diesel plant halves from 2030 to
+# 2040, under the tightening intensity standard (orders.inc).
+# Partner order_cheaper_later_off differs only in switch.inc: the CAPEX stays
+# at 6,000 USD per t/year.
+# Shows: producer.development of 3.25 plants a year from 2028, as off: a year
+# without the fuel would cost the vessels more than a cheaper plant saves, so
+# the producer does not wait. plant.investment_cost falls from 700 USD/t in
+# 2030 to 550 from 2040, 400 to run and 3,000 / 20 of capital. The plants are
+# ordered where their fuel is expected at prices that pay each year's plants:
+# 550 from 2043, and more in 2033-2042, where a plant pays its dearer capital
+# over the years it shares with the cheaper plants ordered a year later by
+# earning the difference in its first year, 846.4 in 2033 down to 654.6 in
+# 2042; off, 700 from 2030.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

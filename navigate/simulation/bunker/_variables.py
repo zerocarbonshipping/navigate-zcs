@@ -7,8 +7,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import numpy as np
-
 from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.bunker._build import add_variable
 from navigate.simulation.bunker._constraints.regulation_threshold_flexibility import (
@@ -18,6 +16,7 @@ from navigate.simulation.bunker._constraints.shore_power_limit import (
     can_draw_shore_power,
 )
 from navigate.simulation.bunker._moved_work import get_moved_bins
+from navigate.simulation.bunker._orders import is_orderable, list_running_orders
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
@@ -83,12 +82,13 @@ def add_vessel_variables(
 
 def add_market_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
-    Add the supply and entry variables of the fuel markets.
+    Add the supply, order and output variables of the fuel markets.
 
-    A fuel from producers has a supply variable per tier of its supply, and in the
-    expected scope an entry variable per plant type of a producer that offers it.
-    The existing scope has no entry variables: a time-step being realised is
-    supplied by the plants that exist.
+    A fuel from producers has a supply variable per tier of its supply. In the
+    expected scope, a producer also has an order variable per plant type it can
+    order at the block's step, and an output variable per order of the step or an
+    earlier one whose plants run in the year (``_orders``). The existing scope has
+    neither: a time-step being realised is supplied by the plants that exist.
 
     Parameters
     ----------
@@ -107,12 +107,15 @@ def add_market_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
         return
 
     for producer in alg.producers.values():
-        costs = producer.expectation.entry_cost
-
         for plant in producer.plants:
-            if np.isfinite(costs[plant.name][block.idx]):
+            if is_orderable(producer, plant, block.idx):
                 key = (producer.name, plant.name)
-                add_variable(alg, block, block.entry, key, "entry")
+                add_variable(alg, block, block.order, key, "order")
+
+    block.running_orders = list_running_orders(alg.producers, alg.blocks, block)
+
+    for running in block.running_orders:
+        add_variable(alg, block, block.output, running.output_key, "output")
 
 
 def add_regulation_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:

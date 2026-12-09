@@ -4,7 +4,8 @@
 # Two fleets compete for the e-diesel of green_fuel_supply.inc: the base fleet
 # and a fleet of the library's 8,000 TEU oil container vessel on the same
 # route. The producer builds nothing, so the supply is the initial capacity
-# alone, and its plants outlast the horizon, so that supply barely shrinks.
+# alone. Its plants live 100 years, their ages spread evenly over it, so the
+# supply shrinks by only about 1 % a year as the oldest retire.
 Import Vessel "container_8000_teu_ice_oil"
 
 Vessel "container_8000_teu_ice_oil" {

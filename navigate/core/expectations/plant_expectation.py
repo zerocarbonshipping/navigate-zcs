@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 class PlantExpectation(_Expectation):
-    """Production, cost, emission and uptake-decision paths of one plant of the type."""
+    """Production, cost, emission and order paths of one plant of the type."""
 
     def __init__(
         self,
@@ -38,7 +38,10 @@ class PlantExpectation(_Expectation):
         # feed per mass of fuel
         self.feed_conversion = self._paths(feed_names)  # t/t
 
+        # the levelized cost of a plant decided at each step, all of it and the CAPEX
+        # alone
         self.levelized_production_cost = self._path()  # currency/t
+        self.levelized_capital_cost = self._path()  # currency/t
         self.levelized_delivery_cost = self._paths(port_names)  # currency/t
 
         # per time step, the capital a plant decided then ties up each year in service,
@@ -54,10 +57,8 @@ class PlantExpectation(_Expectation):
         self.average_production_cost = self._path()  # currency/t
         self.average_production_wtt = self._paths(emission_names)  # t/t
 
-        # uptake decision
-        self.demand_newbuilds = 0.0  # plants, exact zero without demand
-        self.inter_fuel_metric = 0.0  # GJ/year of the producer's entry demand
-        self.intra_fuel_metric = 0.0  # currency/t
+        # per time step, the share of the plants ordered then running at each step
+        self.order_running_share = self._path_list(length)  # -
 
     def reset_feed_conversion(self, idx: int) -> None:
         """

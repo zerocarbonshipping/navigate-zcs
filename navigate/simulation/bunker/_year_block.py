@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from navigate.core.enum_ import EnergyDemandID
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._orders import RunningOrder
     from navigate.simulation.bunker._solver import Constraint, Terms, Variable
 
 
@@ -17,9 +18,10 @@ class YearBlock:
     """
     The rows and columns of one year of the bunkering LP.
 
-    A row of the block holds columns of the block alone, so each year is bunkered
-    on that year's inputs alone. Each record keys an element of the LP by its key
-    within its family.
+    A row of the block holds columns of the block alone, but for the rows that hold
+    the plants of the orders running in the year, which hold the order columns of
+    the blocks they were ordered in, the block's own and earlier ones (``_orders``).
+    Each record keys an element of the LP by its key within its family.
 
     Parameters
     ----------
@@ -28,11 +30,15 @@ class YearBlock:
     date
         Date of the time step, as ``2031-01-01``, which ends the name of each of the
         block's rows and columns.
+    weight
+        Weight of the year's costs in the objective, its discount to the time step
+        the LP is built for (``_year_weights``), in discounted years.
     """
 
-    def __init__(self, idx: int, date: str) -> None:
+    def __init__(self, idx: int, date: str, weight: float) -> None:
         self.idx: int = idx
         self.date: str = date
+        self.weight: float = weight
 
         # the vessels in the block, each with its number of vessels
         self.vessels: dict[str, Vessel] = {}
@@ -51,6 +57,9 @@ class YearBlock:
         # can move work, for the energy the row delivered
         self.moved_work_energy_terms: dict[Constraint, Terms] = {}
 
+        # the orders of the block's step and earlier ones whose plants run in the year
+        self.running_orders: list[RunningOrder] = []
+
         # vessel variables
         self.bunker: dict[tuple[str, int, str], Variable] = {}
         self.spend_sea: dict[tuple[str, str, str, int, int], Variable] = {}
@@ -59,10 +68,12 @@ class YearBlock:
         self.shore_power: dict[tuple[str, int], Variable] = {}
         self.moved_work: dict[tuple[str, int], Variable] = {}
 
-        # fuel-market variables: the supply of each tier of a fuel, and the fuel taken
-        # from the entry offer of a producer's plant type
+        # fuel-market variables: the supply of each tier of a fuel, the capacity of a
+        # plant type a producer orders at the block's step, and the output in the
+        # year of the plants of an order, keyed by the date of the order's step
         self.supply: dict[tuple[str, int], Variable] = {}
-        self.entry: dict[tuple[str, str], Variable] = {}
+        self.order: dict[tuple[str, str], Variable] = {}
+        self.output: dict[tuple[str, str, str], Variable] = {}
 
         # regulation variables
         self.remedial_factor_individual: dict[tuple[str, str], Variable] = {}
@@ -89,9 +100,9 @@ class YearBlock:
         self.fuel_balance: dict[str, Constraint] = {}
         self.bunkering_limit: dict[tuple[str, str], Constraint] = {}
         self.supply_capacity: dict[tuple[str, int], Constraint] = {}
-        self.entry_capacity: dict[tuple[str, str], Constraint] = {}
-        self.entry_development: dict[str, Constraint] = {}
-        self.entry_feed_gap: dict[tuple[str, str], Constraint] = {}
+        self.output_capacity: dict[tuple[str, str, str], Constraint] = {}
+        self.ordering_slot: dict[str, Constraint] = {}
+        self.feed_limit: dict[tuple[str, str], Constraint] = {}
 
         # regulation constraints
         self.regulation_threshold_individual: dict[tuple[str, str], Constraint] = {}

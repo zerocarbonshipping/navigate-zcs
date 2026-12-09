@@ -3,7 +3,7 @@
 
 # --------------------------- DECISION PROCESSES ----------------------------------
 #
-# This file defines how quickly the fleet and producers can adopt new fuels or technologies
+# This file defines how quickly the fleet can adopt new fuels or technologies
 # over time. These settings act as behavioral levers, influencing the model’s flexibility 
 # in switching between fuels or retrofitting ships.
 #
@@ -16,10 +16,4 @@ Fleet "*" {
 
 	# Sensitivity for fuel conversions (NPV vs ship Capex; higher-is-better, so use a value above 1)
 	ConversionSensitivity = 2
-}
-
-Producer "producer_methanol_bio" {
-	# Decision sensitivities for split between plants
-    FuelSensitivity = 1.25 # Between fuel pathways: a 10% higher expected demand gives 1.25x the odds
-    VariantSensitivity = 0.5    # Within a pathway: a 10% higher LCoF halves the odds
 }

@@ -18,13 +18,16 @@ the state before the change and against a frozen baseline.
 |---|---|---|---|---|
 | `quick` | Every `quick/<deck>/<deck>.nav`; [quick/README.md](quick/README.md) lists them | `OIL_PRICE_FACTOR=1` | 5 min | about 30 s |
 | `probe` | The quick decks | `OIL_PRICE_FACTOR=1.01` | 5 min | about 30 s |
-| `large` | `business_as_usual`, `iswg_ghg_23_2_6` and `mepc_85_3_8` of `simulations/scenarios/`, run in place | none | 60 min | about 15 min |
+| `large` | `large/<deck>/<deck>.nav`: copies of `business_as_usual`, `iswg_ghg_23_2_6` and `mepc_85_3_8` of `simulations/scenarios/` | none | 60 min | about 15 min |
 
 Every quick deck reads the fossil oil price through the `%OIL_PRICE_FACTOR%`
 placeholder, so the probe shows how smoothly each deck follows a 1 % higher
 price. Quick decks come as `<feature>_on` and `<feature>_off` pairs, which the
 report contrasts, and as single decks. They read the library in
 `assumptions/` and, through `Include`, files in `development_assumptions/`.
+Every deck of the suite includes `development_assumptions/discount_rate.inc`,
+so the large decks are copies of the scenarios with that include added, which
+do not follow later edits to the scenarios.
 
 Each deck runs as a subprocess of the interpreter that runs the suite, against
 the checkout's own `assumptions/`, with HiGHS on 4 threads, three decks at a

@@ -3,7 +3,7 @@
 
 # --------------------------- DECISION PROCESSES ----------------------------------
 #
-# This file defines how quickly the fleet and producers can adopt new fuels or technologies
+# This file defines how quickly the fleet can adopt new fuels or technologies
 # over time. These settings act as behavioral levers, influencing the model’s flexibility 
 # in switching between fuels or retrofitting ships.
 #
@@ -14,10 +14,4 @@ Fleet "*" {
 	FuelSensitivity = 0.5 # Between fuel types: a 10% higher LCOT halves the odds
 	VariantSensitivity = 0.5 # Within a single fuel type
 	TechnologySensitivity = 2  # Energy efficiency: a saving 10% higher relative to the cost doubles the odds of installing
-}
-
-Producer "epc_europe" {
-	# Decision sensitivities for split between plants
-    FuelSensitivity = 1.25 # Between fuel pathways: a 10% higher expected demand gives 1.25x the odds
-    VariantSensitivity = 0.5    # Within a pathway: a 10% higher LCoF halves the odds
 }

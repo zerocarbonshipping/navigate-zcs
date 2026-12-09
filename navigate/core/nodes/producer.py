@@ -61,11 +61,6 @@ class Producer(Node):
         # external variables -----------------------------------------------------------
         self.plants: list[Plant]
 
-        # plant uptake
-        self.minimum_offtake_duration: ForecastInput = Scalar(1.0)
-        self.fuel_sensitivity: ForecastInput
-        self.variant_sensitivity: ForecastInput
-
         # initial conditions
         self.initial_capacity: list[ScalarInput] = []
         self.initial_age_distribution: list[CurveTableInput] = []
@@ -100,36 +95,6 @@ class Producer(Node):
         """Set the list of plant types the producer can build."""
         self.plants = assign_reference_list(
             value, NodeTypeID.PLANT, min_length=1, unique=True
-        )
-
-    @deck_attribute()
-    def set_minimum_offtake_duration(self, value: ForecastArgument) -> None:
-        """Set the minimum offtake duration required for building new plants."""
-        self.minimum_offtake_duration = assign_value(
-            as_scalar(value),
-            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
-            lower=0.0,
-            inclusive_lower=False,
-        )
-
-    @deck_attribute(required=True)
-    def set_fuel_sensitivity(self, value: ForecastArgument) -> None:
-        """Set the sensitivity of the fuel-pathway choice to expected demand."""
-        self.fuel_sensitivity = assign_value(
-            as_scalar(value),
-            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
-            lower=0.0,
-            inclusive_lower=False,
-        )
-
-    @deck_attribute(required=True)
-    def set_variant_sensitivity(self, value: ForecastArgument) -> None:
-        """Set the sensitivity of the plant choice to levelized cost of fuel."""
-        self.variant_sensitivity = assign_value(
-            as_scalar(value),
-            type_=(NodeTypeID.FORECAST, NodeTypeID.VARIABLE),
-            lower=0.0,
-            inclusive_lower=False,
         )
 
     @deck_attribute(SECTION_DEFINE)

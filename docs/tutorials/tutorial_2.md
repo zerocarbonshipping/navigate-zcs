@@ -665,13 +665,10 @@ Producer "engineering_procurement_construction_global" {
              Plant("plant_methanol_bio_gasification"),
              Plant("plant_ammonia_blue")]
    MaximumDevelopment = 10
-   FuelSensitivity = 1.5
-   VariantSensitivity = 0.5
 }
 ```
 
-4. `FuelSensitivity` controls how strongly the choice *between fuel pathways* responds to each fuel's demand for new plants: what the vessels would buy of it, at a price that pays for a new plant, beyond what the plants already built and ordered supply. A value of `1.5` means a pathway whose demand is 10% higher receives 1.5x the odds (higher demand is better, so use a value above `1`). This lets the EPC scale up the fuel the vessels would buy most from new plants.
-5. `VariantSensitivity` controls the choice *between plants producing the same fuel* by their levelized cost of fuel (LCoF): a value of `0.5` means a plant whose LCoF is 10% higher receives half the odds (lower cost is better, so use a value below `1`).
+4. The producer orders the plants that pay for themselves: those whose fuel the vessels are expected to buy at a price that covers the plant's capital and running costs over the years it runs. Of the 3 plants, it orders the ones that deliver their fuel the cheapest, as many as the vessels are expected to pay for, up to `MaximumDevelopment` and its feed limits.
 
 ## The `EVENTS` input file
 
@@ -1155,9 +1152,6 @@ Producer "engineering_procurement_construction_global" {
 		Plant("plant_methanol_bio_gasification"),
 		Plant("plant_ammonia_blue")
 	]
-	
-	FuelSensitivity = 1.5
-	VariantSensitivity = 0.5
 
 	MaximumDevelopment = 10
 }

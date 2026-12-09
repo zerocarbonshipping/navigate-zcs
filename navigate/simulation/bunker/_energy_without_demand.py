@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from navigate.core.enum_ import BunkerScopeID, SolveStatusID
 from navigate.simulation.bunker._optimize import solve_lp
 from navigate.simulation.bunker._transfer.dual_solution import list_energy_rows
+from navigate.simulation.bunker._year_weights import get_annual_dual
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._transfer.dual_solution import EnergyRow
@@ -52,12 +53,17 @@ def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
     put all of them at the upper end, above what the year's fuel prices say a GJ
     saved is worth.
 
-    The rows of every year are priced in one solve. Where it does not end optimal,
-    as where a row of some year cannot be supplied a GJ, each year's rows are
-    priced in a solve of their own, unless they are of one year, whose solve that
-    was. The rows of a year whose solve does not end optimal keep the prices of the
-    first solve, which a log line names. Only the expected scope transfers energy
-    prices.
+    The rows of every year are priced in one solve, so where their GJ more takes an
+    order of plants that run over several years, the rows of those years share its
+    capital charge, each priced below what a GJ more in its year alone would cost.
+    Where the solve does not end optimal, as where a row of some year cannot be
+    supplied a GJ, each year's rows are priced in a solve of their own, unless they
+    are of one year, whose solve that was. Their prices are then what a GJ more in
+    that year alone costs, the other years held, so years that share an order each
+    count its capital charge in full, and their prices are not one dual solution as
+    the joint solve's are. The rows of a year whose solve does not end optimal keep
+    the prices of the first solve, which a log line names. Only the expected scope
+    transfers energy prices.
 
     Parameters
     ----------
@@ -147,6 +153,7 @@ def _price_rows(alg: BunkerAlgorithm, rows: list[EnergyRow]) -> SolveStatusID:
 
     if status == SolveStatusID.OPTIMAL:
         for row in rows:
-            row.prices[row.idx] = model.dual(row.constraint) / row.vessel_count
+            dual = get_annual_dual(alg, row.block, row.constraint)
+            row.prices[row.block.idx] = dual / row.vessel_count
 
     return status

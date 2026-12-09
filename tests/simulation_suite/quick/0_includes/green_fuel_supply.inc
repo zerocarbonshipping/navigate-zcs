@@ -28,8 +28,6 @@ Plant "plant_diesel_europe" {
 Producer "epc_diesel" {
 	Plants = [Plant("plant_diesel_europe")]
 
-	FuelSensitivity = 1.25
-	VariantSensitivity = 0.5
 	MaximumDevelopment = 1e6            # plants/year
 
 	set_export_weight("*", 1)

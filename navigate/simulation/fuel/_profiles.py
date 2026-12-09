@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-The plants of an increment running, and the rates it reserves, over time.
+The plants of an increment running over time, and the increment of an order.
 
 An increment's plants are spread uniformly over its age span. Pipeline delivery puts
 a plant in service at age 0, and decommissioning retires it at the lifetime of the
-time-step it runs at, never to return. A plant runs from its delivery and reserves
-its feed from its decision, until decommissioning retires it.
+time-step it runs at, never to return. A plant runs, and uses its feed, from its
+delivery until decommissioning retires it.
 """
 
 from __future__ import annotations
@@ -16,12 +16,12 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from navigate.core.increment import PlantIncrement
 from navigate.simulation.cohort import calculate_share_kept, calculate_share_younger
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from navigate.core.increment import PlantIncrement
     from navigate.core.nodes.plant import Plant
     from navigate.util.types_ import FloatArray
 
@@ -72,46 +72,36 @@ def calculate_running_share(
     return kept - undelivered
 
 
-def calculate_reserved_rate(
-    plant: Plant,
-    increment: PlantIncrement,
-    rate: float,
-    times: FloatArray,
-    first_pending: int,
-    delivery: FloatArray,
-) -> FloatArray:
+def build_order_increment(
+    plant: Plant, count: float, time: float, time_step: float, origin: int
+) -> PlantIncrement:
     """
-    Calculate the rate an increment reserves at the deliveries of plants decided.
+    Build the increment of plants ordered at a time, delivered one lead time ahead.
 
-    Its plants reserve the rate from their decision until decommissioned at the
-    plant lifetime of each time-step from `first_pending` on. A delivery reads the
-    plants decommissioning left by the last time-step before it that are younger than
-    the lifetime at delivery; beyond the last of the times no time-step runs, so a
-    delivery past it reads the lifetime there.
+    Its plants are delivered uniformly over the time step up to its delivery.
 
     Parameters
     ----------
     plant
-        Plant type of the increment.
-    increment
-        Increment of the plant type, decided by the first of the deliveries.
-    rate
-        Rate one plant reserves, such as feed, in tons/year.
-    times
-        Times of the time-steps, from the current one on, in years.
-    first_pending
-        Step of the horizon from which the decommissioning is still to run.
-    delivery
-        Delivery of each plant decided, in years, in any order.
+        Plant type of the plants.
+    count
+        Number of plants.
+    time
+        Time the plants are ordered at, in years.
+    time_step
+        Size of the time step they are ordered in, in years.
+    origin
+        Index of the time step they are ordered at.
 
     Returns
     -------
-    FloatArray
-        Rate the increment reserves at each of the deliveries, in tons/year.
+    PlantIncrement
+        The increment, in the pipeline until its delivery.
     """
-    steps = times[first_pending:]
-    step_lifetimes = plant.lifetime.get(steps)
-    lifetimes = plant.lifetime.get(np.minimum(delivery, times[-1]))
-    kept = calculate_share_kept(increment, steps, step_lifetimes, delivery, lifetimes)
-
-    return rate * increment.count * kept
+    return PlantIncrement(
+        count=count,
+        entered=time + plant.lead_time.get(time),
+        age_span=time_step,
+        origin=origin,
+        decided=time,
+    )

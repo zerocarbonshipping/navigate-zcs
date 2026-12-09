@@ -139,8 +139,6 @@ BASE = [
         "pr",
         [
             'Plants = [Plant("pl")]',
-            "FuelSensitivity = 1",
-            "VariantSensitivity = 1",
             "MaximumDevelopment = 1",
         ],
     ),

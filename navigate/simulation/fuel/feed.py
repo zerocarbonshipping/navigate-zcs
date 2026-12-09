@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Feed availability and the feed-constrained uptake of plant types."""
+"""Feed availability: what each feed limit leaves for the plants still to be ordered."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.simulation.fuel._profiles import (
-    calculate_reserved_rate,
+    calculate_running_share,
     iterate_increments,
 )
-from navigate.util import divide_nonzero, drop_negligible
+from navigate.util import drop_negligible
 
 if TYPE_CHECKING:
     from navigate.core.nodes.producer import Producer
@@ -28,11 +28,12 @@ def calculate_feed_availability(
     producer: Producer, timeline: FloatArray, idx: int, *, decommissioning_pending: bool
 ) -> None:
     """
-    Calculate the gap between the feed supply and the feed reserved, over time.
+    Calculate the gap between each feed's limit and the feed in use, over time.
 
-    A plant reserves its feed from its decision until its retirement. The gap at each
-    time is the supply for a plant decided then, after the feed reserved by the
-    existing and pipeline plants still in service by its delivery.
+    A plant uses its feed while it runs, from its delivery until decommissioning
+    retires it. The gap at each step from the current one on is the limit then, less
+    the feed of the plants in service and in the pipeline running then, and at least
+    zero: what the plants still to be ordered can use.
 
     Parameters
     ----------
@@ -47,164 +48,17 @@ def calculate_feed_availability(
         or, at the first time-step, does not run.
     """
     first_pending = 0 if decommissioning_pending else 1
-
-    _calculate_plant_feed_consumption(producer, idx)
-    _calculate_feed_gaps(producer, timeline, idx, first_pending)
-
-
-def calculate_feed_delivery(
-    producer: Producer, feed_name: str, times: FloatArray
-) -> FloatArray | None:
-    """
-    Calculate the delivery of a plant decided at each of the times, for a feed.
-
-    The feed gap is evaluated at these deliveries. Each lies the feed's lead time
-    ahead: the shortest lead time at its decision of the plants using the feed, which
-    keeps the gap consistent with the feed constraint for every one of them. A lead
-    time falling faster than time advances leaves the deliveries out of order.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    feed_name
-        Name of the feed.
-    times
-        Times the plants are decided at, in years.
-
-    Returns
-    -------
-    FloatArray | None
-        Delivery of a plant decided at each of the times, in years; None where no
-        plant uses the feed.
-    """
-    expectation = producer.expectation
-    lead_times: list[FloatArray] = []
-
-    for plant in producer.plants:
-        if expectation.plant_feed_consumption[plant.name, feed_name] > 0.0:
-            lead_times.append(plant.lead_time.get(times))
-
-    if not lead_times:
-        return None
-
-    delivery: FloatArray = times + np.min(lead_times, axis=0)
-    return delivery
-
-
-def calculate_constrained_uptakes(
-    producer: Producer,
-    uptakes: FloatArray,
-    development: float,
-    limits: FloatArray,
-    idx: int,
-) -> FloatArray:
-    """
-    Constrain uptake shares iteratively to respect feed availability.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    uptakes
-        Desired uptake shares if the model is unconstrained.
-    development
-        Number of plants built over the time step.
-    limits
-        Uptake limit of each plant.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    FloatArray
-        Uptake shares adhering to the feed constraint at the specified amount of
-        development.
-    """
-    # TODO: make it assignable
-    tolerance = 1e-3
-
-    current_uptakes = uptakes
-
-    while True:
-        feed_limits = _calculate_feed_limits(
-            producer, development, current_uptakes, idx
-        )
-
-        # the feed limits may not be looser than the demand-based limits
-        new_limits = np.minimum(feed_limits, limits)
-        new_uptakes = _calculate_capped_uptakes(uptakes, new_limits)
-
-        if np.sum(np.abs(current_uptakes - new_uptakes)) < tolerance:
-            return new_uptakes
-
-        current_uptakes = new_uptakes
-
-
-def _calculate_plant_feed_consumption(producer: Producer, idx: int) -> None:
-    """
-    Set the feed a plant built at the time step uses, per constrained feed.
-
-    It constrains the uptake shares later on.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    idx
-        Current time-step index.
-    """
-    expectation = producer.expectation
-
-    for feed_name, limit in producer.feed_limits.items():
-        if limit is None:
-            continue
-
-        for plant in producer.plants:
-            # Python floats, as the consumption divides the feed gaps into development
-            # potentials, which a builtin sum() adds up
-            production = float(plant.expectation.production[idx])
-            conversion = float(plant.expectation.feed_conversion[feed_name][idx])
-            consumption = production * conversion
-
-            expectation.plant_feed_consumption[plant.name, feed_name] = consumption
-
-
-def _calculate_feed_gaps(
-    producer: Producer, timeline: FloatArray, idx: int, first_pending: int
-) -> None:
-    """
-    Set the gap between the feed supply and the feed reserved, per constrained feed.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
-    first_pending
-        Step of the horizon from which the decommissioning is still to run.
-    """
-    expectation = producer.expectation
     times = timeline[idx:]
 
     for feed_name, limit in producer.feed_limits.items():
         if limit is None:
             continue
 
-        delivery = calculate_feed_delivery(producer, feed_name, times)
-        if delivery is None:
-            continue
+        supply = limit.get(times)
+        used = _calculate_cohort_feed(producer, feed_name, times, first_pending)
 
-        supply = limit.get(delivery)
-        reserved = _calculate_cohort_feed(
-            producer, feed_name, times, first_pending, delivery
-        )
-
-        # the supply may be unbounded, so the finite reservation scales the gap
-        gap = drop_negligible(supply - reserved, reserved)
+        # the supply may be unbounded, so the finite use scales the gap
+        gap = drop_negligible(supply - used, used)
 
         # an initial capacity of plants using more feed than the limit allows
         # over-demands the feed, an issue in the input data that the warning flags;
@@ -218,20 +72,16 @@ def _calculate_feed_gaps(
                 feed_name,
             )
 
-        expectation.feed_gap[feed_name][idx:] = np.maximum(gap, 0.0)
+        producer.expectation.feed_gap[feed_name][idx:] = np.maximum(gap, 0.0)
 
 
 def _calculate_cohort_feed(
-    producer: Producer,
-    feed_name: str,
-    times: FloatArray,
-    first_pending: int,
-    delivery: FloatArray,
+    producer: Producer, feed_name: str, times: FloatArray, first_pending: int
 ) -> FloatArray:
     """
-    Calculate the feed the existing and pipeline plants reserve at the deliveries.
+    Calculate the feed the plants in service and in the pipeline use at each time.
 
-    Each increment reserves the feed it was decided with.
+    Each increment uses the feed of its vintage while its plants run.
 
     Parameters
     ----------
@@ -243,16 +93,14 @@ def _calculate_cohort_feed(
         Times of the time-steps, from the current one on, in years.
     first_pending
         Step of the horizon from which the decommissioning is still to run.
-    delivery
-        Delivery of a plant decided at each time-step, in years.
 
     Returns
     -------
     FloatArray
-        Feed reserved at each of the deliveries, in tons/year.
+        Feed used at each of the times, in tons/year.
     """
     plants = producer.plants
-    reserved = np.zeros_like(delivery)
+    used = np.zeros_like(times)
 
     increments = itertools.chain(
         iterate_increments(plants, producer.increments),
@@ -262,125 +110,8 @@ def _calculate_cohort_feed(
     for _, plant, increment in increments:
         production = plant.expectation.production[increment.origin]
         conversion = plant.expectation.feed_conversion[feed_name][increment.origin]
+        share = calculate_running_share(plant, increment, times, first_pending)
 
-        feed = production * conversion
-        reserved += calculate_reserved_rate(
-            plant, increment, feed, times, first_pending, delivery
-        )
+        used += production * conversion * increment.count * share
 
-    return reserved
-
-
-def _calculate_feed_limits(
-    producer: Producer, development: float, uptakes: FloatArray, idx: int
-) -> FloatArray:
-    """
-    Calculate feed-based uptake limits for a single iteration.
-
-    A feed limits each plant consuming it to its uptake scaled so the feed spent fits
-    into the feed gap; a feed with no spend leaves the uptake as it is.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    development
-        Number of plants built over the time step.
-    uptakes
-        Uptake shares for the given iteration.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    FloatArray
-        Uptake limit per plant from the most restrictive feed constraint.
-    """
-    expectation = producer.expectation
-    newbuilds = uptakes * development
-    limits = np.ones_like(uptakes)
-
-    for feed_name, limit in producer.feed_limits.items():
-        if limit is None:
-            continue
-
-        gap = expectation.feed_gap[feed_name][idx]
-        spend = _calculate_feed_spend(producer, feed_name, newbuilds)
-        scaling = gap / spend if spend > 0.0 else 1.0
-
-        # an unbounded feed limits no plant
-        if scaling == np.inf:
-            continue
-
-        for p, plant in enumerate(producer.plants):
-            consumption = expectation.plant_feed_consumption[plant.name, feed_name]
-
-            if consumption * development > 0.0:
-                limits[p] = min(limits[p], uptakes[p] * scaling)
-
-    return limits
-
-
-def _calculate_feed_spend(
-    producer: Producer, feed_name: str, newbuilds: FloatArray
-) -> float:
-    """
-    Calculate the feed a number of new plants of each type use.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    feed_name
-        Name of the feed.
-    newbuilds
-        Number of new plants of each type.
-
-    Returns
-    -------
-    float
-        Feed used, in tons/year.
-    """
-    expectation = producer.expectation
-    spend = 0.0
-
-    for plant, count in zip(producer.plants, newbuilds, strict=True):
-        consumption = expectation.plant_feed_consumption[plant.name, feed_name]
-        spend += consumption * count
-
-    return spend
-
-
-def _calculate_capped_uptakes(uptakes: FloatArray, limits: FloatArray) -> FloatArray:
-    """
-    Cap uptake shares at their limits and give the surplus to the headroom left.
-
-    An uptake above its limit is cut to it. The surplus fills the headroom of the other
-    plant types, the gap between a limit and its uptake, in proportion to that headroom,
-    so one pass leaves every plant type within its limit. A plant type without uptake
-    takes surplus too, which the demand limits rely on to let a fuel not yet built
-    grow. The total never rises: it stays where the headroom absorbs the surplus and
-    falls by the surplus left over where it cannot.
-
-    The capped logit in economics instead gives the surplus in proportion to each
-    share, which keeps an option without share at none and the total at one.
-
-    Parameters
-    ----------
-    uptakes
-        Uptake share of each plant type, summing to at most one.
-    limits
-        Uptake limit of each plant type, in any total.
-
-    Returns
-    -------
-    FloatArray
-        Uptake share of each plant type within its limit.
-    """
-    surplus = np.maximum(uptakes - limits, 0.0)
-    headroom = np.maximum(limits - uptakes, 0.0)
-
-    # the part of each headroom the surplus fills, at most all of it
-    filled = min(float(divide_nonzero(np.sum(surplus), np.sum(headroom))), 1.0)
-
-    return np.where(surplus > 0.0, limits, uptakes + headroom * filled)
+    return used

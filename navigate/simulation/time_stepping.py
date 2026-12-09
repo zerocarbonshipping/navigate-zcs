@@ -64,6 +64,7 @@ from navigate.simulation.fuel import (
     calculate_plant_logistics_expectations,
     calculate_plant_production_expectations,
     calculate_port_expectations,
+    commit_orders,
     complete_global_fuel_results,
     complete_plant_results,
     complete_port_results,
@@ -71,7 +72,6 @@ from navigate.simulation.fuel import (
     initialize_existing_producer,
     perform_decommissioning,
     perform_pipeline_delivery,
-    perform_pipeline_planning,
     record_plant_results,
     record_port_results,
     record_producer_results,
@@ -344,6 +344,8 @@ class Simulation:
             backend,
             scope,
             self.dateline,
+            self.timeline,
+            self.general_nodes.model_definition.discount_rate,
             infeasible_lp_file=self._infeasible_lp_file,
             timings=self.timings,
         )
@@ -535,7 +537,7 @@ class Simulation:
             initialize_existing_fleet(fleet, self.timeline)
 
     def _initialize_existing_production(self) -> None:
-        # the first step plans nothing: its feed gaps only flag plants in place using
+        # the first step orders nothing: its feed gaps only flag plants in place using
         # more feed than is available, and its markets hold the plants in place
         for producer in self.nodes.producers.values():
             initialize_existing_producer(producer, self.timeline)
@@ -543,7 +545,7 @@ class Simulation:
                 producer, self.timeline, self._idx, decommissioning_pending=False
             )
 
-        self._calculate_fuel_markets(planning_pending=False)
+        self._calculate_fuel_markets(evolution_pending=False)
 
     def _calculate_asset_charter(self) -> None:
         """
@@ -561,16 +563,17 @@ class Simulation:
         Evolve the fleets and producers by one time step on the expected bunkering.
 
         The expected bunkering runs from this step to the end of the horizon first,
-        choosing the speeds of the speed-managed vessels with their fuel; the fleets'
-        technology, speeds and composition and the producers' pipelines then evolve
-        on the fuel demand and prices it foresees.
+        choosing the speeds of the speed-managed vessels with their fuel and the
+        plants the producers order; the fleets' technology, speeds and composition
+        then evolve on the fuel demand and prices it foresees, and the producers
+        commit the plants it ordered at the step.
         """
         # the fleets' expectations and the fuel markets are calculated before the
         # expected bunkering, so that vessels allowed in the current time step have a
-        # non-zero count, and the markets offer the plants the producers could still
+        # non-zero count, and the markets hold the plants the producers can still
         # order from this step on, beside those the step's events leave in place
         self._calculate_fleet_evolution_expectations()
-        self._calculate_fuel_markets(planning_pending=True)
+        self._calculate_fuel_markets(evolution_pending=True)
 
         # the speed bins lie around the operating point the step starts at
         self._calculate_speed_bins()
@@ -622,19 +625,19 @@ class Simulation:
         record_speed_decisions(self.nodes.fleets, self._idx)
 
     @timed(TimingID.PRODUCER_EVOLUTION)
-    def _calculate_fuel_markets(self, *, planning_pending: bool) -> None:
+    def _calculate_fuel_markets(self, *, evolution_pending: bool) -> None:
         """
         Calculate the markets of the fuels from producers.
 
-        With the step's planning pending, the supply in place is what the plants in
+        With the step's evolution pending, the supply in place is what the plants in
         service and in the pipeline produce once the step's decommissioning has run,
         and the producers can still order plants from this step on: the expected
-        bunkering clears these markets. The entry offers read the producers' feed
-        gaps, so these are recalculated first, in the same state. Once the planning
-        has run, the supply holds the plants just planned: the existing bunkering
-        clears these markets.
+        bunkering clears these markets and decides the orders, within the feed gaps,
+        which are recalculated first, in the same state. Once the evolution has run,
+        the supply holds the plants just committed: the existing bunkering clears
+        these markets.
         """
-        if planning_pending:
+        if evolution_pending:
             for producer in self.nodes.producers.values():
                 calculate_feed_availability(
                     producer, self.timeline, self._idx, decommissioning_pending=True
@@ -647,7 +650,7 @@ class Simulation:
             self.nodes.emissions,
             self.timeline,
             self._idx,
-            planning_pending=planning_pending,
+            evolution_pending=evolution_pending,
         )
 
     def _prepare_bunkering(self, bunker: BunkerAlgorithm) -> None:
@@ -798,26 +801,23 @@ class Simulation:
     @timed(TimingID.PRODUCER_EVOLUTION)
     def _perform_producer_evolution(self) -> None:
         """
-        Progress each producer in time and plan its pipeline on its entry demand.
+        Progress each producer in time and commit the plants it ordered.
 
-        Each producer decommissions its retired plants, takes delivery from its
-        pipeline and updates its feed gap, then plans new plants into its pipeline on
-        its entry demand: what the expected bunkering took from the plants it could
-        still order. The fuel markets then follow the plants just planned.
+        Each producer commits to its pipeline the plants the expected bunkering
+        ordered at the step, takes delivery from its pipeline, then decommissions the
+        plants past their lifetime. Plants delivered at the step, those just ordered
+        among them, are thus in service at once and retired with the rest, as the
+        expected bunkering ran them. The fuel markets then follow the plants just
+        committed.
         """
         time = self.timeline[self._idx]
 
         for producer in self.nodes.producers.values():
-            perform_decommissioning(producer, time)
+            commit_orders(producer, self.timeline, self._time_step, self._idx)
             perform_pipeline_delivery(producer, time)
-            calculate_feed_availability(
-                producer, self.timeline, self._idx, decommissioning_pending=False
-            )
-            perform_pipeline_planning(
-                producer, self.timeline, self._time_step, self._idx
-            )
+            perform_decommissioning(producer, time)
 
-        self._calculate_fuel_markets(planning_pending=False)
+        self._calculate_fuel_markets(evolution_pending=False)
 
     def _perform_existing_bunkering(self) -> None:
         """Run the existing bunkering of this step and settle its regulations."""

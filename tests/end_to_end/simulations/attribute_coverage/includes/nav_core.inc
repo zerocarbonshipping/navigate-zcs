@@ -4,12 +4,13 @@
 # General nodes: ModelDefinition, BunkerOptions
 #
 # Attributes covered:
-#   ModelDefinition: StartDate, EndDate, EmissionsLifetime, Currency
+#   ModelDefinition: StartDate, EndDate, DiscountRate, EmissionsLifetime, Currency
 #   BunkerOptions:   Solver, SolverMethod, SolutionTolerance, Threads
 
 ModelDefinition {
 	StartDate = "01/01/2024"
 	EndDate = "01/01/2034"
+	DiscountRate = 0.05
 	EmissionsLifetime = 20
 	Currency = "EUR"
 }

@@ -1,0 +1,139 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: Apache-2.0
+
+r"""
+The plants the producers order in the expected bunkering LP, and where they run.
+
+In the expected scope, a producer g orders capacity of a plant type u at a step h
+it may build at, \xi_{g,u,h} >= 0 in t/year, a column of the block of step h. A
+share \theta_{u,h}(j) of it runs in year j, from its delivery one lead time after
+h until decommissioning retires it (``PlantExpectation.order_running_share``), as
+the step's commitment of the order delivers and retires it. The order's plants
+make the output \psi_{g,u,h,j} >= 0 of the block of year j, at most
+
+    \psi_{g,u,h,j} - \theta_{u,h}(j) \xi_{g,u,h} <= 0              (output_capacity)
+
+which enters the fuel's balance as a tier of supply does (fuel_balance). An output
+costs what a ton of the plants of the order's vintage takes to run and deliver in
+the year, \gamma_{g,u,h}(j), so an idle plant costs nothing to run, and an order
+its capital,
+
+    \kappa_{u,h} \sum_j \omega_j \theta_{u,h}(j)
+
+with \kappa_{u,h} the levelized capital cost of a plant decided at h and \omega_j
+the weight of year j (``_year_weights``): the capital charged on the capacity of
+each year it runs in the LP. The producer orders at most the plants its
+development limit allows over the step, \sigma_{g,h}, for all its plant types
+together, each order counted in plants of its type's production P_{u,h}
+(ordering_slot), and the plants of its orders running in a year use no more of a
+feed \nu than the plants in service and in the pipeline leave of its limit then,
+G_{g,\nu}(j) (feed_limit).
+
+These letters are the subscripts of the orders throughout the package: g the
+producer, u the plant type, h the step ordered at, j the year and \nu the feed.
+
+An order's reduced cost so states that a producer orders a plant only where what
+its plants earn over the years they run, the market price less their running
+cost in each year they run at a profit, pays its capital charge and the rents of
+the ordering slot and the feed limits it takes up.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, NamedTuple
+
+import numpy as np
+
+if TYPE_CHECKING:
+    from navigate.core.nodes.plant import Plant
+    from navigate.core.nodes.producer import Producer
+    from navigate.simulation.bunker._solver import Variable
+    from navigate.simulation.bunker._year_block import YearBlock
+
+
+class RunningOrder(NamedTuple):
+    """An order whose plants run in a year, with the share of its capacity running."""
+
+    producer: Producer
+    plant: Plant
+    ordered_at: YearBlock
+    order: Variable
+    share: float
+
+    @property
+    def output_key(self) -> tuple[str, str, str]:
+        """Return the producer, plant type and date ordered at, which key the output."""
+        return (self.producer.name, self.plant.name, self.ordered_at.date)
+
+
+def is_orderable(producer: Producer, plant: Plant, idx: int) -> bool:
+    """
+    Check whether a producer can order a plant type at a step.
+
+    It can where it may build the type, its development limit lets it order plants
+    over the step, a plant of the type produces, and the plants ordered run at a
+    step of the LP.
+
+    Parameters
+    ----------
+    producer
+        The producer.
+    plant
+        Plant type of the order.
+    idx
+        Index of the step ordered at.
+
+    Returns
+    -------
+    bool
+        True if the producer can order the plant type at the step.
+    """
+    expectation = plant.expectation
+
+    is_allowed = producer.allow_plants[plant.name]
+    has_slot = producer.expectation.ordering_slots[idx] > 0.0
+    produces = expectation.production[idx] > 0.0
+    runs = bool(np.any(expectation.order_running_share[idx][idx:] > 0.0))
+
+    return is_allowed and has_slot and produces and runs
+
+
+def list_running_orders(
+    producers: dict[str, Producer], blocks: list[YearBlock], block: YearBlock
+) -> list[RunningOrder]:
+    """
+    List the orders of a year's step and the steps before whose plants run in it.
+
+    Parameters
+    ----------
+    producers
+        All producers in the simulation.
+    blocks
+        Year blocks whose orders are listed: those built so far, the year's own
+        last, as no order of a later step runs in the year.
+    block
+        The year block.
+
+    Returns
+    -------
+    list[RunningOrder]
+        Each order with a share of its capacity running in the year.
+    """
+    running_orders: list[RunningOrder] = []
+
+    for ordered_at in blocks:
+        for producer in producers.values():
+            for plant in producer.plants:
+                order = ordered_at.order.get((producer.name, plant.name))
+                if order is None:
+                    continue
+
+                shares = plant.expectation.order_running_share[ordered_at.idx]
+                share = float(shares[block.idx])
+                if share == 0.0:
+                    continue
+
+                running = RunningOrder(producer, plant, ordered_at, order, share)
+                running_orders.append(running)
+
+    return running_orders

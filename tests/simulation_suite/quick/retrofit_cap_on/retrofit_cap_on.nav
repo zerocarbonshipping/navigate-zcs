@@ -9,6 +9,7 @@
 
 DEFINE {
 	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
 	Include "../0_includes/base.inc"
 	Include "../0_includes/retrofit.inc"
 	Include "switch.inc"

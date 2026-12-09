@@ -218,8 +218,4 @@ Emission "nitrous_oxide" {
 # Define the Producer "engineering_procyurement_construction_global"
 
 
-# Set the producer decision sensitivities (FuelSensitivity, VariantSensitivity)
-
-
-
 # END OF NAV FILE
