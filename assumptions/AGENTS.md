@@ -14,6 +14,10 @@ It is model content under CC-BY-4.0, not code.
   name is the node's name. `modules/<module>.inc` holds a module a deck loads
   with `Load`, its name in snake_case (`DefaultFleet` is
   `default_fleet.inc`).
+- A deck may name a default node without loading any module, so a default
+  node references only default nodes. A node that needs what a module
+  declares or copies, such as the regional Plants of `DefaultPlant`, is
+  declared in that module.
 - Attributes and keywords are spelled as on the node's page in
   `docs/reference_manual/` (`Capex`, not `CAPEX`).
 - A value changes only with its reference or a justification, which the
