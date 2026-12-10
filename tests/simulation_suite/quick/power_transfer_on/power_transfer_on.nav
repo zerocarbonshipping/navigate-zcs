@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# POWER TRANSFER ON - a technology that moves power from the propulsion to
+# the electrical demand, by the load of the propulsion converter: the invented
+# shaft generator of power_transfer.inc, carried by half of the base fleet's
+# vessels, its speed managed from the route's 16 knots, under a tightening
+# intensity standard with e-diesel in unlimited supply. The transfer is
+# 9 MW at full load, linear in the load; at 16 knots it is 2.21 MW, below the
+# electrical load of 2.3 MW, which it covers whole from about 16.24 knots.
+# Partner power_transfer_off differs only in switch.inc: the same technology,
+# carried by the same vessels, transfers nothing.
+# Shows: vessel.energy_sea ELECTRICAL in 2026 35,236.2 GJ/year against off's
+# 67,845.6, the load of 2.3 MW over the year's 341.41 days at sea less half of
+# a carrier's 2.21 MW transfer over them; fleet.actual_speed as off, 16 knots
+# in 2027, 15.5 in 2028-2030, then down to about 13.26 from 2035;
+# vessel.booking_window ELECTRICAL from 2029, 851 GJ/year in 2029-2030 and at
+# most 4,542 in 2043, what the carriers save beyond the mean vessel, none off;
+# vessel.booking_error and vessel.overburned_energy 0 at every date on and off.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/speed.inc"
+	Include "../0_includes/speed_managed.inc"
+	Include "../0_includes/power_transfer.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

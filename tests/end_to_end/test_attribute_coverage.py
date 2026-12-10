@@ -110,6 +110,9 @@ UNWRITTEN_RESULTS = {
     # no plant ties up capital
     ("global", "plant_tied_capital"),
     ("producer", "plant_tied_capital"),
+    # no row burns above its need, as no energy price is negative
+    *((kind, "overburned_energy") for kind in ("global", "fleet", "vessel")),
+    ("vessel", "booking_cap_price"),
 }
 
 # a value no enum member is named, so a setter that rejects it as an unknown ID

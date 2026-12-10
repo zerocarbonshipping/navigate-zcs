@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# POWER TRANSFER OFF - the partner of power_transfer_on in which the shaft
+# generator transfers nothing: the fleet carries it as on, so its technology
+# mixes are the same. Differs only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/speed.inc"
+	Include "../0_includes/speed_managed.inc"
+	Include "../0_includes/power_transfer.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

@@ -12,6 +12,10 @@ import numpy as np
 
 from navigate.simulation.fleet._composition import get_count, iterate_in_service
 from navigate.simulation.fleet._technology_mix import calculate_average_mix
+from navigate.simulation.fleet.booking import (
+    calculate_booking_errors,
+    sum_booking_windows,
+)
 from navigate.simulation.fleet.power import get_total_power_capacity
 from navigate.util import average_yearly_flow
 
@@ -208,7 +212,9 @@ def _transfer_technology_uptake(fleet: Fleet, idx: int) -> None:
 
 def record_vessel_results(vessel: Vessel, idx: int) -> None:
     """
-    Write the vessel's lifetime, lead time and energy shadow price to its results.
+    Write the vessel's lifetime, lead time, energy prices and booking to its results.
+
+    The booking is that of the bunkering of the fleet as it stands.
 
     Parameters
     ----------
@@ -218,11 +224,24 @@ def record_vessel_results(vessel: Vessel, idx: int) -> None:
         Current time-step index.
     """
     results = vessel.results
-    price = _calculate_energy_shadow_price(vessel.expectation, idx)
+    expectation = vessel.expectation
+    price = _calculate_energy_shadow_price(expectation, idx)
 
     results.lifetime[idx] = vessel.lifetime.get()
     results.lead_time[idx] = vessel.lead_time.get()
     results.energy_shadow_price[idx] = price
+
+    for key, value in calculate_booking_errors(vessel, idx).items():
+        results.booking_error[key][idx] = value
+
+    for key, value in sum_booking_windows(vessel, idx).items():
+        results.booking_window[key][idx] = value
+
+    # the cap's price is the expected bunkering's, which prices a type only in a year
+    # it holds it, and does not run at the first time-step
+    if expectation.in_expected_bunkering[idx]:
+        for key, value in _calculate_booking_cap_prices(expectation, idx).items():
+            results.booking_cap_price[key][idx] = value
 
 
 def _calculate_energy_shadow_price(expectation: VesselExpectation, idx: int) -> float:
@@ -256,6 +275,51 @@ def _calculate_energy_shadow_price(expectation: VesselExpectation, idx: int) -> 
     priced_port = _pair_with_delivered(prices_port, delivered_port)
 
     return _average_price(chain(priced_sea, priced_port))
+
+
+def _calculate_booking_cap_prices(
+    expectation: VesselExpectation, idx: int
+) -> dict[EnergyDemandID, float]:
+    """
+    Calculate the price of a vessel's booking windows per energy demand type.
+
+    A window caps what its row may burn above its need, and a row burning up to it
+    has a negative energy price. The cap's price is the negated price where it is
+    negative, averaged over the legs and ports by the window, the expected
+    bunkering's price paired with the window of the bunkering of the fleet as it
+    stands.
+
+    Parameters
+    ----------
+    expectation
+        Expectation of the vessel, holding the expected bunkering's energy prices and
+        the windows.
+    idx
+        Current time-step index.
+
+    Returns
+    -------
+    dict[EnergyDemandID, float]
+        Cap price per energy demand type, in currency/GJ, NaN where its windows sum
+        to zero.
+    """
+    prices_sea = expectation.energy_conservation_pi_sea.at[idx]
+    prices_port = expectation.energy_conservation_pi_port.at[idx]
+    windows_sea = expectation.energy_window_sea.at[idx]
+    windows_port = expectation.energy_window_port.at[idx]
+
+    cap_prices: dict[EnergyDemandID, float] = {}
+
+    for key in prices_sea:
+        prices = chain(prices_sea[key], prices_port.get(key, ()))
+        windows = chain(windows_sea[key], windows_port.get(key, ()))
+        pairs = zip(prices, windows, strict=True)
+
+        cap_prices[key] = _average_price(
+            (max(0.0, -price), window) for price, window in pairs
+        )
+
+    return cap_prices
 
 
 def _pair_with_delivered(

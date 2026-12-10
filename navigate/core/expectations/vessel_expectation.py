@@ -17,6 +17,7 @@ from navigate.core.expectations._expectation import _Expectation
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
 
+    from navigate.core.expectations.last_plan import LastPlan
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.route import Route
 
@@ -84,6 +85,11 @@ class VesselExpectation(_Expectation):
         # time-step, of which the operating point is a mix; None where it has none
         self.speed_bins: SpeedBins | None = None
 
+        # the mix groups and the operation of the latest expected bunkering, at which
+        # the energy rows of the bunkering LPs after it are booked; None where it held
+        # no vessel of the type in service
+        self.last_plan: LastPlan | None = None
+
         # per time step, the share of the work the operating point does in a year
         # that the latest bunkering LP of the step moved to each speed bin, in the
         # order of the bins it solved with; the rest stays at the operating point.
@@ -110,6 +116,28 @@ class VesselExpectation(_Expectation):
         self.energy_sea_condition = per_condition()  # GJ/year
         self.energy_sea_leg = per_leg()  # GJ/year
         self.energy_port = per_port_call()  # GJ/year
+
+        # the energy the bunkering LP books at the operating point, from which its
+        # energy rows take the moved work's terms (booking in navigate.simulation.fleet)
+        self.booked_energy_sea_leg = per_leg()  # GJ/year
+        self.booked_energy_port = per_port_call()  # GJ/year
+
+        # per year a bunkering LP holds, written before it is built, the bounds of its
+        # energy rows, at sea per leg and in port per port call: the energy each
+        # needs, and the window above that need up to which it may burn
+        self.energy_need_sea = per_leg()  # GJ/year
+        self.energy_need_port = per_port_call()  # GJ/year
+        self.energy_window_sea = per_leg()  # GJ/year
+        self.energy_window_port = per_port_call()  # GJ/year
+
+        # written with the bounds: the most a mix group saves beyond the mean vessel the
+        # row is booked at, against which a group's own booking is read at the solution
+        self.largest_own_credit_sea = per_leg()  # GJ/year
+        self.largest_own_credit_port = per_port_call()  # GJ/year
+
+        # whether the latest expected bunkering held the vessel type at the date, and
+        # so set the prices and energies below there
+        self.in_expected_bunkering = self._flag_path()
 
         # energy conservation, at sea per leg, in port per port call: its price and
         # the energy fuel and shore power delivered, and the price of the shore-power
@@ -180,6 +208,7 @@ class VesselExpectation(_Expectation):
         self.total_energy = self._path()
         self.expenses = self._paths(ExpenseID)
 
+        self.in_expected_bunkering = self._flag_path()
         self.energy_conservation_pi_sea = per_leg()
         self.energy_conservation_pi_port = per_port_call()
         self.energy_delivered_sea = per_leg()

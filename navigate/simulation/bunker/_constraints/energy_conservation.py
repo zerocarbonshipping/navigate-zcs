@@ -15,11 +15,10 @@ from navigate.simulation.bunker._moved_work import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from navigate.core.nodes.converter import Converter
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._moved_work import MovedWork
+    from navigate.simulation.bunker._solver import Constraint, Model
     from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
@@ -34,20 +33,24 @@ def add_energy_conservation_constraints(
     and heat at sea; electrical and heat in port. For each demand d and leg (i, e)
     or port p (vessel index omitted):
 
-        \eta_c \sum_{f in fuels(c)} \lambda_{c,f} x_{c,f,i,e} = E_{d,i,e}
-        \eta_c \sum_{f in fuels(c)} \lambda_{c,f} y_{c,f,p}
-        + s_p [d = electrical] = E_{d,p}
+        N_{d,i,e} <= \eta_c \sum_{f in fuels(c)} \lambda_{c,f} x_{c,f,i,e}
+                  <= N_{d,i,e} + W_{d,i,e}
+        N_{d,p} <= \eta_c \sum_{f in fuels(c)} \lambda_{c,f} y_{c,f,p}
+                   + s_p [d = electrical] <= N_{d,p} + W_{d,p}
 
     where \eta is the converter efficiency, \lambda the effective lower heating
     value in GJ/t, x and y the fuel mass spent at sea and in port in tons/year, s
-    the shore power in GJ/year, and E the energy demand in GJ/year. Converts fuel
-    mass to delivered energy and pins it to the demand; shore power substitutes
-    fuel for the electrical demand in port, up to its limit (shore_power_limit).
+    the shore power in GJ/year, N the energy the row needs and W the window above
+    it up to which the row may burn, in GJ/year, as the fleet books them on the
+    vessel's expectation (``book_energy`` in navigate.simulation.fleet). Converts
+    fuel mass to delivered energy and bounds it by the booking, a row without a
+    window an equality; shore power substitutes fuel for the electrical demand in
+    port, up to its limit (shore_power_limit).
 
     A vessel type that can move work to speed bins takes the moved work's terms on
-    the left-hand side, so that the energy delivered is the demand of the mix of
-    its operating point and its bins; E stays the operating point's (_moved_work).
-    The terms of each row are kept for the energy it delivered (dual_solution).
+    the left-hand side, from the energy booked at its operating point and its bins
+    (_moved_work), so that the bounds hold the energy of the mix of the two. The
+    terms of each row are kept for the energy it delivered (dual_solution).
 
     Parameters
     ----------
@@ -58,27 +61,21 @@ def add_energy_conservation_constraints(
     vessel
         Vessel whose constraints are added.
     """
-    expectation = vessel.expectation
     route = vessel.route
 
     legs = route.get_legs()
     stops = route.get_stops()
 
-    demands_sea = expectation.energy_sea_leg.at[block.idx]
-    demands_port = expectation.energy_port.at[block.idx]
-
     for demand_type in EnergyDemandID:
-        _add_sea_rows(alg, block, vessel, demand_type, demands_sea[demand_type], legs)
+        _add_sea_rows(alg, block, vessel, demand_type, legs)
 
     for demand_type in PORT_ENERGY_DEMANDS:
-        _add_port_rows(
-            alg, block, vessel, demand_type, demands_port[demand_type], stops
-        )
+        _add_port_rows(alg, block, vessel, demand_type, stops)
 
     moved = get_moved_work(block, vessel)
 
     if moved is not None:
-        _set_moved_work_terms(alg, block, vessel, moved, demands_sea, demands_port)
+        _set_moved_work_terms(alg, block, vessel, moved)
 
 
 def _add_sea_rows(
@@ -86,7 +83,6 @@ def _add_sea_rows(
     block: YearBlock,
     vessel: Vessel,
     demand_type: EnergyDemandID,
-    demand: list[float],
     legs: tuple[tuple[int, int], ...],
 ) -> None:
     """
@@ -102,8 +98,6 @@ def _add_sea_rows(
         Vessel whose constraints are added.
     demand_type
         Energy demand the rows conserve.
-    demand
-        Sea energy demand per leg, in GJ/year.
     legs
         Origin and destination stop indices of each leg of the vessel's route.
     """
@@ -112,6 +106,10 @@ def _add_sea_rows(
     converter = vessel.get_converter(demand_type)
     c = converter.name
     energy_per_ton = _calculate_energy_per_ton(vessel, converter)
+
+    expectation = vessel.expectation
+    needs = expectation.energy_need_sea[demand_type].at[block.idx]
+    windows = expectation.energy_window_sea[demand_type].at[block.idx]
 
     rows = block.energy_conservation_sea
     spend_sea = block.spend_sea
@@ -122,7 +120,7 @@ def _add_sea_rows(
         constraint = add_constraint(
             alg, block, rows, key, "==", "energy_conservation_sea", route
         )
-        model.set_rhs(constraint, demand[leg])
+        _set_bounds(model, constraint, needs[leg], windows[leg])
 
         for f, coefficient in energy_per_ton.items():
             model.set_coefficient(constraint, spend_sea[v, c, f, i, e], coefficient)
@@ -133,7 +131,6 @@ def _add_port_rows(
     block: YearBlock,
     vessel: Vessel,
     demand_type: EnergyDemandID,
-    demand: list[float],
     stops: range,
 ) -> None:
     """
@@ -149,8 +146,6 @@ def _add_port_rows(
         Vessel whose constraints are added.
     demand_type
         Energy demand the rows conserve.
-    demand
-        Port energy demand per stop, in GJ/year.
     stops
         Stop indices of the vessel's route.
     """
@@ -159,6 +154,10 @@ def _add_port_rows(
     converter = vessel.get_converter(demand_type)
     c = converter.name
     energy_per_ton = _calculate_energy_per_ton(vessel, converter)
+
+    expectation = vessel.expectation
+    needs = expectation.energy_need_port[demand_type].at[block.idx]
+    windows = expectation.energy_window_port[demand_type].at[block.idx]
 
     rows = block.energy_conservation_port
     spend_port = block.spend_port
@@ -170,7 +169,7 @@ def _add_port_rows(
         constraint = add_constraint(
             alg, block, rows, key, "==", "energy_conservation_port", route
         )
-        model.set_rhs(constraint, demand[p])
+        _set_bounds(model, constraint, needs[p], windows[p])
 
         for f, coefficient in energy_per_ton.items():
             model.set_coefficient(constraint, spend_port[v, c, f, p], coefficient)
@@ -179,16 +178,38 @@ def _add_port_rows(
             model.set_coefficient(constraint, shore_power[v, p], 1.0)
 
 
+def _set_bounds(
+    model: Model, constraint: Constraint, need: float, window: float
+) -> None:
+    """
+    Set the bounds of an energy-conservation row: its need, and its window above.
+
+    Parameters
+    ----------
+    model
+        The LP the row belongs to.
+    constraint
+        The energy-conservation row, an equality as added.
+    need
+        Energy the row needs, its right-hand side, in GJ/year.
+    window
+        Window above the need up to which the row may burn, in GJ/year.
+    """
+    model.set_rhs(constraint, need)
+
+    # the solver takes a width above zero only: a row without a window stays an
+    # equality
+    if window > 0.0:
+        model.set_width(constraint, window)
+
+
 def _set_moved_work_terms(
-    alg: BunkerAlgorithm,
-    block: YearBlock,
-    vessel: Vessel,
-    moved: MovedWork,
-    demands_sea: Mapping[EnergyDemandID, list[float]],
-    demands_port: Mapping[EnergyDemandID, list[float]],
+    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel, moved: MovedWork
 ) -> None:
     """
     Set the moved work's terms in a vessel's energy-conservation rows.
+
+    The terms take the energy booked at the operating point and at the bins.
 
     Parameters
     ----------
@@ -200,37 +221,35 @@ def _set_moved_work_terms(
         Vessel whose rows the terms are set in.
     moved
         Moved work of the vessel type.
-    demands_sea
-        Sea energy demand of the operating point per energy demand type and leg, in
-        GJ/year.
-    demands_port
-        Port energy demand of the operating point per energy demand type and stop,
-        in GJ/year.
     """
     v = vessel.name
     route = vessel.route
+    expectation = vessel.expectation
+
+    booked_sea = expectation.booked_energy_sea_leg.at[block.idx]
+    booked_port = expectation.booked_energy_port.at[block.idx]
 
     rows_sea = block.energy_conservation_sea
     rows_port = block.energy_conservation_port
     terms = block.moved_work_energy_terms
     model = alg.model
 
-    for demand_type, demand in demands_sea.items():
-        demand_bins = moved.bins.energy_sea_leg[demand_type]
+    for demand_type, energy in booked_sea.items():
+        energy_bins = moved.bins.booked_energy_sea_leg[demand_type]
 
         for leg, (i, e) in enumerate(route.get_legs()):
             row = rows_sea[v, i, e, demand_type]
             terms[row] = set_moved_work_coefficients(
-                model, row, moved, demand_bins[leg], demand[leg]
+                model, row, moved, energy_bins[leg], energy[leg]
             )
 
-    for demand_type, demand in demands_port.items():
-        demand_bins = moved.bins.energy_port[demand_type]
+    for demand_type, energy in booked_port.items():
+        energy_bins = moved.bins.booked_energy_port[demand_type]
 
         for p in route.get_stops():
             row = rows_port[v, p, demand_type]
             terms[row] = set_moved_work_coefficients(
-                model, row, moved, demand_bins[p], demand[p]
+                model, row, moved, energy_bins[p], energy[p]
             )
 
 

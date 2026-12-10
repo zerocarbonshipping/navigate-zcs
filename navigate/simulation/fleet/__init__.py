@@ -5,6 +5,11 @@
 
 from __future__ import annotations
 
+from navigate.simulation.fleet.booking import (
+    book_energy,
+    record_last_plans,
+    warn_negative_bookings,
+)
 from navigate.simulation.fleet.charter import (
     calculate_asset_charter,
     calculate_cargo_charter,

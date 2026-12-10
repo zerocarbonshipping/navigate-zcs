@@ -84,10 +84,11 @@ class HighsModel:
     """
     A linear program solved by HiGHS.
 
-    The rows, columns, coefficients, right-hand sides and costs are collected until
-    the first solve, which passes them to HiGHS in one call: HiGHS inserts a
+    The rows, columns, coefficients, right-hand sides, widths and costs are collected
+    until the first solve, which passes them to HiGHS in one call: HiGHS inserts a
     coefficient into its matrix one by one far slower. A row or column added after
-    it, or a cost set after it, is not in the model HiGHS solves.
+    it, or a width or cost set after it, is not in the model HiGHS solves. A ranged
+    row is one row to HiGHS, with its two bounds.
 
     Every solve runs HiGHS's simplex solver. The first is cold, after presolve. The
     solves after it start from the basis of the last solve that ended optimal,
@@ -124,13 +125,14 @@ class HighsModel:
         self._highs.setOptionValue("iis_time_limit", _IIS_SECONDS)
 
         # the lower bound and the cost of each column, and the sense, right-hand
-        # side and coefficients of each row: what was collected stays the model's
-        # truth, and after the pass a coefficient change goes to HiGHS at once and a
-        # right-hand side at the next solve
+        # side, width and coefficients of each row: what was collected stays the
+        # model's truth, and after the pass a coefficient change goes to HiGHS at once
+        # and a right-hand side at the next solve
         self._column_lower: list[float] = []
         self._column_cost: list[float] = []
         self._row_senses: list[Sense] = []
         self._row_rhs: list[float] = []
+        self._row_widths: list[float] = []
         self._row_coefficients: list[dict[Variable, float]] = []
 
         # the names of the columns and rows, passed to HiGHS only where it reads
@@ -144,12 +146,13 @@ class HighsModel:
         # row-bound changes after the first solve, applied at the next
         self._pending_row_bounds: dict[Constraint, tuple[float, float]] = {}
 
-        # status of the last solve, and the values and duals of the last that ended
-        # optimal; HiGHS resets its own on every change of the model, such as the
-        # costs set back after a run
+        # status of the last solve, and the values, duals and row activities of the
+        # last that ended optimal; HiGHS resets its own on every change of the model,
+        # such as the costs set back after a run
         self._status: HighsModelStatus = HighsModelStatus.kNotset
         self._values: FloatArray
         self._duals: FloatArray
+        self._activities: FloatArray
 
         # the basis of the last solve that ended optimal, which a warm run starts
         # from; the basis HiGHS holds is that of its last run, which may not have
@@ -175,6 +178,7 @@ class HighsModel:
 
         self._row_senses.append(sense)
         self._row_rhs.append(0.0)
+        self._row_widths.append(0.0)
         self._row_coefficients.append({})
         self._row_names.append(name)
 
@@ -194,12 +198,17 @@ class HighsModel:
             self._highs.changeCoeff(constraint, variable, value)
 
     def set_rhs(self, constraint: Constraint, value: float) -> None:
-        """Set the right-hand side of a constraint."""
+        """Set the right-hand side of a constraint, the lower end of a ranged one."""
         self._row_rhs[constraint] = value
 
         if self._is_passed:
             sense = self._row_senses[constraint]
-            self._pending_row_bounds[constraint] = _row_bounds(sense, value)
+            width = self._row_widths[constraint]
+            self._pending_row_bounds[constraint] = _row_bounds(sense, value, width)
+
+    def set_width(self, constraint: Constraint, width: float) -> None:
+        """Let an equality constraint hold up to a width above its right-hand side."""
+        self._row_widths[constraint] = width
 
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable."""
@@ -255,6 +264,11 @@ class HighsModel:
         """Return the dual value of a constraint at the last solution."""
         dual: float = self._duals[constraint]
         return dual
+
+    def activity(self, constraint: Constraint) -> float:
+        """Return the value of a constraint's left-hand side at the last solution."""
+        activity: float = self._activities[constraint]
+        return activity
 
     def rhs(self, constraint: Constraint) -> float:
         """Return the right-hand side of a constraint as last set, solved or not."""
@@ -376,6 +390,7 @@ class HighsModel:
 
         self._values = np.array(solution.col_value)
         self._duals = np.array(solution.row_dual) / scale
+        self._activities = np.array(solution.row_value)
         self._basis = self._highs.getBasis()
 
     def _record_empty_solution(self) -> None:
@@ -383,17 +398,18 @@ class HighsModel:
         Record the solution of a linear program without columns.
 
         Its one solution sets nothing, and is optimal where every row holds at zero,
-        with a zero dual on each.
+        with a zero dual and a zero activity on each.
         """
-        rows = zip(self._row_senses, self._row_rhs, strict=True)
+        rows = zip(self._row_senses, self._row_rhs, self._row_widths, strict=True)
 
-        if all(_holds_at_zero(sense, rhs) for sense, rhs in rows):
+        if all(_holds_at_zero(*row) for row in rows):
             self._status = HighsModelStatus.kOptimal
         else:
             self._status = HighsModelStatus.kInfeasible
 
         self._values = np.zeros(0)
         self._duals = np.zeros(len(self._row_names))
+        self._activities = np.zeros(len(self._row_names))
 
     def _pass_names(self) -> None:
         """Pass HiGHS the column and row names, which an IIS and a file take from it."""
@@ -413,12 +429,8 @@ class HighsModel:
         such as an infinite coefficient, which is logged as a warning.
         """
         column_count = len(self._column_names)
-        row_bounds = np.array(
-            [
-                _row_bounds(*row)
-                for row in zip(self._row_senses, self._row_rhs, strict=True)
-            ]
-        ).reshape(-1, 2)
+        rows = zip(self._row_senses, self._row_rhs, self._row_widths, strict=True)
+        row_bounds = np.array([_row_bounds(*row) for row in rows]).reshape(-1, 2)
         start, index, value = _rowwise_matrix(self._row_coefficients)
 
         lp = highspy.HighsLp()
@@ -520,15 +532,15 @@ def _warn_if_unwritten(status: HighsStatus, path: Path) -> None:
         logger.warning("HiGHS could not write %s.", path)
 
 
-def _holds_at_zero(sense: Sense, rhs: float) -> bool:
-    """Check whether a constraint with a sense and right-hand side holds at zero."""
-    lower, upper = _row_bounds(sense, rhs)
+def _holds_at_zero(sense: Sense, rhs: float, width: float) -> bool:
+    """Check whether a constraint with a sense, rhs and width holds at zero."""
+    lower, upper = _row_bounds(sense, rhs, width)
     return lower <= 0.0 <= upper
 
 
-def _row_bounds(sense: Sense, rhs: float) -> tuple[float, float]:
+def _row_bounds(sense: Sense, rhs: float, width: float) -> tuple[float, float]:
     """
-    Return the row bounds of a constraint with a sense and right-hand side.
+    Return the row bounds of a constraint with a sense, right-hand side and width.
 
     Parameters
     ----------
@@ -536,6 +548,8 @@ def _row_bounds(sense: Sense, rhs: float) -> tuple[float, float]:
         One of "==", "<=", ">=".
     rhs
         Right-hand side.
+    width
+        Width of the range above the right-hand side, zero except on a ranged equality.
 
     Returns
     -------
@@ -543,7 +557,7 @@ def _row_bounds(sense: Sense, rhs: float) -> tuple[float, float]:
         Lower and upper bound of the row.
     """
     if sense == "==":
-        return rhs, rhs
+        return rhs, rhs + width
 
     if sense == "<=":
         return -highspy.kHighsInf, rhs

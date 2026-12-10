@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# TECHNOLOGY SPEED ON - speed management of a fleet whose technology mix
+# changes: the base fleet with the nine technologies of technologies.inc, its
+# speed managed from the route's 16 knots by at most half a knot a year, under
+# a tightening intensity standard with e-diesel in unlimited supply. Retrofits
+# and newbuilds split the fleet into technology mixes while its speed moves,
+# so the bunkering books its energy at the mixes and the speeds the last
+# expected bunkering held, and credits what today's mixes save beyond them.
+# Partner technology_speed_off differs only in switch.inc: AllowSpeedManagement
+# FALSE.
+# Shows: fleet.actual_speed 16 knots in 2027, 16.5 in 2028-2030, then down to
+# 13.5 by 2036 and the technical minimum of about 13.26 from 2039;
+# fleet.technology_uptake of the kite from 0.1 in 2026 to 1 by 2032, of the
+# waste heat recovery system from 0.1 to 0.78 by 2032 and 0.999 by 2050;
+# vessel.booking_error 0 in 2026-2027, whose bunkering offers no bins, and in
+# every year but 2029-2030, where the bunkering of the fleet as it stands sails
+# other speeds than the expected bunkering chose for the year: propulsion 357
+# and 409 GJ/year, electrical -180 and -205, under 0.1% of the vessel's
+# energy; vessel.booking_window from 2027, at most 30,600 GJ/year for
+# propulsion and 11,500 for electrical in 2030, about 6% and 2% of the
+# vessel's energy; vessel.overburned_energy 0 at every date.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/speed.inc"
+	Include "../0_includes/technologies.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

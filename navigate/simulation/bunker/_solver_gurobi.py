@@ -132,6 +132,12 @@ class GurobiModel:
     """
     A linear program solved by Gurobi.
 
+    A ranged row ``rhs <= a x <= rhs + width`` is the equality ``a x - r = rhs`` with
+    a column r of its own between zero and the width, at no cost: setting the
+    right-hand side moves both ends, and the row's dual is Gurobi's. The range
+    columns are the adapter's alone, outside the columns the bunker adds, and count
+    towards a size-limited license.
+
     Parameters
     ----------
     name
@@ -156,16 +162,20 @@ class GurobiModel:
         self._rows: list[Any] = []
         self._row_names: list[ElementName] = []
 
+        # the range column of each ranged row
+        self._range_columns: dict[Constraint, Any] = {}
+
         # the right-hand sides as last set, indexed by handle; Gurobi holds a set
         # attribute pending until its next update, and reads the old value till then
         self._rhs: list[float] = []
 
-        # status of the last solve, and the values and duals of the last that ended
-        # optimal, indexed by handle; Gurobi discards its own on every change of the
-        # model, such as the restore of the costs after a run
+        # status of the last solve, and the values, duals and row activities of the
+        # last that ended optimal, indexed by handle; Gurobi discards its own on every
+        # change of the model, such as the restore of the costs after a run
         self._status: int = grb.GRB.LOADED
         self._values: FloatArray
         self._duals: FloatArray
+        self._activities: FloatArray
 
     def add_variable(self, name: ElementName, *, free: bool = False) -> Variable:
         """Add a continuous variable with a zero cost, non-negative unless free."""
@@ -199,9 +209,19 @@ class GurobiModel:
         self._model.chgCoeff(row, column, value)
 
     def set_rhs(self, constraint: Constraint, value: float) -> None:
-        """Set the right-hand side of a constraint."""
+        """Set the right-hand side of a constraint, the lower end of a ranged one."""
         self._rows[constraint].RHS = value
         self._rhs[constraint] = value
+
+    def set_width(self, constraint: Constraint, width: float) -> None:
+        """Let an equality constraint hold up to a width above its right-hand side."""
+        row = self._rows[constraint]
+        name = f"range_{format_file_name(self._row_names[constraint])}"
+        column = grb.Column(-1.0, row)
+
+        self._range_columns[constraint] = self._model.addVar(
+            ub=width, name=name, column=column
+        )
 
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable."""
@@ -245,6 +265,11 @@ class GurobiModel:
         """Return the dual value of a constraint at the last solution."""
         dual: float = self._duals[constraint]
         return dual
+
+    def activity(self, constraint: Constraint) -> float:
+        """Return the value of a constraint's left-hand side at the last solution."""
+        activity: float = self._activities[constraint]
+        return activity
 
     def rhs(self, constraint: Constraint) -> float:
         """Return the right-hand side of a constraint as last set, solved or not."""
@@ -297,6 +322,10 @@ class GurobiModel:
         """
         Record the status of the solve and, where it ended optimal, its solution.
 
+        A row's activity is its right-hand side less Gurobi's slack, which is the
+        right-hand side less the row's value for every sense, plus the range column
+        of a ranged row: the left-hand side as built.
+
         Parameters
         ----------
         scale
@@ -310,6 +339,12 @@ class GurobiModel:
 
         self._values = np.array(model.getAttr("X", self._columns))
         self._duals = np.array(model.getAttr("Pi", self._rows)) / scale
+
+        slacks = np.array(model.getAttr("Slack", self._rows))
+        ranges = self._range_columns
+
+        self._activities = np.array(self._rhs) - slacks
+        self._activities[list(ranges)] += model.getAttr("X", list(ranges.values()))
 
     def __del__(self) -> None:
         with contextlib.suppress(Exception):

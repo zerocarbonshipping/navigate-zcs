@@ -8,12 +8,14 @@ The converter output of an operating point, or of a stack of them such as a vess
 speed bins, becomes its energy demand in one sequence (``calculate_energy_demand``):
 the operational savings, then the technology the vessel type's cohorts carry or,
 for a fleet that cannot retrofit, the ratio of residual to operational energy of the
-fleets that can, and the residual energy at sea summed per leg.
+fleets that can, and the residual energy at sea summed per leg. Beside it comes the
+energy the bunkering LP books, that of the mix groups of the vessel type's last plan
+(``booking``).
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, TypeGuard
 
 import numpy as np
 
@@ -23,14 +25,18 @@ from navigate.simulation.fleet._residual_energy import (
     calculate_mix_energy,
     scale_per_key,
 )
-from navigate.simulation.fleet._technology_mix import build_technology_effects
+from navigate.simulation.fleet._technology_mix import (
+    build_technology_effects,
+    count_vessels_per_mix,
+)
 from navigate.simulation.fleet._trip import bind_conditions_to_legs, sum_energy_per_leg
 from navigate.simulation.fleet.operation import transfer_operational_savings
-from navigate.util import divide_nonzero, sum_per_key
+from navigate.util import divide_nonzero, is_negligible, sum_per_key
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from navigate.core.expectations.last_plan import LastPlan
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
@@ -48,13 +54,15 @@ class FleetTechnology(NamedTuple):
 
 
 class EnergyDemand(NamedTuple):
-    """A vessel's operational and residual energy and its shore-power potential."""
+    """A vessel's operational, residual and booked energy and shore-power potential."""
 
     operational_sea: dict[EnergyDemandID, FloatArray]
     operational_port: dict[EnergyDemandID, FloatArray]
     sea: dict[EnergyDemandID, FloatArray]
     sea_leg: dict[EnergyDemandID, FloatArray]
     port: dict[EnergyDemandID, FloatArray]
+    booked_sea_leg: dict[EnergyDemandID, FloatArray]
+    booked_port: dict[EnergyDemandID, FloatArray]
     potential: FloatArray
 
 
@@ -116,6 +124,7 @@ def calculate_energy_demand(
     vessel: Vessel,
     technology: FleetTechnology,
     increments: Sequence[VesselIncrement],
+    last_plan: LastPlan | None,
     raw_sea: Mapping[EnergyDemandID, Sequence[FloatLike] | FloatArray],
     raw_port: Mapping[EnergyDemandID, Sequence[FloatLike] | FloatArray],
     times_sea: FloatArray,
@@ -131,6 +140,10 @@ def calculate_energy_demand(
     shore-power potential as the cohorts' technology sets it. The demands and times
     hold one operating point, or a stack of them on trailing axes.
 
+    The energy the bunkering LP books is that of the plan's mean vessel, the mean of
+    the mix groups of the type's last plan (``calculate_group_energy``), and the
+    residual energy itself where the booking is exact by rule (``is_booked_at_plan``).
+
     Parameters
     ----------
     vessel
@@ -139,6 +152,9 @@ def calculate_energy_demand(
         How the fleet's technology acts on the vessel type's energy.
     increments
         Age cohorts of the vessel type.
+    last_plan
+        Mix groups and operation of the vessel type in the latest expected bunkering;
+        None where it held no vessel of the type in service.
     raw_sea
         Converter output at sea per energy demand type, the condition axis first, in
         GJ/year.
@@ -154,8 +170,8 @@ def calculate_energy_demand(
     -------
     EnergyDemand
         Operational and residual energy at sea per condition and in port, residual
-        energy at sea per leg, in GJ/year, and shore-power potential, the port axis
-        first, in GJ/year.
+        energy at sea per leg, booked energy at sea per leg and in port, in GJ/year,
+        and shore-power potential, the port axis first, in GJ/year.
     """
     operational_sea, operational_port = calculate_operational_energy(
         vessel, raw_sea, raw_port
@@ -179,8 +195,29 @@ def calculate_energy_demand(
     condition_legs = bind_conditions_to_legs(vessel.route)
     sea_leg = sum_energy_per_leg(condition_legs, sea)
 
+    if is_booked_at_plan(last_plan, increments):
+        booked_sea_leg, booked_port = calculate_group_energy(
+            vessel,
+            technology.effects,
+            last_plan.mixes,
+            last_plan.counts,
+            operational_sea,
+            operational_port,
+            times_sea,
+            times_port,
+        )
+    else:
+        booked_sea_leg, booked_port = sea_leg, port
+
     return EnergyDemand(
-        operational_sea, operational_port, sea, sea_leg, port, potential
+        operational_sea,
+        operational_port,
+        sea,
+        sea_leg,
+        port,
+        booked_sea_leg,
+        booked_port,
+        potential,
     )
 
 
@@ -204,20 +241,31 @@ def update_fleet_energy_demand(
     for vessel, increments in zip(fleet.vessels, fleet.increments, strict=True):
         expectation = vessel.expectation
 
+        last_plan = expectation.last_plan
         raw_sea = expectation.raw_energy_sea_condition.at[idx]
         raw_port = expectation.raw_energy_port.at[idx]
         times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
         times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
 
         demand = calculate_energy_demand(
-            vessel, technology, increments, raw_sea, raw_port, times_sea, times_port
+            vessel,
+            technology,
+            increments,
+            last_plan,
+            raw_sea,
+            raw_port,
+            times_sea,
+            times_port,
         )
 
         operational_sea = demand.operational_sea
         operational_port = demand.operational_port
+        booked_sea_leg = demand.booked_sea_leg
+        booked_port = demand.booked_port
 
         _transfer_operational_energy(vessel, operational_sea, operational_port, idx)
         transfer_residual_energy(vessel, demand.sea, demand.sea_leg, demand.port, idx)
+        transfer_booked_energy(vessel, booked_sea_leg, booked_port, idx)
         expectation.shore_power_potential_port.at[idx:] = demand.potential
 
 
@@ -315,7 +363,7 @@ def calculate_residual_energy(
     FloatArray
         Shore-power potential, the port axis first, in GJ/year.
     """
-    mixes, counts = _count_vessels_per_mix(increments)
+    mixes, counts = count_vessels_per_mix(increments)
 
     if not mixes:
         return dict(operational_sea), dict(operational_port), np.zeros_like(times_port)
@@ -330,6 +378,68 @@ def calculate_residual_energy(
         times_sea,
         times_port,
     )
+
+
+def calculate_group_energy(
+    vessel: Vessel,
+    effects: TechnologyEffects,
+    mixes: Sequence[FloatArray],
+    counts: Sequence[float],
+    operational_sea: Mapping[EnergyDemandID, FloatArray],
+    operational_port: Mapping[EnergyDemandID, FloatArray],
+    times_sea: FloatArray,
+    times_port: FloatArray,
+) -> tuple[dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray]]:
+    """
+    Calculate the residual energy of groups of a vessel type's vessels, per leg.
+
+    It is the energy of their mean vessel (``calculate_mix_energy``) at the type's
+    operational energy. The demands and times hold one operating point, or a stack
+    of them on trailing axes.
+
+    Parameters
+    ----------
+    vessel
+        Vessel type of the groups.
+    effects
+        Effects of the fleet's technologies.
+    mixes
+        Share of the vessels of each group carrying each technology, fraction.
+    counts
+        Vessels in each group, at least one group with any.
+    operational_sea
+        Operational energy at sea per energy demand type, the condition axis first,
+        in GJ/year.
+    operational_port
+        Operational energy in port per energy demand type, the port axis first, in
+        GJ/year.
+    times_sea
+        Time at sea in each condition, the condition axis first, in days/year.
+    times_port
+        Time in each port, the port axis first, in days/year.
+
+    Returns
+    -------
+    dict[EnergyDemandID, FloatArray]
+        Residual energy at sea per energy demand type, the leg axis first, in
+        GJ/year.
+    dict[EnergyDemandID, FloatArray]
+        Residual energy in port per energy demand type, the port axis first, in
+        GJ/year.
+    """
+    sea, port, _ = calculate_mix_energy(
+        vessel,
+        effects,
+        mixes,
+        counts,
+        operational_sea,
+        operational_port,
+        times_sea,
+        times_port,
+    )
+
+    condition_legs = bind_conditions_to_legs(vessel.route)
+    return sum_energy_per_leg(condition_legs, sea), port
 
 
 def transfer_residual_energy(
@@ -374,6 +484,33 @@ def transfer_residual_energy(
         results.energy_port[key][idx] = value
 
 
+def transfer_booked_energy(
+    vessel: Vessel,
+    sea_leg: Mapping[EnergyDemandID, FloatArray],
+    port: Mapping[EnergyDemandID, FloatArray],
+    idx: int,
+) -> None:
+    """
+    Store the energy the bunkering LP books at the vessel's operating point.
+
+    Parameters
+    ----------
+    vessel
+        Vessel to store the booked energy for.
+    sea_leg
+        Booked energy at sea per energy demand type, one value per leg, in GJ/year.
+    port
+        Booked energy in port per energy demand type, one value per port call, in
+        GJ/year.
+    idx
+        Current time-step index.
+    """
+    expectation = vessel.expectation
+
+    expectation.booked_energy_sea_leg.at[idx:] = sea_leg
+    expectation.booked_energy_port.at[idx:] = port
+
+
 def _transfer_operational_energy(
     vessel: Vessel,
     sea: Mapping[EnergyDemandID, FloatArray],
@@ -416,43 +553,60 @@ def _transfer_operational_energy(
         results.operational_energy_port[key][idx] = value
 
 
-def _count_vessels_per_mix(
-    increments: Sequence[VesselIncrement],
-) -> tuple[list[FloatArray], list[float]]:
+def is_booked_at_plan(
+    last_plan: LastPlan | None, increments: Sequence[VesselIncrement]
+) -> TypeGuard[LastPlan]:
     """
-    Count the vessels of a type carrying each distinct technology mix.
+    Check whether a vessel type's energy is booked at its last plan's mean vessel.
 
-    A type's energy is the average over the mixes its cohorts carry, not the energy
-    of its average mix, as the cohorts differ by age. Cohorts carrying an identical
-    mix, as those split off one cohort do, are counted together so that the mix is
-    evaluated once; mixes a rounding residual apart are evaluated apart, to the same
-    energy.
+    It is where the type has a last plan whose mix groups are not the type's own. Its
+    groups are the plan's where its cohorts carry the mixes the plan's groups carry,
+    mixes being told apart as ``count_vessels_per_mix`` tells them, each by the share
+    of the type's vessels the plan's group held, to rounding. Elsewhere the booking is
+    exact by rule: the type has no last plan, as at the first time-step, for a type
+    the latest expected bunkering held no vessel of in service, and in a fleet that
+    approximates its technology, or the plan's mean vessel is the type's own; its
+    residual energy is then booked as it is, to the bit.
 
     Parameters
     ----------
+    last_plan
+        Mix groups and operation of the vessel type in the latest expected bunkering;
+        None where it has none.
     increments
         Age cohorts of the vessel type.
 
     Returns
     -------
-    list[FloatArray]
-        The distinct mixes the cohorts carry, without those of empty cohorts.
-    list[float]
-        Vessels carrying each mix, summed over the cohorts, in vessels.
+    TypeGuard[LastPlan]
+        Whether the energy is booked at the plan's mean vessel.
     """
-    mixes: dict[bytes, FloatArray] = {}
-    counts: dict[bytes, float] = {}
+    if last_plan is None:
+        return False
 
-    for increment in increments:
-        mix = increment.technology_mix
-        key = mix.tobytes()
+    mixes, counts = count_vessels_per_mix(increments)
 
-        mixes[key] = mix
-        counts[key] = counts.get(key, 0.0) + increment.count
+    shares = _share_per_mix(mixes, counts)
+    shares_planned = _share_per_mix(last_plan.mixes, last_plan.counts)
 
-    populated = [key for key, count in counts.items() if count > 0.0]
+    if shares.keys() != shares_planned.keys():
+        return True
 
-    return [mixes[key] for key in populated], [counts[key] for key in populated]
+    differences = [shares[key] - shares_planned[key] for key in shares]
+    return not np.all(is_negligible(differences, 1.0))
+
+
+def _share_per_mix(
+    mixes: Sequence[FloatArray], counts: Sequence[float]
+) -> dict[bytes, float]:
+    """Return the share of a vessel type's vessels carrying each mix, by its bytes."""
+    total = float(np.sum(counts))
+    shares: dict[bytes, float] = {}
+
+    for mix, count in zip(mixes, counts, strict=True):
+        shares[mix.tobytes()] = count / total
+
+    return shares
 
 
 def approximates_technology(fleet: Fleet) -> bool:

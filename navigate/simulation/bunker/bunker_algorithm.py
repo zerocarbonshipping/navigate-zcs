@@ -90,7 +90,10 @@ from navigate.simulation.bunker._objectives import (
 from navigate.simulation.bunker._optimize import check_solve_status, solve_lp
 from navigate.simulation.bunker._transfer.bunker import transfer_bunker
 from navigate.simulation.bunker._transfer.cargo_miles import transfer_cargo_miles
-from navigate.simulation.bunker._transfer.dual_solution import transfer_dual_solution
+from navigate.simulation.bunker._transfer.dual_solution import (
+    transfer_dual_solution,
+    transfer_overburned_energy,
+)
 from navigate.simulation.bunker._transfer.fuel_market import transfer_fuel_market
 from navigate.simulation.bunker._transfer.moved_work_shares import (
     transfer_moved_work_shares,
@@ -277,7 +280,7 @@ class BunkerAlgorithm:
             if value.active:
                 self.active_regulations[key] = value
 
-        steps = self._scope_steps(idx)
+        steps = self.get_steps(idx)
         weights = self._weights(idx)
 
         self.blocks = []
@@ -353,6 +356,7 @@ class BunkerAlgorithm:
             transfer_shore_power(self, block)
             transfer_moved_work_shares(self, block)
             transfer_dual_solution(self, block)
+            transfer_overburned_energy(self, block)
             transfer_orders(self, block)
 
         # last, as its solve leaves the model at another solution
@@ -372,7 +376,7 @@ class BunkerAlgorithm:
         list[Vessel]
             Vessels of every fleet with a positive count in a year of the LP.
         """
-        steps = self._scope_steps(current_idx)
+        steps = self.get_steps(current_idx)
         admitted: list[Vessel] = []
 
         for vessel, count in self._vessel_counts(slice(steps.start, steps.stop)):
@@ -381,7 +385,7 @@ class BunkerAlgorithm:
 
         return admitted
 
-    def _scope_steps(self, idx: int) -> range:
+    def get_steps(self, idx: int) -> range:
         """
         Return the time-steps whose years the LP of a time-step holds.
 

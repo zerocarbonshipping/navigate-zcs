@@ -8,7 +8,7 @@ A bin sails the vessel's reference trip for a year at the speeds its unclipped m
 speed sets (``mean_to_speeds``); its mean speed differs from the unclipped one where
 a technical limit clips a condition. A bin's profile is calculated as the operating
 point's is, through the same functions: its operations, and its energy demand at the
-vessel type's technology (``calculate_energy_demand``).
+vessel type's technology and the energy booked for it (``calculate_energy_demand``).
 
 The bins lie around the mean speed mu_start the time-step starts at. A grid of
 unclipped mean speeds holds mu_start in the middle with as many on each side, evenly
@@ -27,7 +27,8 @@ change of the mean speed it can make, is the sum of the maximum changes over the
 steps up to it (``calculate_reaches``), so beyond the inner bins lies, on either
 side, a bin at the reach of each later year, up to the technical bounds
 (``_calculate_outer_bins``). Each bin is marked with the first year that may sail it
-(``SpeedBins.first_steps``), and the bunkering offers each year the bins it may.
+(``SpeedBins.first_steps``), and the bunkering offers each year the bins it may, but
+one the operating point sails the whole year (``SpeedBins.takes_moved_work``).
 
 A bin demanding more than a converter delivers is dropped, never one the operating
 point sails (``verify_power_capacity`` holds those to the converters).
@@ -53,6 +54,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import numpy as np
 
 from navigate.core.expectations.speed_bins import SpeedBins
+from navigate.simulation.fleet._speed_mix import stack_bins, stack_per_key
 from navigate.simulation.fleet.operation import calculate_operations
 from navigate.simulation.fleet.power import exceeds_power_capacity
 from navigate.simulation.fleet.speed_range import calculate_mean_speed, mean_to_speeds
@@ -543,18 +545,26 @@ def _build_bins(
         The bins that fit the converters, and those the operating point sails.
     """
     trip = speed_range.trip
+    last_plan = vessel.expectation.last_plan
     unclipped_means, speeds, means, first_steps, shares = zip(*bins, strict=True)
     operating_shares = np.array(shares)
 
     operations = [calculate_operations(vessel, trip, column) for column in speeds]
 
-    times_sea = _stack([operation.times_sea for operation in operations])
-    times_port = _stack([operation.times_port for operation in operations])
-    raw_sea = _stack_per_key([operation.energy_sea for operation in operations])
-    raw_port = _stack_per_key([operation.energy_port for operation in operations])
+    times_sea = stack_bins([operation.times_sea for operation in operations])
+    times_port = stack_bins([operation.times_port for operation in operations])
+    raw_sea = stack_per_key([operation.energy_sea for operation in operations])
+    raw_port = stack_per_key([operation.energy_port for operation in operations])
 
     demand = calculate_energy_demand(
-        vessel, technology, increments, raw_sea, raw_port, times_sea, times_port
+        vessel,
+        technology,
+        increments,
+        last_plan,
+        raw_sea,
+        raw_port,
+        times_sea,
+        times_port,
     )
 
     overloaded = exceeds_power_capacity(
@@ -566,40 +576,35 @@ def _build_bins(
     return SpeedBins(
         first_steps=np.array(first_steps)[kept],
         operating_shares=operating_shares[kept],
-        speed_mean=_stack(means)[kept],
-        speed_mean_unclipped=_stack(unclipped_means)[kept],
-        speeds_condition=_stack(speeds)[..., kept],
-        voyages=_stack([operation.voyages for operation in operations]),
-        time_sea_condition=_stack([operation.times_sea for operation in operations]),
-        time_port=_stack([operation.times_port for operation in operations]),
-        cargo_miles=_stack([operation.cargo_miles for operation in operations]),
-        cargo_miles_leg=_stack([operation.cargo_miles_leg for operation in operations]),
-        cargo_miles_leg_nominal=_stack(
+        takes_moved_work=operating_shares[kept] != 1.0,
+        speed_mean=stack_bins(means)[kept],
+        speed_mean_unclipped=stack_bins(unclipped_means)[kept],
+        speeds_condition=stack_bins(speeds)[..., kept],
+        voyages=stack_bins([operation.voyages for operation in operations]),
+        time_sea_condition=stack_bins(
+            [operation.times_sea for operation in operations]
+        ),
+        time_port=stack_bins([operation.times_port for operation in operations]),
+        cargo_miles=stack_bins([operation.cargo_miles for operation in operations]),
+        cargo_miles_leg=stack_bins(
+            [operation.cargo_miles_leg for operation in operations]
+        ),
+        cargo_miles_leg_nominal=stack_bins(
             [operation.cargo_miles_leg_nominal for operation in operations]
         ),
-        raw_energy_sea_condition=_stack_per_key(
+        raw_energy_sea_condition=stack_per_key(
             [operation.energy_sea for operation in operations]
         ),
-        raw_energy_port=_stack_per_key(
+        raw_energy_port=stack_per_key(
             [operation.energy_port for operation in operations]
         ),
         energy_sea_condition=_keep_per_key(demand.sea, kept),
         energy_sea_leg=_keep_per_key(demand.sea_leg, kept),
         energy_port=_keep_per_key(demand.port, kept),
+        booked_energy_sea_leg=_keep_per_key(demand.booked_sea_leg, kept),
+        booked_energy_port=_keep_per_key(demand.booked_port, kept),
         shore_power_potential_port=demand.potential[..., kept],
     )
-
-
-def _stack(values: Sequence[FloatArray] | Sequence[float]) -> FloatArray:
-    """Stack the values of the bins on a last axis."""
-    return np.stack(values, axis=-1)
-
-
-def _stack_per_key(
-    energies: Sequence[Mapping[EnergyDemandID, FloatArray]],
-) -> dict[EnergyDemandID, FloatArray]:
-    """Stack the energy of the bins on a last axis, per energy demand type."""
-    return {key: _stack([energy[key] for energy in energies]) for key in energies[0]}
 
 
 def _keep_per_key(

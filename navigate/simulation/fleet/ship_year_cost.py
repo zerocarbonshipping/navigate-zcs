@@ -273,10 +273,11 @@ def _price_bins(
 
     The prices are those of the expected bunkering of the time-step's own year
     (``transfer_dual_solution`` in navigate.simulation.bunker): of the energy each
-    leg and port needs, of the shore-power limit in each port and of the allowance
-    an actual and a nominal cargo-mile on each leg earns under the regulations, the
-    prices of the limit and of the allowance zero or negative. The charter of a
-    ship-year (``calculate_ship_charter``) is added last.
+    leg and port needs, charged on the energy booked there as the LP charges a bin,
+    of the shore-power limit in each port and of the allowance an actual and a
+    nominal cargo-mile on each leg earns under the regulations, the prices of the
+    limit and of the allowance zero or negative. The charter of a ship-year
+    (``calculate_ship_charter``) is added last.
 
     Parameters
     ----------
@@ -309,10 +310,10 @@ def _price_bins(
     energy = prices_limit @ limits
 
     for key, prices in prices_sea.items():
-        energy = energy + np.asarray(prices) @ bins.energy_sea_leg[key]
+        energy = energy + np.asarray(prices) @ bins.booked_energy_sea_leg[key]
 
     for key, prices in prices_port.items():
-        energy = energy + np.asarray(prices) @ bins.energy_port[key]
+        energy = energy + np.asarray(prices) @ bins.booked_energy_port[key]
 
     credit = prices_allowance @ bins.cargo_miles_leg
     credit = credit + prices_allowance_nominal @ bins.cargo_miles_leg_nominal

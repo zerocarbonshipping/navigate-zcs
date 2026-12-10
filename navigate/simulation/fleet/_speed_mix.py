@@ -26,7 +26,7 @@ import numpy as np
 from navigate.util import subtract
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from navigate.core.enum_ import EnergyDemandID
     from navigate.core.expectations.speed_bins import SpeedBins
@@ -183,3 +183,15 @@ def mix_per_key(
         Value of the mix per energy demand type.
     """
     return {key: value @ time_shares for key, value in values.items()}
+
+
+def stack_bins(values: Sequence[FloatArray] | Sequence[float]) -> FloatArray:
+    """Stack the values of bins on a last axis."""
+    return np.stack(values, axis=-1)
+
+
+def stack_per_key(
+    values: Sequence[Mapping[EnergyDemandID, FloatArray]],
+) -> dict[EnergyDemandID, FloatArray]:
+    """Stack the values of bins on a last axis, per energy demand type."""
+    return {key: stack_bins([value[key] for value in values]) for key in values[0]}

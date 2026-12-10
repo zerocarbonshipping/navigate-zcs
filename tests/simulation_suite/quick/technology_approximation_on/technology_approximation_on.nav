@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# TECHNOLOGY APPROXIMATION ON - a fleet without technologies of its own, the
+# 8,000 TEU fleet of second_fleet.inc, takes the technology effect of the base
+# fleet, which carries the nine technologies of technologies.inc. Both manage
+# their speed from the route's 16 knots, under a tightening intensity standard
+# with e-diesel in unlimited supply. The approximating fleet's energy is its
+# operational energy times the base fleet's ratio of residual to operational
+# energy, which its bunkering takes as given at every speed.
+# Partner technology_approximation_off differs only in switch.inc:
+# AllowTechnologyApproximation FALSE on the 8,000 TEU fleet.
+# Shows: the 8,000 TEU fleet's energy_sea over its operational_energy_sea the
+# base fleet's, for propulsion 0.961 in 2026 falling to 0.725 by 2050, and 1
+# off; its fleet.actual_speed 16.5 knots in 2028-2030 and the technical
+# minimum of about 13.21 from 2041 on, 15.5 in 2028-2031 and that minimum from
+# 2038 off; its vessel.booking_error, vessel.booking_window and
+# vessel.overburned_energy 0 at every date on and off, while the base fleet's
+# are those of technology_speed_on.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/speed.inc"
+	Include "../0_includes/speed_managed.inc"
+	Include "../0_includes/technologies.inc"
+	Include "../0_includes/second_fleet.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}
