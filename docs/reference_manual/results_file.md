@@ -323,7 +323,7 @@ The energies are the masses times the fuel's `lower_heating_value`.
 | `global.production_type_energy`<br>`producer.production_type_energy` | `GJ/year` | fuel type | `production_energy` summed by the fuels' type. | As `production_energy` |
 | `global.feed_mass`<br>`producer.feed_mass` | `t/year` | feed | Feed used. | Plants in production use the feed |
 | `producer.feed_constraint` | `t/year` | feed | Availability of the feed. | The Producer has `set_feed_limit` for the feed |
-| `global.plant_tied_capital`<br>`producer.plant_tied_capital` | `currency` | | Capital tied up in the plants, depreciated linearly. | Plants in production |
+| `global.plant_tied_capital`<br>`producer.plant_tied_capital` | `currency` | | Capital tied up in the plants, each at its CAPEX times the factor of the site tier it took, depreciated linearly. | Plants in production |
 
 ### Producer
 
@@ -338,8 +338,9 @@ The fuel a plant makes is in the [metadata](#metadata) under `plant_fuel`.
 
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
-| `plant.investment_cost` | `currency/t` | | Levelized production cost of a plant invested in at the date. | Always |
-| `plant.instantaneous_cost` | `currency/t` | | Production-weighted average levelized production cost of the plants of this type producing, each at the cost of the date it was invested in. Not the price their fuel sells at, which is `port.bunker_price`. | Missing at dates no plant of the type produces |
+| `plant.investment_cost` | `currency/t` | | Levelized production cost of a plant invested in at the date, at a site of factor 1. | Always |
+| `plant.instantaneous_cost` | `currency/t` | | Production-weighted average levelized production cost of the plants of this type producing, each at the cost of the date it was invested in, its capital times the factor of the site tier it took. Not the price their fuel sells at, which is `port.bunker_price`. | Missing at dates no plant of the type produces |
+| `plant.site_capex_factor` | `-` | | Factor on the capital cost of the next plant of the type ordered: the SiteCapexFactor of its cheapest site tier with sites left after the date's orders; 1 without site tiers. | Missing at dates every site tier of the type is full |
 | `plant.equivalent_investment_wtt` | `tCO2e/t` | emission | Well-to-tank emissions per ton of fuel from a plant invested in at the date. | Each emission of the fuel |
 | `plant.equivalent_instantaneous_wtt` | `tCO2e/t` | emission | Production-weighted average well-to-tank emissions per ton of fuel. | As `instantaneous_cost` |
 

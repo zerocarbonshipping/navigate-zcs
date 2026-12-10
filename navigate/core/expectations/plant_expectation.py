@@ -1,7 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""The expectation of a Plant node, read across the fuel domain and the output layer."""
+"""
+The expectation of a Plant node, read across the fuel domain and the output layer.
+
+The fuel domain writes every field but one: the expected bunkering LP, which decides
+the orders of the plant type, writes the capacity each takes at the sites of each
+tier for every step of its horizon.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +21,7 @@ if TYPE_CHECKING:
 
 
 class PlantExpectation(_Expectation):
-    """Production, cost, emission and order paths of one plant of the type."""
+    """Production, cost, emission, order and site paths of one plant of the type."""
 
     def __init__(
         self,
@@ -24,6 +30,7 @@ class PlantExpectation(_Expectation):
         feedstock_names: Collection[str],
         port_names: Collection[str],
         process_names: Collection[str],
+        site_capacity: Collection[float],
     ) -> None:
         super().__init__(length)
 
@@ -59,6 +66,12 @@ class PlantExpectation(_Expectation):
 
         # per time step, the share of the plants ordered then running at each step
         self.order_running_share = self._path_list(length)  # -
+
+        # per site tier, totals of the type: the sites left by the plants committed
+        # up to each step, a step's own once committed, and the capacity each step's
+        # expected bunkering orders there
+        self.site_room = self._path_list_of(site_capacity)  # t/day
+        self.site_orders = self._path_list(len(site_capacity))  # t/year
 
     def reset_feed_conversion(self, idx: int) -> None:
         """

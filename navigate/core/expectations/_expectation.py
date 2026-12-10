@@ -37,6 +37,9 @@ class _Expectation:
     def _path_list(self, count: int, default: float = 0.0) -> PathList:
         return PathList(self._path(default) for _ in range(count))
 
+    def _path_list_of(self, defaults: Iterable[float]) -> PathList:
+        return PathList(self._path(default) for default in defaults)
+
     def _path_lists[K](
         self, keys: Iterable[K], count: int, default: float = 0.0
     ) -> PathListDict[K]:

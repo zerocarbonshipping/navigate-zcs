@@ -29,13 +29,34 @@ together, each order counted in plants of its type's production P_{u,h}
 feed \nu than the plants in service and in the pipeline leave of its limit then,
 G_{g,\nu}(j) (feed_limit).
 
+A plant type may have site tiers, bands of sites at which a plant's capital costs
+m_{u,\ell} >= 1 times its own, cheapest first. An order of such a type is split
+over them,
+
+    \xi_{g,u,h} - \sum_\ell \zeta_{g,u,h,\ell} = 0                    (site_split)
+
+where \zeta_{g,u,h,\ell} >= 0 in t/year, the part at the sites of tier \ell, is a
+column of the block of step h beside the order, and costs the capital its tier
+adds, (m_{u,\ell} - 1) times the order's charge. A site stays taken once ordered,
+so the orders of every step of the LP take a tier's sites from what the plants
+committed before the LP's step leave of it, K_{u,\ell} in t/day,
+
+    \sum_h n_{u,h} \zeta_{g,u,h,\ell} <= K_{u,\ell}                  (site_capacity)
+
+with n_{u,h} the nameplate capacity a plant decided at h has per t/year it
+produces. The cheaper sites so go to the orders they save the most capital,
+whichever step those are of. A plant type without site tiers has no site orders
+and neither row.
+
 These letters are the subscripts of the orders throughout the package: g the
-producer, u the plant type, h the step ordered at, j the year and \nu the feed.
+producer, u the plant type, h the step ordered at, j the year, \nu the feed and
+\ell the site tier.
 
 An order's reduced cost so states that a producer orders a plant only where what
 its plants earn over the years they run, the market price less their running
-cost in each year they run at a profit, pays its capital charge and the rents of
-the ordering slot and the feed limits it takes up.
+cost in each year they run at a profit, pays its capital charge at the factor of
+the site tier it takes and the rents of the ordering slot, the feed limits and the
+sites it takes up.
 """
 
 from __future__ import annotations

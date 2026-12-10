@@ -73,7 +73,13 @@ def calculate_running_share(
 
 
 def build_order_increment(
-    plant: Plant, count: float, time: float, time_step: float, origin: int
+    plant: Plant,
+    count: float,
+    time: float,
+    time_step: float,
+    origin: int,
+    *,
+    capex_factor: float = 1.0,
 ) -> PlantIncrement:
     """
     Build the increment of plants ordered at a time, delivered one lead time ahead.
@@ -92,6 +98,8 @@ def build_order_increment(
         Size of the time step they are ordered in, in years.
     origin
         Index of the time step they are ordered at.
+    capex_factor
+        Factor on the capital cost of the plants, from the site tiers they take.
 
     Returns
     -------
@@ -104,4 +112,5 @@ def build_order_increment(
         age_span=time_step,
         origin=origin,
         decided=time,
+        capex_factor=capex_factor,
     )

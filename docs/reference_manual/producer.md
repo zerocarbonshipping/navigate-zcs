@@ -21,14 +21,14 @@ is in service, so the years after the last `Date` neither pay for a plant nor ch
 costs, its fixed costs included, only in the years it produces, as a plant in service does.
 
 Each step a producer orders at most the plants its `MaximumDevelopment` allows over the step, for all its plant types
-together, and only those that its feed limits ([set\_feed\_limit](#set_feed_limit)) leave room for while they run.
-Of the orders foreseen, a producer commits those of the current time step to its pipeline; the later steps' orders
+together, only those that its feed limits ([set\_feed\_limit](#set_feed_limit)) leave room for while they run, and
+of a plant type with site tiers only as many as its sites left allow ([Plant](plant.md)). Of the orders foreseen, a producer commits those of the current time step to its pipeline; the later steps' orders
 are foreseen again at each step. Where plant types of a producer, or the steps they could be ordered at, pay alike,
 which of them takes the orders is one of the equally cheap solutions
 ([BunkerOptions](bunker_options.md#equally-cheap-solutions)).
 
-As the plants foreseen stay within the producers' `MaximumDevelopment` and feed limits, these limits also bound the
-supply the fleets expect in the years ahead, and with it the fuel prices they plan their newbuilds and conversions on.
+As the plants foreseen stay within the producers' `MaximumDevelopment`, feed limits and sites, these limits also bound
+the supply the fleets expect in the years ahead, and with it the fuel prices they plan their newbuilds and conversions on.
 
 Example:
 

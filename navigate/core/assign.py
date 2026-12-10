@@ -273,6 +273,81 @@ def assign_list[T: _Assignment](
     return assignment
 
 
+def assign_open_ended_list(
+    assignment: list[float], lower: float, *, inclusive_lower: bool = True
+) -> list[float]:
+    """
+    Check whether an assigned list of numbers is finite but for an INF at its end.
+
+    Only applicable to attributes requiring a list of plain numbers of at least one
+    entry, such as bands of a capacity, the last of which may be without limit.
+
+    Parameters
+    ----------
+    assignment
+        List of numbers passed to the setter.
+    lower
+        Lower bound of each entry.
+    inclusive_lower
+        Whether an entry may equal the lower bound.
+
+    Returns
+    -------
+    list[float]
+        The list that was passed, so a setter assigns what it validated.
+
+    Raises
+    ------
+    ValueError
+        If an entry before the last is INF.
+    """
+    assign_list(
+        assignment,
+        min_length=1,
+        lower=lower,
+        allow_expression=False,
+        allow_infinite=True,
+        inclusive_lower=inclusive_lower,
+    )
+
+    if not all(math.isfinite(entry) for entry in assignment[:-1]):
+        raise ValueError(f"only allows INF as the last entry, but got {assignment}")
+
+    return assignment
+
+
+def assign_nondecreasing_list(assignment: list[float], lower: float) -> list[float]:
+    """
+    Check whether an assigned list of finite numbers never decreases.
+
+    Only applicable to attributes requiring a list of plain numbers of at least one
+    entry, in order.
+
+    Parameters
+    ----------
+    assignment
+        List of numbers passed to the setter.
+    lower
+        Lower bound of each entry.
+
+    Returns
+    -------
+    list[float]
+        The list that was passed, so a setter assigns what it validated.
+
+    Raises
+    ------
+    ValueError
+        If an entry falls below the one before it.
+    """
+    assign_list(assignment, min_length=1, lower=lower, allow_expression=False)
+
+    if not is_nondecreasing(np.asarray(assignment, dtype=np.float64)):
+        raise ValueError(f"requires entries that never decrease, but got {assignment}")
+
+    return assignment
+
+
 def assign_reference[N: Node](assignment: N, type_: AcceptedNodeTypes) -> N:
     """
     Check whether a node assigned to an attribute is of a type it references.

@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# SITE TIERS ON - the e-diesel plant of orders.inc has sites for ten plants
+# (1,000 t/day) at its own CAPEX, ten more at 1.2 times it and any number at
+# 1.5 times it; a second type, alike but for a CAPEX of 7,500 USD per t/year,
+# has sites without limit (dear_plant.inc); the tightening standard of
+# regulation.inc.
+# Partner site_tiers_off differs only in switch.inc: unlimited sites at the
+# plant's own CAPEX, so the second type is never ordered.
+# Shows: producer.development as off; plant.site_capex_factor of
+# plant_ediesel 1 to 2029, 1.2 in 2030-2032 and 1.5 from 2033, as its first
+# ten sites fill in 2030 and the next ten in 2033, from when
+# plant_ediesel_dear takes the orders. plant.instantaneous_cost of
+# plant_ediesel 700 USD/t to 2032 and 730 in 2036-2049, ten plants at 700 and
+# ten at 400 + 1.2 * 300 = 760, then 732.8 in 2050 as the first retire; of
+# plant_ediesel_dear 775 from 2036. producer.plant_tied_capital lies above
+# off's from 2033, when the first plants at 1.2 are delivered. Each step's
+# expected bunkering prices e-diesel, from the year its orders are delivered,
+# at the cost of the plants delivered then: 700 to 2032, 760 to 2035 and 775
+# after, but 719.4 in 2030 at the 2027 step, whose plants retire in 2050, a
+# year at 775. vessel.investment_freight_rate so lies above off's, by 1.4% in
+# 2027 to 3.8% in 2047; port.bunker_price is a tie, today 503, as off.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/dear_plant.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

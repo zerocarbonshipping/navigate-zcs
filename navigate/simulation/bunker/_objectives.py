@@ -5,8 +5,8 @@
 Set the objective coefficients of the vessel, market and regulation variables.
 
 Each is a variable's cost in its year, weighted by the year's discount
-(``set_annual_cost``), but an order's, which is charged over the years its plants
-run (``_orders``).
+(``set_annual_cost``), but an order's and its site orders', which are charged over
+the years its plants run (``_orders``).
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from navigate.simulation.bunker._year_weights import set_annual_cost
 from navigate.util import DAYS_PER_YEAR, subtract
 
 if TYPE_CHECKING:
+    from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
@@ -78,12 +79,13 @@ def set_market_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
 def set_order_objectives(alg: BunkerAlgorithm) -> None:
     r"""
-    Set the objective coefficient of each order: its capital charge.
+    Set the objective coefficient of each order and site order: its capital charge.
 
     An order of plant type u at step h is charged the levelized capital cost of a
     plant decided then on the capacity of each year j it runs in the LP, weighted by
-    the year, \kappa_{u,h} \sum_j \omega_j \theta_{u,h}(j), per t/year ordered
-    (``_orders``).
+    the year, C_{u,h} = \kappa_{u,h} \sum_j \omega_j \theta_{u,h}(j), per t/year
+    ordered, and its site order in tier \ell the capital beyond it,
+    (m_{u,\ell} - 1) C_{u,h} (``_orders``).
 
     Parameters
     ----------
@@ -93,7 +95,8 @@ def set_order_objectives(alg: BunkerAlgorithm) -> None:
     for ordered_at in alg.blocks:
         for producer in alg.producers.values():
             for plant in producer.plants:
-                order = ordered_at.order.get((producer.name, plant.name))
+                key = (producer.name, plant.name)
+                order = ordered_at.order.get(key)
                 if order is None:
                     continue
 
@@ -105,6 +108,9 @@ def set_order_objectives(alg: BunkerAlgorithm) -> None:
                     year.weight * shares[year.idx] * capital_cost for year in alg.blocks
                 )
                 alg.model.set_cost(order, charge)
+
+                if plant.has_site_tiers:
+                    _set_site_order_costs(alg, ordered_at, key, plant, charge)
 
 
 def set_regulation_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
@@ -202,3 +208,31 @@ def _set_moved_work_costs(
 
     for k, variable in moved.variables.items():
         set_annual_cost(alg, block, variable, float(count * cost * ship_years_added[k]))
+
+
+def _set_site_order_costs(
+    alg: BunkerAlgorithm,
+    block: YearBlock,
+    key: tuple[str, str],
+    plant: Plant,
+    charge: float,
+) -> None:
+    """
+    Set each site order's cost: the capital its tier's factor adds to the order's.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    block
+        Year block of the step ordered at.
+    key
+        Producer and plant type of the order.
+    plant
+        Plant type of the order.
+    charge
+        Capital charge of the order, per t/year ordered.
+    """
+    for tier, factor in enumerate(plant.site_capex_factor):
+        site_order = block.site_order[*key, tier]
+        alg.model.set_cost(site_order, (factor - 1.0) * charge)

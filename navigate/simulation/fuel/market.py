@@ -55,6 +55,9 @@ class _Tier(NamedTuple):
     cost: FloatArray
     wtt: dict[str, FloatLike]
 
+    # at the current step, the capital its plants' capex factors add, in currency/year
+    added_capital: float
+
 
 def calculate_fuels_on_sale(
     ports: dict[str, Port],
@@ -163,6 +166,8 @@ def _calculate_tiers(
     The plants of a type decided at one step produce and cost alike, so its
     increments in service and in the pipeline of that origin make one tier. A tier
     produces with the plants the producer's evolution keeps running at each step.
+    The plants' capex factors raise their capital alone, which the tier carries apart
+    from its cost.
 
     Parameters
     ----------
@@ -183,6 +188,7 @@ def _calculate_tiers(
     times = timeline[idx:]
     plants = producer.plants
     running: dict[tuple[int, int], FloatArray] = {}
+    added: dict[tuple[int, int], FloatArray] = {}
 
     cohorts = chain(
         iterate_increments(plants, producer.increments),
@@ -192,12 +198,18 @@ def _calculate_tiers(
     for p, plant, increment in cohorts:
         key = (p, increment.origin)
         share = calculate_running_share(plant, increment, times, first_pending)
-        running[key] = running.get(key, 0.0) + increment.count * share
+
+        count = increment.count * share
+        added_count = (increment.capex_factor - 1.0) * count
+
+        running[key] = running.get(key, 0.0) + count
+        added[key] = added.get(key, 0.0) + added_count
 
     tiers = []
 
     for (p, origin), count in running.items():
-        tier = _build_tier(producer, plants[p], origin, count, idx)
+        added_count = added[p, origin]
+        tier = _build_tier(producer, plants[p], origin, count, added_count, idx)
         tiers.append(tier)
 
     return tiers
@@ -208,6 +220,7 @@ def _build_tier(
     plant: Plant,
     origin: int,
     count: FloatArray,
+    added_count: FloatArray,
     idx: int,
 ) -> _Tier:
     """
@@ -215,7 +228,8 @@ def _build_tier(
 
     A ton of it costs what the plants take to run that year and deliver, and carries
     the WTT of their production and of its delivery, both to the ports the producer
-    exports the fuel to.
+    exports the fuel to. Its plants pay the capital of a plant times their capex
+    factor.
 
     Parameters
     ----------
@@ -227,6 +241,8 @@ def _build_tier(
         Time-step index the plants were decided at.
     count
         Plants of the tier running at each step from the current one on.
+    added_count
+        The same plants, each weighted by its capex factor less 1.
     idx
         Current time-step index.
 
@@ -238,22 +254,29 @@ def _build_tier(
     expectation = plant.expectation
     shares = producer.expectation.export_share[plant.fuel.name].at[idx:]
 
-    capacity = expectation.production[origin] * count
+    production = expectation.production[origin]
+    capital_cost = expectation.levelized_capital_cost[origin]
+
+    capacity = production * count
     operating_cost = expectation.operating_cost[origin][idx:]
     delivery_cost = calculate_export_delivery_cost(plant, shares, origin)
+    added_capital = production * capital_cost * added_count[0]
 
     wtt = calculate_export_delivery_wtt(plant, shares, idx)
     for emission_name, production_wtt in expectation.production_wtt.items():
         wtt[emission_name] += production_wtt[origin]
 
-    return _Tier(plant, origin, capacity, operating_cost + delivery_cost, wtt)
+    cost = operating_cost + delivery_cost
+
+    return _Tier(plant, origin, capacity, cost, wtt, float(added_capital))
 
 
 def _write_plant_averages(producer: Producer, tiers: list[_Tier], idx: int) -> None:
     """
     Set each plant type's production cost and WTT at the step, averaged over its tiers.
 
-    The tiers weigh by their production. A plant type producing nothing has no
+    The tiers weigh by their production, each at the levelized cost of a plant and
+    the capital its plants' capex factors add. A plant type producing nothing has no
     average, which its results leave out.
 
     Parameters
@@ -278,6 +301,7 @@ def _write_plant_averages(producer: Producer, tiers: list[_Tier], idx: int) -> N
             capacity = tier.capacity[0]
             production += capacity
             cost += capacity * expectation.levelized_production_cost[tier.origin]
+            cost += tier.added_capital
 
             for key, value in expectation.production_wtt.items():
                 wtts[key] += capacity * value[tier.origin]

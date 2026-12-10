@@ -19,11 +19,14 @@ if TYPE_CHECKING:
 
 @dataclass(eq=False, repr=False)
 class PlantResults(BaseResults):
-    """Production cost and well-to-tank emissions of the fuel one plant makes."""
+    """Production cost, site capex factor and well-to-tank emissions of one plant."""
 
     # cost of the fuel produced
     investment_cost: FloatArray = result(Unit.CURRENCY_PER_TON)
     instantaneous_cost: FloatArray = result(Unit.CURRENCY_PER_TON)
+
+    # the factor on the capital cost of the next plant of the type ordered
+    site_capex_factor: FloatArray = result(Unit.DIMENSIONLESS)
 
     # well-to-tank emissions per ton of fuel: the emissions are written, their
     # CO2-equivalents computed from them
@@ -47,6 +50,7 @@ class PlantResults(BaseResults):
 
         self.investment_cost = self._default_array(default=np.nan)
         self.instantaneous_cost = self._default_array(default=np.nan)
+        self.site_capex_factor = self._default_array(default=np.nan)
 
         self.investment_wtt = self._default_dict(emissions, default=np.nan)
         self.instantaneous_wtt = self._default_dict(emissions, default=np.nan)

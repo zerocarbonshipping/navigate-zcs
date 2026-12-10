@@ -30,6 +30,9 @@ change.
 - The `ModelDefinition` attribute `DiscountRate` discounts the costs of later
   years in the bunkering the fleets and producers foresee, and so what a plant
   earns in its later years against its capital; 0 by default.
+- The plant attributes `SiteCapacity` and `SiteCapexFactor` give a plant type
+  site tiers, bands of sites at a rising factor on its CAPEX that its orders
+  use up; `plant.site_capex_factor` reports the factor of the cheapest left.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply

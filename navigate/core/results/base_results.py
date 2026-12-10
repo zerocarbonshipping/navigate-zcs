@@ -63,7 +63,7 @@ class Unit(Enum):
     PLANTS_PER_YEAR = "plants/year"  # plants per year
     YEARS = "years"  # years
     SECONDS_PER_YEAR = "s/year"  # seconds per year
-    DIMENSIONLESS = "-"  # a fraction, share or flag
+    DIMENSIONLESS = "-"  # a ratio, fraction, share or flag
     FRACTION_PER_YEAR = "1/year"  # a fraction or share per year
     MEASURE = "measure"  # the unit of the regulation's measure
 

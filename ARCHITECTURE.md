@@ -133,11 +133,12 @@ calibrate the cost of a ship-year once.
     owning domain.
   - `bunker/` owns no node; its settings are the general node `BunkerOptions`.
     It reads the LP's regulation inputs from the expectations `policy/` writes,
-    each fuel's market from those `fuel/` writes on fuels and producers, and
-    each vessel type's operating point, speed bins and cost of a ship-year from
-    those `fleet/` writes on vessels. It writes back on a fuel's expectation
-    what its solutions leave of the supply, on a producer's the capacity it
-    orders of each plant type, and on a vessel's the prices of its
+    each fuel's market from those `fuel/` writes on fuels, producers and
+    plants, and each vessel type's operating point, speed bins and cost of a
+    ship-year from those `fleet/` writes on vessels. It writes back on a fuel's
+    expectation what its solutions leave of the supply, on a producer's the
+    capacity it orders of each plant type, on a plant's the part of each order
+    at the sites of each site tier, and on a vessel's the prices of its
     energy and of the allowance its cargo-miles earn, the work it moved to each
     speed bin and the cargo-miles of the work it sailed.
   - Speed management is split between the two sides of that boundary. In
@@ -299,13 +300,16 @@ the layering changed changes the table with the code.
   `Solver` (`bunker/_solver.py`), so nothing of an earlier build stays in it.
   Rows and columns are added during the build alone; between its solves the LP
   changes only in coefficients and right-hand sides. A row holds the columns of
-  one year block, which reads the inputs of its year alone, but for three kinds
+  one year block, which reads the inputs of its year alone, but for four kinds
   of row. Two hold the plants a producer orders while they run
   (`bunker/_orders.py`): the capacity of an order's output in a year and a
   feed's limit in a year hold the order columns of the blocks ordered at, the
   year's own and earlier ones. The third holds a vessel type's speed in a year
   (`_constraints/speed_change.py`), and holds the moved-work columns of the
-  year before too. Every other row links no years.
+  year before too. The fourth holds the sites a plant type's orders take in a
+  site tier (`_constraints/site_capacity.py`): it belongs to the first block
+  and holds the site-order columns of every block, as a site stays taken once
+  ordered. Every other row links no years.
 - A solve is one run of the solver, and the values and duals it ends at are
   the step's, whichever of several optimal solutions they are
   (`bunker/_solver.py`). In the expected scope, `BunkerAlgorithm.transfer`
@@ -315,7 +319,8 @@ the layering changed changes the table with the code.
   other transfer and nothing reads the model after it.
 - The plain node attributes another domain reads are:
   - DSL inputs;
-  - what the lifecycle hooks derive from them (`Route.distinct_ports`);
+  - what the lifecycle hooks derive from them (`Route.distinct_ports`,
+    `Plant.has_site_tiers`);
   - node maps;
   - `Vessel.primary_fuel_type` and `Vessel.fleet_assignment`, which the first
     step's fleet initialization sets once and the bunkering LP reads.

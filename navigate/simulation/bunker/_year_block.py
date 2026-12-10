@@ -18,13 +18,15 @@ class YearBlock:
     """
     The rows and columns of one year of the bunkering LP.
 
-    A row of the block holds columns of the block alone, but for two kinds of row.
+    A row of the block holds columns of the block alone, but for three kinds of row.
     The rows that hold the plants of the orders running in the year hold the order
     columns of the blocks they were ordered in, the block's own and earlier ones
     (``_orders``). The rows that hold a vessel type's speed within its limit of the
     year before hold the moved-work columns of the block before too
-    (``speed_change``). Each record keys an element of the LP by its key within its
-    family.
+    (``speed_change``). The rows that hold the orders of a plant type to the sites
+    left in a tier belong to the first block alone and hold the site-order columns of
+    every block (``site_capacity``). Each record keys an element of the LP by its
+    key within its family.
 
     Parameters
     ----------
@@ -72,10 +74,12 @@ class YearBlock:
         self.moved_work: dict[tuple[str, int], Variable] = {}
 
         # fuel-market variables: the supply of each tier of a fuel, the capacity of a
-        # plant type a producer orders at the block's step, and the output in the
-        # year of the plants of an order, keyed by the date of the order's step
+        # plant type a producer orders at the block's step and the part of it at the
+        # sites of each site tier, and the output in the year of the plants of an
+        # order, keyed by the date of the order's step
         self.supply: dict[tuple[str, int], Variable] = {}
         self.order: dict[tuple[str, str], Variable] = {}
+        self.site_order: dict[tuple[str, str, int], Variable] = {}
         self.output: dict[tuple[str, str, str], Variable] = {}
 
         # regulation variables
@@ -108,6 +112,8 @@ class YearBlock:
         self.output_capacity: dict[tuple[str, str, str], Constraint] = {}
         self.ordering_slot: dict[str, Constraint] = {}
         self.feed_limit: dict[tuple[str, str], Constraint] = {}
+        self.site_split: dict[tuple[str, str], Constraint] = {}
+        self.site_capacity: dict[tuple[str, str, int], Constraint] = {}
 
         # regulation constraints
         self.regulation_threshold_individual: dict[tuple[str, str], Constraint] = {}
