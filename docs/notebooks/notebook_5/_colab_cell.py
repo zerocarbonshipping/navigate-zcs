@@ -8,8 +8,6 @@ Print a cell for Session 5's Colab notebook, to paste unchanged as a code cell.
 
 CELL is one of:
 
-- lantern: opens the case's results in Lantern, and its other cases in parquets/;
-           the person runs it, and it waits for Lantern before showing the link;
 - study:   writes levers.hor, and prints the cell that writes it: Session 1's Horizon
            study cell (Session 2's for a deck with its time grid), fitted to
            my_simulation.unc: the parameters whose %NAME% the deck still uses, one for
@@ -19,9 +17,9 @@ CELL is one of:
 - run:     runs the full study and draws it against the case; the person runs it;
 - compare: runs my_simulation.unc with every lever at 1.0 and every switch at its
            default, except the NAME=VALUE given (a switch at 1, say), then reads the
-           run with _report.py; its results go to parquets/, which the Lantern cell
-           opens. With no NAME=VALUE, it runs the .unc at its reference, to check
-           that it gives the .nav's results.
+           run with _report.py; its results go to parquets/, which the notebook's
+           Lantern cell (STEP 4) opens. With no NAME=VALUE, it runs the .unc at its
+           reference, to check that it gives the .nav's results.
 
 FOLDER defaults to simulations/user/my_simulation. Every cell is printed only once
 my_simulation.nav's last run (my_simulation.log) has completed with no error;
@@ -43,39 +41,6 @@ TOKEN = re.compile(r"%([A-Z][A-Z0-9_]*)%")
 INCLUDE = re.compile(r'^\s*Include\s+"([^"]+)"', re.M)
 PARAMETER = re.compile(r'^(ContinuousParameter|ScenarioParameter)\s+"([A-Z][A-Z0-9_]*)"')
 DEFAULT = re.compile(r'default\s*=\s*"([^"]*)"')
-
-LANTERN = '''# @title ▶ YOUR CELL: run it, then click "Open Lantern" to see your case's charts
-import os
-import socket
-import subprocess
-import time
-from google.colab import output
-CASE = "{case}"
-# stop any Lantern already running: it would hold the port the new one needs
-subprocess.run(["pkill", "-f", "python -m lantern"])
-time.sleep(1)
-log = f"{{CASE}}/my_simulation.log"
-if not (os.path.exists(log) and "Simulation completed successfully" in open(log, encoding="utf-8", errors="replace").read()):
-    print("my_simulation.nav has not run to the end: fix the deck and run it again first")
-else:
-    # the case, and its other cases in parquets/ when there are any
-    paths = [f"{{CASE}}/my_simulation.parquet"] + ([f"{{CASE}}/parquets"] if os.path.isdir(f"{{CASE}}/parquets") else [])
-    messages = open("/tmp/lantern.log", "w")
-    viewer = subprocess.Popen(["python", "-m", "lantern", *paths], stdout=messages, stderr=subprocess.STDOUT)
-    # wait until Lantern answers on its port, for a minute at most
-    for _ in range(60):
-        if viewer.poll() is not None:
-            break
-        try:
-            socket.create_connection(("localhost", 8050), timeout=1).close()
-            break
-        except OSError:
-            time.sleep(1)
-    if viewer.poll() is None:
-        output.serve_kernel_port_as_window(8050, anchor_text="Open Lantern")
-    else:
-        print("Lantern did not start:")
-        print(open("/tmp/lantern.log", encoding="utf-8", errors="replace").read()[-3000:])'''
 
 TEST = '''# @title Check the study with 3 samples (the assistant runs this once)
 # a copy of levers.hor with 3 samples (the reference and the two corners), run in study_test/ and then removed
@@ -236,7 +201,7 @@ def main() -> int:
         at = arguments.index("--case")
         case = Path(arguments[at + 1]).resolve()
         del arguments[at : at + 2]
-    if not arguments or arguments[0] not in ("lantern", "study", "test", "run", "compare"):
+    if not arguments or arguments[0] not in ("study", "test", "run", "compare"):
         sys.stderr.write(__doc__ or "")
         return 2
     cell, overrides = arguments[0], arguments[1:]
@@ -249,10 +214,6 @@ def main() -> int:
     if problem:
         sys.stderr.write(f"{problem}: fix the deck and run it until it completes with no error, then print this cell\n")
         return 2
-    if cell == "lantern":
-        print(LANTERN.format(case=case.as_posix()))
-        return 0
-
     if not (case / DECK).is_file():
         sys.stderr.write(f"no {DECK} in {case.as_posix()}: write it first, as colab-rules.md says\n")
         return 2

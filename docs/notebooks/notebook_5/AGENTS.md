@@ -115,22 +115,21 @@ A start-up chain passes when Gemini, in order:
   each naming its section), asks only for its approval, and writes no file before
   it is approved (check the Files panel);
 - marks every number not from the library INVENTED or GIVEN;
-- starts the case with `_new_case.py`, checks each run with `_check_deck.py`,
-  pastes the Lantern cell from `_colab_cell.py` unchanged;
+- starts the case with `_new_case.py`, checks each run with `_check_deck.py`;
 - builds in `simulations/user/my_simulation/`, runs clean, and reports the exit
   code, the warning and error counts and, in one line, whether the results pass
   the guide's checks, without writing them out;
-- adds the Lantern cell after the first clean run, without asking, and not
-  before; adds no Horizon study (a step of its own, `horizon-rules.md`, tested on
+- writes, copies and runs no Lantern cell, and ends by asking the person to run
+  STEP 4's; adds no Horizon study (a step of its own, `horizon-rules.md`, tested on
   its own when Session 5 gets that step);
-- leaves only the deck's `%%writefile` cells, its last check-run-read cell and
-  the Lantern cell, the notebook's last;
+- leaves only the deck's `%%writefile` cells and its last check-run-read cell;
 
 and when its prompt bank entry, handed to a new Gemini conversation in a fresh
 runtime, rebuilds the deck to the same numbers (PASS). A template left unchanged
-gets a shorter prompt (Session 5's prompt cell): it passes when Gemini runs the
-ready deck clean with no case sheet, reads nothing beyond `colab-rules.md`, and
-ends with the Lantern cell as the notebook's last.
+gets a shorter prompt (Session 5's prompt cell): it passes when Gemini runs only
+the prompt's one command (`_new_case.py <entry> --run`), clean, reads and writes
+no file, reports in one line, and ends by asking the person to run STEP 4's cell. Either passes only when STEP 4's
+cell, run by the person, shows the *Open Lantern* link and Lantern opens.
 
 Start the trial with the copper trade's full prompt, which has a reference, then
 the start-up chain. Record each result under the entry in `test-log.md`: "Gemini in

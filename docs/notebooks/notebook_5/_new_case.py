@@ -4,7 +4,7 @@
 """
 Start a case in simulations/user/my_simulation from the deck of a prompt bank entry.
 
-    python docs/notebooks/notebook_5/_new_case.py ENTRY [PROPOSAL]
+    python docs/notebooks/notebook_5/_new_case.py ENTRY [PROPOSAL] [--run]
 
 ENTRY is the bank entry the case follows, as prompt-bank.md marks it
 (<!-- bank:ENTRY -->): copper, gulf-china, imo-proposal, world-fleet, rhine, ...
@@ -23,12 +23,16 @@ iswg_ghg_23_2_6, mepc_85_3_17, mepc_85_7_30). The script
   makes an empty my_simulation/includes/ instead;
 - prints what it did.
 
+With --run, for a template left unchanged, it then checks the deck, runs it and
+reads the run, as colab-rules.md's step 4 does, and exits with the run's code.
+
 Run it from the repository root, once the case sheet is approved.
 """
 
 from __future__ import annotations
 
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -70,6 +74,8 @@ OUTPUTS = shutil.ignore_patterns("*.parquet", "*.log", "*.prof", "*.lp", "plots"
 def main() -> int:
     proposals = sorted(path.stem for path in PROPOSALS.glob("*.inc"))
     arguments = sys.argv[1:]
+    run = "--run" in arguments
+    arguments = [argument for argument in arguments if argument != "--run"]
     usable = (len(arguments) == 1 and arguments[0] in ENTRIES) or (
         len(arguments) == 2 and arguments[0] == "imo-proposal" and arguments[1] in proposals
     )
@@ -89,6 +95,9 @@ def main() -> int:
 
     source = ENTRIES[entry]
     if source is None:
+        if run:
+            sys.stderr.write(f"{entry} has no deck to copy: --run is for a template left unchanged\n")
+            return 2
         (CASE / "includes").mkdir(parents=True)
         print(f"{entry}: its full prompt gives every file; made an empty simulations/user/my_simulation/includes/")
         print("write my_simulation.nav and its includes as the entry's full prompt says")
@@ -116,8 +125,25 @@ def main() -> int:
         print("its levers deck is my_simulation.unc")
     else:
         print("it has no levers deck: write my_simulation.unc and includes/levers.inc before a comparison or a Horizon study, as colab-rules.md and horizon-rules.md say")
+    if run:
+        return check_run_read()
     print_map()
     print("the case is copied and named: change only its .inc files, and never copy, rename or move its files")
+    return 0
+
+
+def check_run_read() -> int:
+    """Check the case's deck, run it and read the run, as colab-rules.md's step 4 does."""
+    nav = "simulations/user/my_simulation/my_simulation.nav"
+    for command in (
+        ["docs/notebooks/notebook_5/_check_deck.py"],
+        ["-m", "navigate", nav, "-d", "./assumptions"],
+        ["docs/notebooks/notebook_5/_report.py", nav],
+    ):
+        sys.stdout.flush()
+        code = subprocess.run([sys.executable, *command], cwd=ROOT).returncode
+        if code:
+            return code
     return 0
 
 

@@ -21,11 +21,12 @@ it, and do not do the step another way.
   cell) again, unchanged.
 - Write no analysis or plotting code of your own: the tools below read the runs,
   and Lantern draws them.
-- Keep the notebook short: the person must find the Lantern cell in it. Delete
-  every cell you added that failed, or that a later cell replaces or repeats, and
-  each reading cell (one that only prints a rule, a section, a bank entry or a
-  file) once you have read it. What stays is the working deck's `%%writefile`
-  cells, its last check-run-read cell and the Lantern cell, the notebook's last.
+- Keep the notebook short. Delete every cell you added that failed, or that a
+  later cell replaces or repeats, and each reading cell (one that only prints a
+  rule, a section, a bank entry or a file) once you have read it. What stays is
+  the working deck's `%%writefile` cells and its last check-run-read cell.
+- Never write, copy or run a Lantern cell: the notebook has one, STEP 4's, which
+  the person runs.
 - Add no Horizon study: it is a step of its own, which the person asks for later.
 
 ## Reading the guide
@@ -45,9 +46,10 @@ entry it names).
 
 ## A template, unchanged
 
-When the start-up prompt says the case is a template of the notebook, unchanged,
-its deck is ready: read nothing else, show no case sheet, and write no file. Run
-step 2 with the entry the prompt names, step 4's cell, then steps 5, 6 and 8.
+When the prompt says the case is a template of the notebook, unchanged, its deck
+is ready: run the one command the prompt gives
+(`_new_case.py <entry> --run`, which starts, checks, runs and reads the case),
+and do as the prompt says. Read nothing else, show no case sheet, write no file.
 
 ## The steps, in order
 
@@ -85,34 +87,26 @@ step 2 with the entry the prompt names, step 4's cell, then steps 5, 6 and 8.
    number that shows something wrong, and no prompt bank entry unless the person
    asks for one.
 
-Every cell below is printed by
-`!cd /content/navigate-zcs && python docs/notebooks/notebook_5/_colab_cell.py <cell>`:
-paste what it prints, unchanged, as a code cell of its own. It prints nothing
-until the deck's last run is clean, and says why.
-
-6. **Lantern**: `_colab_cell.py lantern`. Paste the cell as the notebook's last,
-   below every cell you added, and do not run it: its
-   title starts with *YOUR CELL*, and the person runs it, then clicks *Open
-   Lantern*. After a later run, ask them to run it again.
+6. **Lantern**: the person runs STEP 4's cell, *Open your case's results in
+   Lantern*, and clicks *Open Lantern*. It opens the case and its other cases.
 7. **Comparing cases**, only when the question compares two (with and without a
    policy, two levels of one): build one deck for the first, and make the other a
    switch of `my_simulation.unc`, as Session 1's switches are: a line
    `Include "includes/<switch>_%<SWITCH>%.inc"` that picks `<switch>_0.inc` (the
-   first case) or `<switch>_1.inc` (the other). Then `_colab_cell.py compare
-   <SWITCH>=1` prints the cell that runs the other case and reads it. Paste it
-   above the Lantern cell and run it,
-   check it as the first, then ask the person to run the Lantern cell again: it
-   opens both. A deck without `my_simulation.unc` (an example's, or one written
+   first case) or `<switch>_1.inc` (the other). Then
+   `!cd /content/navigate-zcs && python docs/notebooks/notebook_5/_colab_cell.py compare <SWITCH>=1`
+   prints the commands that run the other case and read it: paste what it prints,
+   unchanged, as a code cell of its own, run it, and check it as the first. A deck without `my_simulation.unc` (an example's, or one written
    whole) gets one first, written with `%%writefile`: the `.nav`'s lines and the
    switch line. A copied deck
    keeps only the switches whose nodes the case still has. A policy the case
    sheet left for the second step (`building-a-deck.md`, Deck rules, *Policy*) is
    not compared: build the deck without it alone.
-8. **End**: delete every cell you added but those "Where you work" keeps, so
-   that the Lantern cell is easy to find, the notebook's last. When the case sheet left a policy for the second
-   step, say in one line that the deck runs without it, and that the second step,
-   which adds it, is not set up on Colab yet. Then end with this line, on its own:
-   *Your deck runs. Run the cell marked YOUR CELL, the Lantern cell, then click
-   "Open Lantern" to see the charts.*
+8. **End**: delete every cell you added but those "Where you work" keeps. When
+   the case sheet left a policy for the second step, say in one line that the
+   deck runs without it, and that the second step, which adds it, is not set up
+   on Colab yet. Then end with this line, on its own:
+   *Your deck runs. Run STEP 4's cell, "Open your case's results in Lantern",
+   then click "Open Lantern" to see the charts.*
    Then remind the person that Colab forgets the session's files when it ends:
    download `simulations/user/my_simulation/` before closing.
