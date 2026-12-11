@@ -41,6 +41,8 @@ from navigate.simulation.fleet import (
     complete_fleet_results,
     complete_global_fleet_results,
     complete_vessel_results,
+    derive_speed_limits,
+    derive_speed_ranges,
     determine_fuel_type,
     initialize_existing_fleet,
     perform_fuel_conversions,
@@ -100,6 +102,7 @@ if TYPE_CHECKING:
     from navigate.core.enum_ import SolverBackendID
     from navigate.core.node_registry import GeneralNodes, Nodes
     from navigate.core.nodes.fuel import Fuel
+    from navigate.simulation.fleet import SpeedLimits, SpeedRange
     from navigate.util.types_ import DateArray, FloatArray
 
 logger = logging.getLogger(__name__)
@@ -166,6 +169,11 @@ class Simulation:
         # the index of the current time step, and its size in years
         self._idx: int = 0
         self._time_step: float
+
+        # the speeds each vessel can sail at in the current time step, by its name:
+        # the limits of every vessel, and the range of those that manage their speed
+        self._speed_limits: dict[str, SpeedLimits]
+        self._speed_ranges: dict[str, SpeedRange]
 
         self._global_results: GlobalResults = GlobalResults()
         self.timings: Timings[TimingID]
@@ -366,8 +374,11 @@ class Simulation:
         self._pre_assign_temporal()
 
         # the operations clip each condition to its technical speed limit, which
-        # must leave the vessel a speed above 0 wherever it sails
+        # must leave the vessel a speed above 0 wherever it sails; the limits and
+        # speed ranges are derived once for the whole step
         self._verify_speed_limits()
+        self._derive_speed_limits()
+        self._derive_speed_ranges(is_first_step)
         self._update_vessel_operations()
 
         # only events change the deck's inputs, so the derived expectations are
@@ -435,10 +446,22 @@ class Simulation:
         for fleet in self.nodes.fleets.values():
             verify_speed_limits(fleet.vessels)
 
+    def _derive_speed_limits(self) -> None:
+        self._speed_limits = derive_speed_limits(self.nodes.fleets)
+
+    def _derive_speed_ranges(self, is_first_step: bool) -> None:
+        # the first step starts every vessel at its route's speeds and chooses none,
+        # so it reads no speed range
+        if is_first_step:
+            self._speed_ranges = {}
+        else:
+            fleets = self.nodes.fleets
+            self._speed_ranges = derive_speed_ranges(fleets, self._speed_limits)
+
     def _update_vessel_operations(self) -> None:
-        for fleet in self.nodes.fleets.values():
-            for vessel in fleet.vessels:
-                update_operations(fleet, vessel, self._idx)
+        update_operations(
+            self.nodes.fleets, self._speed_limits, self._speed_ranges, self._idx
+        )
 
     def _update_energy_demand(self) -> None:
         update_energy_demand(self.nodes.fleets, self._idx)
@@ -612,7 +635,9 @@ class Simulation:
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _calculate_speed_bins(self) -> None:
-        calculate_speed_bins(self.nodes.fleets, self.timeline, self._idx)
+        calculate_speed_bins(
+            self.nodes.fleets, self._speed_ranges, self.timeline, self._idx
+        )
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _update_ship_year_costs(self) -> None:
@@ -627,19 +652,21 @@ class Simulation:
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _calibrate_ship_year_costs(self) -> None:
-        calibrate_ship_year_costs(self.nodes.fleets, self.timeline, self._idx)
+        calibrate_ship_year_costs(
+            self.nodes.fleets, self._speed_ranges, self.timeline, self._idx
+        )
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _apply_speed_decisions(self) -> None:
-        apply_speed_decisions(self.nodes.fleets, self._idx)
+        apply_speed_decisions(self.nodes.fleets, self._speed_limits, self._idx)
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _rebuild_energy_demand(self) -> None:
-        rebuild_energy_demand(self.nodes.fleets, self._idx)
+        rebuild_energy_demand(self.nodes.fleets, self._speed_ranges, self._idx)
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _record_speed_decisions(self) -> None:
-        record_speed_decisions(self.nodes.fleets, self._idx)
+        record_speed_decisions(self.nodes.fleets, self._speed_ranges, self._idx)
 
     @timed(TimingID.PRODUCER_EVOLUTION)
     def _calculate_fuel_markets(self, *, evolution_pending: bool) -> None:
@@ -689,7 +716,8 @@ class Simulation:
         self._verify_power_capacity(bunker)
 
     def _book_energy(self, bunker: BunkerAlgorithm) -> None:
-        book_energy(self.nodes.fleets, bunker.get_steps(self._idx))
+        steps = bunker.get_steps(self._idx)
+        book_energy(self.nodes.fleets, self._speed_limits, steps)
 
     def _calculate_vessel_shore_power_limits(self) -> None:
         calculate_vessel_shore_power_limits(self.nodes.fleets, self._idx)

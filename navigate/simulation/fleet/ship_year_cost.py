@@ -45,7 +45,6 @@ from navigate.simulation.fleet.speed_bins import (
     build_calibration_bins,
     calculate_reaches,
 )
-from navigate.simulation.fleet.speed_range import derive_speed_range
 from navigate.simulation.fleet.technology_effect import (
     calculate_retrofit_ratios,
     derive_fleet_technology,
@@ -53,9 +52,12 @@ from navigate.simulation.fleet.technology_effect import (
 from navigate.util import drop_negligible
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.fleet.speed_range import SpeedRange
     from navigate.util.types_ import FloatArray
 
 logger = logging.getLogger(__name__)
@@ -143,7 +145,10 @@ def awaits_calibration(fleet: Fleet, vessel: Vessel) -> bool:
 
 
 def calibrate_ship_year_costs(
-    fleets: dict[str, Fleet], timeline: FloatArray, idx: int
+    fleets: dict[str, Fleet],
+    speed_ranges: Mapping[str, SpeedRange],
+    timeline: FloatArray,
+    idx: int,
 ) -> None:
     """
     Calibrate the offset of each vessel type held that awaits its calibration.
@@ -160,6 +165,8 @@ def calibrate_ship_year_costs(
     ----------
     fleets
         All fleets in the simulation.
+    speed_ranges
+        Speed range of each vessel at the time-step, by its name.
     timeline
         Simulation timeline, in years.
     idx
@@ -181,11 +188,12 @@ def calibrate_ship_year_costs(
             if not is_held or not awaits_calibration(fleet, vessel):
                 continue
 
+            speed_range = speed_ranges[vessel.name]
             bins = build_calibration_bins(
                 vessel,
                 technology,
                 increments,
-                derive_speed_range(vessel),
+                speed_range,
                 reach,
                 fleet.speed_bins,
                 idx,

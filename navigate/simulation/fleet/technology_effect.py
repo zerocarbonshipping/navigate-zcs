@@ -22,7 +22,7 @@ import numpy as np
 from navigate.core.enum_ import PORT_ENERGY_DEMANDS, EnergyDemandID
 from navigate.simulation.fleet._composition import get_count
 from navigate.simulation.fleet._residual_energy import (
-    calculate_mix_energy,
+    calculate_mix_energies,
     scale_per_key,
 )
 from navigate.simulation.fleet._technology_mix import (
@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.fleet._residual_energy import MixEnergies
     from navigate.simulation.fleet._technology_mix import TechnologyEffects
     from navigate.util.types_ import FloatArray, FloatLike
 
@@ -134,15 +135,18 @@ def calculate_energy_demand(
     Calculate a vessel type's energy demand from its converter output.
 
     The operational savings reduce the converter output to the operational energy,
-    and the technology of the type's cohorts reduces that to the residual energy
-    (``calculate_residual_energy``), or the retrofit ratios do where the fleet
+    and the technology of the type's cohorts reduces that to the residual energy,
+    the average over the mixes they carry, or the retrofit ratios do where the fleet
     approximates its technology (``approximate_residual_energy``), which leaves the
-    shore-power potential as the cohorts' technology sets it. The demands and times
-    hold one operating point, or a stack of them on trailing axes.
+    shore-power potential as the cohorts' technology sets it. A vessel type without
+    vessels keeps its operational energy and has no shore-power potential. The
+    demands and times hold one operating point, or a stack of them on trailing axes.
 
     The energy the bunkering LP books is that of the plan's mean vessel, the mean of
     the mix groups of the type's last plan (``calculate_group_energy``), and the
     residual energy itself where the booking is exact by rule (``is_booked_at_plan``).
+    The mixes of the cohorts and of the plan's groups are evaluated together, as the
+    plan's mostly carry the cohorts' states (``calculate_mix_energies``).
 
     Parameters
     ----------
@@ -176,15 +180,27 @@ def calculate_energy_demand(
     operational_sea, operational_port = calculate_operational_energy(
         vessel, raw_sea, raw_port
     )
-    sea, port, potential = calculate_residual_energy(
+
+    mixes, counts = count_vessels_per_mix(increments)
+    plan = last_plan if is_booked_at_plan(last_plan, increments) else None
+    planned_mixes = [] if plan is None else plan.mixes
+
+    energies = calculate_mix_energies(
         vessel,
         technology.effects,
-        increments,
+        [*mixes, *planned_mixes],
         operational_sea,
         operational_port,
         times_sea,
         times_port,
     )
+
+    if mixes:
+        groups = range(len(mixes))
+        sea, port, potential = energies.average(groups, counts)
+    else:
+        sea, port = dict(operational_sea), dict(operational_port)
+        potential = np.zeros_like(times_port)
 
     if technology.ratios is not None:
         ratio_sea, ratio_port = technology.ratios
@@ -195,19 +211,13 @@ def calculate_energy_demand(
     condition_legs = bind_conditions_to_legs(vessel.route)
     sea_leg = sum_energy_per_leg(condition_legs, sea)
 
-    if is_booked_at_plan(last_plan, increments):
-        booked_sea_leg, booked_port = calculate_group_energy(
-            vessel,
-            technology.effects,
-            last_plan.mixes,
-            last_plan.counts,
-            operational_sea,
-            operational_port,
-            times_sea,
-            times_port,
-        )
-    else:
+    if plan is None:
         booked_sea_leg, booked_port = sea_leg, port
+    else:
+        planned_groups = range(len(mixes), len(mixes) + len(planned_mixes))
+        booked_sea_leg, booked_port = calculate_group_energy(
+            vessel, energies, planned_groups, plan.counts
+        )
 
     return EnergyDemand(
         operational_sea,
@@ -314,109 +324,30 @@ def calculate_operational_energy(
     return sea, port
 
 
-def calculate_residual_energy(
-    vessel: Vessel,
-    effects: TechnologyEffects,
-    increments: Sequence[VesselIncrement],
-    operational_sea: Mapping[EnergyDemandID, FloatArray],
-    operational_port: Mapping[EnergyDemandID, FloatArray],
-    times_sea: FloatArray,
-    times_port: FloatArray,
-) -> tuple[
-    dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray], FloatArray
-]:
-    """
-    Calculate a vessel type's residual energy and shore-power potential.
-
-    The energy is the average over the technology mixes its cohorts carry
-    (``calculate_mix_energy``). A vessel type without vessels keeps its operational
-    energy and has no shore-power potential. The demands and times hold one operating
-    point, or a stack of them on trailing axes.
-
-    Parameters
-    ----------
-    vessel
-        Vessel type whose converters set the loads.
-    effects
-        Effects of the fleet's technologies.
-    increments
-        Age cohorts of the vessel type.
-    operational_sea
-        Operational energy at sea per energy demand type, the condition axis first,
-        in GJ/year.
-    operational_port
-        Operational energy in port per energy demand type, the port axis first, in
-        GJ/year.
-    times_sea
-        Time at sea in each condition, the condition axis first, in days/year.
-    times_port
-        Time in each port, the port axis first, in days/year.
-
-    Returns
-    -------
-    dict[EnergyDemandID, FloatArray]
-        Residual energy at sea per energy demand type, the condition axis first, in
-        GJ/year.
-    dict[EnergyDemandID, FloatArray]
-        Residual energy in port per energy demand type, the port axis first, in
-        GJ/year.
-    FloatArray
-        Shore-power potential, the port axis first, in GJ/year.
-    """
-    mixes, counts = count_vessels_per_mix(increments)
-
-    if not mixes:
-        return dict(operational_sea), dict(operational_port), np.zeros_like(times_port)
-
-    return calculate_mix_energy(
-        vessel,
-        effects,
-        mixes,
-        counts,
-        operational_sea,
-        operational_port,
-        times_sea,
-        times_port,
-    )
-
-
 def calculate_group_energy(
     vessel: Vessel,
-    effects: TechnologyEffects,
-    mixes: Sequence[FloatArray],
+    energies: MixEnergies,
+    groups: Sequence[int],
     counts: Sequence[float],
-    operational_sea: Mapping[EnergyDemandID, FloatArray],
-    operational_port: Mapping[EnergyDemandID, FloatArray],
-    times_sea: FloatArray,
-    times_port: FloatArray,
 ) -> tuple[dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray]]:
     """
     Calculate the residual energy of groups of a vessel type's vessels, per leg.
 
-    It is the energy of their mean vessel (``calculate_mix_energy``) at the type's
-    operational energy. The demands and times hold one operating point, or a stack
-    of them on trailing axes.
+    It is the energy of their mean vessel (``MixEnergies.average``). The demands and
+    times the mixes were evaluated at hold one operating point, or a stack of them on
+    trailing axes.
 
     Parameters
     ----------
     vessel
         Vessel type of the groups.
-    effects
-        Effects of the fleet's technologies.
-    mixes
-        Share of the vessels of each group carrying each technology, fraction.
+    energies
+        Energies of technology mixes at the type's operational energy, among them
+        the mix of each group.
+    groups
+        Index of the mix of each group among the energies' mixes.
     counts
         Vessels in each group, at least one group with any.
-    operational_sea
-        Operational energy at sea per energy demand type, the condition axis first,
-        in GJ/year.
-    operational_port
-        Operational energy in port per energy demand type, the port axis first, in
-        GJ/year.
-    times_sea
-        Time at sea in each condition, the condition axis first, in days/year.
-    times_port
-        Time in each port, the port axis first, in days/year.
 
     Returns
     -------
@@ -427,16 +358,7 @@ def calculate_group_energy(
         Residual energy in port per energy demand type, the port axis first, in
         GJ/year.
     """
-    sea, port, _ = calculate_mix_energy(
-        vessel,
-        effects,
-        mixes,
-        counts,
-        operational_sea,
-        operational_port,
-        times_sea,
-        times_port,
-    )
+    sea, port, _ = energies.average(groups, counts)
 
     condition_legs = bind_conditions_to_legs(vessel.route)
     return sum_energy_per_leg(condition_legs, sea), port

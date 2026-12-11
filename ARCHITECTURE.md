@@ -157,7 +157,9 @@ expected scope, and the next step's expected scope at it too.
     builds the table of bins, `ship_year_cost.py` prices and calibrates a
     ship-year, and `_speed_mix.py` holds the arithmetic of a mix of bins; the
     energy of a bin and of the operating point alike comes from
-    `technology_effect.py`. `SpeedBins.takes_moved_work` and
+    `technology_effect.py`. `Simulation` derives each vessel type's speed
+    limits and speed range once a step and passes them to the functions that
+    read them, the booking's among them. `SpeedBins.takes_moved_work` and
     `SpeedBins.first_steps` mark for both sides the bins a year may move work
     to. In `bunker/`, `_moved_work.py` lets the LP move a vessel type's work to
     those bins, and `_constraints/speed_change.py` holds a later year's speed

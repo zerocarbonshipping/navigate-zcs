@@ -54,6 +54,12 @@ from navigate.simulation.fleet.speed import (
     record_speed_decisions,
     update_operations,
 )
+from navigate.simulation.fleet.speed_range import (
+    SpeedLimits,
+    SpeedRange,
+    derive_speed_limits,
+    derive_speed_ranges,
+)
 from navigate.simulation.fleet.technology_adoption import (
     perform_technology_installation,
     transfer_technology_charter_rate,

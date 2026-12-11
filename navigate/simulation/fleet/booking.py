@@ -80,6 +80,7 @@ import numpy as np
 from navigate.core.enum_ import PORT_ENERGY_DEMANDS, BunkerScopeID, EnergyDemandID
 from navigate.core.expectations.last_plan import LastPlan
 from navigate.simulation.fleet._composition import get_counts, is_in_service
+from navigate.simulation.fleet._residual_energy import calculate_mix_energies
 from navigate.simulation.fleet._speed_mix import (
     calculate_ship_years_per_work,
     calculate_speed_mix,
@@ -90,9 +91,7 @@ from navigate.simulation.fleet._technology_mix import (
     build_technology_effects,
     count_vessels_per_mix,
 )
-from navigate.simulation.fleet._trip import derive_reference_trip
 from navigate.simulation.fleet.operation import calculate_operations
-from navigate.simulation.fleet.power import calculate_speed_limits
 from navigate.simulation.fleet.technology_effect import (
     approximates_technology,
     calculate_group_energy,
@@ -108,7 +107,9 @@ if TYPE_CHECKING:
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.fleet._residual_energy import MixEnergies
     from navigate.simulation.fleet._technology_mix import TechnologyEffects
+    from navigate.simulation.fleet.speed_range import SpeedLimits
     from navigate.util.types_ import BoolArray, FloatArray, FloatLike
 
 logger = logging.getLogger(__name__)
@@ -216,7 +217,9 @@ def record_last_plans(fleets: dict[str, Fleet], timeline: FloatArray, idx: int) 
                 vessel.expectation.last_plan = plan
 
 
-def book_energy(fleets: dict[str, Fleet], steps: range) -> None:
+def book_energy(
+    fleets: dict[str, Fleet], speed_limits: Mapping[str, SpeedLimits], steps: range
+) -> None:
     """
     Book every vessel type's energy rows for a bunkering LP (module docstring).
 
@@ -224,6 +227,8 @@ def book_energy(fleets: dict[str, Fleet], steps: range) -> None:
     ----------
     fleets
         All fleets in the simulation.
+    speed_limits
+        Speed limits of each vessel at the time-step, by its name.
     steps
         Time-steps of the years the LP holds, the current one first.
     """
@@ -235,7 +240,10 @@ def book_energy(fleets: dict[str, Fleet], steps: range) -> None:
             if approximates:
                 booking = _calculate_exact_booking(vessel, steps)
             else:
-                booking = _calculate_booking(fleet, vessel, increments, effects, steps)
+                limits = speed_limits[vessel.name]
+                booking = _calculate_booking(
+                    fleet, vessel, increments, effects, limits, steps
+                )
 
             _transfer_booking(vessel, booking, steps)
 
@@ -489,6 +497,7 @@ def _calculate_booking(
     vessel: Vessel,
     increments: Sequence[VesselIncrement],
     effects: TechnologyEffects,
+    limits: SpeedLimits,
     steps: range,
 ) -> _Booking:
     """
@@ -504,6 +513,8 @@ def _calculate_booking(
         Age cohorts of the vessel type.
     effects
         Effects of the fleet's technologies.
+    limits
+        Speed limits of the vessel type at the time-step.
     steps
         Time-steps of the years booked, the current one first.
 
@@ -524,7 +535,7 @@ def _calculate_booking(
     sailed = np.any(zeta > 0.0, axis=0)
 
     e_lag_k, e_k = _calculate_operation_energies(
-        vessel, effects, mixes, counts, plan, sailed, steps.start
+        vessel, effects, limits, mixes, counts, plan, sailed, steps.start
     )
 
     need = np.empty_like(q_op)
@@ -713,6 +724,7 @@ def _calculate_booked_operations(
 def _calculate_operation_energies(
     vessel: Vessel,
     effects: TechnologyEffects,
+    limits: SpeedLimits,
     mixes: Sequence[FloatArray],
     counts: Sequence[float],
     plan: LastPlan | None,
@@ -726,7 +738,9 @@ def _calculate_operation_energies(
     last plan. Only those some year booked sails are evaluated; the energy of any
     other is left at zero, as its share is zero in every year, so that weighting the
     operations by the year's shares gives the same sum to the bit. The mean vessel is
-    the plan's, or the type's own where it has no plan.
+    the plan's, or the type's own where it has no plan. The mixes of the plan's
+    groups and of the type's own are evaluated together, as they mostly carry the
+    same states.
 
     Parameters
     ----------
@@ -734,6 +748,8 @@ def _calculate_operation_energies(
         Vessel type booked.
     effects
         Effects of the fleet's technologies.
+    limits
+        Speed limits of the vessel type at the time-step.
     mixes
         Share of the vessels of each group of the type carrying each technology,
         fraction.
@@ -759,20 +775,34 @@ def _calculate_operation_energies(
     if sailed[0]:
         stacks.append(_get_operating_point(vessel, idx))
 
-    if plan is None:
-        mixes_lag, counts_lag = mixes, counts
-    else:
-        mixes_lag, counts_lag = plan.mixes, plan.counts
-
-        if np.any(sailed[1:]):
-            stacks.append(_calculate_plan_operations(vessel, plan, sailed[1:]))
+    if plan is not None and np.any(sailed[1:]):
+        stacks.append(_calculate_plan_operations(vessel, limits, plan, sailed[1:]))
 
     operations = _join_operations(stacks)
-    e_lag_k = _calculate_mean_energy(vessel, effects, mixes_lag, counts_lag, operations)
+    planned_mixes = [] if plan is None else plan.mixes
+
+    energies = calculate_mix_energies(
+        vessel,
+        effects,
+        [*mixes, *planned_mixes],
+        operations.sea,
+        operations.port,
+        operations.times_sea,
+        operations.times_port,
+    )
+    groups = range(len(mixes))
+
+    if plan is None:
+        groups_lag, counts_lag = groups, counts
+    else:
+        groups_lag = range(len(mixes), len(mixes) + len(planned_mixes))
+        counts_lag = plan.counts
+
+    e_lag_k = _calculate_mean_energy(vessel, energies, groups_lag, counts_lag)
     e_k = []
 
-    for mix in mixes:
-        e_p = _calculate_mean_energy(vessel, effects, [mix], [1.0], operations)
+    for p in groups:
+        e_p = _calculate_mean_energy(vessel, energies, [p], [1.0])
         e_k.append(e_p)
 
     return _widen(e_lag_k, sailed), _widen(np.stack(e_k), sailed)
@@ -821,7 +851,7 @@ def _get_operating_point(vessel: Vessel, idx: int) -> _Operations:
 
 
 def _calculate_plan_operations(
-    vessel: Vessel, plan: LastPlan, sailed: BoolArray
+    vessel: Vessel, limits: SpeedLimits, plan: LastPlan, sailed: BoolArray
 ) -> _Operations:
     """
     Calculate the operations of the bins of a vessel type's last plan as it stands.
@@ -834,6 +864,8 @@ def _calculate_plan_operations(
     ----------
     vessel
         Vessel type sailed.
+    limits
+        Speed limits of the vessel type at the time-step.
     plan
         Last plan of the vessel type.
     sailed
@@ -844,12 +876,11 @@ def _calculate_plan_operations(
     _Operations
         Operational energy and times of each bin sailed.
     """
-    trip = derive_reference_trip(vessel.route)
-    speeds_min, speeds_max = calculate_speed_limits(vessel, trip)
+    trip = limits.trip
     speeds = np.clip(
         plan.speeds_condition[:, sailed],
-        speeds_min[:, np.newaxis],
-        speeds_max[:, np.newaxis],
+        limits.speeds_min[:, np.newaxis],
+        limits.speeds_max[:, np.newaxis],
     )
 
     operations = [calculate_operations(vessel, trip, column) for column in speeds.T]
@@ -878,10 +909,9 @@ def _join_operations(stacks: Sequence[_Operations]) -> _Operations:
 
 def _calculate_mean_energy(
     vessel: Vessel,
-    effects: TechnologyEffects,
-    mixes: Sequence[FloatArray],
+    energies: MixEnergies,
+    groups: Sequence[int],
     counts: Sequence[float],
-    operations: _Operations,
 ) -> FloatArray:
     """
     Calculate the energy of the mean vessel of groups per energy row and operation.
@@ -890,31 +920,20 @@ def _calculate_mean_energy(
     ----------
     vessel
         Vessel type of the groups.
-    effects
-        Effects of the fleet's technologies.
-    mixes
-        Share of the vessels of each group carrying each technology, fraction.
+    energies
+        Energies of technology mixes at the operations, among them the mix of each
+        group.
+    groups
+        Index of the mix of each group among the energies' mixes.
     counts
         Vessels in each group.
-    operations
-        Operational energy and times of the operations.
 
     Returns
     -------
     FloatArray
         Residual energy of the groups' mean vessel, per row and operation, in GJ/year.
     """
-    sea_leg, port = calculate_group_energy(
-        vessel,
-        effects,
-        mixes,
-        counts,
-        operations.sea,
-        operations.port,
-        operations.times_sea,
-        operations.times_port,
-    )
-
+    sea_leg, port = calculate_group_energy(vessel, energies, groups, counts)
     return _stack_rows(sea_leg, port)
 
 

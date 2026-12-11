@@ -544,7 +544,7 @@ def _build_bins(
     SpeedBins
         The bins that fit the converters, and those the operating point sails.
     """
-    trip = speed_range.trip
+    trip = speed_range.limits.trip
     last_plan = vessel.expectation.last_plan
     unclipped_means, speeds, means, first_steps, shares = zip(*bins, strict=True)
     operating_shares = np.array(shares)
