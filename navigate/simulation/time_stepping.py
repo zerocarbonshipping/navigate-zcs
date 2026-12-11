@@ -745,7 +745,8 @@ class Simulation:
         self._warn_negative_bookings(bunker)
 
     def _warn_negative_bookings(self, bunker: BunkerAlgorithm) -> None:
-        warn_negative_bookings(self.nodes.fleets, self._idx, bunker.scope, bunker.date)
+        dates = {block.idx: block.date for block in bunker.blocks}
+        warn_negative_bookings(self.nodes.fleets, dates, bunker.scope, bunker.date)
 
     @timed(TimingID.POLICY)
     def _adjust_regulation_thresholds(self, blocks: list[YearBlock]) -> list[YearBlock]:

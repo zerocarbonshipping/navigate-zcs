@@ -133,13 +133,17 @@ class _NegativeBooking(NamedTuple):
     """
     The energy rows of a vessel type and energy demand type booked below zero.
 
-    The bookings are those at the solution of a bunkering LP, in GJ/year: a group's
-    own, the energy of the plan's mean vessel less its largest own credit, and the
-    row's need.
+    The rows are those of every year of a bunkering LP, a row of each year counted
+    on its own, and the years are named by their dates, those of the first and the
+    last year with a row below zero. The bookings are those at the LP's solution, in
+    GJ/year: a group's own, the energy of the plan's mean vessel less its largest own
+    credit, and the row's need, the smallest of each over the years.
     """
 
     vessel: str
     demand_type: EnergyDemandID
+    first_year: str
+    last_year: str
     rows: int
     smallest_own_booking: float
     smallest_need: float
@@ -297,23 +301,29 @@ def sum_booking_windows(vessel: Vessel, idx: int) -> dict[EnergyDemandID, float]
 
 
 def warn_negative_bookings(
-    fleets: dict[str, Fleet], idx: int, scope: BunkerScopeID, date: str
+    fleets: dict[str, Fleet],
+    dates: Mapping[int, str],
+    scope: BunkerScopeID,
+    date: str,
 ) -> None:
     """
     Warn of the energy rows a bunkering LP booked below zero at its solution.
+
+    One warning covers every year the LP holds.
 
     Parameters
     ----------
     fleets
         All fleets in the simulation.
-    idx
-        Current time-step index, the year read.
+    dates
+        Date of each year the LP holds, as ``2031-01-01``, by the index of its
+        time-step.
     scope
         Scope of the bunkering LP.
     date
         Date of the time-step.
     """
-    negatives = _find_negative_bookings(fleets, idx, scope)
+    negatives = _find_negative_bookings(fleets, dates, scope)
     if not negatives:
         return
 
@@ -322,6 +332,8 @@ def warn_negative_bookings(
     table = {
         "Vessel type": [negative.vessel for negative in negatives],
         "Energy demand": [negative.demand_type.name for negative in negatives],
+        "First year": [negative.first_year for negative in negatives],
+        "Last year": [negative.last_year for negative in negatives],
         "Rows": [negative.rows for negative in negatives],
         "Smallest own booking (GJ/year)": [
             negative.smallest_own_booking for negative in negatives
@@ -330,11 +342,12 @@ def warn_negative_bookings(
     }
 
     logger.warning(
-        "The %s bunkering at %s books %d energy rows of %d vessel types below zero "
-        "at the operation it chose: a technology mix group saves more beyond the "
-        "last expected bunkering's mean vessel than that vessel burns there. A row "
-        "whose need falls below zero need deliver nothing: the credit below zero is "
-        "lost, though the row may still burn within its window.",
+        "The %s bunkering at %s books %d energy rows of %d vessel types below zero, "
+        "in the years the table names, at the operation it chose: a technology mix "
+        "group saves more beyond the last expected bunkering's mean vessel than that "
+        "vessel burns there. A row whose need falls below zero need deliver nothing: "
+        "the credit below zero is lost, though the row may still burn within its "
+        "window.",
         scope.name.lower(),
         date,
         rows,
@@ -935,21 +948,22 @@ def _transfer_booking(vessel: Vessel, booking: _Booking, steps: range) -> None:
 
 
 def _find_negative_bookings(
-    fleets: dict[str, Fleet], idx: int, scope: BunkerScopeID
+    fleets: dict[str, Fleet], dates: Mapping[int, str], scope: BunkerScopeID
 ) -> list[_NegativeBooking]:
     """
     Find the energy rows a bunkering LP booked below zero at its solution.
 
     A row is below zero where a group's own booking or its need is, by more than a
-    remainder of floating-point arithmetic. The rows read are those of the year of
-    the time-step, of the vessel types the LP held then.
+    remainder of floating-point arithmetic. The rows read are those of every year
+    the LP holds, of each vessel type in the years the LP held it, at its count
+    there.
 
     Parameters
     ----------
     fleets
         All fleets in the simulation.
-    idx
-        Current time-step index, the year read.
+    dates
+        Date of each year the LP holds, by the index of its time-step.
     scope
         Scope of the bunkering LP.
 
@@ -964,13 +978,18 @@ def _find_negative_bookings(
         counts = fleet.expectation.count
 
         for vessel in fleet.vessels:
-            if counts[vessel.name, scope][idx] > 0.0:
-                negatives += _find_negative_rows(vessel, idx)
+            count = counts[vessel.name, scope]
+            held = {step: date for step, date in dates.items() if count[step] > 0.0}
+
+            if held:
+                negatives += _find_negative_rows(vessel, held)
 
     return negatives
 
 
-def _find_negative_rows(vessel: Vessel, idx: int) -> list[_NegativeBooking]:
+def _find_negative_rows(
+    vessel: Vessel, dates: Mapping[int, str]
+) -> list[_NegativeBooking]:
     """
     Find a vessel type's energy rows booked below zero at the solution.
 
@@ -978,20 +997,76 @@ def _find_negative_rows(vessel: Vessel, idx: int) -> list[_NegativeBooking]:
     ----------
     vessel
         Vessel type booked.
-    idx
-        Current time-step index.
+    dates
+        Date of each year read, by the index of its time-step.
 
     Returns
     -------
     list[_NegativeBooking]
-        The rows below zero per energy demand type.
+        The rows below zero per energy demand type, over the years read.
+    """
+    own_per_year = []
+    need_per_year = []
+
+    for step in dates:
+        own, need = _calculate_bookings_at_solution(vessel, step)
+        own_per_year.append(own)
+        need_per_year.append(need)
+
+    year_dates = list(dates.values())
+    legs = len(vessel.route.get_legs())
+
+    own_bookings = _join_rows(np.stack(own_per_year, axis=-1), legs)
+    needs = _join_rows(np.stack(need_per_year, axis=-1), legs)
+    negatives = []
+
+    for key, own_booking in own_bookings.items():
+        is_negative = (own_booking < 0.0) | (needs[key] < 0.0)
+
+        if is_negative.any():
+            years = np.flatnonzero(np.any(is_negative, axis=0))
+            negatives.append(
+                _NegativeBooking(
+                    vessel=vessel.name,
+                    demand_type=key,
+                    first_year=year_dates[years[0]],
+                    last_year=year_dates[years[-1]],
+                    rows=int(np.sum(is_negative)),
+                    smallest_own_booking=float(np.min(own_booking)),
+                    smallest_need=float(np.min(needs[key])),
+                )
+            )
+
+    return negatives
+
+
+def _calculate_bookings_at_solution(
+    vessel: Vessel, step: int
+) -> tuple[FloatArray, FloatArray]:
+    """
+    Calculate the bookings of a vessel type's energy rows of a year at the solution.
+
+    Parameters
+    ----------
+    vessel
+        Vessel type booked.
+    step
+        Index of the time-step of the year read.
+
+    Returns
+    -------
+    FloatArray
+        A group's own booking, the energy of the plan's mean vessel less the largest
+        own credit, per row, in GJ/year.
+    FloatArray
+        Need of each row, in GJ/year.
     """
     expectation = vessel.expectation
-    credit_sea = expectation.largest_own_credit_sea.at[idx]
-    credit_port = expectation.largest_own_credit_port.at[idx]
+    credit_sea = expectation.largest_own_credit_sea.at[step]
+    credit_port = expectation.largest_own_credit_port.at[step]
     largest_own_credit = _stack_rows(credit_sea, credit_port)
 
-    need_op, _, q_lag_op, _, q_lag_k, m, t = _get_solution(vessel, idx)
+    need_op, _, q_lag_op, _, q_lag_k, m, t = _get_solution(vessel, step)
 
     # the change the moved work makes to the energy booked at the operating point
     moved_k = q_lag_k @ (m * t)
@@ -1007,38 +1082,22 @@ def _find_negative_rows(vessel: Vessel, idx: int) -> list[_NegativeBooking]:
     own = drop_negligible(q_lag_op + moved_k - moved_op - largest_own_credit, scale)
     need = drop_negligible(need_op + moved_k - moved_op, scale)
 
-    legs = len(vessel.route.get_legs())
-    own_bookings = _join_rows(own, legs)
-    needs = _join_rows(need, legs)
-    negatives = []
-
-    for key, own_booking in own_bookings.items():
-        is_negative = (own_booking < 0.0) | (needs[key] < 0.0)
-
-        if is_negative.any():
-            negatives.append(
-                _NegativeBooking(
-                    vessel=vessel.name,
-                    demand_type=key,
-                    rows=int(np.sum(is_negative)),
-                    smallest_own_booking=float(np.min(own_booking)),
-                    smallest_need=float(np.min(needs[key])),
-                )
-            )
-
-    return negatives
+    return own, need
 
 
-def _get_solution(vessel: Vessel, idx: int) -> _Solution:
+def _get_solution(vessel: Vessel, step: int) -> _Solution:
     """
     Get a vessel type's energy rows of a year at the solution of a bunkering LP.
+
+    The booking and the work moved are stored per year; the bins are one table for
+    every year of the LP.
 
     Parameters
     ----------
     vessel
         Vessel type read.
-    idx
-        Current time-step index, the year read.
+    step
+        Index of the time-step of the year read.
 
     Returns
     -------
@@ -1049,10 +1108,10 @@ def _get_solution(vessel: Vessel, idx: int) -> _Solution:
     expectation = vessel.expectation
     bins = expectation.speed_bins
 
-    need_sea = expectation.energy_need_sea.at[idx]
-    need_port = expectation.energy_need_port.at[idx]
+    need_sea = expectation.energy_need_sea.at[step]
+    need_port = expectation.energy_need_port.at[step]
     need_op = _stack_rows(need_sea, need_port)
-    q_op, q_lag_op = _get_operating_energies(vessel, idx)
+    q_op, q_lag_op = _get_operating_energies(vessel, step)
 
     if bins is None:
         q_k = q_lag_k = np.zeros((need_op.size, 0))
@@ -1060,7 +1119,7 @@ def _get_solution(vessel: Vessel, idx: int) -> _Solution:
     else:
         q_k = _stack_rows(bins.energy_sea_leg, bins.energy_port)
         q_lag_k = _stack_rows(bins.booked_energy_sea_leg, bins.booked_energy_port)
-        m = expectation.moved_work_shares[idx]
+        m = expectation.moved_work_shares[step]
         t = calculate_ship_years_per_work(bins)
 
     return _Solution(need_op, q_op, q_lag_op, q_k, q_lag_k, m, t)
@@ -1073,7 +1132,7 @@ def _join_rows(values: FloatArray, legs: int) -> dict[EnergyDemandID, FloatArray
     Parameters
     ----------
     values
-        Values per row (``_stack_rows``).
+        Values per row (``_stack_rows``), the row axis first.
     legs
         Number of legs of the vessel's route.
 
@@ -1089,9 +1148,14 @@ def _join_per_demand(
     sea: Mapping[EnergyDemandID, FloatArray | Sequence[float]],
     port: Mapping[EnergyDemandID, FloatArray | Sequence[float]],
 ) -> dict[EnergyDemandID, FloatArray]:
-    """Join a vessel type's values at sea and in port per energy demand type."""
-    empty = np.zeros(0)
-    return {key: np.concatenate((sea[key], port.get(key, empty))) for key in sea}
+    """Join a vessel type's values at sea and in port per demand type, rows first."""
+    joined: dict[EnergyDemandID, FloatArray] = {}
+
+    for key, values in sea.items():
+        rows = (values, port[key]) if key in port else (values,)
+        joined[key] = np.concatenate(rows)
+
+    return joined
 
 
 def _stack_rows(
