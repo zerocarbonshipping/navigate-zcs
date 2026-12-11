@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from navigate.core.enum_ import EnergyDemandID
 from navigate.core.results._fuel_consumer_results import _FuelConsumerResults
 from navigate.core.results._transport_results import _TransportResults
 from navigate.core.results.base_results import Unit, result
@@ -29,6 +30,7 @@ class VesselResults(_FuelConsumerResults, _TransportResults):
     lead_time: FloatArray = result(Unit.YEARS)
 
     energy_shadow_price: FloatArray = result(Unit.CURRENCY_PER_GJ)
+    booking_cap_price: dict[EnergyDemandID, FloatArray] = result(Unit.CURRENCY_PER_GJ)
 
     technology_cost: FloatArray = result(Unit.CURRENCY_PER_YEAR)
 
@@ -74,6 +76,7 @@ class VesselResults(_FuelConsumerResults, _TransportResults):
         self.lead_time = self._default_array()
 
         self.energy_shadow_price = self._default_array(default=np.nan)
+        self.booking_cap_price = self._default_dict(EnergyDemandID, default=np.nan)
 
         self.technology_cost = self._default_array()
 

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from navigate.core.enum_ import EnergyDemandID
-    from navigate.util.types_ import FloatArray, IntArray
+    from navigate.util.types_ import BoolArray, FloatArray, IntArray
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -40,6 +40,10 @@ class SpeedBins:
     operating_shares
         Share of the operating point's year sailed at each bin, fraction: exactly 1
         at a bin the operating point sails the whole year.
+    takes_moved_work
+        Whether the bunkering may move the operating point's work to each bin, from
+        the bin's first time-step on: every bin but one the operating point sails
+        the whole year, as moving work there would change nothing.
     speed_mean
         Mean speed of each bin, weighted by the share of the sea time in each
         condition at the route's reference speeds, in knots.
@@ -74,6 +78,12 @@ class SpeedBins:
         Residual energy at sea per energy demand type and leg, in GJ/year.
     energy_port
         Residual energy in port per energy demand type and port call, in GJ/year.
+    booked_energy_sea_leg
+        Energy the bunkering LP books at sea per energy demand type and leg, in
+        GJ/year.
+    booked_energy_port
+        Energy the bunkering LP books in port per energy demand type and port call, in
+        GJ/year.
     shore_power_potential_port
         Shore-power energy the vessel could take in each port call were shore power
         available the whole time there, in GJ/year.
@@ -81,6 +91,7 @@ class SpeedBins:
 
     first_steps: IntArray
     operating_shares: FloatArray
+    takes_moved_work: BoolArray
     speed_mean: FloatArray
     speed_mean_unclipped: FloatArray
     speeds_condition: FloatArray
@@ -101,4 +112,6 @@ class SpeedBins:
     energy_sea_condition: dict[EnergyDemandID, FloatArray]
     energy_sea_leg: dict[EnergyDemandID, FloatArray]
     energy_port: dict[EnergyDemandID, FloatArray]
+    booked_energy_sea_leg: dict[EnergyDemandID, FloatArray]
+    booked_energy_port: dict[EnergyDemandID, FloatArray]
     shore_power_potential_port: FloatArray

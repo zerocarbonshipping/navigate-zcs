@@ -21,13 +21,15 @@ of in a year, and bin k Q_k, so becomes
 
     Q_op + \sum_k (t_k Q_k - Q_op) w_k / D
 
-The energy each demand needs, the shore-power limit of each port and the allowance
-of each regulation are such quantities, and so are the ship-years the work takes.
-Their rows take the terms on the left-hand side (``set_moved_work_coefficients``).
-In the rows of the energy, the shore-power limits and a vessel's INDIVIDUAL threshold,
-Q_op stands on the right-hand side. A FLEXIBLE pool sums its members' allowances on
-the right-hand side of the pool's row, while each member's terms stand in the row
-that defines its pooled term. The work moved is at most the year's
+The energy booked for each demand, the shore-power limit of each port and the
+allowance of each regulation are such quantities, and so are the ship-years the work
+takes. Their rows take the terms on the left-hand side
+(``set_moved_work_coefficients``). In the rows of the shore-power limits and a
+vessel's INDIVIDUAL threshold, Q_op stands on the right-hand side, and in those of
+the energy the need booked from it, Q_op less a credit (``book_energy`` in
+navigate.simulation.fleet). A FLEXIBLE pool sums its members' allowances on the
+right-hand side of the pool's row, while each member's terms stand in the row that
+defines its pooled term. The work moved is at most the year's
 (moved_work_within_year). The cargo-miles on each leg are such quantities too, which
 no row holds: the bunkering evaluates their terms at the solution. With no work
 moved, the LP is the operating point's; a bin the operating point sails the whole
@@ -73,9 +75,8 @@ def get_moved_bins(bins: SpeedBins, idx: int) -> list[int]:
     """
     Return the bins a vessel type can move its work to in a year.
 
-    Every bin the year may sail (``SpeedBins.first_steps``) but one the operating
-    point sails the whole year, whose share is exactly 1: moving work to it would
-    change nothing.
+    They are the bins that take moved work (``SpeedBins.takes_moved_work``) and that
+    the year may sail (``SpeedBins.first_steps``).
 
     Parameters
     ----------
@@ -89,8 +90,7 @@ def get_moved_bins(bins: SpeedBins, idx: int) -> list[int]:
     list[int]
         Index of each such bin.
     """
-    sailable = bins.first_steps <= idx
-    moved = sailable & (bins.operating_shares != 1.0)
+    moved = bins.takes_moved_work & (bins.first_steps <= idx)
 
     bins_moved: list[int] = np.flatnonzero(moved).tolist()
     return bins_moved
@@ -171,9 +171,9 @@ def set_moved_work_coefficients(
     Set the moved work's coefficients in a row holding a quantity of the year.
 
     The coefficients stand on the left-hand side of the row
-    (``calculate_moved_work_changes``). The operating point's quantity stands on
-    the right-hand side of the row, or of the pool's row for the allowance of a
-    FLEXIBLE pool's member (module docstring).
+    (``calculate_moved_work_changes``). The operating point's quantity, or the need
+    booked from it for the energy, stands on the right-hand side of the row, or of
+    the pool's row for the allowance of a FLEXIBLE pool's member (module docstring).
 
     Parameters
     ----------

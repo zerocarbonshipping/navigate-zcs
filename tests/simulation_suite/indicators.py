@@ -120,6 +120,20 @@ INDICATORS = (
         attribute="development",
         by="node",
     ),
+    Indicator(
+        name="booking error",
+        unit="GJ/year",
+        kind="global",
+        attribute="booking_error",
+        by="key1",
+    ),
+    Indicator(
+        name="over-burned energy",
+        unit="GJ/year",
+        kind="global",
+        attribute="overburned_energy",
+        by="key1",
+    ),
 )
 
 # the indicators the oil price probe follows

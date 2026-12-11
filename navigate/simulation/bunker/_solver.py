@@ -77,9 +77,9 @@ class Model(Protocol):
     """
     A linear program the bunker builds, solves and changes between solves.
 
-    Rows, columns and costs are set before the first solve. Between solves only the
-    coefficients and right-hand sides may change, and a solve may start from where
-    an earlier one ended, as each adapter says.
+    Rows, columns, the widths of ranged rows and costs are set before the first
+    solve. Between solves only the coefficients and right-hand sides may change, and
+    a solve may start from where an earlier one ended, as each adapter says.
     """
 
     def add_variable(self, name: ElementName, *, free: bool = False) -> Variable:
@@ -98,7 +98,21 @@ class Model(Protocol):
         """Set the coefficient of a variable in a constraint."""
 
     def set_rhs(self, constraint: Constraint, value: float) -> None:
-        """Set the right-hand side of a constraint."""
+        """
+        Set the right-hand side of a constraint.
+
+        The right-hand side of a ranged constraint is its lower end, and its upper
+        end follows at its width above it.
+        """
+
+    def set_width(self, constraint: Constraint, width: float) -> None:
+        """
+        Let an equality constraint hold up to a width above its right-hand side.
+
+        The constraint becomes ranged, ``rhs <= lhs <= rhs + width``. It is set
+        before the first solve, on a constraint added as ``"=="``, with a width
+        above zero; a constraint never given one stays an equality.
+        """
 
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable, before the first solve."""
@@ -109,8 +123,8 @@ class Model(Protocol):
 
         The solver sees the costs scaled (module docstring, Precision), and the
         model holds them as set again after the solve, with ``dual`` returning the
-        duals of those. ``value`` and ``dual`` return the solution of the last solve
-        that ended optimal.
+        duals of those. ``value``, ``dual`` and ``activity`` return the solution of the
+        last solve that ended optimal.
         """
 
     @property
@@ -124,9 +138,19 @@ class Model(Protocol):
         """
         Return the dual value of a constraint at the last solution.
 
-        It is a change of the total cost per unit its right-hand side rises by.
-        Where the cost has a kink there, it is an optimal dual the solver ended at:
-        either end of the interval of optimal duals, or between them.
+        It is a change of the total cost per unit its right-hand side rises by, both
+        ends of a ranged constraint with it, which is zero or positive where its
+        lower end binds and zero or negative where its upper end does. Where the
+        cost has a kink there, it is an optimal dual the solver ended at: either end
+        of the interval of optimal duals, or between them.
+        """
+
+    def activity(self, constraint: Constraint) -> float:
+        """
+        Return the value of a constraint's left-hand side at the last solution.
+
+        It is the expression as built, at the values of the solution, whatever the
+        right-hand side was set to since.
         """
 
     def rhs(self, constraint: Constraint) -> float:

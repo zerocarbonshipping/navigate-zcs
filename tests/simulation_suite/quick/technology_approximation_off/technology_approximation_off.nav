@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# TECHNOLOGY APPROXIMATION OFF - the partner of technology_approximation_on in
+# which the 8,000 TEU fleet takes no technology effect: its energy is its
+# operational energy. Differs only in switch.inc.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/speed.inc"
+	Include "../0_includes/speed_managed.inc"
+	Include "../0_includes/technologies.inc"
+	Include "../0_includes/second_fleet.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

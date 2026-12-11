@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# TECHNOLOGY SPEED OFF - the partner of technology_speed_on without speed
+# management: the fleet sails the route's 16 knots throughout, so each
+# bunkering books its energy at its own operation, exactly. Differs only in
+# switch.inc.
+# Shows: no actual_speed; vessel.booking_error 0 at every date, while
+# vessel.booking_window is positive wherever a mix of the fleet saves more than
+# the mean vessel of the last expected bunkering: from 2027, at most 29,900
+# GJ/year for propulsion and 11,500 for electrical in 2030;
+# vessel.overburned_energy 0 at every date.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/green_fuel_liquid_market.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/speed.inc"
+	Include "../0_includes/technologies.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

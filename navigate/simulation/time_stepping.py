@@ -27,6 +27,7 @@ from navigate.simulation.bunker import BunkerAlgorithm, YearBlock, select_backen
 from navigate.simulation.fleet import (
     apply_speed_decisions,
     assign_vessels_to_fleets,
+    book_energy,
     calculate_asset_charter,
     calculate_cargo_charter,
     calculate_fleet_evolution_expectation,
@@ -46,7 +47,9 @@ from navigate.simulation.fleet import (
     perform_primary_scrapping,
     perform_technology_installation,
     rebuild_energy_demand,
+    record_booking_cap_prices,
     record_fleet_results,
+    record_last_plans,
     record_speed_decisions,
     record_vessel_results,
     transfer_technology_charter_rate,
@@ -55,6 +58,7 @@ from navigate.simulation.fleet import (
     update_ship_year_costs,
     verify_power_capacity,
     verify_speed_limits,
+    warn_negative_bookings,
 )
 from navigate.simulation.fuel import (
     calculate_export_expectations,
@@ -582,6 +586,12 @@ class Simulation:
         self._prepare_bunkering(self._bunker_expected)
         self._perform_expected_bunkering()
 
+        # the plan is taken from the groups the bunkering ran with, before the
+        # technology installation and the evolution change them, and the cap price
+        # from the windows it ran with, before the existing booking replaces them
+        self._record_last_plans()
+        self._record_booking_cap_prices()
+
         # the calibration prices the bins at the technology the bunkering ran with,
         # and the speeds chosen are applied at the technology installed
         self._calibrate_ship_year_costs()
@@ -607,6 +617,13 @@ class Simulation:
     @timed(TimingID.SPEED_MANAGEMENT)
     def _update_ship_year_costs(self) -> None:
         update_ship_year_costs(self.nodes.fleets, self._idx)
+
+    def _record_last_plans(self) -> None:
+        record_last_plans(self.nodes.fleets, self.timeline, self._idx)
+
+    def _record_booking_cap_prices(self) -> None:
+        for vessel in self.nodes.vessels.values():
+            record_booking_cap_prices(vessel, self._idx)
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _calibrate_ship_year_costs(self) -> None:
@@ -657,18 +674,22 @@ class Simulation:
         """
         Calculate the inputs of a bunkering run and verify the vessels it admits.
 
-        The shore-power potentials and cargo miles are rewritten during the step, and
-        the threshold adjustment of a bunkering LP rewrites the regulation inputs of
-        its years, so they are recalculated before each run. The fuel markets
-        the run clears are not: they change only where the producers do. The LP
-        takes energy demands as given, so the demands must fit the installed converter
-        power for it to be feasible.
+        The energy each vessel type books, the shore-power potentials and cargo miles
+        are rewritten during the step, and the threshold adjustment of a bunkering LP
+        rewrites the regulation inputs of its years, so they are recalculated before
+        each run. The fuel markets the run clears are not: they change only where the
+        producers do. The LP takes energy demands as given, so the demands must fit
+        the installed converter power for it to be feasible.
         """
+        self._book_energy(bunker)
         self._calculate_vessel_shore_power_limits()
         self._calculate_regulation_measures()
         self._calculate_regulation_bunkering_inputs()
 
         self._verify_power_capacity(bunker)
+
+    def _book_energy(self, bunker: BunkerAlgorithm) -> None:
+        book_energy(self.nodes.fleets, bunker.get_steps(self._idx))
 
     def _calculate_vessel_shore_power_limits(self) -> None:
         calculate_vessel_shore_power_limits(self.nodes.fleets, self._idx)
@@ -718,6 +739,14 @@ class Simulation:
             bunker.transfer_regulation_solution()
 
         bunker.transfer()
+
+        # read at the bookings and bins the LP solved with, before the next booking or
+        # rebuild of the bins replaces them
+        self._warn_negative_bookings(bunker)
+
+    def _warn_negative_bookings(self, bunker: BunkerAlgorithm) -> None:
+        dates = {block.idx: block.date for block in bunker.blocks}
+        warn_negative_bookings(self.nodes.fleets, dates, bunker.scope, bunker.date)
 
     @timed(TimingID.POLICY)
     def _adjust_regulation_thresholds(self, blocks: list[YearBlock]) -> list[YearBlock]:

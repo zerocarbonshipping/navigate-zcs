@@ -322,6 +322,8 @@ Each technology is installed on its own, whatever the others and the order of th
 
 A technology's saving is counted on top of what the vessels of its type already carry on average: it saves less where other technologies acting on the same energy demand are widely installed.
 
+The bunkering buys a vessel type's fuel for its energy demand. Where the vessels of a type carry different technologies, it may buy more, up to `booking_window`. Under [AllowSpeedManagement](#allowspeedmanagement), the bunkering counts the technologies installed since the last expected bunkering at the speeds that bunkering chose, so the fuel it buys at the speeds it chooses now can differ from the energy demand at those speeds, by `booking_error`. A fleet that [approximates](#allowtechnologyapproximation) its technologies has neither.
+
 * **Data type**: List of `Technology` nodes
 * **Example value**: `[Technology("name1"), Technology("name2")]`
 * **Default**: Not set. No technologies can be installed on the fleet's vessels.

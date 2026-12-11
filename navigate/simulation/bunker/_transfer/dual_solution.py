@@ -1,7 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Transfer the energy, shore-power and allowance prices, and the energy delivered."""
+"""
+Transfer the energy, shore-power and allowance prices, and the energy delivered.
+
+The energy delivered goes to the expected bunkering's expectations, and the energy
+burnt above a row's need to the results of the bunkering of the fleet as it stands.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +18,7 @@ from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.bunker._allowance import get_allowance_per_cargo_mile
 from navigate.simulation.bunker._solver import evaluate
 from navigate.simulation.bunker._year_weights import get_annual_dual
+from navigate.util import subtract
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._solver import Constraint
@@ -23,16 +29,20 @@ if TYPE_CHECKING:
 
 class EnergyRow(NamedTuple):
     """
-    An energy-conservation row of a vessel, with the paths its solution goes to.
+    An energy-conservation row of a vessel, its window and the paths of its solution.
 
-    The paths are written at the index of the row's year.
+    The window is read, and the paths are written, at the index of the row's year:
+    the price and energy delivered on the vessel's expectation, and the energy burnt
+    above the need on its results.
     """
 
     constraint: Constraint
     block: YearBlock
     vessel_count: float
+    window: FloatArray
     prices: FloatArray
     delivered: FloatArray
+    overburned: FloatArray
 
 
 def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
@@ -46,8 +56,8 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
     dual divided by that number is the price per vessel.
 
     The energy delivered is what fuel and shore power cover in the row, per vessel:
-    its right-hand side, the operating point's energy demand, changed by the work
-    the vessel type moved to its speed bins (``_moved_work``).
+    the energy the row needs at the solution (``calculate_need_at_solution``), and
+    what a row with a window burns above it.
 
     The price of a shore-power limit is the dual of its row, divided likewise: the
     change of the cost per GJ the limit rises by. It is zero or negative, and zero
@@ -58,8 +68,9 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
     divided likewise, times what the cargo-mile earns under each regulation
     (``_transfer_allowance_prices``). It is zero or negative.
 
-    A vessel type outside the year's block gets nothing: its prices and energies at
-    the year stay zero, as ``reset_expected_bunkering`` left them.
+    A vessel type the year's block holds is marked as held there. One outside it gets
+    nothing: its prices and energies at the year stay zero, and its mark unset, as
+    ``reset_expected_bunkering`` left them.
 
     Parameters
     ----------
@@ -75,14 +86,16 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
     for row in list_energy_rows(block):
         dual = get_annual_dual(alg, block, row.constraint)
+        need = calculate_need_at_solution(alg, row)
 
         row.prices[idx] = dual / row.vessel_count
-        row.delivered[idx] = _calculate_delivered(alg, block, row.constraint)
+        row.delivered[idx] = _calculate_delivered(alg, row, need)
 
     limits = block.shore_power_limit
 
     for v, vessel in block.vessels.items():
         expectation = vessel.expectation
+        expectation.in_expected_bunkering[idx] = True
 
         for p in vessel.route.get_stops():
             limit = limits.get((v, p))
@@ -90,6 +103,41 @@ def transfer_dual_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
             expectation.shore_power_limit_pi_port[p][idx] = dual / block.counts[v]
 
     _transfer_allowance_prices(alg, block)
+
+
+def transfer_overburned_energy(alg: BunkerAlgorithm, block: YearBlock) -> None:
+    """
+    Transfer the energy each vessel burnt above the need of its energy rows.
+
+    A row with a window may burn above its need, up to the window: it burns above
+    its need what it delivered (``_calculate_delivered``) beyond its need at the
+    solution, or beyond nothing where that need lies below zero. A row without a
+    window burns its need. The energy is summed per energy demand type over the
+    vessel's legs and port calls, for the bunkering of the fleet as it stands, which
+    writes the results.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    block
+        The year block.
+    """
+    if alg.scope != BunkerScopeID.EXISTING:
+        return
+
+    idx = block.idx
+    tolerance = alg.options.solution_tolerance
+
+    for row in list_energy_rows(block):
+        if row.window[idx] == 0.0:
+            continue
+
+        need = calculate_need_at_solution(alg, row)
+        delivered = _calculate_delivered(alg, row, need)
+        overburned = subtract(delivered, max(need, 0.0), tolerance=tolerance)
+
+        row.overburned[idx] += float(overburned)
 
 
 def list_energy_rows(block: YearBlock) -> list[EnergyRow]:
@@ -104,8 +152,8 @@ def list_energy_rows(block: YearBlock) -> list[EnergyRow]:
     Returns
     -------
     list[EnergyRow]
-        Each row with its year, its vessel's count and the paths of its price and
-        energy delivered.
+        Each row with its year, its vessel's count, its window and the paths of its
+        price, energy delivered and energy burnt above its need.
     """
     rows = []
 
@@ -117,54 +165,101 @@ def list_energy_rows(block: YearBlock) -> list[EnergyRow]:
         leg_positions[v] = {(i, e): leg for leg, (i, e) in enumerate(legs)}
 
     for (v, i, e, demand_type), constraint in block.energy_conservation_sea.items():
-        expectation = block.vessels[v].expectation
+        vessel = block.vessels[v]
+        expectation = vessel.expectation
         leg = leg_positions[v][i, e]
+        count = block.counts[v]
+        window = expectation.energy_window_sea[demand_type][leg]
         prices = expectation.energy_conservation_pi_sea[demand_type][leg]
         delivered = expectation.energy_delivered_sea[demand_type][leg]
+        overburned = vessel.results.overburned_energy[demand_type]
 
-        rows.append(EnergyRow(constraint, block, block.counts[v], prices, delivered))
+        rows.append(
+            EnergyRow(constraint, block, count, window, prices, delivered, overburned)
+        )
 
     for (v, p, demand_type), constraint in block.energy_conservation_port.items():
-        expectation = block.vessels[v].expectation
+        vessel = block.vessels[v]
+        expectation = vessel.expectation
+        count = block.counts[v]
+        window = expectation.energy_window_port[demand_type][p]
         prices = expectation.energy_conservation_pi_port[demand_type][p]
         delivered = expectation.energy_delivered_port[demand_type][p]
+        overburned = vessel.results.overburned_energy[demand_type]
 
-        rows.append(EnergyRow(constraint, block, block.counts[v], prices, delivered))
+        rows.append(
+            EnergyRow(constraint, block, count, window, prices, delivered, overburned)
+        )
 
     return rows
 
 
-def _calculate_delivered(
-    alg: BunkerAlgorithm, block: YearBlock, constraint: Constraint
-) -> float:
+def calculate_need_at_solution(alg: BunkerAlgorithm, row: EnergyRow) -> float:
     """
-    Calculate the energy fuel and shore power delivered in an energy-conservation row.
+    Calculate the energy an energy-conservation row needs at the solution.
 
     The moved work's terms stand on the left-hand side beside the fuel and shore
-    power, so these deliver the right-hand side less the terms' value; a row
-    without moved work delivers its right-hand side.
+    power, so the row needs its right-hand side, the need at the operating point,
+    less the terms' value; a row without moved work needs its right-hand side.
 
     Parameters
     ----------
     alg
         The algorithm instance.
-    block
-        The year block.
-    constraint
+    row
         The energy-conservation row.
+
+    Returns
+    -------
+    float
+        Energy needed, in GJ/year.
+    """
+    rhs = alg.model.rhs(row.constraint)
+    terms = row.block.moved_work_energy_terms.get(row.constraint)
+
+    if terms is None:
+        return rhs
+
+    return rhs - evaluate(alg.model, terms)
+
+
+def _calculate_delivered(alg: BunkerAlgorithm, row: EnergyRow, need: float) -> float:
+    """
+    Calculate the energy fuel and shore power delivered in an energy-conservation row.
+
+    A row without a window, an equality, delivers what it needs at the solution. A
+    row with one delivers that and what it burns above its need: the excess of its
+    activity over its right-hand side, zero within the solver's tolerance, which is
+    the tolerance the solver meets the row's bounds to.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    row
+        The energy-conservation row.
+    need
+        Energy the row needs at the solution (``calculate_need_at_solution``), in
+        GJ/year.
 
     Returns
     -------
     float
         Energy delivered, in GJ/year.
     """
-    rhs = alg.model.rhs(constraint)
-    terms = block.moved_work_energy_terms.get(constraint)
+    if row.window[row.block.idx] == 0.0:
+        return need
 
-    if terms is None:
-        return rhs
+    model = alg.model
+    rhs = model.rhs(row.constraint)
+    activity = model.activity(row.constraint)
+    tolerance = alg.options.solution_tolerance
 
-    return rhs - evaluate(alg.model, terms)
+    # the need plus the excess, not the activity less the moved work's terms: a row
+    # at its need then delivers that need to the bit, free of the solver's noise in
+    # its activity, as a row without a window does
+    excess = subtract(activity, rhs, tolerance=tolerance)
+    return need + float(excess)
 
 
 def _transfer_allowance_prices(alg: BunkerAlgorithm, block: YearBlock) -> None:

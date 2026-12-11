@@ -51,6 +51,7 @@ from navigate.simulation.fleet.technology_effect import (
     approximates_technology,
     calculate_retrofit_ratios,
     derive_fleet_technology,
+    transfer_booked_energy,
     transfer_residual_energy,
     update_fleet_energy_demand,
 )
@@ -327,7 +328,9 @@ def _rebuild_fleet_bins(fleet: Fleet, technology: FleetTechnology, idx: int) -> 
 
 def _transfer_mixed_operating_energy(vessel: Vessel, bins: SpeedBins, idx: int) -> None:
     """
-    Write the operating point's residual energy and potential as the mix of its bins'.
+    Write the operating point's energies and potential as the mix of its bins'.
+
+    The energies are the residual energy and the energy the bunkering LP books.
 
     Parameters
     ----------
@@ -345,7 +348,11 @@ def _transfer_mixed_operating_energy(vessel: Vessel, bins: SpeedBins, idx: int) 
     port = mix_per_key(bins.energy_port, shares)
     potential = bins.shore_power_potential_port @ shares
 
+    booked_sea_leg = mix_per_key(bins.booked_energy_sea_leg, shares)
+    booked_port = mix_per_key(bins.booked_energy_port, shares)
+
     transfer_residual_energy(vessel, sea, sea_leg, port, idx)
+    transfer_booked_energy(vessel, booked_sea_leg, booked_port, idx)
     vessel.expectation.shore_power_potential_port.at[idx:] = potential
 
 

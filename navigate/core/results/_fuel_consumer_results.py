@@ -36,6 +36,14 @@ class _FuelConsumerResults(BaseResults):
     energy_port: dict[EnergyDemandID, FloatArray] = result(Unit.GJ_PER_YEAR)
     energy: FloatArray = result(Unit.GJ_PER_YEAR)
 
+    # the booking of the energy rows of the bunkering of the fleet as it stands, per
+    # energy demand, at sea and in port: the energy booked less the energy demand,
+    # the energy burnt above the energy booked, and the window up to which a row may
+    # burn above it
+    booking_error: dict[EnergyDemandID, FloatArray] = result(Unit.GJ_PER_YEAR)
+    overburned_energy: dict[EnergyDemandID, FloatArray] = result(Unit.GJ_PER_YEAR)
+    booking_window: dict[EnergyDemandID, FloatArray] = result(Unit.GJ_PER_YEAR)
+
     # counterfactual raw energy: the year-0 raw energy intensity times the transport
     # work performed
     baseline_energy: FloatArray = result(Unit.GJ_PER_YEAR)
@@ -118,6 +126,10 @@ class _FuelConsumerResults(BaseResults):
         self.energy_sea = self._default_dict(EnergyDemandID)
         self.energy_port = self._default_dict(PORT_ENERGY_DEMANDS)
 
+        self.booking_error = self._default_dict(EnergyDemandID)
+        self.overburned_energy = self._default_dict(EnergyDemandID)
+        self.booking_window = self._default_dict(EnergyDemandID)
+
         self.consumed_mass = self._default_dict(fuels)
         self.converter_mass = self._default_nested_dict(FuelTypeID, fuels)
 
@@ -161,6 +173,10 @@ class _FuelConsumerResults(BaseResults):
 
         accumulate(self.energy_sea, results.energy_sea, weight)
         accumulate(self.energy_port, results.energy_port, weight)
+
+        accumulate(self.booking_error, results.booking_error, weight)
+        accumulate(self.overburned_energy, results.overburned_energy, weight)
+        accumulate(self.booking_window, results.booking_window, weight)
 
         accumulate(self.consumed_mass, results.consumed_mass, weight)
         accumulate(self.converter_mass, results.converter_mass, weight)

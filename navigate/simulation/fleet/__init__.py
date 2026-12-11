@@ -5,6 +5,11 @@
 
 from __future__ import annotations
 
+from navigate.simulation.fleet.booking import (
+    book_energy,
+    record_last_plans,
+    warn_negative_bookings,
+)
 from navigate.simulation.fleet.charter import (
     calculate_asset_charter,
     calculate_cargo_charter,
@@ -32,6 +37,7 @@ from navigate.simulation.fleet.post_process import (
 )
 from navigate.simulation.fleet.power import verify_power_capacity, verify_speed_limits
 from navigate.simulation.fleet.results import (
+    record_booking_cap_prices,
     record_fleet_results,
     record_vessel_results,
 )

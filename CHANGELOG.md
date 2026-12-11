@@ -33,6 +33,9 @@ change.
 - The plant attributes `SiteCapacity` and `SiteCapexFactor` give a plant type
   site tiers, bands of sites at a rising factor on its CAPEX that its orders
   use up; `plant.site_capex_factor` reports the factor of the cheapest left.
+- `booking_error`, `overburned_energy` and `booking_window`, of `vessel`, `fleet`
+  and `global`, and `vessel.booking_cap_price` report how the energy booked
+  differs from the energy demand; a warning names the rows booked below zero.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply
@@ -104,6 +107,12 @@ change.
   - A `TRANSPORT` or `TRANSPORT_NOMINAL` regulation holds such a vessel type to
     the allowance of its work at each speed the bunkering can choose, and its
     allowance, compliance and flexibility results are those of the speed sailed.
+- Where the vessels of a type carry different technologies, the bunkering may
+  buy fuel beyond their energy demand, up to `booking_window`, and under speed
+  management the fuel it buys can differ from the energy demand at the speeds it
+  chooses, by `booking_error` (`Technologies` in the fleet page). Results move
+  where a fleet with `Technologies` manages its speed, and where an expected
+  bunkering burns up to a window.
 - An infeasible bunkering problem:
   - names the date of the time step in its error message;
   - ends each constraint and variable name, in the message and in

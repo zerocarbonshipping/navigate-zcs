@@ -45,8 +45,11 @@ class _Expectation:
     ) -> PathListDict[K]:
         return PathListDict((key, self._path_list(count, default)) for key in keys)
 
+    def _flag_path(self) -> BoolArray:
+        return np.zeros(self.length, dtype=np.bool_)
+
     def _flag_paths[K](self, keys: Iterable[K]) -> dict[K, BoolArray]:
-        return {key: np.zeros(self.length, dtype=np.bool_) for key in keys}
+        return {key: self._flag_path() for key in keys}
 
     def _step_arrays(self) -> list[FloatArray]:
         return [np.zeros(0) for _ in range(self.length)]

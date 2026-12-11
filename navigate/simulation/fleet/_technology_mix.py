@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Technology mixes: the effects of their technologies and a vessel type's average mix.
+Technology mixes: the effects of their technologies and a vessel type's mixes.
 
 A technology mix is the share of a group of vessels carrying each of the fleet's
 technologies, one entry per technology in the fleet's technology order. The
@@ -24,6 +24,9 @@ from navigate.core.enum_ import EnergyDemandID
 from navigate.util import divide_nonzero
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.technology import Technology
     from navigate.core.types_ import CurveInput
@@ -153,3 +156,42 @@ def calculate_average_mix(fleet: Fleet, vessel_idx: int) -> FloatArray:
         count += increment.count
 
     return divide_nonzero(carrying, count)
+
+
+def count_vessels_per_mix(
+    increments: Sequence[VesselIncrement],
+) -> tuple[list[FloatArray], list[float]]:
+    """
+    Count the vessels of a type carrying each distinct technology mix.
+
+    A type's energy is the average over the mixes its cohorts carry, not the energy
+    of its average mix, as the cohorts differ by age. Cohorts carrying an identical
+    mix, as those split off one cohort do, are counted together so that the mix is
+    evaluated once; mixes a rounding residual apart are evaluated apart, to the same
+    energy.
+
+    Parameters
+    ----------
+    increments
+        Age cohorts of the vessel type.
+
+    Returns
+    -------
+    list[FloatArray]
+        The distinct mixes the cohorts carry, without those of empty cohorts.
+    list[float]
+        Vessels carrying each mix, summed over the cohorts, in vessels.
+    """
+    mixes: dict[bytes, FloatArray] = {}
+    counts: dict[bytes, float] = {}
+
+    for increment in increments:
+        mix = increment.technology_mix
+        key = mix.tobytes()
+
+        mixes[key] = mix
+        counts[key] = counts.get(key, 0.0) + increment.count
+
+    populated = [key for key, count in counts.items() if count > 0.0]
+
+    return [mixes[key] for key in populated], [counts[key] for key in populated]
