@@ -79,6 +79,7 @@ from navigate.simulation.bunker._constraints.tank_capacity import (
 )
 from navigate.simulation.bunker._costs import calculate_bunker_prices
 from navigate.simulation.bunker._energy_without_demand import (
+    find_rows_without_demand,
     transfer_energy_prices_without_demand,
 )
 from navigate.simulation.bunker._objectives import (
@@ -91,6 +92,7 @@ from navigate.simulation.bunker._optimize import check_solve_status, solve_lp
 from navigate.simulation.bunker._transfer.bunker import transfer_bunker
 from navigate.simulation.bunker._transfer.cargo_miles import transfer_cargo_miles
 from navigate.simulation.bunker._transfer.dual_solution import (
+    calculate_row_solutions,
     transfer_dual_solution,
     transfer_overburned_energy,
 )
@@ -134,6 +136,7 @@ if TYPE_CHECKING:
         Model,
         Solver,
     )
+    from navigate.simulation.bunker._transfer.dual_solution import EnergyRow
     from navigate.util import Timings
     from navigate.util.types_ import DateArray, FloatArray, FloatLike
 
@@ -346,21 +349,25 @@ class BunkerAlgorithm:
         over every year.
         """
         reset_spend_energy(self)
+        rows_without_demand: dict[str, list[EnergyRow]] = {}
 
         for block in self.blocks:
             prices = calculate_bunker_prices(self, block)
+            solutions = calculate_row_solutions(self, block)
 
             transfer_bunker(self, block, prices)
             transfer_fuel_market(self, block)
             transfer_spend(self, block)
             transfer_shore_power(self, block)
             transfer_moved_work_shares(self, block)
-            transfer_dual_solution(self, block)
-            transfer_overburned_energy(self, block)
+            transfer_dual_solution(self, block, solutions)
+            transfer_overburned_energy(self, block, solutions)
             transfer_orders(self, block)
 
+            rows_without_demand[block.date] = find_rows_without_demand(self, solutions)
+
         # last, as its solve leaves the model at another solution
-        transfer_energy_prices_without_demand(self)
+        transfer_energy_prices_without_demand(self, rows_without_demand)
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
         """

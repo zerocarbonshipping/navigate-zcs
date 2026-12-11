@@ -28,24 +28,18 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.simulation.fleet._speed_mix import calculate_vessel_mix, mix_per_key
-from navigate.simulation.fleet._trip import derive_reference_trip
 from navigate.simulation.fleet.operation import (
     Operations,
     calculate_operations,
     transfer_operations,
 )
-from navigate.simulation.fleet.power import calculate_speed_limits
 from navigate.simulation.fleet.ship_year_cost import awaits_calibration
 from navigate.simulation.fleet.speed_bins import (
     build_speed_bins,
     calculate_reaches,
     rebuild_bins,
 )
-from navigate.simulation.fleet.speed_range import (
-    calculate_mean_speed,
-    derive_speed_range,
-    mean_to_speeds,
-)
+from navigate.simulation.fleet.speed_range import calculate_mean_speed, mean_to_speeds
 from navigate.simulation.fleet.technology_effect import (
     FleetTechnology,
     approximates_technology,
@@ -58,17 +52,25 @@ from navigate.simulation.fleet.technology_effect import (
 from navigate.util import HOUR_TO_DAY, divide_nonzero
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.fleet._speed_mix import SpeedMix
+    from navigate.simulation.fleet.speed_range import SpeedLimits, SpeedRange
     from navigate.simulation.fleet.technology_effect import RetrofitRatios
     from navigate.util.types_ import FloatArray
 
 
-def update_operations(fleet: Fleet, vessel: Vessel, idx: int) -> None:
+def update_operations(
+    fleets: dict[str, Fleet],
+    speed_limits: Mapping[str, SpeedLimits],
+    speed_ranges: Mapping[str, SpeedRange],
+    idx: int,
+) -> None:
     """
-    Update a vessel's operational profile to the speeds its time-step starts at.
+    Update every vessel's operational profile to the speeds its time-step starts at.
 
     A vessel starts at the speeds its carried-over mean speed sets
     (``_find_start_mean``), or else at its route's speeds, held to its technical
@@ -77,29 +79,37 @@ def update_operations(fleet: Fleet, vessel: Vessel, idx: int) -> None:
 
     Parameters
     ----------
-    fleet
-        Fleet of the vessel.
-    vessel
-        Vessel whose operational profile is updated.
+    fleets
+        All fleets in the simulation.
+    speed_limits
+        Speed limits of each vessel at the time-step, by its name.
+    speed_ranges
+        Speed range of each vessel whose fleet manages its speed at the time-step, by
+        its name.
     idx
         Current time-step index.
     """
-    trip = derive_reference_trip(vessel.route)
-    mu_start = _find_start_mean(fleet, vessel)
+    for fleet in fleets.values():
+        for vessel in fleet.vessels:
+            limits = speed_limits[vessel.name]
+            trip = limits.trip
+            mu_start = _find_start_mean(fleet, vessel)
 
-    if mu_start is None:
-        speeds_min, speeds_max = calculate_speed_limits(vessel, trip)
-        speeds = np.clip(trip.speeds, speeds_min, speeds_max)
+            if mu_start is None:
+                speeds = np.clip(trip.speeds, limits.speeds_min, limits.speeds_max)
 
-    else:
-        speeds = mean_to_speeds(mu_start, derive_speed_range(vessel))
+            else:
+                speeds = mean_to_speeds(mu_start, speed_ranges[vessel.name])
 
-    operations = calculate_operations(vessel, trip, speeds)
-    transfer_operations(vessel, trip, operations, idx)
+            operations = calculate_operations(vessel, trip, speeds)
+            transfer_operations(vessel, trip, operations, idx)
 
 
 def calculate_speed_bins(
-    fleets: dict[str, Fleet], timeline: FloatArray, idx: int
+    fleets: dict[str, Fleet],
+    speed_ranges: Mapping[str, SpeedRange],
+    timeline: FloatArray,
+    idx: int,
 ) -> None:
     """
     Calculate the speed bins of every vessel for the expected bunkering.
@@ -113,6 +123,9 @@ def calculate_speed_bins(
     ----------
     fleets
         All fleets in the simulation.
+    speed_ranges
+        Speed range of each vessel whose fleet manages its speed at the time-step, by
+        its name.
     timeline
         Simulation timeline, in years.
     idx
@@ -122,14 +135,16 @@ def calculate_speed_bins(
 
     for fleet in fleets.values():
         if fleet.allow_speed_management:
-            _calculate_fleet_bins(fleet, ratios, timeline, idx)
+            _calculate_fleet_bins(fleet, ratios, speed_ranges, timeline, idx)
             continue
 
         for vessel in fleet.vessels:
             vessel.expectation.speed_bins = None
 
 
-def apply_speed_decisions(fleets: dict[str, Fleet], idx: int) -> None:
+def apply_speed_decisions(
+    fleets: dict[str, Fleet], speed_limits: Mapping[str, SpeedLimits], idx: int
+) -> None:
     """
     Make the speeds the expected bunkering of the time-step chose the year's operation.
 
@@ -144,6 +159,8 @@ def apply_speed_decisions(fleets: dict[str, Fleet], idx: int) -> None:
     ----------
     fleets
         All fleets in the simulation.
+    speed_limits
+        Speed limits of each vessel at the time-step, by its name.
     idx
         Current time-step index.
     """
@@ -154,13 +171,15 @@ def apply_speed_decisions(fleets: dict[str, Fleet], idx: int) -> None:
             if mix is None:
                 continue
 
-            trip = derive_reference_trip(vessel.route)
+            trip = speed_limits[vessel.name].trip
             operations = _mix_operations(mix)
 
             transfer_operations(vessel, trip, operations, idx)
 
 
-def rebuild_energy_demand(fleets: dict[str, Fleet], idx: int) -> None:
+def rebuild_energy_demand(
+    fleets: dict[str, Fleet], speed_ranges: Mapping[str, SpeedRange], idx: int
+) -> None:
     """
     Rebuild every vessel's energy demand at the technology the time-step left.
 
@@ -178,6 +197,9 @@ def rebuild_energy_demand(fleets: dict[str, Fleet], idx: int) -> None:
     ----------
     fleets
         All fleets in the simulation.
+    speed_ranges
+        Speed range of each vessel whose fleet manages its speed at the time-step, by
+        its name.
     idx
         Current time-step index.
     """
@@ -185,7 +207,7 @@ def rebuild_energy_demand(fleets: dict[str, Fleet], idx: int) -> None:
         if not approximates_technology(fleet):
             technology = derive_fleet_technology(fleet, None)
             update_fleet_energy_demand(fleet, technology, idx)
-            _rebuild_fleet_bins(fleet, technology, idx)
+            _rebuild_fleet_bins(fleet, technology, speed_ranges, idx)
 
     ratios = calculate_retrofit_ratios(fleets, idx)
 
@@ -193,10 +215,12 @@ def rebuild_energy_demand(fleets: dict[str, Fleet], idx: int) -> None:
         if approximates_technology(fleet):
             technology = derive_fleet_technology(fleet, ratios)
             update_fleet_energy_demand(fleet, technology, idx)
-            _rebuild_fleet_bins(fleet, technology, idx)
+            _rebuild_fleet_bins(fleet, technology, speed_ranges, idx)
 
 
-def record_speed_decisions(fleets: dict[str, Fleet], idx: int) -> None:
+def record_speed_decisions(
+    fleets: dict[str, Fleet], speed_ranges: Mapping[str, SpeedRange], idx: int
+) -> None:
     """
     Record the speeds the existing bunkering sailed, and carry them to the next step.
 
@@ -208,6 +232,9 @@ def record_speed_decisions(fleets: dict[str, Fleet], idx: int) -> None:
     ----------
     fleets
         All fleets in the simulation.
+    speed_ranges
+        Speed range of each vessel whose fleet manages its speed at the time-step, by
+        its name.
     idx
         Current time-step index.
     """
@@ -218,7 +245,8 @@ def record_speed_decisions(fleets: dict[str, Fleet], idx: int) -> None:
             _carry_over_speed(vessel, mix)
 
             if fleet.allow_speed_management:
-                _record_speed_results(vessel, mix, idx)
+                speed_range = speed_ranges[vessel.name]
+                _record_speed_results(vessel, speed_range, mix, idx)
 
 
 def _find_start_mean(fleet: Fleet, vessel: Vessel) -> float | None:
@@ -252,7 +280,11 @@ def _find_start_mean(fleet: Fleet, vessel: Vessel) -> float | None:
 
 
 def _calculate_fleet_bins(
-    fleet: Fleet, ratios: RetrofitRatios, timeline: FloatArray, idx: int
+    fleet: Fleet,
+    ratios: RetrofitRatios,
+    speed_ranges: Mapping[str, SpeedRange],
+    timeline: FloatArray,
+    idx: int,
 ) -> None:
     """
     Calculate the speed bins of every vessel of a fleet that manages its speed.
@@ -267,6 +299,9 @@ def _calculate_fleet_bins(
     ratios
         Ratio of residual to operational energy over the retrofit fleets per energy
         demand type, at sea and in port, fraction.
+    speed_ranges
+        Speed range of each vessel whose fleet manages its speed at the time-step, by
+        its name.
     timeline
         Simulation timeline, in years.
     idx
@@ -282,7 +317,7 @@ def _calculate_fleet_bins(
             expectation.speed_bins = None
             continue
 
-        speed_range = derive_speed_range(vessel)
+        speed_range = speed_ranges[vessel.name]
         mu_carried = _find_start_mean(fleet, vessel)
         mu_start = speed_range.mu_route if mu_carried is None else mu_carried
 
@@ -298,7 +333,12 @@ def _calculate_fleet_bins(
         )
 
 
-def _rebuild_fleet_bins(fleet: Fleet, technology: FleetTechnology, idx: int) -> None:
+def _rebuild_fleet_bins(
+    fleet: Fleet,
+    technology: FleetTechnology,
+    speed_ranges: Mapping[str, SpeedRange],
+    idx: int,
+) -> None:
     """
     Rebuild the speed bins of every vessel of a fleet around the mix chosen.
 
@@ -308,6 +348,9 @@ def _rebuild_fleet_bins(fleet: Fleet, technology: FleetTechnology, idx: int) -> 
         Fleet whose vessels' bins are rebuilt.
     technology
         How the fleet's technology acts on the energy of its vessels.
+    speed_ranges
+        Speed range of each vessel whose fleet manages its speed at the time-step, by
+        its name.
     idx
         Current time-step index.
     """
@@ -317,7 +360,7 @@ def _rebuild_fleet_bins(fleet: Fleet, technology: FleetTechnology, idx: int) -> 
         if mix is None:
             continue
 
-        speed_range = derive_speed_range(vessel)
+        speed_range = speed_ranges[vessel.name]
         bins = rebuild_bins(
             vessel, technology, increments, speed_range, mix.bins, mix.time_shares
         )
@@ -425,7 +468,9 @@ def _carry_over_speed(vessel: Vessel, mix: SpeedMix | None) -> None:
     vessel.expectation.speed_mean_unclipped = mu_sailed
 
 
-def _record_speed_results(vessel: Vessel, mix: SpeedMix | None, idx: int) -> None:
+def _record_speed_results(
+    vessel: Vessel, speed_range: SpeedRange, mix: SpeedMix | None, idx: int
+) -> None:
     """
     Record the speeds a vessel type sailed in the existing bunkering.
 
@@ -438,13 +483,15 @@ def _record_speed_results(vessel: Vessel, mix: SpeedMix | None, idx: int) -> Non
     ----------
     vessel
         Vessel type recorded.
+    speed_range
+        Speed range of the vessel type at the time-step.
     mix
         Mix of its bins the existing bunkering sailed; None where it had none.
     idx
         Current time-step index.
     """
-    speed_range = derive_speed_range(vessel)
-    sailed = speed_range.trip.sailed
+    limits = speed_range.limits
+    sailed = limits.trip.sailed
 
     if mix is None:
         speeds = np.array(vessel.expectation.speeds_condition.at[idx], dtype=float)
@@ -460,8 +507,8 @@ def _record_speed_results(vessel: Vessel, mix: SpeedMix | None, idx: int) -> Non
 
     results = vessel.results
 
-    results.minimum_speed[idx] = np.min(speed_range.speeds_min[sailed])
-    results.maximum_speed[idx] = np.max(speed_range.speeds_max[sailed])
+    results.minimum_speed[idx] = np.min(limits.speeds_min[sailed])
+    results.maximum_speed[idx] = np.max(limits.speeds_max[sailed])
     results.actual_speed[idx] = speed_mean
     results.lowest_speed[idx] = np.min(speeds_sailed[sailed])
     results.highest_speed[idx] = np.max(speeds_sailed[sailed])

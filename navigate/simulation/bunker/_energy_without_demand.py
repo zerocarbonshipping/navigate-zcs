@@ -10,14 +10,15 @@ from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import BunkerScopeID, SolveStatusID
 from navigate.simulation.bunker._optimize import solve_lp
-from navigate.simulation.bunker._transfer.dual_solution import (
-    calculate_need_at_solution,
-    list_energy_rows,
-)
 from navigate.simulation.bunker._year_weights import get_annual_dual
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._transfer.dual_solution import EnergyRow
+    from collections.abc import Mapping
+
+    from navigate.simulation.bunker._transfer.dual_solution import (
+        EnergyRow,
+        RowSolution,
+    )
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 logger = logging.getLogger(__name__)
@@ -28,22 +29,58 @@ logger = logging.getLogger(__name__)
 _FIRST_DEMAND = 1.0
 
 
-def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
+def find_rows_without_demand(
+    alg: BunkerAlgorithm, solutions: list[RowSolution]
+) -> list[EnergyRow]:
+    """
+    Find the energy rows of a year that need and deliver no energy at the solution.
+
+    A row is without demand where the energy it needs and the energy it delivers
+    (``calculate_row_solutions``) are both zero to the solver's tolerance, which is
+    the tolerance the solver meets the row's bounds to: no need at the operating
+    point, none either at the speed bins the vessel type moved work to, and none
+    burnt. Only the expected scope transfers energy prices, so the existing scope
+    finds none.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    solutions
+        The year's energy rows at the solution (``calculate_row_solutions``).
+
+    Returns
+    -------
+    list[EnergyRow]
+        The rows without demand.
+    """
+    if alg.scope != BunkerScopeID.EXPECTED:
+        return []
+
+    tolerance = alg.options.solution_tolerance
+    rows = []
+
+    for row, need, delivered in solutions:
+        if abs(need) < tolerance and delivered < tolerance:
+            rows.append(row)
+
+    return rows
+
+
+def transfer_energy_prices_without_demand(
+    alg: BunkerAlgorithm, rows_without_demand: Mapping[str, list[EnergyRow]]
+) -> None:
     """
     Price the energy of the rows without demand at the cost of their first GJ.
 
-    A row is without demand where, at the solution, the energy it needs
-    (``calculate_need_at_solution``) and the energy ``transfer_dual_solution`` wrote
-    as delivered are both zero to the solver's tolerance, which is the tolerance the
-    solver meets the row's bounds to: no need at the operating point, none either
-    at the speed bins the vessel type moved work to, and none burnt. Every price up
-    to the cost of the first GJ is then an optimal dual of the row, and the solve
-    may end at any of them, zero included; the fleet reads the price as what a GJ
-    more there would cost. The LP is solved once more with a GJ a year more
-    demanded on each such row, and the rows' duals there are their prices
-    (``_price_rows``). Two kinds of row keep the price of the first solve: one that
-    burns energy in its window above a zero need, which that energy prices, and one
-    whose need lies below zero, which a GJ more would not bring to its first GJ.
+    Every price of a row without demand (``find_rows_without_demand``) up to the
+    cost of the first GJ is an optimal dual of the row, and the solve may end at any
+    of them, zero included; the fleet reads the price as what a GJ more there would
+    cost. The LP is solved once more with a GJ a year more demanded on each such
+    row, and the rows' duals there are their prices (``_price_rows``). Two kinds of
+    row keep the price of the first solve: one that burns energy in its window above
+    a zero need, which that energy prices, and one whose need lies below zero, which
+    a GJ more would not bring to its first GJ.
 
     The rows of a year are raised together, so where the cheapest supply left in the
     year is less than what they demand together, their prices are those of the next
@@ -69,26 +106,17 @@ def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
     that year alone costs, the other years held, so years that share an order each
     count its capital charge in full, and their prices are not one dual solution as
     the joint solve's are. The rows of a year whose solve does not end optimal keep
-    the prices of the first solve, which a log line names. Only the expected scope
-    transfers energy prices.
+    the prices of the first solve, which a log line names.
 
     Parameters
     ----------
     alg
         The algorithm instance.
+    rows_without_demand
+        The rows without demand of each year, by its date.
     """
-    if alg.scope != BunkerScopeID.EXPECTED:
-        return
-
-    rows_per_year: dict[str, list[EnergyRow]] = {}
-
-    for block in alg.blocks:
-        rows = list_energy_rows(block)
-        rows = [row for row in rows if _is_without_demand(alg, row)]
-
-        if rows:
-            rows_per_year[block.date] = rows
-
+    # only a year with such rows is priced on its own
+    rows_per_year = {date: rows for date, rows in rows_without_demand.items() if rows}
     every_row = [row for rows in rows_per_year.values() for row in rows]
 
     if not every_row:
@@ -125,31 +153,6 @@ def transfer_energy_prices_without_demand(alg: BunkerAlgorithm) -> None:
                 f"{date} ({year_status.name})" for date, year_status in kept.items()
             ),
         )
-
-
-def _is_without_demand(alg: BunkerAlgorithm, row: EnergyRow) -> bool:
-    """
-    Check whether an energy row needs and delivers no energy at the solution.
-
-    Parameters
-    ----------
-    alg
-        The algorithm instance.
-    row
-        The energy-conservation row.
-
-    Returns
-    -------
-    bool
-        Whether the energy it needs lies within the solver's tolerance of zero, and
-        the energy it delivered below it.
-    """
-    tolerance = alg.options.solution_tolerance
-
-    need = calculate_need_at_solution(alg, row)
-    delivered = row.delivered[row.block.idx]
-
-    return abs(need) < tolerance and delivered < tolerance
 
 
 def _price_rows(alg: BunkerAlgorithm, rows: list[EnergyRow]) -> SolveStatusID:

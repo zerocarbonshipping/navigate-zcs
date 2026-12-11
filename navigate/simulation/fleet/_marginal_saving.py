@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.simulation.fleet._residual_energy import calculate_mix_energy
+from navigate.simulation.fleet._residual_energy import calculate_mix_energies
 from navigate.simulation.fleet._trip import sum_energy_per_leg
 from navigate.simulation.fleet.shore_power import calculate_shore_power_limit
 
@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from navigate.core.enum_ import EnergyDemandID
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.fleet._residual_energy import MixEnergies
     from navigate.simulation.fleet._technology_mix import TechnologyEffects
     from navigate.simulation.fleet._trip import ConditionLegs
     from navigate.util.types_ import FloatArray, FloatLike
@@ -78,8 +79,10 @@ def calculate_marginal_technology_saving(
     mix_off[technology_idx] = 0.0
     mix_on[technology_idx] = 1.0
 
-    inputs_off = _calculate_lp_inputs(vessel, condition_legs, effects, mix_off, idx)
-    inputs_on = _calculate_lp_inputs(vessel, condition_legs, effects, mix_on, idx)
+    energies = _calculate_mix_energies(vessel, effects, [mix_off, mix_on], idx)
+
+    inputs_off = _calculate_lp_inputs(vessel, condition_legs, energies, 0, idx)
+    inputs_on = _calculate_lp_inputs(vessel, condition_legs, energies, 1, idx)
 
     sea_off, port_off, limit_off = inputs_off
     sea_on, port_on, limit_on = inputs_on
@@ -96,11 +99,49 @@ def calculate_marginal_technology_saving(
     return np.asarray(saving_sea + saving_port + saving_limit)
 
 
+def _calculate_mix_energies(
+    vessel: Vessel,
+    effects: TechnologyEffects,
+    mixes: Sequence[FloatArray],
+    idx: slice,
+) -> MixEnergies:
+    """
+    Calculate the residual energy of mixes at a vessel's operations at time-steps.
+
+    Parameters
+    ----------
+    vessel
+        Vessel on which the mixes are evaluated.
+    effects
+        Effects of the fleet's technologies.
+    mixes
+        Share of the vessels carrying each technology, fraction, of each mix.
+    idx
+        Time-steps of the evaluation.
+
+    Returns
+    -------
+    MixEnergies
+        Energy and potential of the states of the mixes, the step axis first.
+    """
+    expectation = vessel.expectation
+
+    demand_sea = _stack_steps(expectation.operational_energy_sea_condition.at[idx])
+    demand_port = _stack_steps(expectation.operational_energy_port.at[idx])
+
+    times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
+    times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
+
+    return calculate_mix_energies(
+        vessel, effects, mixes, demand_sea, demand_port, times_sea, times_port
+    )
+
+
 def _calculate_lp_inputs(
     vessel: Vessel,
     condition_legs: ConditionLegs,
-    effects: TechnologyEffects,
-    mix: FloatArray,
+    energies: MixEnergies,
+    group: int,
     idx: slice,
 ) -> tuple[
     dict[EnergyDemandID, FloatArray],
@@ -116,10 +157,10 @@ def _calculate_lp_inputs(
         Vessel on which the mix is evaluated.
     condition_legs
         Leg of each sailing condition of the vessel's route.
-    effects
-        Effects of the fleet's technologies.
-    mix
-        Share of the vessels carrying each technology, fraction.
+    energies
+        Energies of the mixes evaluated, among them the mix.
+    group
+        Index of the mix among the energies' mixes.
     idx
         Time-steps of the evaluation.
 
@@ -134,24 +175,7 @@ def _calculate_lp_inputs(
     list[FloatArray]
         Shore-power limit per port, in GJ/year.
     """
-    expectation = vessel.expectation
-
-    demand_sea = _stack_steps(expectation.operational_energy_sea_condition.at[idx])
-    demand_port = _stack_steps(expectation.operational_energy_port.at[idx])
-
-    times_sea = np.asarray(expectation.time_sea_condition.at[idx], dtype=float)
-    times_port = np.asarray(expectation.time_port.at[idx], dtype=float)
-
-    sea, port, potential = calculate_mix_energy(
-        vessel,
-        effects,
-        [mix],
-        [1.0],
-        demand_sea,
-        demand_port,
-        times_sea,
-        times_port,
-    )
+    sea, port, potential = energies.average([group], [1.0])
 
     sea_leg = sum_energy_per_leg(condition_legs, sea)
     limit = calculate_shore_power_limit(vessel, potential, idx)
