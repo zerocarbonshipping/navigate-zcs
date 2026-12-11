@@ -196,7 +196,9 @@ Fleet, fuel and policy share a file layout:
   and the step commits those of its own year, then delivers and decommissions,
   so the plants in service are those it foresaw, those delivered within the
   step included.
-- `results.py` records results at the end of each step.
+- `results.py` records results at the end of each step, except one read off a
+  value the step replaces before then, which it records before the value is
+  replaced.
 - `post_process.py` derives results from the time steps' results after the
   run.
 

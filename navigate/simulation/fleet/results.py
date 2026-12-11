@@ -212,7 +212,7 @@ def _transfer_technology_uptake(fleet: Fleet, idx: int) -> None:
 
 def record_vessel_results(vessel: Vessel, idx: int) -> None:
     """
-    Write the vessel's lifetime, lead time, energy prices and booking to its results.
+    Write the vessel's lifetime, lead time, shadow price and booking to its results.
 
     The booking is that of the bunkering of the fleet as it stands.
 
@@ -237,11 +237,29 @@ def record_vessel_results(vessel: Vessel, idx: int) -> None:
     for key, value in sum_booking_windows(vessel, idx).items():
         results.booking_window[key][idx] = value
 
-    # the cap's price is the expected bunkering's, which prices a type only in a year
-    # it holds it, and does not run at the first time-step
-    if expectation.in_expected_bunkering[idx]:
-        for key, value in _calculate_booking_cap_prices(expectation, idx).items():
-            results.booking_cap_price[key][idx] = value
+
+def record_booking_cap_prices(vessel: Vessel, idx: int) -> None:
+    """
+    Write the price of the vessel's booking windows in the expected bunkering.
+
+    The price pairs that bunkering's prices with the windows its rows were booked
+    with, which the booking of the existing bunkering replaces: it is written right
+    after the expected bunkering, and only where that bunkering held the vessel type
+    in the time-step's year, as it prices a type only there.
+
+    Parameters
+    ----------
+    vessel
+        Vessel whose results are written.
+    idx
+        Current time-step index.
+    """
+    expectation = vessel.expectation
+    if not expectation.in_expected_bunkering[idx]:
+        return
+
+    for key, value in _calculate_booking_cap_prices(expectation, idx).items():
+        vessel.results.booking_cap_price[key][idx] = value
 
 
 def _calculate_energy_shadow_price(expectation: VesselExpectation, idx: int) -> float:
@@ -285,15 +303,13 @@ def _calculate_booking_cap_prices(
 
     A window caps what its row may burn above its need, and a row burning up to it
     has a negative energy price. The cap's price is the negated price where it is
-    negative, averaged over the legs and ports by the window, the expected
-    bunkering's price paired with the window of the bunkering of the fleet as it
-    stands.
+    negative, averaged over the legs and ports by the window.
 
     Parameters
     ----------
     expectation
         Expectation of the vessel, holding the expected bunkering's energy prices and
-        the windows.
+        the windows its rows were booked with.
     idx
         Current time-step index.
 

@@ -37,6 +37,7 @@ from navigate.simulation.fleet.post_process import (
 )
 from navigate.simulation.fleet.power import verify_power_capacity, verify_speed_limits
 from navigate.simulation.fleet.results import (
+    record_booking_cap_prices,
     record_fleet_results,
     record_vessel_results,
 )

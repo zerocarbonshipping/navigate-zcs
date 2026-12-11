@@ -47,6 +47,7 @@ from navigate.simulation.fleet import (
     perform_primary_scrapping,
     perform_technology_installation,
     rebuild_energy_demand,
+    record_booking_cap_prices,
     record_fleet_results,
     record_last_plans,
     record_speed_decisions,
@@ -586,8 +587,10 @@ class Simulation:
         self._perform_expected_bunkering()
 
         # the plan is taken from the groups the bunkering ran with, before the
-        # technology installation and the evolution change them
+        # technology installation and the evolution change them, and the cap price
+        # from the windows it ran with, before the existing booking replaces them
         self._record_last_plans()
+        self._record_booking_cap_prices()
 
         # the calibration prices the bins at the technology the bunkering ran with,
         # and the speeds chosen are applied at the technology installed
@@ -617,6 +620,10 @@ class Simulation:
 
     def _record_last_plans(self) -> None:
         record_last_plans(self.nodes.fleets, self.timeline, self._idx)
+
+    def _record_booking_cap_prices(self) -> None:
+        for vessel in self.nodes.vessels.values():
+            record_booking_cap_prices(vessel, self._idx)
 
     @timed(TimingID.SPEED_MANAGEMENT)
     def _calibrate_ship_year_costs(self) -> None:
