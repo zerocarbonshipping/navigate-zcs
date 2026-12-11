@@ -101,6 +101,11 @@ the second step, building the deck without it and adding no policy. Again on
 same two cases passed (PASS, the Capesize rebuild on Haiku); the rebuild from the
 full prompt did not offer the levy step, which the guide now ties to the prompt
 as well as the case sheet.
+2026-12-11, with the policy in a `Policy:` line of its own (STEP 2's second box),
+the same two cases' first stage passed: Haiku built the library's EU ETS and
+FuelEU into the tanker deck (6,248 kt CO2e in 2026, 3,948 in 2050; it read the
+whole bank, not only the index and one entry), and Sonnet left the levy for the
+second step and offered it (4,048 and 5,592 kt, chain D's numbers).
 
 **The study.** 300 Panamax bulk carriers (about 80,000 DWT) carry copper
 concentrate from San Antonio, Chile, to Rotterdam via the Panama Canal, 2026 to

@@ -128,7 +128,8 @@ def main() -> int:
     if run:
         return check_run_read()
     print_map()
-    print("the case is copied and named: change only its .inc files, and never copy, rename or move its files")
+    print("the case is copied and named: change only what the case sheet changes (its .inc files; for a part it removes,"
+          " also delete that part's files and the .nav lines that load them), and never copy, rename or move its files")
     return 0
 
 
