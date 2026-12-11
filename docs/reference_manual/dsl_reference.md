@@ -288,11 +288,11 @@ navigate --check -d <data_dir>
 The check reads the folder the way decks read it, up to building the nodes:
 
 - every default node alone, as a deck that names only that node reads it: its file, the default nodes it references, and theirs in turn;
-- every module together, loaded by `<data_dir>/modules.nav` in its order. A module may apply to the nodes the modules before it declare, as `DefaultCalibration` does with `Port "*" { ... }`, so the order matters, and `modules.nav` must load every module of the folder. Every node the modules declare is checked, whether or not a top-level node uses it.
+- every module together, loaded by `<data_dir>/modules.nav` in its order. A module may apply to the nodes the modules before it declare, as `DefaultCalibration` does with `Port "*" { ... }`, so the order matters, and `modules.nav` must load every module of the folder. It also loads modules a deck loads as alternatives, such as `DefaultFleet` and `DefaultFleetInternational`, side by side, so alternatives never declare a node of the same name: loaded together, the two bodies would merge into one node no deck reads. Every node the modules declare is checked, whether or not a top-level node uses it.
 
 It prints two lists:
 
-- **Errors**: the errors a deck reading these nodes or modules stops at, each as a run reports it, with the file and line. Each default node, and the modules together, stop at their first error, as a run does; an error several default nodes meet is listed once.
+- **Errors**: the errors a deck reading these nodes or modules stops at, each as a run reports it, with the file and line, and the files named by their path in `<data_dir>`. A reference to a node the folder lacks is listed wherever it is written; any other error stops its default node, or the modules, at the first, as a run does. An error several default nodes meet is listed once.
 - **Unused**: each default calculator (`Variable`, `Forecast`, `Timetable`, `Curve`, `Surface`) that no other default node and no module references. A deck may still reference it. The list is left out when an error stopped a file from being read to its end, as what that file references is then unknown.
 
 The check exits with 1 if it lists an error, and with 0 otherwise.

@@ -15,7 +15,9 @@ It is model content under CC-BY-4.0, not code.
   with `Load`, its name in snake_case (`DefaultFleet` is
   `default_fleet.inc`). `modules.nav` loads every module, in an order they
   load in together: a new module gets its `Load` there, or
-  `navigate --check` fails.
+  `navigate --check` fails. It loads alternatives, such as `DefaultFleet`
+  and `DefaultFleetInternational`, side by side, so alternatives never
+  declare a node of the same name.
 - A deck may name a default node without loading any module, so a default
   node references only default nodes. A node that needs what a module
   declares or copies, such as the regional Plants of `DefaultPlant`, is

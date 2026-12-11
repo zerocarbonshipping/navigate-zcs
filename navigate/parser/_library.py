@@ -32,6 +32,11 @@ class Library:
     def __init__(self, data_dir: Path | None) -> None:
         self._root: Path | None = data_dir.resolve() if data_dir is not None else None
 
+    @property
+    def is_given(self) -> bool:
+        """Whether an assumptions folder was given."""
+        return self._root is not None
+
     def default_file(self, node_type: NodeTypeID, name: str) -> Path | None:
         """Return a default node's file, or None if the library has none."""
         return self._file("defaults", str(node_type), f"{name}.inc")

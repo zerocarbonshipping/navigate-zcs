@@ -27,15 +27,20 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import NodeTypeID
+from navigate.exceptions import CombinedDeckError
 from navigate.parser._collect import Origin, matching
 from navigate.parser._syntax import Assignment, bulleted, item_references
 
 if TYPE_CHECKING:
     from collections.abc import Collection
 
+    from navigate.exceptions import DeckError
     from navigate.parser._collect import Collector, Declaration, EventBlock, Key
     from navigate.parser._resolve import BoundEvent
-    from navigate.parser._syntax import BodyItem
+    from navigate.parser._syntax import BodyItem, SourceLocation
+
+    # a concrete reference no declaration matches: where, and to what
+    Missing = tuple[SourceLocation, NodeTypeID, str]
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +103,8 @@ def prune(
     Raises
     ------
     DeckError
-        If a reached node references a name the deck and the library lack.
+        If a reached node references a name the deck and the library lack;
+        a ``CombinedDeckError`` if several do, listing each.
     """
     if roots is None:
         roots = [key for key in collector.declarations if key[0] in ROOT_TYPES]
@@ -126,6 +132,7 @@ def _reach(
 
     reached = set(roots)
     frontier = list(reached)
+    missing: list[Missing] = []
 
     while frontier:
         key = frontier.pop()
@@ -135,19 +142,30 @@ def _reach(
         for block in blocks_of.get(key, []):
             items.extend(block.body)
 
-        for target in _referenced(collector, declaration.node_type, items):
+        targets = _referenced(collector, declaration.node_type, items, missing)
+        for target in targets:
             if target not in reached:
                 reached.add(target)
                 frontier.append(target)
+
+    if missing:
+        raise _missing_error(collector, missing)
 
     return reached
 
 
 def _referenced(
-    collector: Collector, holder_type: NodeTypeID, items: list[BodyItem]
+    collector: Collector,
+    holder_type: NodeTypeID,
+    items: list[BodyItem],
+    missing: list[Missing],
 ) -> list[Key]:
-    """Return the declarations the items of a node make part of the simulation."""
-    library = collector.library
+    """
+    Return the declarations the items of a node make part of the simulation.
+
+    A concrete reference to a name the deck and the library lack is added to
+    ``missing``.
+    """
     declarations = collector.declarations
     referenced: list[Key] = []
 
@@ -160,11 +178,42 @@ def _referenced(
 
             targets = matching(declarations, node_type, name)
             if not targets and not reference.is_wildcard:
-                raise library.missing_default_error(node_type, name, item.source)
+                missing.append((item.source, node_type, name))
 
             referenced.extend(targets)
 
     return referenced
+
+
+def _missing_error(collector: Collector, missing: list[Missing]) -> DeckError:
+    """
+    Build the error for every missing reference, by file and line.
+
+    A file two deck lines read holds its references once: the first deck line
+    names them. With no assumptions folder given, the first reference stands
+    for all, as its error says how to give one.
+    """
+    by_place: dict[tuple[str, int, str, str], Missing] = {}
+    for source, node_type, name in sorted(missing, key=_place):
+        place = (source.file, source.line, str(node_type), name)
+        by_place.setdefault(place, (source, node_type, name))
+
+    library = collector.library
+    errors = [
+        library.missing_default_error(node_type, name, source)
+        for source, node_type, name in by_place.values()
+    ]
+
+    if len(errors) == 1 or not library.is_given:
+        return errors[0]
+
+    return CombinedDeckError(errors)
+
+
+def _place(missing: Missing) -> tuple[str, int, str, str, int]:
+    """Order missing references by file, line, node and deck line."""
+    source, node_type, name = missing
+    return (source.file, source.line, str(node_type), name, source.deck_line)
 
 
 def _is_activating(holder_type: NodeTypeID, item: BodyItem) -> bool:

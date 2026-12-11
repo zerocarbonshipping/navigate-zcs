@@ -26,6 +26,23 @@ class DeckError(NavigateError):
     """
 
 
+class CombinedDeckError(DeckError):
+    """
+    Raised for several mistakes in the input deck, found together.
+
+    The message lists each mistake's own message on a line of its own.
+
+    Parameters
+    ----------
+    errors
+        The mistakes, in the order they are listed.
+    """
+
+    def __init__(self, errors: list[DeckError]) -> None:
+        super().__init__("\n".join(map(str, errors)))
+        self.errors = errors
+
+
 class DeckInsufficientError(NavigateError):
     """Raised if the deck contains insufficient information to run a simulation."""
 

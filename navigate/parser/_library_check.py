@@ -14,17 +14,20 @@ takes each through a run's phases before the build:
   the modules declare. A module that ``modules.nav`` does not load is an
   error.
 
-Each of these stops at its first error, as a run does. A default calculator
-that none of them reads, other than itself, is unused.
+Each of these stops at its first error, as a run does, except that every
+reference to a node the folder lacks is listed, not only the first. A default
+calculator that none of them reads, other than itself, is unused. A file is
+named by its path in the folder.
 """
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from navigate.core.node_type import CALCULATOR_TYPES
-from navigate.exceptions import DeckError
+from navigate.exceptions import CombinedDeckError, DeckError
 from navigate.parser._collect import Collector, Origin
 from navigate.parser._library import Library
 from navigate.parser._prune import prune
@@ -111,7 +114,7 @@ def check_library(data_dir: Path) -> LibraryCheck:
             errors.extend(_prune_from(collector, _declared_by_modules(collector)))
 
     # a node many default nodes read fails each of them alike
-    distinct = list(dict.fromkeys(errors))
+    distinct = [_in_folder(error, data_dir) for error in dict.fromkeys(errors)]
 
     unused = _unused_calculators(defaults, used) if all_read else None
 
@@ -123,7 +126,7 @@ def _read_default(collector: Collector, key: Key) -> list[str]:
     try:
         collector.read_default(key)
     except DeckError as error:
-        return [str(error)]
+        return _messages(error)
 
     return []
 
@@ -137,7 +140,7 @@ def _read_modules(collector: Collector, modules: list[Path]) -> list[str]:
     try:
         collector.read_deck(deck)
     except DeckError as error:
-        return [str(error)]
+        return _messages(error)
 
     unloaded = [path for path in modules if path not in collector.modules]
     return [f"modules.nav does not load the module '{path}'." for path in unloaded]
@@ -150,9 +153,20 @@ def _prune_from(collector: Collector, roots: list[Key]) -> list[str]:
         pruning = prune(collector, events, roots)
         check_pinned_calculators(collector, pruning.kept, pruning.events)
     except DeckError as error:
-        return [str(error)]
+        return _messages(error)
 
     return []
+
+
+def _messages(error: DeckError) -> list[str]:
+    """Return the message of each mistake an error reports."""
+    errors = error.errors if isinstance(error, CombinedDeckError) else [error]
+    return [str(each) for each in errors]
+
+
+def _in_folder(message: str, data_dir: Path) -> str:
+    """Name the files of the folder in a message by their path in it."""
+    return message.replace(f"'{data_dir.resolve()}{os.sep}", "'")
 
 
 def _declared_by_modules(collector: Collector) -> list[Key]:

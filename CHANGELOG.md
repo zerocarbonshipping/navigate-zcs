@@ -23,6 +23,9 @@ change.
   on an error.
 
 ### Changed
+- A run whose nodes reference nodes that neither the deck nor the assumptions
+  folder holds lists every such reference with its file and line, no longer
+  only the first.
 - The Producers `epc_global`, `epc_bio` and `epc_fame_europe` are declared in
   `DefaultProducer`, no longer as default nodes: a deck that names one loads
   `DefaultProducer`, as well as `DefaultPlant`, whose regional Plants they read.
