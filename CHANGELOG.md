@@ -113,6 +113,15 @@ change.
   chooses, by `booking_error` (`Technologies` in the fleet page). Results move
   where a fleet with `Technologies` manages its speed, and where an expected
   bunkering burns up to a window.
+- A technology's saving is valued as follows (`Technologies` in the fleet
+  page), and results move wherever a fleet has `Technologies`:
+  - on each group of a vessel type's vessels carrying the same technologies, at
+    the speeds foreseen for each year, not on the type's average vessel at the
+    year's starting speed;
+  - where the bunkering foreseen would burn beyond a type's energy demand if it
+    could, only on the vessels burning more than the type's average vessel;
+  - except for a vessel type with no vessel in the bunkering foreseen, which is
+    still valued on its average vessel at the year's starting speed.
 - An infeasible bunkering problem:
   - names the date of the time step in its error message;
   - ends each constraint and variable name, in the message and in

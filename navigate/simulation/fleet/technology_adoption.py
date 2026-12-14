@@ -54,7 +54,8 @@ from navigate.simulation.fleet._composition import (
     split_at_cycle,
 )
 from navigate.simulation.fleet._marginal_saving import (
-    calculate_marginal_technology_saving,
+    calculate_mix_technology_savings,
+    calculate_plan_technology_savings,
 )
 from navigate.simulation.fleet._technology_cost import (
     build_technology_cost_flows,
@@ -65,15 +66,17 @@ from navigate.simulation.fleet._technology_mix import (
     build_technology_effects,
     calculate_average_mix,
 )
-from navigate.simulation.fleet._trip import bind_conditions_to_legs
 from navigate.util import divide_nonzero, drop_negligible, subtract
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
     from navigate.core.types_ import ForecastInput
     from navigate.simulation.fleet._technology_mix import TechnologyEffects
+    from navigate.simulation.fleet.speed_range import SpeedLimits
     from navigate.util.types_ import FloatArray
 
 
@@ -127,7 +130,11 @@ class _Retrofit:
 
 
 def perform_technology_installation(
-    fleet: Fleet, timeline: FloatArray, time_step: float, idx: int
+    fleet: Fleet,
+    speed_limits: Mapping[str, SpeedLimits],
+    timeline: FloatArray,
+    time_step: float,
+    idx: int,
 ) -> None:
     """
     Install technologies on the fleet's newbuilds and existing vessels.
@@ -138,6 +145,8 @@ def perform_technology_installation(
     ----------
     fleet
         Fleet whose vessels install technologies.
+    speed_limits
+        Speed limits of each vessel at the time-step, by its name.
     timeline
         Simulation timeline, in years.
     time_step
@@ -160,7 +169,8 @@ def perform_technology_installation(
     installs = np.zeros((len(fleet.vessels), len(fleet.technologies)))
 
     for v, vessel in enumerate(fleet.vessels):
-        valuation = _value_technologies(fleet, v, effects, odds, timeline, idx)
+        limits = speed_limits[vessel.name]
+        valuation = _value_technologies(fleet, v, effects, limits, odds, timeline, idx)
 
         lifetime = vessel.lifetime.get()
         cost_flows = build_technology_cost_flows(fleet, lifetime, time)
@@ -179,9 +189,9 @@ def perform_technology_installation(
 
         splits.append(split)
 
-    limits = fleet.retrofit_technology_limits
+    caps = fleet.retrofit_technology_limits
     total_count = get_total_count(fleet)
-    scales = _calculate_cap_scales(fleet, limits, installs, time_step, total_count)
+    scales = _calculate_cap_scales(fleet, caps, installs, time_step, total_count)
 
     _apply_retrofits(retrofits, scales)
     rejoin_unchanged(fleet, splits)
@@ -194,18 +204,22 @@ def _value_technologies(
     fleet: Fleet,
     vessel_idx: int,
     effects: TechnologyEffects,
+    limits: SpeedLimits,
     odds: float,
     timeline: FloatArray,
     idx: int,
 ) -> _Valuation:
     """
-    Value each technology's marginal saving on a vessel type over its lifetime.
+    Value each technology's saving on a vessel type over its lifetime.
 
-    A technology is valued on the vessel type's average mix, the mix nearest the
-    point its shadow prices hold at (``calculate_marginal_technology_saving``). A
-    newbuild carrying more of the other technologies than that average is thereby
-    valued slightly high, as a technology saves less on what more of the others
-    leave. A vessel type without vessels is valued at the mix without any technology.
+    The value is one for the type, which its newbuilds and every cohort at a retrofit
+    cycle read: at its last plan (``calculate_plan_technology_savings``), or on its
+    average mix where it has none (``calculate_mix_technology_savings``), the mix
+    without any technology where it has no vessels. A newbuild, which no group of the
+    plan holds, is valued high where it carries more of the other technologies than
+    the groups do, as a technology saves less on what more of the others leave. On a
+    row priced below zero, it is valued on the groups burning more than the plan's
+    mean vessel, which it may or may not do.
 
     The saving is sampled at the start of each year from the decision time.
 
@@ -217,6 +231,8 @@ def _value_technologies(
         Index of the vessel type in `fleet.vessels`.
     effects
         Effects of the fleet's technologies.
+    limits
+        Speed limits of the vessel type at the time-step.
     odds
         Odds ratio of the adoption choice.
     timeline
@@ -230,23 +246,24 @@ def _value_technologies(
         What the vessel type's technologies save.
     """
     vessel = fleet.vessels[vessel_idx]
-    legs = bind_conditions_to_legs(vessel.route)
-    mix = calculate_average_mix(fleet, vessel_idx)
+    plan = vessel.expectation.last_plan
 
     time = timeline[idx]
-    forward = np.s_[idx:]
-    times = timeline[forward]
+    times = timeline[idx:]
+    steps = range(idx, timeline.size)
 
     lifetime = vessel.lifetime.get()
     year_starts, _ = build_operating_flows(0.0, lifetime, time)
 
-    saving_flows = []
-
-    for technology_idx in range(len(fleet.technologies)):
-        saving = calculate_marginal_technology_saving(
-            vessel, legs, effects, mix, technology_idx, forward
+    if plan is None:
+        mix = calculate_average_mix(fleet, vessel_idx)
+        savings = calculate_mix_technology_savings(vessel, effects, mix, steps)
+    else:
+        savings = calculate_plan_technology_savings(
+            vessel, effects, plan, limits, steps
         )
-        saving_flows.append(np.interp(year_starts, times, saving))
+
+    saving_flows = [np.interp(year_starts, times, saving) for saving in savings]
 
     technology_rate = fleet.technology_cost_of_capital
     vessel_rate = vessel.cost_of_capital.get()

@@ -822,7 +822,7 @@ class Simulation:
     def _perform_fleet_technology_installation(self) -> None:
         for fleet in self.nodes.fleets.values():
             perform_technology_installation(
-                fleet, self.timeline, self._time_step, self._idx
+                fleet, self._speed_limits, self.timeline, self._time_step, self._idx
             )
 
     def _calculate_cargo_charter(self) -> None:

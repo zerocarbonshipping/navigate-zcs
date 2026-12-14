@@ -77,25 +77,28 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
-from navigate.core.enum_ import PORT_ENERGY_DEMANDS, BunkerScopeID, EnergyDemandID
+from navigate.core.enum_ import BunkerScopeID, EnergyDemandID
 from navigate.core.expectations.last_plan import LastPlan
 from navigate.simulation.fleet._composition import get_counts, is_in_service
+from navigate.simulation.fleet._plan_operation import (
+    calculate_booked_operations,
+    calculate_mean_energy,
+    calculate_sailed_operations,
+    can_move_work,
+    split_rows,
+    stack_rows,
+)
 from navigate.simulation.fleet._residual_energy import calculate_mix_energies
 from navigate.simulation.fleet._speed_mix import (
     calculate_ship_years_per_work,
     calculate_speed_mix,
-    stack_bins,
-    stack_per_key,
 )
 from navigate.simulation.fleet._technology_mix import (
     build_technology_effects,
     count_vessels_per_mix,
 )
-from navigate.simulation.fleet.operation import calculate_operations
 from navigate.simulation.fleet.technology_effect import (
     approximates_technology,
-    calculate_group_energy,
-    calculate_operational_energy,
     is_booked_at_plan,
 )
 from navigate.util import drop_negligible, is_negligible, subtract, sum_per_key
@@ -107,10 +110,9 @@ if TYPE_CHECKING:
     from navigate.core.increment import VesselIncrement
     from navigate.core.nodes.fleet import Fleet
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.fleet._residual_energy import MixEnergies
     from navigate.simulation.fleet._technology_mix import TechnologyEffects
     from navigate.simulation.fleet.speed_range import SpeedLimits
-    from navigate.util.types_ import BoolArray, FloatArray, FloatLike
+    from navigate.util.types_ import BoolArray, FloatArray
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +124,7 @@ class _Booking(NamedTuple):
     The need and the window bound what each row delivers. The largest own credit, the
     most a mix group saves beyond the plan's mean vessel, is what a group's own
     booking is read against at the solution (``_find_negative_rows``). Each value is
-    per energy row, the sea rows first (``_stack_rows``), and year, in GJ/year.
+    per energy row, the sea rows first (``stack_rows``), and year, in GJ/year.
     """
 
     need: FloatArray
@@ -155,7 +157,7 @@ class _Solution(NamedTuple):
     A vessel type's energy rows of a year at the solution of a bunkering LP.
 
     The quantities of the module docstring's booking error: per row
-    (``_stack_rows``), and per row and bin for Q_k and Q^{lag}_k, in GJ/year; the
+    (``stack_rows``), and per row and bin for Q_k and Q^{lag}_k, in GJ/year; the
     shares m and ship-years t per bin. A vessel type without bins has none.
     """
 
@@ -166,19 +168,6 @@ class _Solution(NamedTuple):
     q_lag_k: FloatArray
     m: FloatArray
     t: FloatArray
-
-
-class _Operations(NamedTuple):
-    """
-    A vessel's operational energy and times at a stack of operations.
-
-    The operations are on the last axis of every value.
-    """
-
-    sea: dict[EnergyDemandID, FloatArray]
-    port: dict[EnergyDemandID, FloatArray]
-    times_sea: FloatArray
-    times_port: FloatArray
 
 
 def record_last_plans(fleets: dict[str, Fleet], timeline: FloatArray, idx: int) -> None:
@@ -400,7 +389,7 @@ def _build_last_plan(
     mixes, counts = count_vessels_per_mix(increments)
 
     if bins is None:
-        speeds = _as_column(expectation.speeds_condition.at[idx])
+        speeds = np.reshape(expectation.speeds_condition.at[idx], (-1, 1))
         time_shares = np.zeros((timeline.size, 1))
         time_shares[idx:] = 1.0
     else:
@@ -530,8 +519,8 @@ def _calculate_booking(
     mixes, counts = _count_groups(fleet, increments)
     w = np.array(counts) / float(np.sum(counts))
 
-    moves_work = _can_move_work(bins, steps)
-    zeta = _calculate_booked_operations(plan, moves_work, steps)
+    moves_work = can_move_work(bins, steps)
+    zeta = calculate_booked_operations(plan, moves_work, steps)
     sailed = np.any(zeta > 0.0, axis=0)
 
     e_lag_k, e_k = _calculate_operation_energies(
@@ -626,7 +615,7 @@ def _get_operating_energies(
     booked_sea_leg = expectation.booked_energy_sea_leg.at[years]
     booked_port = expectation.booked_energy_port.at[years]
 
-    return _stack_rows(sea_leg, port), _stack_rows(booked_sea_leg, booked_port)
+    return stack_rows(sea_leg, port), stack_rows(booked_sea_leg, booked_port)
 
 
 def _count_groups(
@@ -658,67 +647,6 @@ def _count_groups(
         return [np.zeros(len(fleet.technologies))], [1.0]
 
     return mixes, counts
-
-
-def _can_move_work(bins: SpeedBins | None, steps: range) -> BoolArray:
-    """
-    Check in which years the LP offers a vessel type a bin to move its work to.
-
-    Parameters
-    ----------
-    bins
-        Speed bins the LP is built with; None where it has none.
-    steps
-        Time-steps of the years booked.
-
-    Returns
-    -------
-    BoolArray
-        Whether each year may move work to a bin (``SpeedBins.takes_moved_work``).
-    """
-    if bins is None:
-        return np.zeros(len(steps), dtype=bool)
-
-    first_steps = bins.first_steps[bins.takes_moved_work]
-    return np.array([np.any(first_steps <= t) for t in steps])
-
-
-def _calculate_booked_operations(
-    plan: LastPlan | None, moves_work: BoolArray, steps: range
-) -> FloatArray:
-    """
-    Calculate the operation each year's rows are booked at.
-
-    An operation is the share of the year at each of the operations evaluated
-    (``_calculate_operation_energies``): the whole year at the LP's operating point,
-    or the plan's shares of its bins in a year that moves work.
-
-    Parameters
-    ----------
-    plan
-        Last plan of the vessel type; None where it has none.
-    moves_work
-        Whether each year may move work to a bin.
-    steps
-        Time-steps of the years booked.
-
-    Returns
-    -------
-    FloatArray
-        Share of each year at each operation, the year axis first, fraction.
-    """
-    if plan is None:
-        return np.ones((len(steps), 1))
-
-    bins = plan.time_shares.shape[1]
-
-    planned = np.zeros((len(steps), 1 + bins))
-    planned[:, 1:] = plan.time_shares[steps.start : steps.stop]
-
-    operating_point = np.zeros(1 + bins)
-    operating_point[0] = 1.0
-
-    return np.where(moves_work[:, np.newaxis], planned, operating_point)
 
 
 def _calculate_operation_energies(
@@ -770,15 +698,7 @@ def _calculate_operation_energies(
         Energy of each group, E_p,k, the group axis first, per row and operation, in
         GJ/year.
     """
-    stacks = []
-
-    if sailed[0]:
-        stacks.append(_get_operating_point(vessel, idx))
-
-    if plan is not None and np.any(sailed[1:]):
-        stacks.append(_calculate_plan_operations(vessel, limits, plan, sailed[1:]))
-
-    operations = _join_operations(stacks)
+    operations = calculate_sailed_operations(vessel, limits, plan, sailed, idx)
     planned_mixes = [] if plan is None else plan.mixes
 
     energies = calculate_mix_energies(
@@ -798,11 +718,11 @@ def _calculate_operation_energies(
         groups_lag = range(len(mixes), len(mixes) + len(planned_mixes))
         counts_lag = plan.counts
 
-    e_lag_k = _calculate_mean_energy(vessel, energies, groups_lag, counts_lag)
+    e_lag_k = calculate_mean_energy(vessel, energies, groups_lag, counts_lag)
     e_k = []
 
     for p in groups:
-        e_p = _calculate_mean_energy(vessel, energies, [p], [1.0])
+        e_p = calculate_mean_energy(vessel, energies, [p], [1.0])
         e_k.append(e_p)
 
     return _widen(e_lag_k, sailed), _widen(np.stack(e_k), sailed)
@@ -814,127 +734,6 @@ def _widen(values: FloatArray, sailed: BoolArray) -> FloatArray:
     widened[..., sailed] = values
 
     return widened
-
-
-def _get_operating_point(vessel: Vessel, idx: int) -> _Operations:
-    """
-    Get a vessel type's operational energy and times at its operating point.
-
-    The fleet writes the operating point flat from the time-step on, so the
-    time-step's own year stands for every year of the LP.
-
-    Parameters
-    ----------
-    vessel
-        Vessel type read.
-    idx
-        Current time-step index.
-
-    Returns
-    -------
-    _Operations
-        Operational energy and times of the one operation.
-    """
-    expectation = vessel.expectation
-
-    sea = expectation.operational_energy_sea_condition.at[idx]
-    port = expectation.operational_energy_port.at[idx]
-    times_sea = expectation.time_sea_condition.at[idx]
-    times_port = expectation.time_port.at[idx]
-
-    return _Operations(
-        sea={key: _as_column(value) for key, value in sea.items()},
-        port={key: _as_column(value) for key, value in port.items()},
-        times_sea=_as_column(times_sea),
-        times_port=_as_column(times_port),
-    )
-
-
-def _calculate_plan_operations(
-    vessel: Vessel, limits: SpeedLimits, plan: LastPlan, sailed: BoolArray
-) -> _Operations:
-    """
-    Calculate the operations of the bins of a vessel type's last plan as it stands.
-
-    Each bin is sailed on the route as it stands, its speeds held to the speed limits
-    as they stand, which the loads and power capacities a forecast or an event
-    changes move: a speed beyond them could lie off a load table.
-
-    Parameters
-    ----------
-    vessel
-        Vessel type sailed.
-    limits
-        Speed limits of the vessel type at the time-step.
-    plan
-        Last plan of the vessel type.
-    sailed
-        Whether each bin of the plan is sailed.
-
-    Returns
-    -------
-    _Operations
-        Operational energy and times of each bin sailed.
-    """
-    trip = limits.trip
-    speeds = np.clip(
-        plan.speeds_condition[:, sailed],
-        limits.speeds_min[:, np.newaxis],
-        limits.speeds_max[:, np.newaxis],
-    )
-
-    operations = [calculate_operations(vessel, trip, column) for column in speeds.T]
-
-    raw_sea = stack_per_key([operation.energy_sea for operation in operations])
-    raw_port = stack_per_key([operation.energy_port for operation in operations])
-    sea, port = calculate_operational_energy(vessel, raw_sea, raw_port)
-
-    return _Operations(
-        sea=sea,
-        port=port,
-        times_sea=stack_bins([operation.times_sea for operation in operations]),
-        times_port=stack_bins([operation.times_port for operation in operations]),
-    )
-
-
-def _join_operations(stacks: Sequence[_Operations]) -> _Operations:
-    """Join stacks of operations into one, in their order."""
-    return _Operations(
-        sea=_concatenate_per_key([stack.sea for stack in stacks]),
-        port=_concatenate_per_key([stack.port for stack in stacks]),
-        times_sea=np.concatenate([stack.times_sea for stack in stacks], axis=-1),
-        times_port=np.concatenate([stack.times_port for stack in stacks], axis=-1),
-    )
-
-
-def _calculate_mean_energy(
-    vessel: Vessel,
-    energies: MixEnergies,
-    groups: Sequence[int],
-    counts: Sequence[float],
-) -> FloatArray:
-    """
-    Calculate the energy of the mean vessel of groups per energy row and operation.
-
-    Parameters
-    ----------
-    vessel
-        Vessel type of the groups.
-    energies
-        Energies of technology mixes at the operations, among them the mix of each
-        group.
-    groups
-        Index of the mix of each group among the energies' mixes.
-    counts
-        Vessels in each group.
-
-    Returns
-    -------
-    FloatArray
-        Residual energy of the groups' mean vessel, per row and operation, in GJ/year.
-    """
-    sea_leg, port = calculate_group_energy(vessel, energies, groups, counts)
-    return _stack_rows(sea_leg, port)
 
 
 def _transfer_booking(vessel: Vessel, booking: _Booking, steps: range) -> None:
@@ -954,9 +753,9 @@ def _transfer_booking(vessel: Vessel, booking: _Booking, steps: range) -> None:
     years = slice(steps.start, steps.stop)
     legs = len(vessel.route.get_legs())
 
-    need_sea, need_port = _split_rows(booking.need, legs)
-    window_sea, window_port = _split_rows(booking.window, legs)
-    credit_sea, credit_port = _split_rows(booking.largest_own_credit, legs)
+    need_sea, need_port = split_rows(booking.need, legs)
+    window_sea, window_port = split_rows(booking.window, legs)
+    credit_sea, credit_port = split_rows(booking.largest_own_credit, legs)
 
     expectation.energy_need_sea.at[years] = need_sea
     expectation.energy_need_port.at[years] = need_port
@@ -1083,7 +882,7 @@ def _calculate_bookings_at_solution(
     expectation = vessel.expectation
     credit_sea = expectation.largest_own_credit_sea.at[step]
     credit_port = expectation.largest_own_credit_port.at[step]
-    largest_own_credit = _stack_rows(credit_sea, credit_port)
+    largest_own_credit = stack_rows(credit_sea, credit_port)
 
     need_op, _, q_lag_op, _, q_lag_k, m, t = _get_solution(vessel, step)
 
@@ -1129,15 +928,15 @@ def _get_solution(vessel: Vessel, step: int) -> _Solution:
 
     need_sea = expectation.energy_need_sea.at[step]
     need_port = expectation.energy_need_port.at[step]
-    need_op = _stack_rows(need_sea, need_port)
+    need_op = stack_rows(need_sea, need_port)
     q_op, q_lag_op = _get_operating_energies(vessel, step)
 
     if bins is None:
         q_k = q_lag_k = np.zeros((need_op.size, 0))
         m = t = np.zeros(0)
     else:
-        q_k = _stack_rows(bins.energy_sea_leg, bins.energy_port)
-        q_lag_k = _stack_rows(bins.booked_energy_sea_leg, bins.booked_energy_port)
+        q_k = stack_rows(bins.energy_sea_leg, bins.energy_port)
+        q_lag_k = stack_rows(bins.booked_energy_sea_leg, bins.booked_energy_port)
         m = expectation.moved_work_shares[step]
         t = calculate_ship_years_per_work(bins)
 
@@ -1151,7 +950,7 @@ def _join_rows(values: FloatArray, legs: int) -> dict[EnergyDemandID, FloatArray
     Parameters
     ----------
     values
-        Values per row (``_stack_rows``), the row axis first.
+        Values per row (``stack_rows``), the row axis first.
     legs
         Number of legs of the vessel's route.
 
@@ -1160,7 +959,7 @@ def _join_rows(values: FloatArray, legs: int) -> dict[EnergyDemandID, FloatArray
     dict[EnergyDemandID, FloatArray]
         Values of the rows of each energy demand type, at sea, then in port.
     """
-    return _join_per_demand(*_split_rows(values, legs))
+    return _join_per_demand(*split_rows(values, legs))
 
 
 def _join_per_demand(
@@ -1175,76 +974,3 @@ def _join_per_demand(
         joined[key] = np.concatenate(rows)
 
     return joined
-
-
-def _stack_rows(
-    sea_leg: Mapping[EnergyDemandID, FloatArray | Sequence[FloatLike]],
-    port: Mapping[EnergyDemandID, FloatArray | Sequence[FloatLike]],
-) -> FloatArray:
-    """
-    Stack a vessel type's values per energy row, the row axis first.
-
-    The rows are those at sea per energy demand type and leg, then those in port per
-    energy demand type and port call, in the order of the vessel's expectation.
-
-    Parameters
-    ----------
-    sea_leg
-        Values at sea per energy demand type, the leg axis first.
-    port
-        Values in port per energy demand type, the port axis first.
-
-    Returns
-    -------
-    FloatArray
-        Values per row.
-    """
-    values = [sea_leg[key] for key in EnergyDemandID]
-    values += [port[key] for key in PORT_ENERGY_DEMANDS]
-
-    return np.concatenate([np.asarray(value, dtype=float) for value in values])
-
-
-def _split_rows(
-    values: FloatArray, legs: int
-) -> tuple[dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray]]:
-    """
-    Split a vessel type's values per energy row (``_stack_rows``) at sea and in port.
-
-    Parameters
-    ----------
-    values
-        Values per row.
-    legs
-        Number of legs of the vessel's route.
-
-    Returns
-    -------
-    dict[EnergyDemandID, FloatArray]
-        Values at sea per energy demand type, the leg axis first.
-    dict[EnergyDemandID, FloatArray]
-        Values in port per energy demand type, the port axis first.
-    """
-    sea_rows = len(EnergyDemandID) * legs
-
-    sea = np.split(values[:sea_rows], len(EnergyDemandID))
-    port = np.split(values[sea_rows:], len(PORT_ENERGY_DEMANDS))
-
-    return dict(zip(EnergyDemandID, sea, strict=True)), dict(
-        zip(PORT_ENERGY_DEMANDS, port, strict=True)
-    )
-
-
-def _as_column(values: Sequence[FloatLike]) -> FloatArray:
-    """Return values of one operation as a stack of one, on a last axis."""
-    return np.asarray(values, dtype=float)[:, np.newaxis]
-
-
-def _concatenate_per_key(
-    energies: Sequence[Mapping[EnergyDemandID, FloatArray]],
-) -> dict[EnergyDemandID, FloatArray]:
-    """Join stacks of operations' energy on their last axis, per energy demand type."""
-    return {
-        key: np.concatenate([energy[key] for energy in energies], axis=-1)
-        for key in energies[0]
-    }

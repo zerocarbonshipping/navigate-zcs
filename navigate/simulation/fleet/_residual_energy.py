@@ -26,6 +26,7 @@ alone as in a stack.
 from __future__ import annotations
 
 import itertools
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -40,7 +41,7 @@ if TYPE_CHECKING:
     from navigate.core.enum_ import EnergyDemandID
     from navigate.core.nodes.vessel import Vessel
     from navigate.simulation.fleet._technology_mix import TechnologyEffects
-    from navigate.util.types_ import FloatArray, FloatLike
+    from navigate.util.types_ import FloatArray, FloatLike, IntArray
 
 
 class _Combination(NamedTuple):
@@ -117,6 +118,51 @@ class MixEnergies:
         sea = _average_per_key(self.sea, state_indices, weights)
         port = _average_per_key(self.port, state_indices, weights)
         potential = _average(self.potential, state_indices, weights)
+
+        return sea, port, potential
+
+    def average_each(
+        self,
+    ) -> tuple[
+        dict[EnergyDemandID, FloatArray], dict[EnergyDemandID, FloatArray], FloatArray
+    ]:
+        """
+        Average the energy and potential of each mix over its own combinations.
+
+        Each mix's energy is the energy ``average`` gives a group carrying it alone,
+        to the bit: its combinations are added in the same order, and a mix with
+        fewer combinations than another adds nothing for those it lacks.
+
+        Returns
+        -------
+        dict[EnergyDemandID, FloatArray]
+            Residual energy at sea per energy demand type, the condition axis first
+            and the mix axis last, in GJ/year.
+        dict[EnergyDemandID, FloatArray]
+            Residual energy in port per energy demand type, the port axis first and
+            the mix axis last, in GJ/year.
+        FloatArray
+            Shore-power potential, the port axis first and the mix axis last, in
+            GJ/year.
+        """
+        combinations = max(len(mix) for mix in self.combinations)
+
+        # a mix lacking a combination carries state 0 at no weight there, which adds
+        # an exact zero to its sum of finite energies that are never below zero
+        state_indices = np.zeros((combinations, len(self.combinations)), dtype=int)
+        weights = np.zeros((combinations, len(self.combinations)))
+        totals = np.empty(len(self.combinations))
+
+        for m, mix in enumerate(self.combinations):
+            for c, (state_idx, share) in enumerate(mix):
+                state_indices[c, m] = state_idx
+                weights[c, m] = share
+
+            totals[m] = np.sum([share for _, share in mix])
+
+        sea = _average_each_per_key(self.sea, state_indices, weights, totals)
+        port = _average_each_per_key(self.port, state_indices, weights, totals)
+        potential = _average_each(self.potential, state_indices, weights, totals)
 
         return sea, port, potential
 
@@ -260,16 +306,17 @@ def _iterate_combinations(
 
     is_partial = (mix[saturating] > 0.0) & (mix[saturating] < 1.0)
     partial = saturating[is_partial]
-    shares = mix[partial]
 
-    for combination in itertools.product((0.0, 1.0), repeat=partial.size):
-        on = np.array(combination)
-        share = float(np.prod(on * shares + (1.0 - on) * (1.0 - shares)))
+    # the share of the vessels lacking, then carrying, each partial technology
+    off_on = [(1.0 - share, share) for share in mix[partial].tolist()]
+
+    for combination in itertools.product((0, 1), repeat=partial.size):
+        shares = [pair[on] for pair, on in zip(off_on, combination, strict=True)]
 
         state = mix.copy()
-        state[partial] = on
+        state[partial] = combination
 
-        yield share, state
+        yield math.prod(shares, start=1.0), state
 
 
 def _calculate_residuals(
@@ -434,6 +481,55 @@ def _average_per_key(
         averages[energy_id] = _average(energy, state_indices, weights)
 
     return averages
+
+
+def _average_each_per_key(
+    energies: Mapping[EnergyDemandID, FloatArray],
+    state_indices: IntArray,
+    weights: FloatArray,
+    totals: FloatArray,
+) -> dict[EnergyDemandID, FloatArray]:
+    """Average the energy of each demand type for each mix (``_average_each``)."""
+    averages: dict[EnergyDemandID, FloatArray] = {}
+
+    for energy_id, energy in energies.items():
+        averages[energy_id] = _average_each(energy, state_indices, weights, totals)
+
+    return averages
+
+
+def _average_each(
+    values: FloatArray, state_indices: IntArray, weights: FloatArray, totals: FloatArray
+) -> FloatArray:
+    """
+    Average values of states for each mix by their weights, adding them in order.
+
+    The weights are added as ``_average`` adds them, so that a mix averages alike
+    here and alone.
+
+    Parameters
+    ----------
+    values
+        Values of every state, the state axis last.
+    state_indices
+        Index of the state of each combination of each mix, the combination axis
+        first.
+    weights
+        Weight of each combination of each mix, the combination axis first.
+    totals
+        Sum of the weights of each mix.
+
+    Returns
+    -------
+    FloatArray
+        Weighted average, in the shape of a state's values with a mix axis last.
+    """
+    total: FloatArray = weights[0] * values[..., state_indices[0]]
+
+    for weight, indices in zip(weights[1:], state_indices[1:], strict=True):
+        total = total + weight * values[..., indices]
+
+    return total / totals
 
 
 def _average(

@@ -128,7 +128,9 @@ speed management: the technology mix groups the latest expected scope was built
 with and the bins it chose for each year. The fleet keeps the plan right after
 that scope's solve, before the step's technology installation and evolution
 change the groups, so the existing scope of a step books at the step's own
-expected scope, and the next step's expected scope at it too.
+expected scope, and the next step's expected scope at it too. The step's
+technology installation values each technology at that plan as well: on its
+groups, at the operation of each year, at the expected scope's prices.
 
 ## Package map
 
@@ -168,7 +170,9 @@ expected scope, and the next step's expected scope at it too.
     with or without speed management: it keeps the type's last plan, writes the
     need and window of each row and the energy booked at the operating point
     and at each bin, and reads back at the solution the booking error and the
-    rows booked below zero.
+    rows booked below zero. `fleet/_plan_operation.py` holds the operations a
+    type's rows are booked at, the last plan's among them, and the layout of
+    its energy rows, read by the booking and the technology valuation.
   - `economics/` (valuation and choice) and `cohort.py` serve fleet and fuel.
 - `core/`: the model definition only.
   - Node classes, which hold state and, for the calculators, value semantics.
