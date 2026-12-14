@@ -277,7 +277,7 @@ Variable "handling_cost_oil" {
   - a policy of the person's own: "added in step 2", then one row per design
     choice it settles (`building-a-regulation.md`, Design choices): what the
     policy says, the setting, the source; a choice left out: not modelled, with
-    the reason;
+    the reason (on Colab, no rows: `colab-rules.md`);
   - its numbers, one line each: what it is, its value in the unit of the
     setting it goes into (a levy per tonne of fuel: per t CO2, as
     `building-a-regulation.md`, *Units*, converts it), with the original beside

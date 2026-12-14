@@ -503,6 +503,27 @@ the policy and the comparison.
   way. `_new_case.py` left the copied `plots.yaml` naming the source deck: it
   now names the run my_simulation.
 
+### Colab dry runs
+
+2026-12-14 on Navigate 1.1.0, Haiku standing in for Gemini: the Colab start-up
+prompt as STEP 3's cell builds it, `colab-rules.md` followed in a worktree laid
+out as `/content/navigate-zcs`, the tester playing the person.
+
+- Copper with 250 ships (GIVEN), EU rules and MEPC 85/3/8: `_section.py` only,
+  never a guide whole; Policy section with the EU rules and the copied IMO file
+  DEFAULT, with values; four questions (the class, trade growth past 250, the
+  file's "as approved", the whole voyage); `_new_case.py copper`, three
+  `%%writefile` cells, one check-run-read cell; clean, 4,944 kt CO2e in 2026
+  (250/300 of Session 1's), 953 in 2050, 80.0 % alternative fuels; the STEP 4
+  line. It also read the deck files and the IMO file before the case sheet.
+- Copper with a Chilean carbon price of the person's own: the price "second
+  step, not on Colab yet", GIVEN, no design rows; two questions (money year,
+  class); the deck unchanged, Session 1's numbers; the one line on the second
+  step, then the STEP 4 line.
+
+Both read step 8's "the cells Where you work keeps" two ways: step 8 now names
+them. The deck guide's Policy rule now says Colab shows no design rows.
+
 ### Testing the regulation guide
 
 The four IMO files carry their own reference: hand a fresh assistant the *What the

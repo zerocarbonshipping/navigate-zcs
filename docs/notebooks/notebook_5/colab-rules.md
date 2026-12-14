@@ -104,10 +104,10 @@ and do as the prompt says. Read nothing else, show no case sheet, write no file.
    keeps only the switches whose nodes the case still has. A policy the case
    sheet left for the second step (`building-a-deck.md`, Deck rules, *Policy*) is
    not compared: build the deck without it alone.
-8. **End**: delete every cell you added but those "Where you work" keeps. When
-   the case sheet left a policy for the second step, say in one line that the
-   deck runs without it, and that the second step, which adds it, is not set up
-   on Colab yet. Then end with this line, on its own:
+8. **End**: delete every cell you added but the working deck's `%%writefile`
+   cells and its last check-run-read cell. When the case sheet left a policy for
+   the second step, say in one line that the deck runs without it, and that the
+   second step, which adds it, is not set up on Colab yet. Then end with this line, on its own:
    *Your deck runs. Run STEP 4's cell, "Open your case's results in Lantern",
    then click "Open Lantern" to see the charts.*
    Then remind the person that Colab forgets the session's files when it ends:
