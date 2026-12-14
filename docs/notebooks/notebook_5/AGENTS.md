@@ -63,8 +63,9 @@ against `docs/notebooks/notebook_2/global_case/basecase_mid_regulation.nav` with
 Compare the headline numbers of the two results files with
 `python docs/notebooks/notebook_5/_compare_runs.py BUILT.parquet REFERENCE.parquet`
 (well-to-wake emissions first year, last year and summed, energy, and the fuel
-mix in the last year); a rebuild passes within 0.2 %, which the script prints as
-PASS.
+mix in the last year; with `--regulation NAME`, each ship's threshold and
+compliance under a regulation that moves no other number, as the CII); a
+rebuild passes within 0.2 %, which the script prints as PASS.
 
 Give every tester the same rules: work in a worktree at the branch's commit; do
 not open the reference deck or the prompt's bank entry unless the prompt says so;

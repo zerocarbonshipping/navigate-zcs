@@ -18,16 +18,35 @@ kind, change what differs.
 |---|---|---|---|---|
 | `reg-eu-ets` | carbon price on emissions | EU ETS: every tonne of CO2e burnt on board paid at the allowance price, at the EU ports | Session 1's copper trade | `docs/notebooks/notebook_1/copper_trade/`, same results expected |
 | `reg-fuel-eu` | regional fuel intensity standard | FuelEU Maritime: a well-to-wake greenhouse gas intensity limit on the energy used, pooled within the year, the shortfall paid at a penalty, at the EU ports | Session 1's copper trade | `docs/notebooks/notebook_1/copper_trade/`, same results expected |
+| `reg-cii` | transport-work intensity rating, tracked only | IMO Carbon Intensity Indicator: each ship's CO2 per capacity-mile against a reference line for its size, tightening yearly, no penalty | example 1 (`mainline-feeders`): mainliners and feeders | a fresh run of `simulations/examples/example_1/example_1.nav`, same thresholds and compliance expected |
 | `reg-mepc-85-3-8` | pooled fuel intensity standard | IMO Net-Zero Framework as MEPC 85/3/8 proposes it: a fuel intensity limit with pooled surplus units and a remedial price, on international ships | Session 2's business as usual | `docs/notebooks/notebook_5/imo_proposal/`, same results expected |
 
-National carbon price (a levy per tonne of CO2 on fuel bunkered in a country's
-ports): variant of `reg-eu-ets`; change its price, ports and coverage.
+## Variants
+
+Start from the entry named, change only what the line says. Not tested on their
+own: their entry's test covers them. The person's numbers are GIVEN, and any doubt
+on them is a question (`building-a-deck.md`, Numbers).
+
+| Variant | From | Change |
+|---|---|---|
+| National carbon price | `reg-eu-ets` | `RemedialCost` = the person's price Forecast (USD of 2024 per t CO2e), Jurisdiction = that country's ports, `set_include_vessel` as they say. Worked deck: `rhine` (`prompt-bank.md`) |
+| A charge per tonne of fuel | `reg-eu-ets` | CO2 only; price per t fuel / the fuel's CO2 factor = price per t CO2 (`building-a-regulation.md`, *Units*); ask which emissions count |
+| EU rules on the whole voyage | `reg-eu-ets`, `reg-fuel-eu` | add the non-EU port to Jurisdiction: every leg counts in full (`docs/notebooks/notebook_1/copper_trade/includes/eu_rules_whole_voyage_1.inc`) |
+| Stricter or looser FuelEU | `reg-fuel-eu` | a target Forecast of the person's own, a reduction path with `Multiplier = 91.16`, named apart from the library's; "20 % stricter" reads two ways: ask |
+| FuelEU without pooling | `reg-fuel-eu` | `Scheme = INDIVIDUAL` |
+| Another FuelEU penalty | `reg-fuel-eu` | `RemedialCost` = the person's value per t CO2e; the library's 760 USD per t CO2e stands for 2,400 EUR per t VLSFO-equivalent (`assumptions/defaults/Variable/fuel_eu_remedial_cost.inc`) |
+| CII with a penalty | `reg-cii` | `RemedialCost` > 0 per t CO2: the owners then see it; GIVEN, or INVENTED with a question |
+| Another IMO proposal | none | a ready-made policy: copy its file unchanged (`building-a-deck.md`, Deck rules, *Policy*): `mepc_85_3_17.inc`, `mepc_85_7_30.inc`, `iswg_ghg_23_2_6.inc` in `simulations/scenarios/0_includes/` |
+| IMO framework with the person's targets or prices | `reg-mepc-85-3-8` | its target table or price path; foresight and the non-binding years as the entry |
+| Fuel standard written as reductions | `reg-mepc-85-3-8` | targets as fractions of a reference, `Multiplier = 93.3`: Session 2's `docs/notebooks/notebook_2/global_case/includes/mid_regulation.inc` |
+| Two tiers | `reg-mepc-85-3-8` | one Regulation per tier, each with its threshold and price; the costs add up (MEPC 83 draft: Caribbean entry of `prompt-bank.md`) |
+| A credit for some fuels | `reg-mepc-85-3-8` | ISWG-GHG 23/2/6's multiplier (`simulations/scenarios/0_includes/iswg_ghg_23_2_6.inc`; `building-a-regulation.md`, Design choices) |
 
 ## Entries
 
 ### The EU ETS on a specific trade
 <!-- bank:reg-eu-ets -->
-<!-- tested-prompt: 1e8cd1e1deda -->
+<!-- tested-prompt: cb4d5bcfb6ba -->
 Case: the library's EU ETS (`assumptions/defaults/Regulation/eu_ets.inc`), in words
 only, written into Session 1's copper trade in place of its own copy; the result is
 Session 1's deck, so the run must give its numbers.
@@ -89,9 +108,42 @@ Run the deck with python -m navigate simulations/user/my_simulation/my_simulatio
 ````
 <!-- /bank:reg-fuel-eu -->
 
+### The CII on a regional network
+<!-- bank:reg-cii -->
+<!-- tested-prompt: 74ff2d12c012 -->
+Case: example 1's CII (`simulations/examples/example_1/includes/cii.inc`), in words
+only, written into the `mainline-feeders` deck in place of its own copy. It has no
+penalty, so it moves no emission: the check is each ship's threshold and achieved
+CII, `_compare_runs.py --regulation cii` against a fresh run of `example_1.nav`.
+
+````text
+You are helping me add a regulation to a Navigate deck and run it. Write the files yourself; do not only describe them.
+
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md and docs/notebooks/notebook_5/building-a-regulation.md in it and follow them. Where this prompt and the guides disagree, this prompt wins.
+
+THE DECK
+Example 1: 5 container ships of 15,000 TEU (vessels named mainline_*) from Singapore to Rotterdam, and 50 feeders of 1,500 TEU (feeder_*) on Rotterdam - Hamburg - Aalborg. Start the case from it with python docs/notebooks/notebook_5/_new_case.py mainline-feeders, then delete simulations/user/my_simulation/includes/cii.inc without opening it, and write that file yourself. Change nothing else in the deck. Do not open simulations/examples/ or assumptions/defaults/Regulation/cii.inc: they hold the answer.
+
+THE POLICY
+The IMO Carbon Intensity Indicator (CII), tracked only. Write it in includes/cii.inc as one Regulation named cii and its Forecasts.
+- What it measures: each ship's carbon dioxide emitted on board (tank to wake, no slip, every fuel) per nominal transport work, in grams of CO2 per tonne of capacity per nautical mile.
+- Capacity: 160,000 t for the mainliners, 22,000 t for the feeders.
+- Where: the deck's four ports, Singapore, Rotterdam, Hamburg and Aalborg; every leg (one sailing from one port to the next) counts in full.
+- Whom: every ship, each on its own, no pooling.
+- The required CII: a reference line per size times a yearly reduction factor. Reference lines: 5.66 for the mainliners, 14.93 for the feeders, in g CO2 per t per nm. Reduction factor, from 1 January of each year: 2019 1.00, 2020 0.99, 2021 0.98, 2022 0.97, 2023 0.95, 2024 0.93, 2025 0.91, 2026 0.89, 2027 0.87, 2028 0.85, 2029 0.83, 2030 0.81, then 0.81 to the end. Write the reduction path once and give each size its own copy of it, scaled to its reference line.
+- Penalty: none. The regulation only records each ship's CII against its requirement; the owners' choices do not see it.
+- CO2 factors for the CII, in t CO2 per t fuel: fuel oil 3.114 (MEPC.308(73)); bio-methanol 0.3 (example 1's reading of the MEPC 80 interim guidance for biofuels). Every other fuel keeps Navigate's own.
+- These numbers are example 1's own: GIVEN.
+Show me the Policy section of the case sheet before you write the file.
+
+BEFORE YOU TELL ME IT WORKS
+Run the deck with python -m navigate simulations/user/my_simulation/my_simulation.nav -d ./assumptions, then python docs/notebooks/notebook_5/_report.py on the .nav, and report as the guides say. Then tell me, from the results file, for each ship design under cii: the required CII (vessel_threshold) in 2026 and 2030, and the achieved CII (vessel_compliance) in 2030 and 2050. For comparison, example 1 gives a required CII of 5.04 in 2026 and 4.58 in 2030 for the mainliners, 13.29 and 12.09 for the feeders; an achieved CII in 2030 of 3.43 (mainline_oil), 2.61 (mainline_methanol), 9.40 (feeder_oil) and 7.86 (feeder_methanol). Say how close you are, and if you are far off, what in your regulation could explain it.
+````
+<!-- /bank:reg-cii -->
+
 ### The IMO Net-Zero Framework as MEPC 85/3/8 proposes it
 <!-- bank:reg-mepc-85-3-8 -->
-<!-- tested-prompt: 76e570e4a21b -->
+<!-- tested-prompt: 0e83ffd3b37b -->
 Case: the policy of `simulations/scenarios/0_includes/mepc_85_3_8.inc`, in words
 only, written into Session 2's business-as-usual deck; the result is the bank's
 `imo-proposal` deck, so the run must give its numbers. With another proposal's

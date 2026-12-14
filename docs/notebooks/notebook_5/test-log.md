@@ -440,7 +440,7 @@ deleted unread and written from the prompt's words gives Session 1's results to
 two decimals (5,933 / 3,444 / 125,664 kt CO2e, 37.54 % alternative fuels in
 2050; `_compare_runs.py` PASS against a fresh run of `copper_trade.nav`). First
 run failed on a bare `*` between nodes; the guide now gives the angle-bracket
-rule. Chosen over example 3, where removing the EU ETS moves summed emissions
+rule. Retested 2026-12-14 after the Policy-section wording: identical again. Chosen over example 3, where removing the EU ETS moves summed emissions
 by only 1.6 %, too little to catch a wrong rebuild; copper also checks the
 half-counted legs.
 
@@ -455,12 +455,53 @@ at the first run. FuelEU is the trade's strong lever: without it, 6,621 kt in
 that WTT zeroing is per fuel, so the e-fuels keep Navigate's upstream; the
 guide now says so.
 
+### reg-cii
+
+Tested: 2026-12-14 on Navigate 1.1.0, cold on Haiku: example 1's CII deleted
+unread and written from the prompt's words gives every ship design's required and
+achieved CII in 2026, 2030 and 2050 to the digit (`_compare_runs.py --regulation
+cii` PASS against a fresh run of `example_1.nav`, itself identical to the stored
+results). The CII has no penalty, so emissions cannot check it; the option was
+added for this. The builder wrote the capacities in tonnes although the manual
+gives `set_vessel_capacity` the vessel's capacity unit (TEU here): the guide now
+says the reference line's unit. Example 1 rates bio-methanol at 0.3 t CO2 per t
+for the CII where the library's `cii.inc` has 0.033 under the same reasoning;
+the entry keeps example 1's value, raised with the user.
+
 ### reg-mepc-85-3-8
 
 Tested: 2026-12-09 on Navigate 1.1.0, built cold on Haiku from Session 2's
 business-as-usual deck: only the library's expected warnings, and the reference
 deck's results to the digit (1,193 Mt in 2026, 594 Mt in 2050, 51 % alternative
-fuels).
+fuels). Retested 2026-12-14 after the Policy-section wording: 1,192,711 /
+593,662 kt, 51.4 %, the reference deck's own numbers; 224 warnings, 0 errors.
+
+### The second step, end to end
+
+2026-12-14 on Navigate 1.1.0: the local start-up prompt with a policy of the
+person's own, the tester playing the person (accepting every suggestion, yes to
+the second step), through the case sheet, the deck without the policy, the offer,
+the policy and the comparison.
+
+- Sonnet, copper with the EU rules plus "a Chilean carbon price of 25 USD per
+  tonne of CO2 on the voyages from and to San Antonio, from 2028": four
+  questions on the person's numbers (money year, CO2 or CO2e, which legs and
+  stays, start date); step 1 Session 1's numbers exactly; one question after it
+  (the offer); step 2 built from the approved section without asking again, a
+  copied-EU-ETS Regulation at San Antonio, GIVEN and DEFAULT labels carried
+  over; clean; 2050 emissions -6.9 %, summed -4.6 %, alternative fuels 37.5 to
+  42.0 %. `_compare_runs.py --regulation` crashed on a null value and printed
+  FAIL for a policy comparison: fixed, and `--policy` added.
+- Haiku, iron ore Tubarão to Qingdao with "45 EUR (2022) per tonne of fuel oil
+  bunkered at Tubarão, from 2030": three questions (the 200k class, the
+  conversion to 50.79 USD of 2024, the fleet held at 150); both runs clean (96
+  warnings, the library's convex-load ones); step 2 asked once more, because
+  the case sheet kept the rate per tonne of fuel while a Levy takes it per
+  tonne of CO2 (16.31): the guide now has the case sheet show a policy's numbers
+  in the unit of their setting. A Levy at Tubarão, switched on in 2030 by an
+  EVENTS date: 2050 emissions -8.6 %, summed -5.3 %, no alternative fuel either
+  way. `_new_case.py` left the copied `plots.yaml` naming the source deck: it
+  now names the run my_simulation.
 
 ### Testing the regulation guide
 

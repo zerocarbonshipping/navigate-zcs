@@ -116,6 +116,12 @@ def main() -> int:
     if "%GRID%" in text:
         nav.write_text(text.replace("%GRID%", "coarse"), encoding="utf-8")
         print("fixed my_simulation.nav to the coarse time grid (my_simulation.unc keeps %GRID% for Horizon)")
+    # Lantern names a run after its results file: the catalogue's entry for the deck follows the new name
+    plots = CASE / "plots.yaml"
+    if plots.exists():
+        catalogue = plots.read_text(encoding="utf-8")
+        if f"  {deck}:" in catalogue:
+            plots.write_text(catalogue.replace(f"  {deck}:", "  my_simulation:"), encoding="utf-8")
     print(f"{entry}: copied {folder}/{deck}.nav to simulations/user/my_simulation/my_simulation.nav")
     if len(arguments) == 2 and arguments[1] != "mepc_85_3_8":
         proposal = PROPOSALS / f"{arguments[1]}.inc"
