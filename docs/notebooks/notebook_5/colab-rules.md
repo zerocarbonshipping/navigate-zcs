@@ -64,7 +64,9 @@ and do as the prompt says. Read nothing else, show no case sheet, write no file.
    case to `my_simulation_1` (or the next number), copies the entry's working
    deck, names it `my_simulation.nav` (and `my_simulation.unc`), says what it
    did, and lists what each include file holds. Never copy, rename or move deck
-   files yourself.
+   files yourself. When the case sheet's Policy is none, add `--policy none`: it
+   takes every policy out of the copy (`.nav`, `.unc`, `levers.inc`). Never
+   remove a policy any other way.
 3. **Change only what the case sheet changes**, in the `.inc` files, each written
    with `%%writefile /content/navigate-zcs/simulations/user/my_simulation/<file>`.
    Open only the files the case sheet changes (`!cat` one file per cell), from

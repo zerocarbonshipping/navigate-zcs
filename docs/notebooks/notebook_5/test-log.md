@@ -536,6 +536,19 @@ question on the 300 ships suggested. Session 1's deck without its two EU
 includes: 7,924 kt CO2e in 2050, 0 % alternative fuels (3,444 kt and 37.5 % with
 them).
 
+Gemini then removed the two includes itself, but only after a first run with
+them: `_new_case.py --policy none` now takes every policy out of the copy (the
+`.nav`, the `.unc`, `levers.inc`), and a template unchanged but for Policy none
+gets the ready prompt with that flag. Every entry with a deck to copy, run
+without its policies: copper, mainline-feeders, south-pacific, world-fleet,
+imo-proposal and business-as-usual, all clean; the examples warn once that the
+policy's forecasts are not used, as the script says. Haiku, the ready prompt:
+one cell, copper 7,924 kt CO2e in 2050, 168,969 summed, 0 % alternative fuels,
+Session 1's deck without its EU includes exactly. Haiku, copper with 250 ships
+and Policy none: `--policy none` in its start cell, "Policies my_simulation.nav
+runs: none", clean, 4,945 kt in 2026, 0 % alternative fuels; it printed several
+files in one cell.
+
 ### Testing the regulation guide
 
 The four IMO files carry their own reference: hand a fresh assistant the *What the

@@ -4,7 +4,7 @@
 """
 Start a case in simulations/user/my_simulation from the deck of a prompt bank entry.
 
-    python docs/notebooks/notebook_5/_new_case.py ENTRY [PROPOSAL] [--run]
+    python docs/notebooks/notebook_5/_new_case.py ENTRY [PROPOSAL] [--policy none] [--run]
 
 ENTRY is the bank entry the case follows, as prompt-bank.md marks it
 (<!-- bank:ENTRY -->): copper, gulf-china, imo-proposal, world-fleet, rhine, ...
@@ -21,16 +21,22 @@ iswg_ghg_23_2_6, mepc_85_3_17, mepc_85_7_30). The script
   includes/imo_proposal.inc;
 - for an entry whose full prompt gives every file (rhine, norway, caribbean),
   makes an empty my_simulation/includes/ instead;
+- with --policy none, for a case sheet whose Policy is none, takes every policy
+  out of the copy: Load DefaultRegulation, the Include lines of files that hold
+  only Regulation and Levy nodes (in the .nav and the .unc), and the Regulation
+  and Levy blocks of the other included files (levers.inc); the policy's own
+  files stay, unread;
 - prints what it did.
 
-With --run, for a template left unchanged, it then checks the deck, runs it and
-reads the run, as colab-rules.md's step 4 does, and exits with the run's code.
+With --run, for a template left unchanged (but for --policy none), it then
+checks the deck, runs it and reads the run, as colab-rules.md's step 4 does, and exits with the run's code.
 
 Run it from the repository root, once the case sheet is approved.
 """
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -67,6 +73,10 @@ ENTRIES = {
     "caribbean": None,
 }
 
+# a top-level line that starts a policy node: Regulation "x" {, Levy "x" {, Import Regulation "x"
+POLICY = re.compile(r'^(?:Import\s+)?(?:Regulation|Levy)\s+"[^"]+"')
+TOKEN = re.compile(r"%[A-Z][A-Z0-9_]*%")
+
 # what earlier runs leave in a deck's folder
 OUTPUTS = shutil.ignore_patterns("*.parquet", "*.log", "*.prof", "*.lp", "plots", "parquets", "logs", "study*", "levers.hor", "levers_test.hor", "__pycache__")
 
@@ -76,6 +86,14 @@ def main() -> int:
     arguments = sys.argv[1:]
     run = "--run" in arguments
     arguments = [argument for argument in arguments if argument != "--run"]
+    no_policy = False
+    if "--policy" in arguments:
+        at = arguments.index("--policy")
+        if arguments[at + 1 : at + 2] != ["none"]:
+            sys.stderr.write("--policy takes one value: none\n")
+            return 2
+        no_policy = True
+        del arguments[at : at + 2]
     usable = (len(arguments) == 1 and arguments[0] in ENTRIES) or (
         len(arguments) == 2 and arguments[0] == "imo-proposal" and arguments[1] in proposals
     )
@@ -95,6 +113,9 @@ def main() -> int:
 
     source = ENTRIES[entry]
     if source is None:
+        if no_policy:
+            sys.stderr.write(f"{entry} has no deck to copy: write it without a policy, as its full prompt says\n")
+            return 2
         if run:
             sys.stderr.write(f"{entry} has no deck to copy: --run is for a template left unchanged\n")
             return 2
@@ -127,6 +148,8 @@ def main() -> int:
         proposal = PROPOSALS / f"{arguments[1]}.inc"
         shutil.copyfile(proposal, CASE / "includes" / "imo_proposal.inc")
         print(f"replaced includes/imo_proposal.inc with a copy of simulations/scenarios/0_includes/{proposal.name}")
+    if no_policy:
+        remove_policies()
     if (CASE / "my_simulation.unc").exists():
         print("its levers deck is my_simulation.unc")
     else:
@@ -137,6 +160,60 @@ def main() -> int:
     print("the case is copied and named: change only what the case sheet changes (its .inc files; for a part it removes,"
           " also delete that part's files and the .nav lines that load them), and never copy, rename or move its files")
     return 0
+
+
+def split_items(text: str) -> list[tuple[bool, list[str]]]:
+    """Split a deck file into its top-level items, each with whether it is a policy node.
+
+    Comment lines and blank lines are items of their own, never a policy; a node
+    runs from its first line to the line that closes its braces.
+    """
+    items: list[tuple[bool, list[str]]] = []
+    depth = 0
+    for line in text.splitlines(keepends=True):
+        code = line.split("#", 1)[0]
+        if depth == 0:
+            items.append((bool(POLICY.match(code.strip())), [line]))
+        else:
+            items[-1][1].append(line)
+        depth += code.count("{") - code.count("}")
+    return items
+
+
+def remove_policies() -> None:
+    """Take every policy out of the case's .nav and .unc, and out of the files they include."""
+    for deck in (CASE / "my_simulation.nav", CASE / "my_simulation.unc"):
+        if not deck.exists():
+            continue
+        kept = []
+        for line in deck.read_text(encoding="utf-8").splitlines(keepends=True):
+            code = line.split("#", 1)[0].strip()
+            if code == "Load DefaultRegulation":
+                print(f"{deck.name}: deleted Load DefaultRegulation")
+                continue
+            match = re.match(r'^Include\s+"([^"]+)"$', code)
+            if match:
+                files = sorted(CASE.glob(TOKEN.sub("*", match.group(1))))
+                if files and all(strip_policies(path) for path in files):
+                    print(f"{deck.name}: deleted {code}: it holds only policies")
+                    continue
+            kept.append(line)
+        deck.write_text("".join(kept), encoding="utf-8")
+
+
+def strip_policies(path: Path) -> bool:
+    """Return whether a file holds only policy nodes; delete those of a file that holds more."""
+    items = split_items(path.read_text(encoding="utf-8"))
+    nodes = [(policy, lines) for policy, lines in items if lines[0].split("#", 1)[0].strip()]
+    if not any(policy for policy, _ in nodes):
+        return False
+    if all(policy for policy, _ in nodes):
+        return True
+    path.write_text("".join("".join(lines) for policy, lines in items if not policy), encoding="utf-8")
+    print(f"includes/{path.name}: deleted its Regulation and Levy blocks")
+    if any(re.match(r"^(Forecast|Variable)\s", lines[0]) for policy, lines in nodes if not policy):
+        print(f"  its forecasts and variables stay: the run warns they are declared but not used, as expected; leave them")
+    return False
 
 
 def check_run_read() -> int:
