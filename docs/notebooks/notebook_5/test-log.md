@@ -444,6 +444,17 @@ rule. Chosen over example 3, where removing the EU ETS moves summed emissions
 by only 1.6 %, too little to catch a wrong rebuild; copper also checks the
 half-counted legs.
 
+### reg-fuel-eu
+
+Tested: 2026-12-14 on Navigate 1.1.0, cold on Haiku: the copper deck's FuelEU
+deleted unread and written from the prompt's words gives Session 1's results to
+two decimals (5,933 / 3,444 / 125,664 kt CO2e, 37.54 % alternative fuels in
+2050; `_compare_runs.py` PASS against a fresh run of `copper_trade.nav`), clean
+at the first run. FuelEU is the trade's strong lever: without it, 6,621 kt in
+2050, 153,012 kt summed and no alternative fuel. The builder had to work out
+that WTT zeroing is per fuel, so the e-fuels keep Navigate's upstream; the
+guide now says so.
+
 ### reg-mepc-85-3-8
 
 Tested: 2026-12-09 on Navigate 1.1.0, built cold on Haiku from Session 2's

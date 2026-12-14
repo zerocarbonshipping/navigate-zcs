@@ -17,6 +17,7 @@ kind, change what differs.
 | Entry | Kind | The policy | Base deck | Reference |
 |---|---|---|---|---|
 | `reg-eu-ets` | carbon price on emissions | EU ETS: every tonne of CO2e burnt on board paid at the allowance price, at the EU ports | Session 1's copper trade | `docs/notebooks/notebook_1/copper_trade/`, same results expected |
+| `reg-fuel-eu` | regional fuel intensity standard | FuelEU Maritime: a well-to-wake greenhouse gas intensity limit on the energy used, pooled within the year, the shortfall paid at a penalty, at the EU ports | Session 1's copper trade | `docs/notebooks/notebook_1/copper_trade/`, same results expected |
 | `reg-mepc-85-3-8` | pooled fuel intensity standard | IMO Net-Zero Framework as MEPC 85/3/8 proposes it: a fuel intensity limit with pooled surplus units and a remedial price, on international ships | Session 2's business as usual | `docs/notebooks/notebook_5/imo_proposal/`, same results expected |
 
 National carbon price (a levy per tonne of CO2 on fuel bunkered in a country's
@@ -54,6 +55,39 @@ BEFORE YOU TELL ME IT WORKS
 Run the deck with python -m navigate simulations/user/my_simulation/my_simulation.nav -d ./assumptions, then python docs/notebooks/notebook_5/_report.py on the .nav, and report as the guides say. Then tell me: the well-to-wake emissions in 2026 and 2050 and summed over 2026-2050 (kt CO2e), and the share of alternative fuels (everything but fuel oil and LNG) in the energy of 2050. For comparison, Session 1's deck gives 5,933 kt in 2026, 3,444 kt in 2050, 125,664 kt summed, and 37.5 % alternative fuels in 2050. Say how close you are, and if you are far off, what in your regulation could explain it.
 ````
 <!-- /bank:reg-eu-ets -->
+
+### FuelEU Maritime on a specific trade
+<!-- bank:reg-fuel-eu -->
+<!-- tested-prompt: 65067e0f8d4d -->
+Case: the library's FuelEU Maritime (`assumptions/defaults/Regulation/fuel_eu.inc`),
+in words only, written into Session 1's copper trade in place of its own copy; the
+result is Session 1's deck, so the run must give its numbers. Without FuelEU the
+trade takes up no alternative fuel by 2050: a wrong rebuild shows.
+
+````text
+You are helping me add a regulation to a Navigate deck and run it. Write the files yourself; do not only describe them.
+
+Find the Navigate repository (in a Colab session, /content/navigate-zcs; on my machine, a folder usually named navigate-zcs), then read docs/notebooks/notebook_5/building-a-deck.md and docs/notebooks/notebook_5/building-a-regulation.md in it and follow them. Where this prompt and the guides disagree, this prompt wins.
+
+THE DECK
+Session 1's copper trade: 300 Panamax bulk carriers from San Antonio, Chile, to Rotterdam and back, under the EU ETS and FuelEU Maritime at Rotterdam. Start the case from it with python docs/notebooks/notebook_5/_new_case.py copper, then delete simulations/user/my_simulation/includes/fuel_eu.inc without opening it, and write that file yourself. Change nothing else in the deck. Do not open assumptions/defaults/Regulation/fuel_eu.inc, any file of docs/notebooks/notebook_1/copper_trade/, or the case's eu_ets.inc, levers.inc, no_fueleu_*.inc and eu_rules_whole_voyage_*.inc: they hold the answer.
+
+THE POLICY
+FuelEU Maritime. Write it in includes/fuel_eu.inc as one Regulation named fuel_eu.
+- What it limits: the greenhouse gas intensity of the energy the ships use, well to wake (production and use of each fuel), in gCO2e per MJ: carbon dioxide, methane and nitrous oxide, in CO2 equivalent with global warming potentials 1, 25 and 298. Methane slip is counted in each fuel's methane factor, not on its own.
+- The limit: Forecast("fuel_eu_target_reduction"), the same for every ship; the library's path already gives it in gCO2e per MJ (2 % below the 2020 reference of 91.16 from 2025, 80 % below in 2050).
+- Compliance: the ships pool within each year: a ship below the limit sells its surplus to ships above it. No banking or borrowing. The shortfall left over is paid at Variable("fuel_eu_remedial_cost") per tonne of CO2e.
+- Where: Rotterdam, the deck's only EU port. A leg (one sailing from one port to the next) between two EU ports counts in full, a leg between an EU port and a port outside the EU counts half, a leg outside the EU not at all; a port stay counts at its own port.
+- Whom: every ship.
+- Upstream (well to tank) factors, the regulation's defaults: fuel oil Variable("fuel_eu_default_wtt_fossil_fuel_oil"), LNG Variable("fuel_eu_default_wtt_liquefied_natural_gas"), bio-methanol Variable("fuel_eu_default_wtt_methanol_bio"), each as carbon dioxide and replacing all of Navigate's own upstream emissions for that fuel. E-methanol and e-ammonia get no upstream factor: Navigate computes theirs from the production chain in the deck.
+- On-board (tank to wake) factors, the library's EU defaults: carbon dioxide Variable("eu_default_diesel_carbon_dioxide") for fuel oil, Variable("eu_default_methane_carbon_dioxide") for LNG, Variable("fuel_eu_default_methanol_ice_carbon_dioxide") for both methanols, 0 for e-ammonia. Methane: Forecast("eu_default_methane_slip") for LNG, Variable("eu_default_diesel_ice_methane") for every other fuel. Nitrous oxide: Variable("eu_default_methane_ice_nitrous_oxide") for LNG, Variable("eu_default_diesel_ice_nitrous_oxide") for every other fuel.
+- These numbers come from the library: all DEFAULT, none INVENTED.
+Show me the Policy section of the case sheet before you write the file.
+
+BEFORE YOU TELL ME IT WORKS
+Run the deck with python -m navigate simulations/user/my_simulation/my_simulation.nav -d ./assumptions, then python docs/notebooks/notebook_5/_report.py on the .nav, and report as the guides say. Then tell me: the well-to-wake emissions in 2026 and 2050 and summed over 2026-2050 (kt CO2e), and the share of alternative fuels (everything but fuel oil and LNG) in the energy of 2050. For comparison, Session 1's deck gives 5,933 kt in 2026, 3,444 kt in 2050, 125,664 kt summed, and 37.5 % alternative fuels in 2050. Say how close you are, and if you are far off, what in your regulation could explain it.
+````
+<!-- /bank:reg-fuel-eu -->
 
 ### The IMO Net-Zero Framework as MEPC 85/3/8 proposes it
 <!-- bank:reg-mepc-85-3-8 -->
