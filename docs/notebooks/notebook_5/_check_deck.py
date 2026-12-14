@@ -16,6 +16,11 @@ guide forbids, and prints each problem with its file, its line and the rule:
 - an .inc file holds no Load or Include line: only the .nav may;
 - a %NAME% in the .nav needs --set to run: the .nav should have none.
 
+When those pass, it reads the deck with Navigate's own parser, without running
+it (its first phases: the syntax and the names). On a line Navigate cannot read, it prints the file, the line and Navigate's
+message, and the same file in the deck the case started from
+(started_from.txt, which _new_case.py writes): the form to write it in.
+
 It then lists the policies the .nav runs (Load DefaultRegulation, and each
 Regulation or Levy its includes define or import), so that a case meant to have
 none, or another, shows it before the run.
@@ -29,6 +34,9 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+
+from navigate.exceptions import DeckError
+from navigate.parser.parser import Parser
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT = ROOT / "simulations" / "user" / "my_simulation" / "my_simulation.nav"
@@ -108,6 +116,46 @@ def policies(deck: Path, included: list[Path]) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def read(deck: Path) -> None:
+    """Collect the deck's files and resolve its names, as Navigate's parser does first; the full parser where those steps moved."""
+    try:
+        from navigate.parser._collect import Collector  # the parser's first two phases: seconds, where building every node takes a minute
+        from navigate.parser._library import Library
+        from navigate.parser._resolve import resolve
+    except ImportError:
+        Parser().read_deck(deck, ROOT / "assumptions")
+        return
+    collector = Collector(Library(ROOT / "assumptions"), None)
+    collector.read_deck(deck.resolve())
+    resolve(collector)
+
+
+def parse(deck: Path) -> str | None:
+    """Read the deck with Navigate's parser; return what to tell the person when it cannot, else None."""
+    try:
+        read(deck)
+    except DeckError as error:
+        message = str(error).strip()
+    else:
+        return None
+    lines = [f"Navigate cannot read {deck.name}:", "  " + message.replace("\n", "\n  ")]
+    where = re.search(r"include file '([^']+)', line (\d+)", message)
+    if where:
+        name = Path(where.group(1)).resolve()
+        relative = name.relative_to(deck.parent.resolve()).as_posix() if name.is_relative_to(deck.parent.resolve()) else name.as_posix()
+        started = deck.parent / "started_from.txt"
+        source = ROOT / started.read_text(encoding="utf-8").strip() / relative if started.is_file() else None
+        lines.append(f"The line Navigate cannot read is line {where.group(2)} of {relative}.")
+        if source and source.is_file():
+            lines.append(f"The same file in the deck the case started from: {source.relative_to(ROOT).as_posix()}. "
+                         "Print it, and write yours in its form: its kinds of lines, with your names and numbers.")
+        else:
+            lines.append("Write it in the form of a file of the deck the case started from, or of the guide's example "
+                         "for that part; the syntax: docs/reference_manual/dsl_reference.md.")
+    lines.append("Change the file before you run the deck again: the same deck gives the same error.")
+    return "\n".join(lines)
+
+
 def main() -> int:
     if len(sys.argv) > 2:
         sys.stderr.write(__doc__ or "")
@@ -126,6 +174,8 @@ def main() -> int:
         if one.suffix == ".nav":
             runs = policies(one, included)
     problems = list(dict.fromkeys(problems))
+    if not problems and (unread := parse(deck)):
+        problems.append(unread)
     for problem in problems:
         print(problem)
     print(f"Policies {deck.name} runs: {'; '.join(runs) if runs else 'none'}")

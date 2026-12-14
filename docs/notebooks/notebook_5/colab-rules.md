@@ -82,7 +82,8 @@ prompt gives, one of the person's own by a file you write.
 3. **Change only what the case sheet changes**, in the `.inc` files, each written
    with `%%writefile /content/navigate-zcs/simulations/user/my_simulation/<file>`.
    Change a file only by writing it whole with `%%writefile`: never with Python,
-   `sed` or a search and replace. The run reads `my_simulation.nav`, never
+   `sed` or a search and replace. Keep a copied file's form: its kinds of lines,
+   with the case's names and numbers; write no syntax of your own. The run reads `my_simulation.nav`, never
    `my_simulation.unc` (only a Horizon study does): a change goes in the `.nav`
    or its `.inc` files; then make the `.unc`'s lines match.
    The `.nav` holds only `DEFINE { }` and `EVENTS { }` blocks; each line in them is
@@ -95,8 +96,13 @@ prompt gives, one of the person's own by a file you write.
    ```
 
    `_check_deck.py` stops on what Navigate's parser would stop on (a line the
-   `.nav` cannot hold, an included file that is missing), with the line and the
-   rule, then the policies the `.nav` runs: none, for the base case. Fix what any of the three reports, and run the cell again. The run is
+   `.nav` cannot hold, an included file that is missing, a line Navigate cannot
+   read), with the line and the rule, then the policies the `.nav` runs: none,
+   for the base case. For a line Navigate cannot read, it names the same file in
+   the deck the case started from: print that file and write yours again in its
+   form. Fix what any of the three reports, and run the cell again. Never run
+   it again before changing the file it names: the same deck gives the same
+   error. The run is
    clean when it completed with no error. After three runs that are not clean,
    stop, and tell the person what fails.
 5. **Report**, once the run is clean: the exit code, the warning and error

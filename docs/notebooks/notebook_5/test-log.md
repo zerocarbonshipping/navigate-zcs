@@ -627,6 +627,21 @@ Policy section after the base case; a regulation entry was named with `--bank`.
 One tester, answering the sheet's questions itself, built before showing the
 sheet.
 
+### A file Navigate cannot read
+
+Gemini on Colab, soybeans from Santos to Qingdao: it wrote `fleet.inc` and
+`route.inc` in the copied files' form, but `ports.inc` in a syntax of its own
+(`(Fuel("fossil_fuel_oil"), 8.0)` pairs); Navigate stopped on it, and Gemini
+read the error as missing ports and ran the same deck three more times.
+`_check_deck.py` now reads the deck with Navigate's parser (its first phases:
+2 s on copper, 4 s on the world fleet) and, on a line it cannot read, names the
+same file in the deck the case started from (`started_from.txt`, written by
+`_new_case.py`) and says to change the file before running again. That broken
+`ports.inc` in a copper copy: stopped, pointing to Session 1's `ports.inc`.
+Copper unchanged, and with `eu-rules --ports rotterdam` added: 0 problems,
+3,444 kt in 2050, as before. colab-rules.md: keep a copied file's form, write
+no syntax of your own.
+
 ### Testing the regulation guide
 
 The four IMO files carry their own reference: hand a fresh assistant the *What the

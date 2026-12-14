@@ -136,8 +136,9 @@ A start-up chain passes when Gemini, in order:
   the policy's cells;
 
 and when its prompt bank entry, handed to a new Gemini conversation in a fresh
-runtime, rebuilds the deck to the same numbers (PASS). A template left unchanged,
-or unchanged but for Policy none, gets a shorter prompt (Session 5's prompt
+runtime, rebuilds the deck to the same numbers (PASS). A ready template left unchanged
+(its policy None, as the list starts) or with its own policy picked in the list
+gets a shorter prompt (Session 5's prompt
 cell): it passes when Gemini runs only the prompt's one command
 (`_new_case.py <entry> [--policy none] --run`), clean, reads and writes
 no file, reports in one line, and ends by asking the person to run STEP 4's cell. Either passes only when STEP 4's

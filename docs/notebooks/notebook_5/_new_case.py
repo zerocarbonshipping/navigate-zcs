@@ -145,6 +145,8 @@ def main() -> int:
         catalogue = plots.read_text(encoding="utf-8")
         if f"  {deck}:" in catalogue:
             plots.write_text(catalogue.replace(f"  {deck}:", "  my_simulation:"), encoding="utf-8")
+    # the deck the case started from, for _check_deck.py to point at when a file will not parse
+    (CASE / "started_from.txt").write_text(f"{folder}\n", encoding="utf-8")
     print(f"{entry}: copied {folder}/{deck}.nav to simulations/user/my_simulation/my_simulation.nav")
     if len(arguments) == 2 and arguments[1] != "mepc_85_3_8":
         proposal = PROPOSALS / f"{arguments[1]}.inc"
