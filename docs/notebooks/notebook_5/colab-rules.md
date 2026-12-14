@@ -68,7 +68,11 @@ and do as the prompt says. Read nothing else, show no case sheet, write no file.
 3. **Change only what the case sheet changes**, in the `.inc` files, each written
    with `%%writefile /content/navigate-zcs/simulations/user/my_simulation/<file>`.
    Open only the files the case sheet changes (`!cat` one file per cell), from
-   the list step 2 printed; never print the whole deck.
+   the list step 2 printed; never print the whole deck. Change a file only by
+   writing it whole with `%%writefile`: never with Python, `sed` or a search and
+   replace. The run reads `my_simulation.nav`, never `my_simulation.unc` (only a
+   Horizon study does): a change of policy, fleet or anything else goes in the
+   `.nav` or its `.inc` files; then make the `.unc`'s lines match.
    The `.nav` holds only `DEFINE { }` and `EVENTS { }` blocks; each line in them is
    `Load <Name>` or `Include "includes/<file>.inc"`, and a comment starts with
    `#`. Nothing else: no `Title`, no `key: value`, no variables, no `$` names.
@@ -80,7 +84,8 @@ and do as the prompt says. Read nothing else, show no case sheet, write no file.
 
    `_check_deck.py` stops on what Navigate's parser would stop on (a line the
    `.nav` cannot hold, an included file that is missing), with the line and the
-   rule. Fix what any of the three reports, and run the cell again. The run is
+   rule, then the policies the `.nav` runs: check they are the case sheet's
+   (none: no line). Fix what any of the three reports, and run the cell again. The run is
    clean when it completed with no error. After three runs that are not clean,
    stop, and tell the person what fails.
 5. **Report**, once the run is clean: the exit code, the warning and error
@@ -111,4 +116,5 @@ and do as the prompt says. Read nothing else, show no case sheet, write no file.
    *Your deck runs. Run STEP 4's cell, "Open your case's results in Lantern",
    then click "Open Lantern" to see the charts.*
    Then remind the person that Colab forgets the session's files when it ends:
-   download `simulations/user/my_simulation/` before closing.
+   run the notebook's *Download your case* cell (in *Run another case*) before
+   closing.

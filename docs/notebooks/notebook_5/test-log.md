@@ -524,6 +524,18 @@ out as `/content/navigate-zcs`, the tester playing the person.
 Both read step 8's "the cells Where you work keeps" two ways: step 8 now names
 them. The deck guide's Policy rule now says Colab shows no design rows.
 
+A second case on Colab, copper with Policy none, run on Gemini: Gemini set the
+`.unc`'s switches with Python, which a run never reads, and the results stayed
+the first case's. Since then the Policy rule says how "none" is done, the Colab
+rules forbid edits but `%%writefile` and send every change to the `.nav`,
+`_check_deck.py` prints the policies the `.nav` runs, and the notebook's *Run
+another case* starts each case from a fresh notebook. Haiku, the same case:
+"Policies my_simulation.nav runs: none", no regulation line, clean, 0 %
+alternative fuels in 2050; it also held trade at its 2026 volume, as its
+question on the 300 ships suggested. Session 1's deck without its two EU
+includes: 7,924 kt CO2e in 2050, 0 % alternative fuels (3,444 kt and 37.5 % with
+them).
+
 ### Testing the regulation guide
 
 The four IMO files carry their own reference: hand a fresh assistant the *What the

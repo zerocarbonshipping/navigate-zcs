@@ -16,6 +16,10 @@ guide forbids, and prints each problem with its file, its line and the rule:
 - an .inc file holds no Load or Include line: only the .nav may;
 - a %NAME% in the .nav needs --set to run: the .nav should have none.
 
+It then lists the policies the .nav runs (Load DefaultRegulation, and each
+Regulation or Levy its includes define or import), so that a case meant to have
+none, or another, shows it before the run.
+
 It exits 1 when it finds a problem, so that a cell running it before Navigate
 stops there: `_check_deck.py && python -m navigate ...`.
 """
@@ -87,6 +91,23 @@ def check_include(path: Path, deck: Path, problems: list[str]) -> None:
             problems.append(f"{path.relative_to(deck.parent).as_posix()}:{number}: '{line[:60]}': only the .nav holds Load and Include lines")
 
 
+POLICY = re.compile(r'^(?:Import\s+)?(Regulation|Levy)\s+"([^"]+)"')
+
+
+def policies(deck: Path, included: list[Path]) -> list[str]:
+    """The policies a .nav runs: Load DefaultRegulation and the Regulation and Levy nodes of its includes."""
+    found = []
+    for raw in deck.read_text(encoding="utf-8").splitlines():
+        if code(raw) == "Load DefaultRegulation":
+            found.append("the library's EU ETS and FuelEU (Load DefaultRegulation)")
+    for path in included:
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            match = POLICY.match(code(raw))
+            if match:
+                found.append(f'{match.group(1)} "{match.group(2)}" ({path.relative_to(deck.parent).as_posix()})')
+    return list(dict.fromkeys(found))
+
+
 def main() -> int:
     if len(sys.argv) > 2:
         sys.stderr.write(__doc__ or "")
@@ -97,12 +118,17 @@ def main() -> int:
         return 1
     decks = [deck] + ([deck.with_suffix(".unc")] if deck.suffix == ".nav" and deck.with_suffix(".unc").is_file() else [])
     problems: list[str] = []
+    runs: list[str] = []
     for one in decks:
-        for path in dict.fromkeys(check_deck(one, problems)):
+        included = list(dict.fromkeys(check_deck(one, problems)))
+        for path in included:
             check_include(path, one, problems)
+        if one.suffix == ".nav":
+            runs = policies(one, included)
     problems = list(dict.fromkeys(problems))
     for problem in problems:
         print(problem)
+    print(f"Policies {deck.name} runs: {'; '.join(runs) if runs else 'none'}")
     print(f"{' and '.join(d.name for d in decks)}: {len(problems)} problem{'s' if len(problems) != 1 else ''}")
     return 1 if problems else 0
 

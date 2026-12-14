@@ -247,7 +247,11 @@ Variable "handling_cost_oil" {
   - A changed vessel CostOfCapital: set the Fleet's TechnologyCostOfCapital too,
     or efficiency technology inherits the change.
 - **Policy.** A deck takes its policy, as it is, from this list:
-  - none;
+  - none: delete the policy's lines (`Include` of its file, `Load
+    DefaultRegulation`) from the `.nav` and the `.unc`, the `.unc`'s switches
+    that name it, and its blocks in `includes/levers.inc`; leave its files.
+    The `.unc` alone changes nothing: a run reads the `.nav`. `_check_deck.py`
+    lists the policies the `.nav` runs: check it;
   - the library's EU ETS and FuelEU: `Load DefaultRegulation` on a deck of the
     library's modules; on a deck with its own ports, `Import Regulation "eu_ets"`
     and `Import Regulation "fuel_eu"` with Jurisdiction set to the deck's EU
