@@ -114,6 +114,19 @@ the builder rebuilt the fleet on those copies. Setting the file's
 `set_include_vessel` to `"*"` instead gives the same results (1,163 kt in
 2050), which the guide now says. The builder did not state on the case sheet
 that trade growth takes the fleet past 300 ships.
+2026-12-14, the case sheet's Policy section (the regulation sheet merged into
+it; each policy's numbers marked DEFAULT, GIVEN or INVENTED) and questions on
+GIVEN numbers, case sheet only, nothing built. Sonnet, copper with EU rules and
+MEPC 85/3/8: one block per policy, every number DEFAULT with its file; the EU
+series named without their 2030 and 2050 values. Haiku, iron ore Tubarão to
+Qingdao, "45 EUR (2022) per tonne of fuel oil bunkered at Tubarão from 2030":
+three runs. The first asked nothing (point 4 of the start-up prompt allowed
+only "change?" and "approve?"); the second asked on the exchange rate, price
+index and per-tonne-of-CO2 reading but took the 200k class for 180,000 DWT
+itself (the nearest-class rule said "take"); the third asked on all four, each
+with a suggestion. Conversion right each time, by `python -c`: 45 × 1.0530 ×
+313.689 / 292.655 = 50.79 USD (2024) per t fuel oil, / 3.114 = 16.31 USD per t
+CO2.
 
 **The study.** 300 Panamax bulk carriers (about 80,000 DWT) carry copper
 concentrate from San Antonio, Chile, to Rotterdam via the Panama Canal, 2026 to
@@ -419,6 +432,17 @@ Not yet built on 1.1.0.
 only: no global fuel standard.
 
 ## Regulation bank
+
+### reg-eu-ets
+
+Tested: 2026-12-14 on Navigate 1.1.0, cold on Haiku: the copper deck's EU ETS
+deleted unread and written from the prompt's words gives Session 1's results to
+two decimals (5,933 / 3,444 / 125,664 kt CO2e, 37.54 % alternative fuels in
+2050; `_compare_runs.py` PASS against a fresh run of `copper_trade.nav`). First
+run failed on a bare `*` between nodes; the guide now gives the angle-bracket
+rule. Chosen over example 3, where removing the EU ETS moves summed emissions
+by only 1.6 %, too little to catch a wrong rebuild; copper also checks the
+half-counted legs.
 
 ### reg-mepc-85-3-8
 

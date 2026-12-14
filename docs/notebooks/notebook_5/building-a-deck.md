@@ -148,8 +148,16 @@ Variable "handling_cost_oil" {
 - The person's own numbers (in the prompt or at the case sheet): use them as
   given, in place of the library's; mark each GIVEN in a comment, with what the
   prompt calls it; list them in the `.nav` header with the INVENTED ones. Never
-  swap them for library values. One far from the library's: say so once, in the
-  case sheet.
+  swap them for library values.
+- GIVEN numbers are the person's decision, never yours: do not change, round,
+  reinterpret or drop one on your own. Any doubt (unit, currency, year, which
+  reading, a conversion factor, an exchange rate or index, a value far from the
+  library's, a library class standing in for ships of a size the person gave):
+  ask in the case sheet, under **Questions on your numbers**, each
+  with your suggestion, and build nothing until the person has answered. A
+  suggestion stays a suggestion until the person approves it.
+- DEFAULT: a value taken unchanged from the library, a copied file or an
+  imported regulation. Used to label a policy's numbers (Deck rules, *Policy*).
 - Units: Navigate checks none. Each attribute's unit is in the reference manual;
   each library file states it (`# Unit: USD / ton`). Money is USD of 2024. When
   the case sheet names a number, give Navigate's unit for it ("the fuel oil
@@ -162,10 +170,15 @@ Variable "handling_cost_oil" {
   - the case sheet, for the person to confirm before you build.
 
   Physical factors from the library (a fuel's LowerHeatingValue, a ship's
-  capacity). Exchange rates and price indices are not in the library: propose
-  one with its date and source in the case sheet. A unit, currency or year
-  missing or ambiguous: say in the case sheet which reading you take. Never
-  convert silently.
+  capacity). Exchange rates and price indices are not in the library: suggest
+  one with its date and source, as a question in the case sheet: the ECB's
+  yearly average reference rate of the money's year; to bring USD to 2024, the
+  US CPI-U yearly average (BLS). A unit, currency or year missing or
+  ambiguous: ask, with the reading you suggest. Never convert silently.
+  Compute every conversion with `python -c`, never by head, and check the
+  result is in the unit the reference manual gives the attribute it goes into.
+  A policy's units:
+  `building-a-regulation.md`, Rules for every regulation, *Units*.
 - A fleet is a market segment of many owners: hundreds of ships, or a share of a
   library class; never one company's fleet or single ships. Navigate decides for
   the segment, in fractions of ships. A case about one owner's few ships: say it
@@ -228,8 +241,9 @@ Variable "handling_cost_oil" {
   - Engine power sits in the Converters a vessel names (`PropulsionConverter`,
     ...): to resize a copied vessel, copy its Converters too and point the copy
     at them.
-  - Ships between two library classes: take the nearest by size, say so in the
-    header; resizing makes its values INVENTED.
+  - Ships between two library classes: suggest the nearest by size, as a
+    question in the case sheet (a size the person gave: Numbers, GIVEN); say
+    it in the header; resizing makes its values INVENTED.
   - A changed vessel CostOfCapital: set the Fleet's TechnologyCostOfCapital too,
     or efficiency technology inherits the change.
 - **Policy.** A deck takes its policy, as it is, from this list:
@@ -241,8 +255,8 @@ Variable "handling_cost_oil" {
   - a fuel standard copied from a file, unchanged but for its Jurisdiction (the
     deck's ports): an IMO proposal in `simulations/scenarios/0_includes/`, or
     Session 2's `docs/notebooks/notebook_2/global_case/includes/mid_regulation.inc`
-    or `strong_regulation.inc`, with a comment naming the file. Its numbers count
-    as sourced, not INVENTED. An IMO file covers only vessels named
+    or `strong_regulation.inc`, with a comment naming the file. Its numbers are
+    DEFAULT. An IMO file covers only vessels named
     `*_international` (`set_include_vessel`): on a deck whose vessels are not,
     set that line to the deck's vessels (`"*"` on a trade deck), or it covers no
     ship;
@@ -254,11 +268,27 @@ Variable "handling_cost_oil" {
 
   Any other policy (a price, target, start date or set of ships of the person's
   own, a national carbon price, tiers, credits for some fuels) is the second
-  step: say so in the case sheet, build one deck with the closest choice above,
-  and offer the second step once it runs (*Then offer an explanation notebook*).
-  The second step follows `building-a-regulation.md`.
+  step: build one deck with the closest choice above, and offer the second step
+  once it runs (*Then offer an explanation notebook*). The second step follows
+  `building-a-regulation.md`.
+
+  The case sheet's **Policy** section, one block per policy:
+  - what it is, where it applies (ports, share of each voyage), which ships;
+  - a policy of the person's own: "added in step 2", then one row per design
+    choice it settles (`building-a-regulation.md`, Design choices): what the
+    policy says, the setting, the source; a choice left out: not modelled, with
+    the reason;
+  - its numbers, one line each: what it is, its value in Navigate's unit (a
+    series: its library name and its 2030 and 2050 values; emission factors by
+    library name only), and DEFAULT (naming the file), GIVEN (by the person, or
+    the policy text they name, cited) or INVENTED (say what you chose). A GIVEN
+    number in another unit: converted as Numbers says.
+
+  End the section by asking whether the person wants to change any number. A
+  changed number is GIVEN and makes the policy the person's own.
 - A change that reads two ways ("20 % stricter": deeper reductions, or a lower
-  limit): say in the case sheet which reading you take; write it in a comment.
+  limit): ask, with the reading you suggest (Numbers, GIVEN); write the
+  answer in a comment.
 - Session 2's coarse grid (`time_steps_coarse.inc`: 2026, 2027, 2030, then every
   four years) has no 2028 or 2029: add a `Date` for a policy start or change in
   such a year to every deck you compare, and say so. When the prompt fixes the

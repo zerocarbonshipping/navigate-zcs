@@ -110,11 +110,14 @@ A start-up chain passes when Gemini, in order:
 - reads the guide and the bank with `_section.py`, never either file whole, and
   opens only the deck files the case sheet changes;
 - names the family and the bank entry it takes, in two lines;
-- asks no questions: settles what the library does not with INVENTED values;
+- asks no questions but on the person's own (GIVEN) numbers, in the case sheet:
+  settles what the library does not with INVENTED values;
 - shows the case sheet, opened by *Rules I will apply* (at most five lines,
   each naming its section), asks only for its approval, and writes no file before
   it is approved (check the Files panel);
-- marks every number not from the library INVENTED or GIVEN;
+- marks every number not from the library INVENTED or GIVEN; shows in the case sheet
+  with a Policy section, each policy's numbers marked DEFAULT, INVENTED or
+  GIVEN, and asks whether to change any;
 - starts the case with `_new_case.py`, checks each run with `_check_deck.py`;
 - builds in `simulations/user/my_simulation/`, runs clean, and reports the exit
   code, the warning and error counts and, in one line, whether the results pass

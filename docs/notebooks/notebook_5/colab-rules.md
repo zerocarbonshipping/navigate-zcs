@@ -54,7 +54,9 @@ and do as the prompt says. Read nothing else, show no case sheet, write no file.
 ## The steps, in order
 
 1. **The case sheet**, as the start-up prompt says. Write no file before the
-   person approves it.
+   person approves it. A policy of the person's own: its block in the Policy
+   section says "second step, not on Colab yet" and lists its numbers, with no
+   design-choice rows.
 2. **Start the case**:
    `!cd /content/navigate-zcs && python docs/notebooks/notebook_5/_new_case.py <entry>`,
    with the bank entry you took, as `prompt-bank.md` marks it
