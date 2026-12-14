@@ -15,7 +15,7 @@
 
 Regulation "fuel_eu" {
 	Measure = INTENSITY
-	Scheme = FLEXIBLE     # pooled and banked across years, unlike the ETS
+	Scheme = FLEXIBLE     # pooled within each year, unlike the ETS; banking is not modelled
 	Scope = WTW
 	IncludeSlip = FALSE   # methane slip is carried in the TTW methane factors
 	Emissions = [Emission("carbon_dioxide"), Emission("methane"), Emission("nitrous_oxide")]
