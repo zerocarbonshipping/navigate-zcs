@@ -106,6 +106,14 @@ the same two cases' first stage passed: Haiku built the library's EU ETS and
 FuelEU into the tanker deck (6,248 kt CO2e in 2026, 3,948 in 2050; it read the
 whole bank, not only the index and one entry), and Sonnet left the levy for the
 second step and offered it (4,048 and 5,592 kt, chain D's numbers).
+2026-12-14, the copper case with STEP 2's ready-made policy "EU rules and the IMO
+Net-Zero Framework" (MEPC 85/3/8 on a trade deck), first stage on Haiku: clean,
+the IMO measure acting from 2029 (5,934 kt CO2e in 2026, 1,162 in 2050, 79.6 %
+alternative fuels). The IMO file covers only vessels named `*_international`;
+the builder rebuilt the fleet on those copies. Setting the file's
+`set_include_vessel` to `"*"` instead gives the same results (1,163 kt in
+2050), which the guide now says. The builder did not state on the case sheet
+that trade growth takes the fleet past 300 ships.
 
 **The study.** 300 Panamax bulk carriers (about 80,000 DWT) carry copper
 concentrate from San Antonio, Chile, to Rotterdam via the Panama Canal, 2026 to

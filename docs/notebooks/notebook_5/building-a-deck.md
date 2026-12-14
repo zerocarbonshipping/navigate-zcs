@@ -242,7 +242,10 @@ Variable "handling_cost_oil" {
     deck's ports): an IMO proposal in `simulations/scenarios/0_includes/`, or
     Session 2's `docs/notebooks/notebook_2/global_case/includes/mid_regulation.inc`
     or `strong_regulation.inc`, with a comment naming the file. Its numbers count
-    as sourced, not INVENTED;
+    as sourced, not INVENTED. An IMO file covers only vessels named
+    `*_international` (`set_include_vessel`): on a deck whose vessels are not,
+    set that line to the deck's vessels (`"*"` on a trade deck), or it covers no
+    ship;
   - a policy the prompt spells out in full, every setting and number.
 
   An imported or copied regulation brings every reference it makes: import every
