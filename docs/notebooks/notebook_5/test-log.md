@@ -549,6 +549,84 @@ and Policy none: `--policy none` in its start cell, "Policies my_simulation.nav
 runs: none", clean, 4,945 kt in 2026, 0 % alternative fuels; it printed several
 files in one cell.
 
+### The base case first, then its policy
+
+The assistant now builds one deck, the base case without policy, and adds the
+case's policy once it runs: `_add_policy.py` for a ready-made one (EU ETS and
+FuelEU, an IMO proposal, Session 2's standard), a second step, not on Colab yet,
+for the person's own. The notebook keeps its steps; the start-up prompt gives the
+commands. `--policy none` now also deletes the files nothing includes any more,
+and drops the includes holding only policy data, so the examples run without the
+unused-forecast warning.
+
+`_add_policy.py`, each policy on a base case that runs, against a validated deck:
+
+- copper, `eu-rules --ports rotterdam`: 3,444 kt CO2e in 2050, 125,664 summed,
+  37.5 % alternative fuels, Session 1's deck exactly; without `--ports` it stops
+  and lists san_antonio and rotterdam. `mepc_85_3_8` on top: clean, 1,163 kt,
+  79.6 %; a second IMO proposal is refused ("holds imo_nzf already");
+- world-fleet without policy, then `eu-rules`, then `gfs-mid`: PASS against
+  Session 2's deck, 657,118 kt in 2050, 48.14 %, exactly;
+- imo-proposal without policy, then `eu-rules`, then `mepc_85_3_8`: PASS against
+  the template's deck, 593,662 kt in 2050, 51.38 %, exactly; the library's
+  convexity warnings only, as the template;
+- mainline-feeders, `eu-rules --ports rotterdam,hamburg,aalborg`: clean, 417 kt
+  in 2050 (1,310 without), 68 %.
+
+Haiku on the Colab path (`colab-gemini-sim`: Bash only, one command a cell), four
+cases, one deck each, every run clean:
+
+- feeders, own case: base case 0 % alternative fuels, then the prompt's
+  `eu-rules --ports rotterdam,gothenburg`: 1,073 kt in 2050, 51.2 %;
+- coal, blank template: base case 3,036 kt in 2050, 0 %; `mepc_85_3_8` when asked:
+  360 kt, 82.4 %;
+- crude, no EU port: base case clean; asked for EU rules, it listed the
+  policies, `eu-rules` stopped on the ports, and it said no voyage is covered;
+- soybeans with `gfs-mid`: base case 2,556 kt in 2050, then 1,907 kt, 0 %
+  alternative fuels (the drop is in energy). It wrote `fleet.inc` before the case
+  sheet was approved, and read the policy commands, then in point 3, as coming
+  before the sheet: they moved to point 5, after "start, build, check and run".
+
+A first round with the rules in the brief: every tester started the case before
+approval, one skipped the sheet. Since then colab-rules.md starts the case, shows
+the sheet and waits. Testers also called 0 % alternative fuels on
+alternative-design ships a fault: building-a-deck.md now says it is expected with
+no policy.
+
+### A policy of the person's own on Colab
+
+A policy text the person writes or edits gets the second step on Colab too: its
+design rows in the case sheet, then, once the base case runs, its file written
+with `%%writefile` and added by `_add_policy.py --file includes/<policy>.inc`,
+which keeps the run before, adds the file's line, runs the deck, and prints the
+difference and the policy's own numbers (threshold, what the ships achieve,
+remedial units and cost; a Levy: what it collects). Session 1's own `eu_ets.inc`
+then `fuel_eu.inc`, added so to the copper base case without policy: 3,444 kt
+CO2e in 2050, 125,664 summed, 37.5 % alternative fuels, exactly; run again after
+a fix, the line is not added twice.
+
+Haiku on the Colab path (`colab-gemini-sim`), three policies written by hand,
+each added clean at the first `--file` run:
+
+- feeders, a CO2 levy of 100 USD/t on fuel bunkered at Rotterdam and
+  Gothenburg from 2030: a Levy, TTW CO2; 2,313 kt in 2050 against 2,599
+  without, about 190 M USD collected a year;
+- copper, a Chilean carbon price of 50 rising to 150 USD/t CO2e from 2028, no
+  EU rules: a Regulation as the EU ETS on San Antonio, every voyage in full;
+  4,296 kt in 2050 against 5,455, 0 % alternative fuels in both;
+- soybeans, a fuel standard of 89, 65 and 10 gCO2e/MJ in 2030, 2040 and 2050,
+  each ship on its own, 400 USD/t: 1,444 kt in 2050 against 2,582, 17.1 %
+  alternative fuels; the ships miss the 2050 target (18.4 against 10).
+
+Fixed from their reports: "all on fuel oil" in an `InitialSplit` named no
+position, and one tester put all 300 ships on ammonia (the library lists the
+designs alphabetically: `[0, 0, 0, 1]`); "remedial units still large" read as a
+fault for a carbon price, where they are the emissions charged; a global policy
+on a trade read as needing the IMO deck; the prompt's point 4 read as showing the
+Policy section after the base case; a regulation entry was named with `--bank`.
+One tester, answering the sheet's questions itself, built before showing the
+sheet.
+
 ### Testing the regulation guide
 
 The four IMO files carry their own reference: hand a fresh assistant the *What the

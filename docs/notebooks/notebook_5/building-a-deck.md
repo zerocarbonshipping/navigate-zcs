@@ -127,10 +127,11 @@ Variable "handling_cost_oil" {
   `simulations/user/my_simulation/`. Decks the prompt names itself keep its names.
 - Write nothing outside that folder except `simulations/user/my-notes.md`. Never
   change, move or delete a file already in the repository.
-- A question whether something makes a difference (a policy, a price, a
-  technology): build the deck without it too, differing in one Include line, and
-  propose both in the case sheet. Exception: a policy left for the second step
-  (Deck rules, *Policy*): build the deck without it alone.
+- Build one deck: the base case, with the prompt's Policy line. A comparison, a
+  policy of the person's own, levers or a Horizon study come after it runs, one
+  at a time, when the person asks. An entry that builds two decks
+  (`eu-feeders`): build only the one whose policy is the Policy line (on Colab,
+  the one without policy: `colab-rules.md`).
 
 ## Numbers
 
@@ -237,7 +238,10 @@ Variable "handling_cost_oil" {
   - Renamed fleets or vessels, or a library design left out: `Copy Vessel` the
     designs kept and write the Fleet block from the library's Fleet file, with
     an `InitialSplit` of one share per vessel listed. Without it the ships start
-    split evenly over the designs. "All on fuel oil": that design 1, the others 0.
+    split evenly over the designs. The shares follow the Fleet's `Vessels` list,
+    in its order (the library's: `_ice_ammonia`, `_ice_methane`,
+    `_ice_methanol`, `_ice_oil`): "all on fuel oil" is `[0, 0, 0, 1]`; check
+    the first year's ships in the report.
   - Engine power sits in the Converters a vessel names (`PropulsionConverter`,
     ...): to resize a copied vessel, copy its Converters too and point the copy
     at them.
@@ -268,6 +272,10 @@ Variable "handling_cost_oil" {
     ship;
   - a policy the prompt spells out in full, every setting and number.
 
+  A ready-made policy added to a deck that runs (EU ETS and FuelEU, an IMO
+  proposal, Session 2's standard): `_add_policy.py <policy>` writes it, runs the
+  deck and prints the difference.
+
   An imported or copied regulation brings every reference it makes: import every
   fuel it names that the deck lacks (`eu_ets` names many); never delete its
   lines.
@@ -275,15 +283,15 @@ Variable "handling_cost_oil" {
   Any other policy (a price, target, start date or set of ships of the person's
   own, a national carbon price, tiers, credits for some fuels) is the second
   step: build one deck with the closest choice above, and offer the second step
-  once it runs (*Then offer an explanation notebook*). The second step follows
-  `building-a-regulation.md`.
+  once it runs (*Then offer an explanation notebook*; on Colab, take it:
+  `colab-rules.md`, step 6). The second step follows `building-a-regulation.md`.
 
   The case sheet's **Policy** section, one block per policy:
   - what it is, where it applies (ports, share of each voyage), which ships;
   - a policy of the person's own: "added in step 2", then one row per design
     choice it settles (`building-a-regulation.md`, Design choices): what the
     policy says, the setting, the source; a choice left out: not modelled, with
-    the reason (on Colab, no rows: `colab-rules.md`);
+    the reason;
   - its numbers, one line each: what it is, its value in the unit of the
     setting it goes into (a levy per tonne of fuel: per t CO2, as
     `building-a-regulation.md`, *Units*, converts it), with the original beside
@@ -390,7 +398,9 @@ regions or feedstocks of the deck it copies.
   says: counts and one line on these checks, no results.
 - Easy to misread:
   - A methanol or ammonia ship may run entirely on its oil pilot fuel. More such
-    ships is not a fuel switch: judge from `consumed_energy` per fuel.
+    ships is not a fuel switch: judge from `consumed_energy` per fuel. With no
+    policy, such ships burning only fuel oil and LNG is expected: they are the
+    cheapest fuels; not a fault.
     `fuel_type_energy` lumps fuel oil, FAME and e-diesel (type OIL). A `vessel`
     series is one ship; `fleet` series are totals.
   - `port.bunker_price` 0 = no supply there, not free; a fuel never supplied has

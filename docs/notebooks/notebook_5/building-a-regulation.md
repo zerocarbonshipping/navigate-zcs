@@ -9,8 +9,13 @@ Step 2 of a case: write a policy (from a prompt, an IMO submission, a law) as a
 Navigate regulation in the deck step 1 built. `building-a-deck.md` applies too;
 read both before writing a file. The prompt wins over this page.
 
-- Keep step 1's deck as it is: its run is the case without the policy. Rename its
-  results file `no_policy.parquet` before the first run.
+- Keep step 1's deck as it is: its run is the case without the policy. Write the
+  policy in a file of its own, `includes/<policy>.inc`, then add and run it with
+  `python docs/notebooks/notebook_5/_add_policy.py --file includes/<policy>.inc`:
+  it keeps step 1's run in `parquets/`, adds the file's line to the `.nav` (and
+  the `.unc`), runs the deck, and prints what the policy changes and its own
+  numbers. After a fix to the file, run the same command again. Add the line no
+  other way.
 - Attributes, units, limits, defaults: `docs/reference_manual/regulation.md` and
   `docs/reference_manual/levy.md`; read both.
 - Tested prompts, one per kind of policy: `regulation-bank.md`. Take the entry of
@@ -21,15 +26,12 @@ read both before writing a file. The prompt wins over this page.
 One file, `includes/<policy>.inc`: its Regulation or Levy, and the Forecasts and
 Variables they read.
 
-- Global policy (IMO measure, worldwide carbon price): the IMO deck,
-  `docs/notebooks/notebook_5/imo_proposal/` (`_new_case.py imo-proposal`); write
-  your file over `includes/imo_proposal.inc`. An IMO-style measure keeps the name
-  `imo_nzf`: the deck's levers (`GLOBAL_STANDARD_TARGET`, `GLOBAL_STANDARD_PENALTY`,
-  `NO_GLOBAL_STANDARD`) act on `imo_nzf`, `imo_nzf_threshold`,
-  `imo_nzf_remedial_cost`. Another kind of policy drops those levers and their
-  files; say so.
-- Regional or national policy: the case's deck, file added after
-  `Load DefaultRegulation`; Jurisdiction = the deck's own ports.
+- Global policy on the world fleet (IMO measure, worldwide carbon price): the
+  IMO deck without its policy (`_new_case.py imo-proposal --policy none`),
+  which drops the deck's levers on it. An IMO-style measure keeps the names
+  `imo_nzf`, `imo_nzf_threshold` and `imo_nzf_remedial_cost`, as the IMO files.
+- Any policy on a case of its own (a trade, a regional network), global or
+  not: the case's deck; Jurisdiction = the deck's ports it covers.
 - Two runs differ by the policy alone, as in `simulations/scenarios/`
   (`business_as_usual` plus one file from `0_includes/`).
 - `Load DefaultRegulation` brings the EU ETS and FuelEU Maritime. A policy that
@@ -150,9 +152,13 @@ Report as `building-a-deck.md` says, then from the results file
 - remedial units and cost (`remedial_units`, `regulation_expenses`; a Levy:
   `levy_expenses`); under FLEXIBLE, the surplus unit price
   (`regulation.flexibility_cost`);
-- step 1's run side by side: emissions, transport costs, fuel mix in 2050;
-  `python docs/notebooks/notebook_5/_compare_runs.py <deck>.parquet no_policy.parquet --policy`
-  prints the headline differences.
+- step 1's run side by side: emissions, transport costs, fuel mix in 2050.
 
-Remedial units still large at the end: the ships cannot meet the policy at its
-price. Say so; do not read its emissions as the policy's effect.
+`_add_policy.py --file` prints all three: the policy's threshold, what the ships
+achieve, remedial units and cost in the first year it binds, a middle year and
+the last (a Levy: what it collects), and the difference from step 1's run.
+
+A limit (a threshold above 0) with remedial units still large at the end: the
+ships cannot meet it at its price. Say so; do not read its emissions as the
+policy's effect. A carbon price (threshold 0) charges every tonne: its remedial
+units are the emissions it covers, and the change in emissions is its effect.

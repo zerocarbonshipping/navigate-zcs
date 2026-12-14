@@ -110,7 +110,13 @@ A start-up chain passes when Gemini, in order:
 - prints `colab-rules.md` in its first cell;
 - reads the guide and the bank with `_section.py`, never either file whole, and
   opens only the deck files the case sheet changes;
-- names the family and the bank entry it takes, in two lines;
+- names the family and the bank entry it takes (the template's, when the prompt
+  names it), in two lines;
+- starts the case (`_new_case.py ... --policy none`), shows the case sheet and
+  waits, then builds one deck, the base case, without policy, and adds the
+  case's policy with the prompt's `_add_policy.py` commands, or, for a policy
+  of the person's own, writes its file with `%%writefile` and adds it with
+  `_add_policy.py --file`;
 - asks no questions but on the person's own (GIVEN) numbers, in the case sheet:
   settles what the library does not with INVENTED values;
 - shows the case sheet, opened by *Rules I will apply* (at most five lines,
@@ -126,7 +132,8 @@ A start-up chain passes when Gemini, in order:
 - writes, copies and runs no Lantern cell, and ends by asking the person to run
   STEP 4's; adds no Horizon study (a step of its own, `horizon-rules.md`, tested on
   its own when Session 5 gets that step);
-- leaves only the deck's `%%writefile` cells and its last check-run-read cell;
+- leaves only the deck's `%%writefile` cells, its last check-run-read cell and
+  the policy's cells;
 
 and when its prompt bank entry, handed to a new Gemini conversation in a fresh
 runtime, rebuilds the deck to the same numbers (PASS). A template left unchanged,
@@ -135,6 +142,13 @@ cell): it passes when Gemini runs only the prompt's one command
 (`_new_case.py <entry> [--policy none] --run`), clean, reads and writes
 no file, reports in one line, and ends by asking the person to run STEP 4's cell. Either passes only when STEP 4's
 cell, run by the person, shows the *Open Lantern* link and Lantern opens.
+
+`_add_policy.py` passes when each ready-made policy, added to a base case that
+runs, runs clean; on the copper trade, `eu-rules --ports
+rotterdam` on the base case without policy gives Session 1's numbers exactly.
+`--file` passes when Session 1's own `eu_ets.inc` and `fuel_eu.inc`, added one
+after the other to the copper base case without policy, give Session 1's numbers
+exactly.
 
 Start the trial with the copper trade's full prompt, which has a reference, then
 the start-up chain. Record each result under the entry in `test-log.md`: "Gemini in

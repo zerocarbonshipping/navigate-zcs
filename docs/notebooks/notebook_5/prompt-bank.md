@@ -20,6 +20,9 @@ variant, its model's entry too). Test records and notes for readers:
 - Every entry models a market segment of many owners, except the example
   rebuilds (`mainline-feeders`, `south-pacific`, `baltic-tankers`): their few
   ships and their numbers are the person's, GIVEN.
+- The first build is one deck, the base case: an entry gives its deck and its
+  structure. Its comparisons, levers and second decks come later, when the
+  person asks.
 - Policy: as `building-a-deck.md`, Deck rules, *Policy*. `rhine`, `norway`,
   `caribbean` and the example rebuilds spell theirs out in full. Any other
   policy is a second step: `building-a-regulation.md`, `regulation-bank.md`.

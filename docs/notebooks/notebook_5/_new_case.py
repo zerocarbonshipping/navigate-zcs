@@ -21,11 +21,11 @@ iswg_ghg_23_2_6, mepc_85_3_17, mepc_85_7_30). The script
   includes/imo_proposal.inc;
 - for an entry whose full prompt gives every file (rhine, norway, caribbean),
   makes an empty my_simulation/includes/ instead;
-- with --policy none, for a case sheet whose Policy is none, takes every policy
+- with --policy none (on Colab, every base case), takes every policy
   out of the copy: Load DefaultRegulation, the Include lines of files that hold
-  only Regulation and Levy nodes (in the .nav and the .unc), and the Regulation
-  and Levy blocks of the other included files (levers.inc); the policy's own
-  files stay, unread;
+  only Regulation and Levy nodes and their forecasts and variables (in the .nav
+  and the .unc), and the Regulation and Levy blocks of the other included files
+  (levers.inc); the policy's own files, no longer included, are deleted;
 - prints what it did.
 
 With --run, for a template left unchanged (but for --policy none), it then
@@ -76,6 +76,8 @@ ENTRIES = {
 # a top-level line that starts a policy node: Regulation "x" {, Levy "x" {, Import Regulation "x"
 POLICY = re.compile(r'^(?:Import\s+)?(?:Regulation|Levy)\s+"[^"]+"')
 TOKEN = re.compile(r"%[A-Z][A-Z0-9_]*%")
+# a top-level line that starts a node holding data only: a forecast or a variable, declared, imported or copied
+DATA = re.compile(r"^(?:Import\s+|Copy\s+)?(?:Forecast|Variable)\s")
 
 # what earlier runs leave in a deck's folder
 OUTPUTS = shutil.ignore_patterns("*.parquet", "*.log", "*.prof", "*.lp", "plots", "parquets", "logs", "study*", "levers.hor", "levers_test.hor", "__pycache__")
@@ -181,7 +183,8 @@ def split_items(text: str) -> list[tuple[bool, list[str]]]:
 
 
 def remove_policies() -> None:
-    """Take every policy out of the case's .nav and .unc, and out of the files they include."""
+    """Take every policy out of the case's .nav and .unc, and out of the files they include; delete the files left unused."""
+    dropped: set[Path] = set()
     for deck in (CASE / "my_simulation.nav", CASE / "my_simulation.unc"):
         if not deck.exists():
             continue
@@ -195,24 +198,31 @@ def remove_policies() -> None:
             if match:
                 files = sorted(CASE.glob(TOKEN.sub("*", match.group(1))))
                 if files and all(strip_policies(path) for path in files):
-                    print(f"{deck.name}: deleted {code}: it holds only policies")
+                    print(f"{deck.name}: deleted {code}: it holds only policies and their data")
+                    dropped.update(files)
                     continue
             kept.append(line)
         deck.write_text("".join(kept), encoding="utf-8")
+    included = set()
+    for deck in (CASE / "my_simulation.nav", CASE / "my_simulation.unc"):
+        if deck.exists():
+            for pattern in re.findall(r'^\s*Include\s+"([^"]+)"', deck.read_text(encoding="utf-8"), re.M):
+                included.update(CASE.glob(TOKEN.sub("*", pattern)))
+    for path in sorted(dropped - included):
+        path.unlink()
+        print(f"deleted {path.relative_to(CASE).as_posix()}: nothing includes it now")
 
 
 def strip_policies(path: Path) -> bool:
-    """Return whether a file holds only policy nodes; delete those of a file that holds more."""
+    """Return whether a file holds only policies and data (forecasts, variables); delete the policies of a file that holds more."""
     items = split_items(path.read_text(encoding="utf-8"))
     nodes = [(policy, lines) for policy, lines in items if lines[0].split("#", 1)[0].strip()]
     if not any(policy for policy, _ in nodes):
         return False
-    if all(policy for policy, _ in nodes):
+    if all(policy or DATA.match(lines[0]) for policy, lines in nodes):
         return True
     path.write_text("".join("".join(lines) for policy, lines in items if not policy), encoding="utf-8")
     print(f"includes/{path.name}: deleted its Regulation and Levy blocks")
-    if any(re.match(r"^(Forecast|Variable)\s", lines[0]) for policy, lines in nodes if not policy):
-        print(f"  its forecasts and variables stay: the run warns they are declared but not used, as expected; leave them")
     return False
 
 
