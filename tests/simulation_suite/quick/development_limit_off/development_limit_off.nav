@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: CC-BY-4.0
 
-# DEVELOPMENT LIMIT OFF - the partner of development_limit_on with a
-# development limit far above what demand calls for (1e6 plants a year).
-# Differs only in switch.inc.
+# DEVELOPMENT LIMIT OFF - the partner of development_limit_on with no EPC
+# sector, so the producer orders every plant that pays. Differs only in
+# switch.inc.
 
 DEFINE {
 	Load DefaultModelDefinition

@@ -4,7 +4,5 @@
 Producer "epc_fame_europe" {
 	Plants = [Plant("plant_fatty_acid_methyl_ester_europe")]
 
-	MaximumDevelopment = 1000 # Arbitrary/Unconstrained. Expected to be feedstock constrained rather than construction constrained.
-
 	set_feed_limit("used_cooking_oil", <Forecast("used_cooking_oil_availability_europe") * Forecast("used_cooking_oil_share_shipping")>)
 }

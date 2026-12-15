@@ -50,7 +50,6 @@ Producer "epc_ammonia" {
 	]
 
 	InitialCapacity = [5000, 5000]                # ton/day
-	MaximumDevelopment = 1e6
 
 	set_export_weight("port_global", 1.)
 }

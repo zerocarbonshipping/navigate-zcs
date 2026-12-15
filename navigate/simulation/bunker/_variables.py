@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Add the vessel, fuel-market and regulation variables of the LP."""
+"""Add the vessel, fuel-market, EPC and regulation variables of the LP."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from navigate.simulation.bunker._constraints.regulation_threshold_flexibility im
 from navigate.simulation.bunker._constraints.shore_power_limit import (
     can_draw_shore_power,
 )
+from navigate.simulation.bunker._epc import iterate_epc_sectors
 from navigate.simulation.bunker._moved_work import get_moved_bins
 from navigate.simulation.bunker._orders import is_orderable, list_running_orders
 
@@ -118,6 +119,44 @@ def add_market_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
     for running in block.running_orders:
         add_variable(alg, block, block.output, running.output_key, "output")
+
+
+def add_epc_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
+    """
+    Add a year's EPC capacity, investment, slot and idle columns of each producer.
+
+    A producer with an EPC sector at the block's step has a slot column per
+    utilization tier, and a capacity column but at the LP's own step, whose capacity
+    is held (``_epc``). Before its last step it also has an idle column per idle
+    band and, where it can grow, an investment column.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    block
+        The year block.
+    """
+    first = alg.blocks[0]
+
+    for producer, layout in iterate_epc_sectors(alg, block):
+        name = producer.name
+        sector = layout.sector
+
+        if block is not first:
+            add_variable(alg, block, block.epc_capacity, name, "epc_capacity")
+
+        for tier in range(sector.tiers):
+            add_variable(alg, block, block.epc_slots, (name, tier), "epc_slots")
+
+        if not layout.carries_on(block.idx):
+            continue
+
+        for band in range(len(sector.idle_shares)):
+            add_variable(alg, block, block.epc_idle, (name, band), "epc_idle")
+
+        if sector.maximum_growth > 0.0:
+            add_variable(alg, block, block.epc_investment, name, "epc_investment")
 
 
 def add_regulation_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:

@@ -564,10 +564,12 @@ class Simulation:
             initialize_existing_fleet(fleet, self.timeline)
 
     def _initialize_existing_production(self) -> None:
+        discount_rate = self.general_nodes.model_definition.discount_rate
+
         # the first step orders nothing: its feed gaps only flag plants in place using
         # more feed than is available, and its markets hold the plants in place
         for producer in self.nodes.producers.values():
-            initialize_existing_producer(producer, self.timeline)
+            initialize_existing_producer(producer, self.timeline, discount_rate)
             calculate_feed_availability(
                 producer, self.timeline, self._idx, decommissioning_pending=False
             )

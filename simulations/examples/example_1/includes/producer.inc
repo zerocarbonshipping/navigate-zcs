@@ -12,8 +12,6 @@
 Producer "producer_methanol_bio" {
 	Plants = [Plant("plant_methanol_bio_gasification")]
 
-    MaximumDevelopment = 1
-
     set_feed_limit("feedstock_biomethanol_gasification", Forecast("feedstock_biomethanol_gasification_constraint"))
 }
 

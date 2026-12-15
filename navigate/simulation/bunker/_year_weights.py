@@ -20,6 +20,14 @@ Each year's rates stand for every year to the next date, so on a grid coarser th
 yearly a block is an endpoint approximation of the years between. On a yearly grid
 \omega_j = (1 + \delta)^{-(\tau_j - \tau_0)}, and at the default rate of zero every
 weight is 1. The existing scope holds the step's own year alone, at weight 1.
+
+A producer's EPC sector instead stands for the time step ending at the block's date,
+as the orders of the date do (``_epc``). Its rates weigh by the date's discount per
+year, over the \Delta_j years of that step,
+
+    \Omega_j = \omega_j \Delta_j / \Delta^+_j
+
+with \Delta^+_j the years \omega_j counts. On a yearly grid \Omega_j = \omega_j.
 """
 
 from __future__ import annotations
@@ -57,11 +65,7 @@ def calculate_year_weights(timeline: FloatArray, idx: int, rate: float) -> Float
     FloatArray
         Weight of each date from the time step on, in discounted years.
     """
-    lengths = step_lengths(timeline)
-
-    # the years from each date to the next, the last date as many as the step ending
-    # at it
-    spans = np.append(lengths[1:], lengths[-1])[idx:]
+    spans = _calculate_spans(step_lengths(timeline))[idx:]
     starts = timeline[idx:] - timeline[idx]
 
     weights = np.empty(starts.size)
@@ -70,6 +74,32 @@ def calculate_year_weights(timeline: FloatArray, idx: int, rate: float) -> Float
         weights[j] = _sum_discount_factors(start, span, rate)
 
     return weights
+
+
+def calculate_step_weights(timeline: FloatArray, idx: int, rate: float) -> FloatArray:
+    """
+    Calculate the weight of a rate over the step ending at each date, from a time step.
+
+    Parameters
+    ----------
+    timeline
+        Dates of the whole timeline, in years.
+    idx
+        Index of the time step the LP is built for.
+    rate
+        Discount rate, per year.
+
+    Returns
+    -------
+    FloatArray
+        Weight of each date from the time step on, in discounted years.
+    """
+    lengths = step_lengths(timeline)
+    spans = _calculate_spans(lengths)
+
+    weights = calculate_year_weights(timeline, idx, rate)
+    step_weights: FloatArray = weights * lengths[idx:] / spans[idx:]
+    return step_weights
 
 
 def set_annual_cost(
@@ -90,6 +120,27 @@ def set_annual_cost(
         Cost of a unit of the variable in its year, in currency.
     """
     alg.model.set_cost(variable, block.weight * cost)
+
+
+def set_step_cost(
+    alg: BunkerAlgorithm, block: YearBlock, variable: Variable, cost: float
+) -> None:
+    """
+    Set a variable's objective coefficient to its cost a year, weighted by its step.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    block
+        Year block the variable belongs to.
+    variable
+        Variable whose cost is set.
+    cost
+        Cost of a unit of the variable a year over the step ending at the block's
+        date, in currency.
+    """
+    alg.model.set_cost(variable, block.step_weight * cost)
 
 
 def get_annual_dual(
@@ -113,6 +164,36 @@ def get_annual_dual(
         The change of the year's cost per unit the row's right-hand side rises by.
     """
     return alg.model.dual(constraint) / block.weight
+
+
+def get_step_dual(
+    alg: BunkerAlgorithm, block: YearBlock, constraint: Constraint
+) -> float:
+    """
+    Return the dual of a row at the last solution, per unit a year over its step.
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance, solved.
+    block
+        Year block the row belongs to.
+    constraint
+        The row.
+
+    Returns
+    -------
+    float
+        The change of the step's cost a year per unit the row's right-hand side
+        rises by.
+    """
+    return alg.model.dual(constraint) / block.step_weight
+
+
+def _calculate_spans(lengths: FloatArray) -> FloatArray:
+    """Return the years from each date to the next, the last as its own step's."""
+    spans: FloatArray = np.append(lengths[1:], lengths[-1])
+    return spans
 
 
 def _sum_discount_factors(start: float, span: float, rate: float) -> float:

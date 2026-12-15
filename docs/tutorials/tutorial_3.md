@@ -388,7 +388,6 @@ Producer "engineering_procurement_construction" {
     Plants = [Plant("plant_methane_electro"),
               Plant("plant_methanol_bio_gasification"),
               Plant("plant_ammonia_blue")]
-    MaximumDevelopment = 10
 }
 ```
 
@@ -1239,7 +1238,6 @@ Process "nitrogen_air_seperation" {
 
 Producer "engineering_procurement_construction" {
 	Plants = [Plant("plant_methane_electro"), Plant("plant_methanol_bio_gasification"), Plant("plant_ammonia_blue")]
-	MaximumDevelopment = 10
 }
 ```
 :::

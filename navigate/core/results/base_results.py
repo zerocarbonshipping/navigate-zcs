@@ -52,6 +52,7 @@ class Unit(Enum):
     GCO2E_PER_MJ = "gCO2e/MJ"  # grams of CO2-equivalent per MJ, equal to kg/GJ
     CURRENCY = "currency"  # money
     CURRENCY_PER_YEAR = "currency/year"  # money per year
+    CURRENCY_PER_YEAR_PER_YEAR = "currency/year/year"  # money per year, added a year
     CURRENCY_PER_GJ = "currency/GJ"  # money per gigajoule
     CURRENCY_PER_TON = "currency/t"  # money per ton of fuel
     CURRENCY_PER_TCO2E = "currency/tCO2e"  # money per ton of CO2-equivalent

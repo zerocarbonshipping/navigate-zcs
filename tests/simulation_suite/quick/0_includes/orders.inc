@@ -8,7 +8,8 @@
 # as capital; a new plant so pays at 700 USD/t. The plant is delivered three
 # years after its order. Its well-to-tank CO2 is pinned at the ports to offset
 # its tank-to-wake CO2, as in green_fuel_supply.inc. The producer starts with
-# no plants and may order freely; a deck limits it by re-opening the producer.
+# no plants and has no EPC sector, so it may order freely; a deck limits it by
+# re-opening the producer.
 Import Fuel "diesel_electro"
 Import Source "renewable"
 
@@ -39,8 +40,6 @@ Region "ediesel_region" {
 
 Producer "epc_ediesel" {
 	Plants = [Plant("plant_ediesel")]
-
-	MaximumDevelopment = 1e6            # plants/year
 
 	set_export_weight("*", 1)
 }

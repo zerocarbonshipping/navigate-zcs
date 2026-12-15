@@ -4,7 +4,7 @@
 # ------------------------------ PRODUCER ----------------------------------------------
 #
 # This block defines the e-ammonia producer entity responsible for fuel supply. It is located
-# in Europe. It links to a dedicated plant and is subject to regional capacity and development. 
+# in Europe. It links to a dedicated plant and has an existing production capacity.
 #
 # -------------------------------------------------------------------------------------
 
@@ -13,7 +13,4 @@ Producer "epc_europe" {
 
     # define existing production capacity
     InitialCapacity = [108]
-
-    # define the number of plants that can be built per year
-	MaximumDevelopment = 1
 }

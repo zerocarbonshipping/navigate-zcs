@@ -6,7 +6,10 @@
 # producer of its own. Its pinned economics make it cheaper per GJ than
 # e-diesel, to build and to run, and its producer may add one plant a year,
 # about 3.7 PJ of yearly production, less than the fleet's need for green fuel
-# grows each year from 2030. Its well-to-tank CO2 is pinned at the ports to
+# grows each year from 2030: its EPC sector is held at the capital of one plant
+# a year, 109,575 t/year of nameplate capacity at 300 USD per t/year, with no
+# margin, growth or decay, so its capacity stays one plant's capital and its
+# slots cost nothing. Its well-to-tank CO2 is pinned at the ports to
 # offset its tank-to-wake CO2, as e-diesel's is, so a GJ of either counts the
 # same under the intensity standard.
 Import Fuel "fatty_acid_methyl_ester"
@@ -29,7 +32,14 @@ Plant "plant_fame_europe" {
 Producer "epc_fame" {
 	Plants = [Plant("plant_fame_europe")]
 
-	MaximumDevelopment = 1              # plants/year
+	EpcCapacity = 32872500              # USD/year
+	EpcMargin = 0
+	EpcNormalUtilization = 0.8
+	EpcTiers = 10
+	EpcMaximumGrowth = 0                # 1/year
+	EpcDecay = 0                        # 1/year
+	EpcIdleShare = [1]
+	EpcIdleDecay = [0]                  # 1/year
 
 	set_export_weight("*", 1)
 }

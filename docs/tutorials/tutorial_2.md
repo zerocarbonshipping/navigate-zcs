@@ -657,18 +657,16 @@ The producer node is similar to the fleet node but for plants instead of vessels
 
 1. Define the node Producer `"engineering_procurement_construction_global"`
 2. Define the 3 plants that the producer may choose between when deciding what fuel supply to scale up. 
-3. Set the `MaximumDevelopment` to 10, which is the constraint on how many plants can be built per year.
 
 ```python
 Producer "engineering_procurement_construction_global" {
    Plants = [Plant("plant_methane_electro"),
              Plant("plant_methanol_bio_gasification"),
              Plant("plant_ammonia_blue")]
-   MaximumDevelopment = 10
 }
 ```
 
-4. The producer orders the plants that pay for themselves: those whose fuel the vessels are expected to buy at a price that covers the plant's capital and running costs over the years it runs. Of the 3 plants, it orders the ones that deliver their fuel the cheapest, as many as the vessels are expected to pay for, up to `MaximumDevelopment` and its feed limits.
+3. The producer orders the plants that pay for themselves: those whose fuel the vessels are expected to buy at a price that covers the plant's capital and running costs over the years it runs. Of the 3 plants, it orders the ones that deliver their fuel the cheapest, as many as the vessels are expected to pay for, up to its feed limits.
 
 ## The `EVENTS` input file
 
@@ -1152,8 +1150,6 @@ Producer "engineering_procurement_construction_global" {
 		Plant("plant_methanol_bio_gasification"),
 		Plant("plant_ammonia_blue")
 	]
-
-	MaximumDevelopment = 10
 }
 
 

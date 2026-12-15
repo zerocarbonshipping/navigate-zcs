@@ -8,11 +8,10 @@ A port sells such a fuel where it allows it and a producer exports it there. The
 supply in place comes in tiers, one per producer, plant type and step its plants in
 service and in the pipeline were decided at, at what a ton of it costs to run and
 deliver then: the capital is spent, so only the operating cost counts. A producer
-can still order plants at every step from the current one on, as many as its
-development limit allows over the step; the plants of an order run and cost as the
-tiers do once committed, and the expected bunkering decides the orders. A ton of
-the fuel carries the same WTT at every port selling it, the average of its tiers,
-unless the port sets its own.
+can still order plants at every step from the current one on; the plants of an
+order run and cost as the tiers do once committed, and the expected bunkering
+decides the orders. A ton of the fuel carries the same WTT at every port selling
+it, the average of its tiers, unless the port sets its own.
 """
 
 from __future__ import annotations
@@ -142,7 +141,6 @@ def calculate_fuel_markets(
         producer_tiers = _calculate_tiers(producer, timeline, idx, first_pending)
 
         if evolution_pending:
-            _write_ordering_slots(producer, timeline, idx)
             _write_order_profiles(producer, timeline, idx)
         else:
             _write_plant_averages(producer, producer_tiers, idx)
@@ -380,29 +378,6 @@ def _write_bunker_wtt(
         for port in ports.values():
             if port.fuel_wtt[key] is None:
                 port.expectation.bunker_wtt[key][idx:] = wtt
-
-
-def _write_ordering_slots(producer: Producer, timeline: FloatArray, idx: int) -> None:
-    """
-    Write the plants the producer can order at each step, for all its plant types.
-
-    At each step from the current one on, the producer can order the plants its
-    development limit allows over the step, shared by all its plant types.
-
-    Parameters
-    ----------
-    producer
-        The producer.
-    timeline
-        Simulation timeline, in years.
-    idx
-        Current time-step index.
-    """
-    forward = np.s_[idx:]
-    lengths = step_lengths(timeline)[forward]
-
-    rates = producer.maximum_development.get(timeline[forward])
-    producer.expectation.ordering_slots[forward] = rates * lengths
 
 
 def _write_order_profiles(producer: Producer, timeline: FloatArray, idx: int) -> None:

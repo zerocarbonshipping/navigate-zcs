@@ -12,8 +12,6 @@
 Producer "producer_fame" {
 	Plants = [Plant("plant_fatty_acid_methyl_ester")]
 
-	MaximumDevelopment = 1
-
 	set_feed_limit("used_cooking_oil", Forecast("used_cooking_oil_constraint"))
 }
 

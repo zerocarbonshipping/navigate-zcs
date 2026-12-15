@@ -6,8 +6,8 @@
 # Its price forms in its market from the plants' costs, from pinned round
 # economics; its well-to-tank CO2 is pinned at the ports to offset its
 # tank-to-wake CO2, as in green_fuel_liquid_market.inc. The producer starts
-# with no plants and develops freely; a deck limits it by re-opening the
-# producer.
+# with no plants and has no EPC sector, so it develops freely; a deck limits it
+# by re-opening the producer.
 Import Fuel "diesel_electro"
 
 Port "*" {
@@ -27,8 +27,6 @@ Plant "plant_diesel_europe" {
 
 Producer "epc_diesel" {
 	Plants = [Plant("plant_diesel_europe")]
-
-	MaximumDevelopment = 1e6            # plants/year
 
 	set_export_weight("*", 1)
 }

@@ -27,7 +27,9 @@ aside.
     transfers its solution, the LP's subscripts keep the letters of the
     equations in its docstrings (`v` vessel, `p` port, `f` fuel, `c`
     converter; for orders, `g` producer, `u` plant type, `h` step ordered at,
-    `j` year), each letter with one meaning in the package;
+    `j` year, `\nu` feed, `\ell` site tier; for EPC sectors, `t` the step the
+    LP is built at, `q` utilization tier, `\sigma` idle band), each letter with
+    one meaning in the package;
   - a quantity of a mathematical method, which keeps the letter the method's
     module docstring defines, in the code that implements the method and in
     the fields of a class that holds its quantities: in
@@ -310,6 +312,12 @@ its section layout; the rules below cover the content.
   the shape it reduces. A speed bin that is the operating point equals it
   exactly for that reason (`_average` in
   `navigate/simulation/fleet/_residual_energy.py`).
+- A family of LP columns whose natural unit lies orders of magnitude from the
+  LP's other columns, as an EPC sector's capacity in currency does, is held in
+  a unit the build chooses per node, so that its coefficients and costs fall
+  within the range of the rest. Its rows are written in that unit, the
+  transfer converts its values back, and no value in that unit leaves
+  `navigate/simulation/bunker/` (`_epc.py`).
 - A cut of a cohort's age span resolves days: a bound less than a day,
   `1 / DAYS_PER_YEAR` years, from another cuts no part of its own, as whole
   years from a date can end most of a day off its anniversary

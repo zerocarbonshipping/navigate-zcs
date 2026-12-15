@@ -36,6 +36,15 @@ change.
 - `booking_error`, `overburned_energy` and `booking_window`, of `vessel`, `fleet`
   and `global`, and `vessel.booking_cap_price` report how the energy booked
   differs from the energy demand; a warning names the rows booked below zero.
+- A producer may have an EPC sector (EPC sector in the producer page):
+  - `EpcCapacity` gives it a capacity, in the capital of the plants it can
+    deliver a year, that the plants it orders take and pay for at a price
+    rising with the share used: `EpcMargin`, `EpcNormalUtilization`, `EpcTiers`.
+  - The capacity grows where the sector invests, by at most `EpcMaximumGrowth`,
+    and decays by `EpcDecay`, faster where it idles: `EpcIdleShare`,
+    `EpcIdleDecay`.
+  - `producer.epc_capacity`, `epc_investment`, `epc_utilization` and
+    `epc_slot_price` report it.
 
 ### Changed
 - A fuel from producers is one market, which all its plants in service supply
@@ -63,8 +72,8 @@ change.
   it binds, it adds its value per ton to `port.bunker_price` and the fuel
   expenses there, and fuel it keeps out is left for the other ports.
 - A producer orders plants on what the bunkering foreseen to the last date buys
-  from them at prices that pay for their capital, within its
-  `MaximumDevelopment` and feed limits.
+  from them at prices that pay for their capital, within its feed limits and,
+  where it has one, its EPC sector's capacity.
 - A fleet converts vessels to a fuel only within its share of the fuel left
   spare the time step before, in the fuel's market and under the bunkering
   limits of the ports it calls at.
@@ -154,12 +163,16 @@ change.
   pays for them, not a split of its development by demand and cost. A deck
   setting one fails at that line; delete it. `DefaultCalibration` no longer
   sets them.
+- The Producer attribute `MaximumDevelopment` and the result
+  `producer.maximum_development` are removed. A producer without an EPC sector
+  orders every plant that pays for itself; a deck setting `MaximumDevelopment`
+  fails at that line: delete it, or give the producer an EPC sector.
 - The results `bunker_supply_mass` and `bunker_supply_energy`, of `port` and
   `global`, are removed: a fuel from producers has one supply for all the ports
   selling it, not one per port.
 - The result `producer.fair_share_fuel_fraction` is removed: a fuel's market
   decides by their cost which producers' new plants its demand goes to, within
-  each producer's development and feed limits.
+  each producer's feed limits and, where it has one, its EPC sector's capacity.
 - `bunkering_infeasible.lp` no longer holds the `bunker_peak` variables and
   their `bunker_below_peak` constraints.
 - The results `fleet.optimal_speed` and `vessel.optimal_speed` are removed: the

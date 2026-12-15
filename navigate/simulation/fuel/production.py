@@ -435,10 +435,12 @@ def _calculate_unit_properties(
 
     The costs are those of a plant decided at the step. The levelized capital cost
     is the CAPEX alone levelized as the production cost is, so the two differ by the
-    levelized operating cost. The operating cost of a calendar year of the plant's
-    flows is every cost but the CAPEX over the production of that year,
-    undiscounted. The plant costs at each step from it on what the year starting
-    then does, and at a step before its first operating year what that year does.
+    levelized operating cost. The capital to build the plant is the CAPEX locked at
+    the decision, without the replacements of its parts that live shorter. The
+    operating cost of a calendar year of the plant's flows is every cost but the
+    CAPEX over the production of that year, undiscounted. The plant costs at each
+    step from it on what the year starting then does, and at a step before its first
+    operating year what that year does.
 
     Parameters
     ----------
@@ -465,6 +467,7 @@ def _calculate_unit_properties(
     capital = calculate_levelized_cost(capex_flow, production_flow, discount_rate)
     expectation.levelized_production_cost[idx] = total
     expectation.levelized_capital_cost[idx] = capital
+    expectation.capital_to_build[idx] = component.initial_capex
 
     # a copy, since the component is reused and refilled for the next step
     tied_capital = component.tied_capital_flow[commence_idx:].copy()

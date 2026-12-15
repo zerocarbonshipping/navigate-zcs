@@ -110,6 +110,10 @@ UNWRITTEN_RESULTS = {
     # no plant ties up capital
     ("global", "plant_tied_capital"),
     ("producer", "plant_tied_capital"),
+    # no plant costs anything to build, so no order takes an EPC slot
+    ("producer", "epc_investment"),
+    ("producer", "epc_slot_price"),
+    ("producer", "epc_utilization"),
     # no row burns above its need, as no energy price is negative
     *((kind, "overburned_energy") for kind in ("global", "fleet", "vessel")),
     ("vessel", "booking_cap_price"),

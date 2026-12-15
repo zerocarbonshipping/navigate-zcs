@@ -28,8 +28,9 @@ which it does not contrast ([quick/README.md](quick/README.md)). They read the
 library in `assumptions/` and, through `Include`, files in
 `development_assumptions/`. Every deck of the suite includes
 `development_assumptions/discount_rate.inc`, so the large decks are copies of
-the scenarios with that include added, which do not follow later edits to the
-scenarios.
+the scenarios with those includes added (`discount_rate.inc`, and
+`epc_sector.inc`, the EPC sectors of the library's capacity-limited producers,
+in the large decks), which do not follow later edits to the scenarios.
 
 Each deck runs as a subprocess of the interpreter that runs the suite, against
 the checkout's own `assumptions/`, with HiGHS on 4 threads, three decks at a

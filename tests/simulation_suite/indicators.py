@@ -134,6 +134,27 @@ INDICATORS = (
         attribute="overburned_energy",
         by="key1",
     ),
+    Indicator(
+        name="EPC capacity",
+        unit="currency/year",
+        kind="producer",
+        attribute="epc_capacity",
+        by="node",
+    ),
+    Indicator(
+        name="EPC utilization",
+        unit="-",
+        kind="producer",
+        attribute="epc_utilization",
+        by="node",
+    ),
+    Indicator(
+        name="EPC slot price",
+        unit="-",
+        kind="producer",
+        attribute="epc_slot_price",
+        by="node",
+    ),
 )
 
 # the indicators the oil price probe follows

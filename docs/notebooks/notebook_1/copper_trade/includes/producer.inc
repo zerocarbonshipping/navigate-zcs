@@ -9,8 +9,6 @@ Producer "producer_efuel" {
 	          Plant("plant_methanol_electro_alkaline_europe"),
 	          Plant("plant_ammonia_electro_alkaline_europe")]
 
-	MaximumDevelopment = <Forecast("epc_global_capacity_mid") * Forecast("epc_global_share_shipping")>
-
 	# Ceiling on biogenic CO2, the feedstock both its e-methanol plants draw on.
 
 	set_feed_limit("carbon_dioxide_biogenic", <Forecast("carbon_dioxide_biogenic_availability_flat") * Forecast("carbon_dioxide_biogenic_share_shipping") * Variable("trade_share_biogenic_carbon_dioxide")>)
@@ -18,8 +16,6 @@ Producer "producer_efuel" {
 
 Producer "producer_biofuel" {
 	Plants = [Plant("plant_methanol_bio_gasification_europe")]
-
-	MaximumDevelopment = <Forecast("epc_global_capacity_mid") * Forecast("epc_global_share_shipping")>
 
 	# Ceiling on gasifiable biomass.
 	set_feed_limit("feedstock_biomethanol_gasification", <Forecast("feedstock_biomethanol_gasification_availability") * Forecast("feedstock_biomethanol_gasification_share_shipping") * Variable("trade_share_gasifiable_biomass")>)
