@@ -183,10 +183,11 @@ Information is provided in four levels, namely:
 
 `DEBUG` is the most verbose level and adds diagnostic detail that is mainly useful when investigating a problem. Running with `-l DEBUG` also prints the full Python traceback to the console if the run fails, instead of only the error message.
 
-`INFO` stands for information and refers to general information such as which solver backend is used or that the simulation finished:
+`INFO` stands for information and refers to general information such as which solver backend is used, the size of each bunkering LP built or that the simulation finished:
 
 ```
 14:29:15 [INFO] navigate.simulation.bunker.solver_backend: Gurobi not available -- using HiGHS solver backend.
+14:29:17 [INFO] navigate.simulation.bunker.bunker_algorithm: Built the expected bunkering LP at 2027-01-01: 3631 rows, 4319 columns, 27804 nonzeros.
 14:29:47 [INFO] navigate.driver.run: Simulation completed successfully, elapsed time: 0m and 32s.
 ```
 
