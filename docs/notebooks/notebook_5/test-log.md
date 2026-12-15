@@ -642,6 +642,25 @@ Copper unchanged, and with `eu-rules --ports rotterdam` added: 0 problems,
 3,444 kt in 2050, as before. colab-rules.md: keep a copied file's form, write
 no syntax of your own.
 
+### The local start-up prompt
+
+The prompt of *Running this session locally*, base case first, on Haiku with its
+file tools:
+
+- copper, a Chilean carbon price of its own: `--policy none`, then the file
+  added with `--file`, clean at the first run; 4,296 kt in 2050, as the Colab
+  test of the same policy;
+- copper as the notebook gives it: Session 1's numbers exactly, but the EU rules
+  written as a file of its own, since point 3 read "a policy of my own" as
+  covering them. Point 3 now names both routes (`_add_policy.py <policy>` for a
+  ready-made one, `--file` for any other) and comes after the case sheet. Again:
+  `_add_policy.py eu-rules --ports rotterdam`, clean; this time the person,
+  accepting every suggestion, held the fleet at 300 ships, so 2,131 kt in 2050
+  (3,444 with Session 1's trade growth).
+
+building-a-deck.md's one-deck rule now says the same as both start-up prompts:
+the base case without policy first, then the Policy line.
+
 ### Testing the regulation guide
 
 The four IMO files carry their own reference: hand a fresh assistant the *What the

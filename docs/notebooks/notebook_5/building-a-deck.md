@@ -127,11 +127,14 @@ Variable "handling_cost_oil" {
   `simulations/user/my_simulation/`. Decks the prompt names itself keep its names.
 - Write nothing outside that folder except `simulations/user/my-notes.md`. Never
   change, move or delete a file already in the repository.
-- Build one deck: the base case, with the prompt's Policy line. A comparison, a
-  policy of the person's own, levers or a Horizon study come after it runs, one
-  at a time, when the person asks. An entry that builds two decks
-  (`eu-feeders`): build only the one whose policy is the Policy line (on Colab,
-  the one without policy: `colab-rules.md`).
+- Build one deck: the base case. Session 5's start-up prompts build it without
+  policy first (`_new_case.py <entry> --policy none`), then add the Policy line
+  once it runs: a ready-made policy with `_add_policy.py <policy>`, a policy of
+  the person's own written as `building-a-regulation.md` says and added with
+  `_add_policy.py --file`. A full prompt of the bank builds its deck as it says.
+  A comparison, levers or a Horizon study come after, one at a time, when the
+  person asks. An entry that builds two decks (`eu-feeders`): build the one
+  without policy, then add the Policy line.
 
 ## Numbers
 
@@ -282,9 +285,9 @@ Variable "handling_cost_oil" {
 
   Any other policy (a price, target, start date or set of ships of the person's
   own, a national carbon price, tiers, credits for some fuels) is the second
-  step: build one deck with the closest choice above, and offer the second step
-  once it runs (*Then offer an explanation notebook*; on Colab, take it:
-  `colab-rules.md`, step 6). The second step follows `building-a-regulation.md`.
+  step, once the deck runs without it: take it when the prompt's Policy line
+  names it (on Colab: `colab-rules.md`, step 6), else offer it (*Then offer an
+  explanation notebook*). It follows `building-a-regulation.md`.
 
   The case sheet's **Policy** section, one block per policy:
   - what it is, where it applies (ports, share of each voyage), which ships;
