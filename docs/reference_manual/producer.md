@@ -49,7 +49,9 @@ capacity, its slots, spread over the time step it is ordered in, as the plant co
 The price rises with the share of the capacity the step's orders use, in `EpcTiers` equal tiers. At the normal
 utilization, `EpcNormalUtilization`, an order pays the `EpcMargin`. Below it, it pays less, and less than nothing
 where most of the capacity would idle, as the firms would rather build at a loss than lose their teams. Above it, it
-pays more, and where the capacity is full, as much as the plants ordered can pay.
+pays more, and where the capacity is full, as much as the plants ordered can pay. The normal utilization is the edge
+between two tiers, so a sector used at exactly that share reports the price of the tier below it or of the tier
+above it, one a little under the margin and one a little over.
 
 The capacity changes from step to step. Each year it loses `EpcDecay` of itself, and more of what it leaves idle: the
 idle part is cut into the bands of `EpcIdleShare`, each losing its rate of `EpcIdleDecay` a year. It grows where the
@@ -60,7 +62,8 @@ sector used at its normal utilization that invests each year charges the margin.
 The foresight that decides the orders at each step ahead also decides the sector's investment and the price of its
 capacity at each of them. Each step the sector makes the investment foreseen for that step, and its capacity at the
 next step follows from the plants committed and that investment. Over a time step longer than a year, each year's
-loss compounds. The plants in place at the start and the existing pipeline take no capacity.
+loss compounds: exactly where the capacity is fully used or fully idle over the step, and by interpolation between
+the two where part of it idles. The plants in place at the start and the existing pipeline take no capacity.
 
 What an order pays for its capacity is reported on its own (`producer.epc_slot_price`). It is not part of the plants'
 costs in the results file.
