@@ -90,10 +90,10 @@ class HighsModel:
     in HiGHS, a solve, ``compute_iis`` or ``write``, first passes it what changed
     since the last such call: the first the whole linear program in one call, later
     ones the right-hand sides set and the columns added since, each kind in one call
-    (``changeRowsBounds``, ``addCols``). A coefficient of a column HiGHS holds goes to
-    it at once. Rows and widths pass with the first call alone, so a row added or a
-    width set after it is not in the model HiGHS solves. A ranged row is one row to
-    HiGHS, with its two bounds.
+    (``changeRowsBounds``, ``addCols``). A coefficient or a cost of a column HiGHS
+    holds goes to it at once. Rows and widths pass with the first call alone, so a
+    row added or a width set after it is not in the model HiGHS solves. A ranged row
+    is one row to HiGHS, with its two bounds.
 
     Every solve runs HiGHS's simplex solver. The first is cold, after presolve. The
     solves after it start from the basis of the last solve that ended optimal, each
@@ -232,6 +232,9 @@ class HighsModel:
     def set_cost(self, variable: Variable, value: float) -> None:
         """Set the objective coefficient of a variable."""
         self._column_cost[variable] = value
+
+        if self._is_passed and variable not in self._pending_columns:
+            self._highs.changeColCost(variable, value)
 
     def solve(self) -> None:
         """
