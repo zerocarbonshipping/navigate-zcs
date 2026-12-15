@@ -75,7 +75,7 @@ def _get_next_capex_factor(plant: Plant, idx: int) -> float:
 
 def record_producer_results(producer: Producer, timeline: FloatArray, idx: int) -> None:
     """
-    Write the producer's production, feed use, tied capital and limits to its results.
+    Write the producer's production, feed use, tied capital and EPC sector's results.
 
     Its plants' results take the average cost and WTT of the fuel they produce at the
     step.
@@ -93,8 +93,32 @@ def record_producer_results(producer: Producer, timeline: FloatArray, idx: int) 
     _transfer_production_and_feed_mass(producer, idx)
     _transfer_plant_tied_capital(producer, timeline[idx], idx)
     _transfer_instantaneous_production(producer.plants, idx)
+    _transfer_epc_sector(producer, idx)
 
-    producer.results.maximum_development[idx] = producer.maximum_development.get()
+
+def _transfer_epc_sector(producer: Producer, idx: int) -> None:
+    """
+    Transfer the EPC sector's capacity, and its investment and slot price foreseen.
+
+    A producer without an EPC sector, its EpcCapacity INF or 0, has no results of
+    one.
+
+    Parameters
+    ----------
+    producer
+        The producer.
+    idx
+        Current time-step index.
+    """
+    if producer.epc_sector is None:
+        return
+
+    expectation = producer.expectation
+    results = producer.results
+
+    results.epc_capacity[idx] = expectation.epc_capacity[idx]
+    results.epc_investment[idx] = expectation.epc_investment[idx]
+    results.epc_slot_price[idx] = expectation.epc_slot_price[idx]
 
 
 def _transfer_feed_constraints(producer: Producer, idx: int) -> None:

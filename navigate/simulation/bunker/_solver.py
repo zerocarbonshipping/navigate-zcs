@@ -233,3 +233,24 @@ def evaluate(model: Model, terms: Terms) -> float:
         The sum of the coefficient-value products.
     """
     return sum(coefficient * model.value(variable) for variable, coefficient in terms)
+
+
+def set_row(model: Model, constraint: Constraint, terms: Terms, rhs: float) -> None:
+    """
+    Set a row's terms and right-hand side.
+
+    Parameters
+    ----------
+    model
+        The model the row belongs to.
+    constraint
+        The row, empty.
+    terms
+        Each variable with its coefficient.
+    rhs
+        The right-hand side.
+    """
+    model.set_rhs(constraint, rhs)
+
+    for variable, coefficient in terms:
+        model.set_coefficient(constraint, variable, coefficient)

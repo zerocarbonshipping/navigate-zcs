@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# EPC SLUMP - epc_sector_on with the intensity standard paused at 70 kg/GJ from
+# 2034 to 2042 (slump.inc), so that the plants ordered for it stop for years
+# and the producer's EPC sector stands idle. No partner.
+# Shows: producer.development 0 in 2032-2036; producer.epc_capacity lost at
+# 20% a year while the sector stands idle, from 836 MUSD a year in 2032 to 430
+# in 2035; producer.epc_slot_price below 0 in 2032-2038, least -0.038 in 2036;
+# producer.epc_investment from 2034, ahead of the orders, which come forward
+# into the slump: 0.47 plants in 2037, 1.35 in 2038, 1.95 in 2039 and 3.54 in
+# 2040, where the standard's pause alone would leave none before 2040.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/epc_sector.inc"
+	Include "slump.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# EPC SECTOR ON - e-diesel plants of round costs whose producer has an EPC
+# sector at the testing rates, starting at 800 MUSD a year of capital, under
+# a tightening intensity standard (orders.inc, regulation.inc, epc_sector.inc).
+# Partner epc_sector_off differs only in switch.inc: no EPC sector.
+# Shows: producer.epc_utilization 0.46 in 2027, 0.8 from 2028 to 2045;
+# producer.epc_capacity 889.7 MUSD a year from 2028 to 2044, the sector
+# investing 175 MUSD in 2027 and 62 MUSD a year after; producer.epc_slot_price
+# 0.009 in 2027, then 0.046 or 0.054 to 2044: use sits on the edge of tier 8,
+# and the dual takes either end of the range around 0.05 that the edge leaves
+# it. producer.development as off to 2044, then 3.50, 4.07 and 3.87 in
+# 2045-2047 against off's 3.25, 3.25 and 4.94: the plants of 2047, the last year
+# that orders, would need more capacity than the sector keeps by then, so some
+# come forward.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/epc_sector.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

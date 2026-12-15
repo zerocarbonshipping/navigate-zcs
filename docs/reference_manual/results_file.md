@@ -333,8 +333,11 @@ The energies are the masses times the fuel's `lower_heating_value`.
 
 | Series | Unit | Keys | Content | Present when |
 |---|---|---|---|---|
-| `producer.maximum_development` | `plants/year` | | Plants the producer can order, its MaximumDevelopment. | Always |
 | `producer.development` | `plants/year` | | Plants ordered into the pipeline; at the first date, the plants in the initial pipeline. | Plants are ordered |
+| `producer.epc_capacity` | `currency/year` | | Capital of the plants the producer's EPC sector can deliver a year, over the time step ending at the date; at the first date, its `EpcCapacity`. | The Producer has an EPC sector with capacity |
+| `producer.epc_investment` | `currency/year/year` | | Capacity the EPC sector adds a year over the time step ending at the date. | The EPC sector invests |
+| `producer.epc_utilization` | `-` | | Share of the EPC capacity of the time step ending at the date that the plants committed at the date take. | As `epc_capacity`, from the second date |
+| `producer.epc_slot_price` | `-` | | Price of the EPC capacity a plant ordered at the date takes, as a share of the plant's capital to build; below 0 where much of the capacity would idle. Not part of `plant.instantaneous_cost` or `plant_tied_capital`. | The producer can order plants at the date |
 
 ### Plant
 

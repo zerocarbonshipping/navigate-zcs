@@ -51,6 +51,10 @@ class PlantExpectation(_Expectation):
         self.levelized_capital_cost = self._path()  # currency/t
         self.levelized_delivery_cost = self._paths(port_names)  # currency/t
 
+        # the capital to build a plant decided at each step, at a site of factor 1,
+        # up to its delivery
+        self.capital_to_build = self._path()  # currency
+
         # per time step, the capital a plant decided then ties up each year in service,
         # and what each ton it produces costs beyond the capital at each step from then
         self.tied_capital = [self._path() for _ in range(length)]  # currency

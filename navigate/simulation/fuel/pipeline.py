@@ -16,6 +16,7 @@ from navigate.simulation.cohort import (
     split_at_age,
 )
 from navigate.simulation.fuel._profiles import build_order_increment
+from navigate.simulation.fuel.epc import commit_epc_capacity
 from navigate.util import divide_nonzero, drop_negligible, subtract
 
 if TYPE_CHECKING:
@@ -81,8 +82,9 @@ def commit_orders(
     the step, as they ran in the expected bunkering (``build_order_increment``), so
     that the plants committed are those it foresaw. Plants of a type with site tiers
     take their sites for good and carry the capex factor of the tiers their order
-    took. The step's delivery and decommissioning follow, so that plants delivered
-    within the step run, and retire, from it.
+    took, and the EPC sector's capacity at the next step follows from the capital
+    committed. The step's delivery and decommissioning follow, so that plants
+    delivered within the step run, and retire, from it.
 
     Parameters
     ----------
@@ -103,14 +105,6 @@ def commit_orders(
     for p, plant in enumerate(producer.plants):
         orders = expectation.orders[plant.name][idx]
         counts[p] = divide_nonzero(orders, plant.expectation.production[idx])
-
-    # the LP holds the orders to the ordering slot only to its tolerance, so plants
-    # past the slot by that noise are set onto it
-    slot = expectation.ordering_slots[idx]
-    total = np.sum(counts)
-
-    if total > slot:
-        counts *= slot / total
 
     # a count negligible against the producer's plants, operating or in the pipeline,
     # is no plant, a residue of the LP's tolerance, so no cohort is built from it
@@ -136,6 +130,8 @@ def commit_orders(
         pipeline.insert(index, increment)
 
     producer.results.development[idx] = np.sum(counts)
+
+    commit_epc_capacity(producer, counts, time_step, idx)
 
 
 def _take_sites(

@@ -68,6 +68,10 @@ class Component:
         for emission in emissions:
             self.wtt_flows[emission] = np.zeros(self.size)
 
+        # the CAPEX locked at the investment decision, of this component and those
+        # added to it, replacements left out
+        self.initial_capex: float = 0.0
+
         # time context shared across methods, set by _update_time_context
         self.time_initial: float
         self.time_commence: float
@@ -107,6 +111,7 @@ class Component:
         self.capex_flow += component.capex_flow
         self.opex_flow += component.opex_flow
         self.tied_capital_flow += component.tied_capital_flow
+        self.initial_capex += component.initial_capex
 
         for key, value in component.wtt_flows.items():
             self.wtt_flows[key] += value
@@ -125,6 +130,8 @@ class Component:
         self.tied_capital_flow.fill(0)
         for wtt in self.wtt_flows.values():
             wtt.fill(0)
+
+        self.initial_capex = 0.0
 
         self._update_time_context(time_initial)
 
@@ -706,6 +713,7 @@ def _add_initial_capex_flow(
         deposits[0] = capex_t
 
     component.capex_flow += deposits
+    component.initial_capex += capex_t
     _add_initial_tied_capital_flow(component, deposits)
 
 

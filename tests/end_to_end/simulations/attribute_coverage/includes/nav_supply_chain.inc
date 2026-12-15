@@ -10,8 +10,9 @@
 #   Transport: (none - empty)
 #   Plant:     Fuel, Process, Source, Region, CostOfCapital, Capacity, Uptime,
 #              Lifetime, LeadTime
-#   Producer:  Plants, InitialCapacity, InitialAgeDistribution,
-#              MaximumDevelopment
+#   Producer:  Plants, InitialCapacity, InitialAgeDistribution, EpcCapacity,
+#              EpcMargin, EpcNormalUtilization, EpcTiers, EpcMaximumGrowth,
+#              EpcDecay, EpcIdleShare, EpcIdleDecay
 #   Region:    (none - only commands)
 #
 # Commands covered:
@@ -97,7 +98,14 @@ Producer "producer_global" {
 	Plants = [Plant("plant_methanol"), Plant("plant_methanol_grid")]
 	InitialCapacity = [500, 0]
 	InitialAgeDistribution = [Curve("curve_plant_age"), Curve("curve_plant_age")]
-	MaximumDevelopment = <2.5 * 2>
+	EpcCapacity = 5e9
+	EpcMargin = 0.05
+	EpcNormalUtilization = 0.8
+	EpcTiers = 10
+	EpcMaximumGrowth = 0.3
+	EpcDecay = 0.05
+	EpcIdleShare = [0.5, 0.5]
+	EpcIdleDecay = [0.1, 0.2]
 	set_existing_pipeline("plant_methanol", Forecast("fc_pipeline"))
 	set_allow_plant("plant_methanol", TRUE)
 	set_feed_limit("water", 1e6)

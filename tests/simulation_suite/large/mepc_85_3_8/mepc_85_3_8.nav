@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: CC-BY-4.0
 
-# The suite's copy of simulations/scenarios/mepc_85_3_8, run at the suite's
-# discount rate. It does not follow later edits to that deck: keep the two in
+# The suite's copy of simulations/scenarios/mepc_85_3_8, run at the
+# suite's discount rate and with the EPC sectors of its development
+# assumptions. It does not follow later edits to that deck: keep the two in
 # step.
 #
 # MEPC 85/3/8 (Australia, Canada, South Africa and United Kingdom):
@@ -26,6 +27,7 @@ DEFINE {
     Load DefaultFeedstock
     Load DefaultFuel
     Load DefaultProducer
+    Include "../../development_assumptions/epc_sector.inc"
     Load DefaultPlant
     Load DefaultRegion
     Load DefaultSource

@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: CC-BY-4.0
 
 # The suite's copy of simulations/scenarios/business_as_usual, run at the
-# suite's discount rate. It does not follow later edits to that deck: keep the
-# two in step.
+# suite's discount rate and with the EPC sectors of its development
+# assumptions. It does not follow later edits to that deck: keep the two in
+# step.
 
 DEFINE {
 	Load DefaultModelDefinition
@@ -23,6 +24,7 @@ DEFINE {
     Load DefaultFeedstock
     Load DefaultFuel
     Load DefaultProducer
+    Include "../../development_assumptions/epc_sector.inc"
     Load DefaultPlant
     Load DefaultRegion
     Load DefaultSource

@@ -22,12 +22,11 @@ its capital,
 
 with \kappa_{u,h} the levelized capital cost of a plant decided at h and \omega_j
 the weight of year j (``_year_weights``): the capital charged on the capacity of
-each year it runs in the LP. The producer orders at most the plants its
-development limit allows over the step, \sigma_{g,h}, for all its plant types
-together, each order counted in plants of its type's production P_{u,h}
-(ordering_slot), and the plants of its orders running in a year use no more of a
-feed \nu than the plants in service and in the pipeline leave of its limit then,
-G_{g,\nu}(j) (feed_limit).
+each year it runs in the LP. The plants of a producer's orders running in a year
+use no more of a feed \nu than the plants in service and in the pipeline leave of
+its limit then, G_{g,\nu}(j) (feed_limit), and where the producer has an EPC
+sector, the capital its orders at a step take to build takes the sector's slots
+over the step (epc_slot, ``_epc``).
 
 A plant type may have site tiers, bands of sites at which a plant's capital costs
 m_{u,\ell} >= 1 times its own, cheapest first. An order of such a type is split
@@ -55,8 +54,8 @@ producer, u the plant type, h the step ordered at, j the year, \nu the feed and
 An order's reduced cost so states that a producer orders a plant only where what
 its plants earn over the years they run, the market price less their running
 cost in each year they run at a profit, pays its capital charge at the factor of
-the site tier it takes and the rents of the ordering slot, the feed limits and the
-sites it takes up.
+the site tier it takes, the slots its capital takes and the rents of the feed
+limits and the sites it takes up.
 """
 
 from __future__ import annotations
@@ -91,9 +90,10 @@ def is_orderable(producer: Producer, plant: Plant, idx: int) -> bool:
     """
     Check whether a producer can order a plant type at a step.
 
-    It can where it may build the type, its development limit lets it order plants
-    over the step, a plant of the type produces, and the plants ordered run at a
-    step of the LP.
+    It can where it may build the type, its EPC sector has capacity if it has one, a
+    plant of the type produces, and the plants ordered run at a step of the LP. The
+    EPC capacity at a step of the LP is that at the LP's step, as no commitment has
+    changed it since.
 
     Parameters
     ----------
@@ -112,11 +112,11 @@ def is_orderable(producer: Producer, plant: Plant, idx: int) -> bool:
     expectation = plant.expectation
 
     is_allowed = producer.allow_plants[plant.name]
-    has_slot = producer.expectation.ordering_slots[idx] > 0.0
+    has_capacity = producer.expectation.epc_capacity[idx] > 0.0
     produces = expectation.production[idx] > 0.0
     runs = bool(np.any(expectation.order_running_share[idx][idx:] > 0.0))
 
-    return is_allowed and has_slot and produces and runs
+    return is_allowed and has_capacity and produces and runs
 
 
 def list_running_orders(

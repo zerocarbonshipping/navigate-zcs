@@ -40,7 +40,6 @@ Plant "pl" {
 }
 Producer "pr" {
     Plants = [Plant("pl")]
-    MaximumDevelopment = 1
 }
 """
 

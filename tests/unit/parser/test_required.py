@@ -139,7 +139,6 @@ BASE = [
         "pr",
         [
             'Plants = [Plant("pl")]',
-            "MaximumDevelopment = 1",
         ],
     ),
     ("Variable", "var", ["Value = 40"]),

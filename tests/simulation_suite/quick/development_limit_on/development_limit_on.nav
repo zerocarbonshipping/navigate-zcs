@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: CC-BY-4.0
 
-# DEVELOPMENT LIMIT ON - the producer may add one e-diesel plant a year,
-# fewer than the tightening intensity standard calls for.
-# Partner development_limit_off differs only in switch.inc: no binding limit.
+# DEVELOPMENT LIMIT ON - the producer may add one e-diesel plant a year, its
+# EPC sector held at one plant's capital a year, fewer than the tightening
+# intensity standard calls for.
+# Partner development_limit_off differs only in switch.inc: no EPC sector.
 # Shows: producer.development is 1 a year, against about 3.6 off; e-diesel
 # bunker_mass grows more slowly and regulation.remedial_units appear.
 

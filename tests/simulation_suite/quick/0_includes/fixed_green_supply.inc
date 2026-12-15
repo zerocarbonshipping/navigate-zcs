@@ -13,5 +13,5 @@ Curve "age_dist_new_plants" {
 }
 
 Producer "epc_diesel" {
-	MaximumDevelopment = 0              # plants/year
+	EpcCapacity = 0                     # USD/year: no plant is ordered
 }

@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# EPC UNEVEN STEPS - epc_sector_on on Dates that are not a year apart: 2026,
+# 2027, 2029, 2030, 2034, then every two years to 2050, so that the slot row,
+# the capacity row and the commitment meet steps of one, two and four years,
+# a two-year step followed by a one-year step among them. No partner.
+# Shows: producer.development 3.25 a year from 2034 to 2044, as in
+# epc_sector_on; producer.epc_capacity 889.7 MUSD a year from 2036 to 2044,
+# the sector investing 58.9 MUSD a year over each two-year step against 62.3 on
+# a yearly grid, as two years' decay at use 0.8 take 13.25% of capacity;
+# producer.epc_utilization 0.46 in 2027, 0.73 in 2029, 0.9 in 2030, 0.7 in 2034
+# after the four-year step, then 0.8.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/epc_sector.inc"
+	Include "capacity.inc"
+}
+
+EVENTS {
+	Include "dates.inc"
+}

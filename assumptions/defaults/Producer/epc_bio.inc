@@ -28,8 +28,6 @@ Producer "epc_bio" {
     #    0
 	#]
 
-    MaximumDevelopment = Forecast("epc_bio_maximum_development")
-
     # feedstock availability
     set_feed_limit("feedstock_biogas", <Forecast("feedstock_biogas_availability") * Forecast("feedstock_biogas_share_shipping")>)
 }

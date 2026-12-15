@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-The expectation of a Producer node: its export shares, feed and orders.
+The expectation of a Producer node: its export shares, feed, orders and EPC sector.
 
-The fuel domain writes every field but one: the expected bunkering LP, which decides
-the producer's orders, writes them for every step of its horizon.
+The fuel domain writes every field but three: the expected bunkering LP, which decides
+the producer's orders and its EPC sector's investment, writes them and the price of
+the sector's slots for every step of its horizon.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
 
 
 class ProducerExpectation(_Expectation):
-    """A producer's export shares, feed gaps, ordering slots, order costs and orders."""
+    """A producer's export shares, feed gaps, order costs, orders and EPC sector."""
 
     def __init__(
         self,
@@ -31,6 +32,7 @@ class ProducerExpectation(_Expectation):
         fuel_names: Collection[str],
         port_names: Collection[str],
         process_names: Collection[str],
+        idle_bands: int,
     ) -> None:
         super().__init__(length)
 
@@ -42,13 +44,27 @@ class ProducerExpectation(_Expectation):
         # the feed the plants in service and in the pipeline leave of each limit
         self.feed_gap = self._paths(feed_names, default=np.inf)  # t/year
 
-        # the plants the producer may order at each step, over the step, for all its
-        # plant types together
-        self.ordering_slots = self._path()  # plants
-
         # per plant type and step it is ordered at, what a ton of the plants ordered
         # then costs to run and deliver at each step
         self.order_cost = self._path_lists(plant_names, length)  # currency/t
 
         # the capacity of each plant type the expected bunkering of a step orders then
         self.orders = self._paths(plant_names)  # t/year
+
+        # the EPC sector's capacity at each step, from the last commitment on; INF
+        # without a sector
+        self.epc_capacity = self._path(default=np.inf)  # currency/year
+
+        # per step, what a unit of capacity a year costs to add, and the slope of the
+        # slots' tier adders, both shares of capital
+        self.epc_investment_cost = self._path()  # -
+        self.epc_tier_slope = self._path()  # -
+
+        # per step, the share of capacity it keeps with nothing idle, and what a unit
+        # of each idle band's capacity held idle over it costs of the next capacity
+        self.epc_kept = self._path()  # -
+        self.epc_idle_loss = self._path_list(idle_bands)  # -
+
+        # the investment and slot price the expected bunkering foresees at each step
+        self.epc_investment = self._path()  # currency/year/year
+        self.epc_slot_price = self._path(default=np.nan)  # -

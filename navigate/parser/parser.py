@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from navigate.core.node_registry import GeneralNodes, Nodes
+    from navigate.core.nodes.producer import Producer
     from navigate.parser._collect import StepDate
     from navigate.parser._resolve import BoundEvent
     from navigate.util.types_ import DateArray
@@ -84,6 +85,7 @@ class Parser:
         self._events = _events_by_date(pruning.events, start_date)
 
         self.nodes = self._builder.build_nodes()
+        _check_epc_calibrations(self.nodes.producers, model_definition.discount_rate)
 
     def read_events(self, date: np.datetime64) -> bool:
         """
@@ -138,6 +140,30 @@ def _reported_dates(dates: DateArray, end_date: np.datetime64 | None) -> DateArr
         )
 
     return dates[dates <= end_date]
+
+
+def _check_epc_calibrations(
+    producers: dict[str, Producer], discount_rate: float
+) -> None:
+    """
+    Raise where an EPC sector can grow but its capacity costs nothing to keep.
+
+    A sector free to keep (``EpcSector.is_free_to_keep``) would grow without bound.
+    The check needs the DiscountRate, which the producer's own checks do not see.
+    """
+    for producer in producers.values():
+        sector = producer.epc_sector
+        if sector is None or sector.maximum_growth == 0.0:
+            continue
+
+        if sector.is_free_to_keep(discount_rate):
+            raise DeckError(
+                f"{producer}: EpcMaximumGrowth ({sector.maximum_growth}) lets the EPC"
+                " sector grow, which is rejected where the DiscountRate of the"
+                " ModelDefinition, EpcDecay and the EpcIdleDecay of the band holding"
+                " 1 - EpcNormalUtilization are all 0: its capacity would cost nothing"
+                " to keep."
+            )
 
 
 def _events_by_date(

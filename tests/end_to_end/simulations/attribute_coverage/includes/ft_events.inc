@@ -196,7 +196,6 @@ Process "methanol_synthesis" {
 }
 
 Producer "producer_global" {
-	MaximumDevelopment = 6
 	set_allow_plant("plant_methanol", TRUE)
 	set_feed_limit("water", INF)
 	set_export_weight("port_a", 1.0)

@@ -10,6 +10,7 @@ universal invariants.
 
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -91,21 +92,25 @@ def check_invariants(results: SimulationResults) -> None:
         )
         assert np.all(energy >= -1e-9), f"Negative consumed energy for '{fuel_name}'"
 
-    # development is recorded per time step while MaximumDevelopment is a
-    # nominal per-year rate, so the cap must be scaled by each step's actual
-    # length (no development is recorded at the first step)
-    step_years = np.ones(len(timeline))
-    step_years[1:] = np.diff(timeline)
-
     for producer_name, producer in results.nodes.producers.items():
         development = producer.results.development
-        maximum = producer.results.maximum_development
         assert not np.any(np.isnan(development)), (
             f"NaN development for '{producer_name}'"
         )
         assert np.all(development >= -1e-9), (
             f"Negative development for '{producer_name}'"
         )
-        assert np.all(development <= maximum * step_years * (1.0 + 1e-6) + 1e-9), (
-            f"Development exceeds MaximumDevelopment for '{producer_name}'"
+
+        # the plants a producer with an EPC sector commits at a step take no more
+        # of its capacity over the step than the capacity delivers then
+        if math.isinf(producer.epc_capacity):
+            continue
+
+        utilization = producer.results.epc_utilization
+        written = ~np.isnan(utilization)
+        assert np.all(utilization[written] <= 1.0 + 1e-6), (
+            f"Committed orders exceed the EPC capacity of '{producer_name}'"
+        )
+        assert np.all(producer.results.epc_capacity >= -1e-9), (
+            f"Negative EPC capacity for '{producer_name}'"
         )

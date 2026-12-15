@@ -22,11 +22,17 @@ if TYPE_CHECKING:
 
 @dataclass(eq=False, repr=False)
 class ProducerResults(_PlantAggregateResults):
-    """Production, feed use, feed availability and plant development of one producer."""
+    """Production, feed use and availability, plant development and EPC sector."""
 
     # plants added to the development pipeline
-    maximum_development: FloatArray = result(Unit.PLANTS_PER_YEAR)
     development: FloatArray = result(Unit.PLANTS_PER_YEAR, per_step=True)
+
+    # the EPC sector's capacity over the step ending at each date, the capacity it
+    # adds then, the share the plants committed take and the price an order pays
+    epc_capacity: FloatArray = result(Unit.CURRENCY_PER_YEAR)
+    epc_investment: FloatArray = result(Unit.CURRENCY_PER_YEAR_PER_YEAR)
+    epc_utilization: FloatArray = result(Unit.DIMENSIONLESS)
+    epc_slot_price: FloatArray = result(Unit.DIMENSIONLESS)
 
     # the limit of one producer, so there is no total over producers
     feed_constraint: dict[str, FloatArray] = result(Unit.TON_PER_YEAR)
@@ -54,8 +60,12 @@ class ProducerResults(_PlantAggregateResults):
         self._initialize_fuel_producer(feedstock_names, process_names)
         self._initialize_plant_aggregate()
 
-        self.maximum_development = self._default_array(default=np.nan)
         self.development = self._default_array()
+
+        self.epc_capacity = self._default_array()
+        self.epc_investment = self._default_array()
+        self.epc_utilization = self._default_array(default=np.nan)
+        self.epc_slot_price = self._default_array(default=np.nan)
 
         feed_names = [*feedstock_names, *process_names]
         self.feed_constraint = self._default_dict(feed_names, default=np.inf)

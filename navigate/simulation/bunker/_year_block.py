@@ -18,15 +18,17 @@ class YearBlock:
     """
     The rows and columns of one year of the bunkering LP.
 
-    A row of the block holds columns of the block alone, but for three kinds of row.
+    A row of the block holds columns of the block alone, but for four kinds of row.
     The rows that hold the plants of the orders running in the year hold the order
     columns of the blocks they were ordered in, the block's own and earlier ones
     (``_orders``). The rows that hold a vessel type's speed within its limit of the
     year before hold the moved-work columns of the block before too
     (``speed_change``). The rows that hold the orders of a plant type to the sites
     left in a tier belong to the first block alone and hold the site-order columns of
-    every block (``site_capacity``). Each record keys an element of the LP by its
-    key within its family.
+    every block (``site_capacity``). The rows that carry a producer's EPC capacity to
+    the next step hold the capacity column of the next block too
+    (``epc_capacity_change``). Each record keys an element of the LP by its key
+    within its family.
 
     Parameters
     ----------
@@ -38,12 +40,23 @@ class YearBlock:
     weight
         Weight of the year's costs in the objective, its discount to the time step
         the LP is built for (``_year_weights``), in discounted years.
+    step_weight
+        Weight of a cost a year over the time step ending at the date, the date's
+        discount per year times the step's length (``_year_weights``), in discounted
+        years.
+    step_length
+        Length of the time step ending at the date, in years, which the block's EPC
+        quantities stand for (``_epc``).
     """
 
-    def __init__(self, idx: int, date: str, weight: float) -> None:
+    def __init__(
+        self, idx: int, date: str, weight: float, step_weight: float, step_length: float
+    ) -> None:
         self.idx: int = idx
         self.date: str = date
         self.weight: float = weight
+        self.step_weight: float = step_weight
+        self.step_length: float = step_length
 
         # the vessels in the block, each with its number of vessels
         self.vessels: dict[str, Vessel] = {}
@@ -82,6 +95,15 @@ class YearBlock:
         self.site_order: dict[tuple[str, str, int], Variable] = {}
         self.output: dict[tuple[str, str, str], Variable] = {}
 
+        # EPC variables, per producer with an EPC sector: its capacity at the block's
+        # step, the capacity it adds a year over the step, and the slots it delivers
+        # a year in each utilization tier and the capacity it leaves idle in each
+        # idle band, in the sector's unit
+        self.epc_capacity: dict[str, Variable] = {}
+        self.epc_investment: dict[str, Variable] = {}
+        self.epc_slots: dict[tuple[str, int], Variable] = {}
+        self.epc_idle: dict[tuple[str, int], Variable] = {}
+
         # regulation variables
         self.remedial_factor_individual: dict[tuple[str, str], Variable] = {}
         self.remedial_factor_flexibility: dict[str, Variable] = {}
@@ -110,10 +132,17 @@ class YearBlock:
         self.bunkering_limit: dict[tuple[str, str], Constraint] = {}
         self.supply_capacity: dict[tuple[str, int], Constraint] = {}
         self.output_capacity: dict[tuple[str, str, str], Constraint] = {}
-        self.ordering_slot: dict[str, Constraint] = {}
         self.feed_limit: dict[tuple[str, str], Constraint] = {}
         self.site_split: dict[tuple[str, str], Constraint] = {}
         self.site_capacity: dict[tuple[str, str, int], Constraint] = {}
+
+        # EPC constraints
+        self.epc_slot: dict[str, Constraint] = {}
+        self.epc_tier: dict[tuple[str, int], Constraint] = {}
+        self.epc_growth: dict[str, Constraint] = {}
+        self.epc_idle_split: dict[str, Constraint] = {}
+        self.epc_idle_band: dict[tuple[str, int], Constraint] = {}
+        self.epc_capacity_change: dict[str, Constraint] = {}
 
         # regulation constraints
         self.regulation_threshold_individual: dict[tuple[str, str], Constraint] = {}

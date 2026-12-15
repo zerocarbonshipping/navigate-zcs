@@ -30,5 +30,5 @@ Plant "plant_diesel_europe" {
 }
 
 Producer "epc_diesel" {
-	MaximumDevelopment = 0              # plants/year
+	EpcCapacity = 0                     # USD/year: no plant is ordered
 }

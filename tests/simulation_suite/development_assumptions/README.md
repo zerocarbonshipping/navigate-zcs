@@ -16,3 +16,6 @@ relative to the deck, for example
 `Include "../../development_assumptions/<file>.inc"`.
 
 `discount_rate.inc` sets the `DiscountRate` every deck of the suite runs at.
+`epc_sector.inc` gives the library's `epc_global` and `epc_bio` an EPC sector
+of values chosen as reasonable for the large decks, which include it after
+`Load DefaultProducer`.

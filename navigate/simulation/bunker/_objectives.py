@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Set the objective coefficients of the vessel, market and regulation variables.
+Set the objective coefficients of the vessel, market, EPC and regulation variables.
 
 Each is a variable's cost in its year, weighted by the year's discount
 (``set_annual_cost``), but an order's and its site orders', which are charged over
-the years its plants run (``_orders``).
+the years its plants run (``_orders``), and the EPC columns', which are charged over
+the step ending at their date (``set_step_cost``).
 """
 
 from __future__ import annotations
@@ -20,8 +21,9 @@ from navigate.simulation.bunker._costs import (
     calculate_port_charge,
     calculate_shore_power_costs,
 )
+from navigate.simulation.bunker._epc import iterate_epc_sectors
 from navigate.simulation.bunker._moved_work import get_moved_work
-from navigate.simulation.bunker._year_weights import set_annual_cost
+from navigate.simulation.bunker._year_weights import set_annual_cost, set_step_cost
 from navigate.util import DAYS_PER_YEAR, subtract
 
 if TYPE_CHECKING:
@@ -75,6 +77,39 @@ def set_market_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
         costs = running.producer.expectation.order_cost[running.plant.name]
         cost = costs[running.ordered_at.idx][block.idx]
         set_annual_cost(alg, block, block.output[running.output_key], cost)
+
+
+def set_epc_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
+    r"""
+    Set the cost of a year's EPC investment and slots, at the step's weight.
+
+    A unit of capacity added costs Z, and a slot of tier q of J the adder Y q / J, of
+    the tier slope Y, both shares of capital a year over the step ending at the
+    block's date, here in the sector's unit F_g (``_epc``).
+
+    Parameters
+    ----------
+    alg
+        The algorithm instance.
+    block
+        The year block.
+    """
+    for producer, layout in iterate_epc_sectors(alg, block):
+        name = producer.name
+        expectation = producer.expectation
+        tiers = layout.sector.tiers
+        tier_slope = expectation.epc_tier_slope[block.idx]
+
+        for tier in range(tiers):
+            adder = tier_slope * tier / tiers
+            set_step_cost(alg, block, block.epc_slots[name, tier], adder * layout.unit)
+
+        investment = block.epc_investment.get(name)
+        if investment is None:
+            continue
+
+        cost = expectation.epc_investment_cost[block.idx]
+        set_step_cost(alg, block, investment, cost * layout.unit)
 
 
 def set_order_objectives(alg: BunkerAlgorithm) -> None:

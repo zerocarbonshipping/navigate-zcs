@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""The producer at simulation start: its existing plants and its decided pipeline."""
+"""The producer at simulation start: its plants, its decided pipeline and EPC sector."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import numpy as np
 
 from navigate.core.increment import PlantIncrement
 from navigate.simulation.cohort import split_by_age
+from navigate.simulation.fuel.epc import initialize_epc_sector
 from navigate.util import find_nearest_index, is_negligible, step_lengths
 
 if TYPE_CHECKING:
@@ -22,9 +23,14 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def initialize_existing_producer(producer: Producer, timeline: FloatArray) -> None:
+def initialize_existing_producer(
+    producer: Producer, timeline: FloatArray, discount_rate: float
+) -> None:
     """
     Initialize the existing producer, splitting its plants into increments by age.
+
+    The plants in place and in the pipeline take no capacity of its EPC sector,
+    which is calibrated here.
 
     Parameters
     ----------
@@ -32,11 +38,14 @@ def initialize_existing_producer(producer: Producer, timeline: FloatArray) -> No
         Producer to initialize.
     timeline
         Simulation timeline, in years.
+    discount_rate
+        Rate per year the expected bunkering discounts later years at.
     """
     producer.increments = _build_initial_increments(producer, timeline)
     producer.pipeline = _build_existing_pipeline(producer, timeline)
 
     _record_initial_development(producer)
+    initialize_epc_sector(producer, timeline, discount_rate)
 
 
 def _build_initial_increments(

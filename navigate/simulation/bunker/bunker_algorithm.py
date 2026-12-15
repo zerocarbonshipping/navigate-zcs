@@ -25,6 +25,21 @@ from navigate.simulation.bunker._constraints.bunkering_limit import (
 from navigate.simulation.bunker._constraints.energy_conservation import (
     add_energy_conservation_constraints,
 )
+from navigate.simulation.bunker._constraints.epc_capacity_change import (
+    add_epc_capacity_change_constraints,
+)
+from navigate.simulation.bunker._constraints.epc_growth import (
+    add_epc_growth_constraints,
+)
+from navigate.simulation.bunker._constraints.epc_idle import (
+    add_epc_idle_constraints,
+)
+from navigate.simulation.bunker._constraints.epc_slot import (
+    add_epc_slot_constraints,
+)
+from navigate.simulation.bunker._constraints.epc_tier import (
+    add_epc_tier_constraints,
+)
 from navigate.simulation.bunker._constraints.feed_limit import (
     add_feed_limit_constraints,
 )
@@ -39,9 +54,6 @@ from navigate.simulation.bunker._constraints.mass_sufficient import (
 )
 from navigate.simulation.bunker._constraints.moved_work_within_year import (
     add_moved_work_within_year_constraints,
-)
-from navigate.simulation.bunker._constraints.ordering_slot import (
-    add_ordering_slot_constraints,
 )
 from navigate.simulation.bunker._constraints.output_capacity import (
     add_output_capacity_constraints,
@@ -82,7 +94,9 @@ from navigate.simulation.bunker._energy_without_demand import (
     find_rows_without_demand,
     transfer_energy_prices_without_demand,
 )
+from navigate.simulation.bunker._epc import lay_out_epc_sectors
 from navigate.simulation.bunker._objectives import (
+    set_epc_objectives,
     set_market_objectives,
     set_order_objectives,
     set_regulation_objectives,
@@ -96,6 +110,7 @@ from navigate.simulation.bunker._transfer.dual_solution import (
     transfer_dual_solution,
     transfer_overburned_energy,
 )
+from navigate.simulation.bunker._transfer.epc import transfer_epc_sector
 from navigate.simulation.bunker._transfer.fuel_market import transfer_fuel_market
 from navigate.simulation.bunker._transfer.moved_work_shares import (
     transfer_moved_work_shares,
@@ -110,14 +125,18 @@ from navigate.simulation.bunker._transfer.spend import (
     transfer_spend,
 )
 from navigate.simulation.bunker._variables import (
+    add_epc_variables,
     add_market_variables,
     add_regulation_variables,
     add_vessel_variables,
 )
 from navigate.simulation.bunker._year_block import YearBlock
-from navigate.simulation.bunker._year_weights import calculate_year_weights
+from navigate.simulation.bunker._year_weights import (
+    calculate_step_weights,
+    calculate_year_weights,
+)
 from navigate.simulation.bunker.solver_backend import create_solver
-from navigate.util import timed
+from navigate.util import step_lengths, timed
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -132,6 +151,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.producer import Producer
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._epc import EpcLayout
     from navigate.simulation.bunker._solver import (
         Model,
         Solver,
@@ -257,12 +277,13 @@ class BunkerAlgorithm:
 
         # the LP of the last build -----------------------------------------------------
 
-        # the model, the date of its time-step, the regulations in force then, and
-        # its years
+        # the model, the date of its time-step, the regulations in force then, its
+        # years and where each producer's EPC sector sits in it
         self.model: Model
         self.date: str
         self.active_regulations: dict[str, Regulation]
         self.blocks: list[YearBlock]
+        self.epc_layouts: dict[str, EpcLayout]
 
     @timed(TimingID.LP_BUILD)
     def build(self, idx: int) -> None:
@@ -284,19 +305,19 @@ class BunkerAlgorithm:
                 self.active_regulations[key] = value
 
         steps = self.get_steps(idx)
-        weights = self._weights(idx)
+        self.epc_layouts = lay_out_epc_sectors(self, steps)
 
         self.blocks = []
 
         # a block holds the output of the orders of its step and the steps before,
         # so it joins the blocks before it is built
-        for step, weight in zip(steps, weights, strict=True):
-            block = YearBlock(step, _format_date(self.dates[step]), float(weight))
+        for block in self._create_blocks(steps):
             self.blocks.append(block)
             self._build_block(block)
 
         for previous, block in pairwise(self.blocks):
             add_speed_change_constraints(self, previous, block)
+            add_epc_capacity_change_constraints(self, previous, block)
 
         add_site_capacity_constraints(self)
         set_order_objectives(self)
@@ -363,6 +384,7 @@ class BunkerAlgorithm:
             transfer_dual_solution(self, block, solutions)
             transfer_overburned_energy(self, block, solutions)
             transfer_orders(self, block)
+            transfer_epc_sector(self, block)
 
             rows_without_demand[block.date] = find_rows_without_demand(self, solutions)
 
@@ -411,25 +433,36 @@ class BunkerAlgorithm:
 
         return range(idx, self.dates.size)
 
-    def _weights(self, idx: int) -> FloatArray:
+    def _create_blocks(self, steps: range) -> Iterator[YearBlock]:
         """
-        Return the weight of each year of the LP of a time-step.
+        Create the empty block of each year of the LP, with its weights.
 
         Parameters
         ----------
-        idx
-            Index of the time-step the LP is built for.
+        steps
+            Time-steps whose years the LP holds.
 
-        Returns
-        -------
-        FloatArray
-            Weight 1 of the step's own year if existing, or the discount weight of
-            every year from it if expected.
+        Yields
+        ------
+        YearBlock
+            The block of each year, in order.
         """
-        if self.scope == BunkerScopeID.EXISTING:
-            return np.ones(1)
+        idx = steps.start
+        timeline = self.timeline
+        rate = self.discount_rate
+        lengths = step_lengths(timeline)[idx : steps.stop]
 
-        return calculate_year_weights(self.timeline, idx, self.discount_rate)
+        if self.scope == BunkerScopeID.EXISTING:
+            weights = step_weights = np.ones(1)
+        else:
+            weights = calculate_year_weights(timeline, idx, rate)
+            step_weights = calculate_step_weights(timeline, idx, rate)
+
+        years = zip(steps, weights, step_weights, lengths, strict=True)
+
+        for step, weight, step_weight, length in years:
+            date = _format_date(self.dates[step])
+            yield YearBlock(step, date, weight, step_weight, length)
 
     def _vessel_counts(self, steps: int | slice) -> Iterator[tuple[Vessel, FloatLike]]:
         """
@@ -471,9 +504,15 @@ class BunkerAlgorithm:
         add_bunkering_limit_constraints(self, block)
         add_supply_capacity_constraints(self, block)
         add_output_capacity_constraints(self, block)
-        add_ordering_slot_constraints(self, block)
         add_site_split_constraints(self, block)
         add_feed_limit_constraints(self, block)
+
+        add_epc_variables(self, block)
+        set_epc_objectives(self, block)
+        add_epc_slot_constraints(self, block)
+        add_epc_tier_constraints(self, block)
+        add_epc_growth_constraints(self, block)
+        add_epc_idle_constraints(self, block)
 
         self._calculate_regulation_rhs(block)
 
