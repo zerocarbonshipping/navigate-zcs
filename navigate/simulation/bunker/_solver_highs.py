@@ -28,6 +28,7 @@ from highspy import (
 from navigate.core.enum_ import SolveStatusID
 from navigate.simulation.bunker._solver import (
     Constraint,
+    ModelSize,
     Variable,
     calculate_cost_scale,
     format_file_name,
@@ -84,17 +85,23 @@ class HighsModel:
     """
     A linear program solved by HiGHS.
 
-    The rows, columns, coefficients, right-hand sides, widths and costs are collected
-    until the first solve, which passes them to HiGHS in one call: HiGHS inserts a
-    coefficient into its matrix one by one far slower. A row or column added after
-    it, or a width or cost set after it, is not in the model HiGHS solves. A ranged
-    row is one row to HiGHS, with its two bounds.
+    The model is collected here and passed to HiGHS in batches, as HiGHS inserts a
+    coefficient into its matrix one by one far slower. A call that reads the model
+    in HiGHS, a solve, ``compute_iis`` or ``write``, first passes it what changed
+    since the last such call: the first the whole linear program in one call, later
+    ones the right-hand sides set and the columns added since, each kind in one call
+    (``changeRowsBounds``, ``addCols``). A coefficient of a column HiGHS holds goes to
+    it at once. Rows and widths pass with the first call alone, so a row added or a
+    width set after it is not in the model HiGHS solves. A ranged row is one row to
+    HiGHS, with its two bounds.
 
     Every solve runs HiGHS's simplex solver. The first is cold, after presolve. The
-    solves after it start from the basis of the last solve that ended optimal,
-    without presolve, which takes few pivots after a change of coefficients or
-    right-hand sides; where such a solve does not end optimal, it is made again
-    cold.
+    solves after it start from the basis of the last solve that ended optimal, each
+    column added since nonbasic at zero, at its lower bound or free, as HiGHS extends
+    a basis it holds on ``addCols``. They run without presolve, which HiGHS cannot
+    run from a basis, and take few pivots after a change of coefficients or
+    right-hand sides or a few columns added; where such a solve does not end optimal,
+    it is made again cold.
 
     Parameters
     ----------
@@ -124,27 +131,31 @@ class HighsModel:
 
         self._highs.setOptionValue("iis_time_limit", _IIS_SECONDS)
 
-        # the lower bound and the cost of each column, and the sense, right-hand
-        # side, width and coefficients of each row: what was collected stays the
-        # model's truth, and after the pass a coefficient change goes to HiGHS at once
-        # and a right-hand side at the next solve
+        # the lower bound and the cost of each column, the sense, right-hand side,
+        # width and coefficients of each row, and the number of nonzero coefficients:
+        # the model as set, whatever HiGHS holds of it yet
         self._column_lower: list[float] = []
         self._column_cost: list[float] = []
         self._row_senses: list[Sense] = []
         self._row_rhs: list[float] = []
         self._row_widths: list[float] = []
         self._row_coefficients: list[dict[Variable, float]] = []
+        self._nonzero_count: int = 0
 
         # the names of the columns and rows, passed to HiGHS only where it reads
         # them, into an IIS or a file: HiGHS copies the names it holds in every run
         self._column_names: list[ElementName] = []
         self._row_names: list[ElementName] = []
 
-        # whether HiGHS holds the model, from the first solve it accepts it at
+        # whether HiGHS holds the model, from the first pass of it HiGHS accepts
         self._is_passed: bool = False
 
-        # row-bound changes after the first solve, applied at the next
+        # what changed since HiGHS last read the model, passed when it next reads it:
+        # the bounds of each row whose right-hand side was set, and the columns added,
+        # always the model's last ones, each with its coefficients, which its rows
+        # hold as well
         self._pending_row_bounds: dict[Constraint, tuple[float, float]] = {}
+        self._pending_columns: dict[Variable, dict[Constraint, float]] = {}
 
         # status of the last solve, and the values, duals and row activities of the
         # last that ended optimal; HiGHS resets its own on every change of the model,
@@ -154,9 +165,10 @@ class HighsModel:
         self._duals: FloatArray
         self._activities: FloatArray
 
-        # the basis of the last solve that ended optimal, which a warm run starts
-        # from; the basis HiGHS holds is that of its last run, which may not have
-        # ended optimal or may be the run before an IIS
+        # the basis of the last solve that ended optimal, extended by the columns
+        # passed since, which a warm run starts from; the basis HiGHS holds is that
+        # of its last run, which may not have ended optimal or may be the run before
+        # an IIS
         self._basis: highspy.HighsBasis | None = None
 
         # the IIS of the last compute_iis, None where HiGHS vouched for none
@@ -169,6 +181,9 @@ class HighsModel:
         self._column_lower.append(-highspy.kHighsInf if free else 0.0)
         self._column_cost.append(0.0)
         self._column_names.append(name)
+
+        if self._is_passed:
+            self._pending_columns[variable] = {}
 
         return variable
 
@@ -189,12 +204,16 @@ class HighsModel:
     ) -> None:
         """Set the coefficient of a variable in a constraint."""
         coefficients = self._row_coefficients[constraint]
-        if coefficients.get(variable, 0.0) == value:
+        previous = coefficients.get(variable, 0.0)
+        if previous == value:
             return
 
         coefficients[variable] = value
+        self._nonzero_count += int(value != 0.0) - int(previous != 0.0)
 
-        if self._is_passed:
+        if variable in self._pending_columns:
+            self._pending_columns[variable][constraint] = value
+        elif self._is_passed:
             self._highs.changeCoeff(constraint, variable, value)
 
     def set_rhs(self, constraint: Constraint, value: float) -> None:
@@ -222,12 +241,7 @@ class HighsModel:
         linear program HiGHS rejects ends in its load error, and one without columns
         is solved here, as HiGHS solves none.
         """
-        if self._is_passed:
-            self._apply_row_bounds()
-        else:
-            self._pass_model()
-
-        if not self._is_passed:
+        if not self._pass_changes():
             self._status = HighsModelStatus.kLoadError
             return
 
@@ -274,15 +288,26 @@ class HighsModel:
         """Return the right-hand side of a constraint as last set, solved or not."""
         return self._row_rhs[constraint]
 
+    @property
+    def size(self) -> ModelSize:
+        """Numbers of rows, columns and nonzero coefficients the bunker set."""
+        return ModelSize(
+            len(self._row_names), len(self._column_names), self._nonzero_count
+        )
+
     def compute_iis(self) -> list[str]:
         """
         Return the names of the constraints in an irreducible infeasible subset.
 
         The list is empty where HiGHS finds none, or finds an IIS it does not vouch
         for: a status other than ok, an invalid IIS, or a row not known to be in
-        conflict, as after a time-out or on a badly scaled model.
+        conflict, as after a time-out or on a badly scaled model, and where HiGHS
+        rejects the model.
         """
         self._iis_model = None
+
+        if not self._pass_changes():
+            return []
 
         # the IIS takes its names where HiGHS returns it, not where it is written
         self._pass_names()
@@ -317,6 +342,7 @@ class HighsModel:
 
         A file HiGHS cannot write is logged as a warning.
         """
+        self._pass_changes()
         self._pass_names()
         status = self._highs.writeModel(str(path))
         _warn_if_unwritten(status, path)
@@ -421,17 +447,46 @@ class HighsModel:
         for row, name in enumerate(self._row_names):
             highs.passRowName(row, format_file_name(name))
 
-    def _pass_model(self) -> None:
+    def _pass_changes(self) -> bool:
+        """
+        Pass HiGHS what changed since it last read the model.
+
+        A rejection is logged as a warning, and what HiGHS rejected stays to pass.
+
+        Returns
+        -------
+        bool
+            Whether HiGHS accepted it.
+        """
+        if self._is_passed:
+            self._pass_row_bounds()
+            is_accepted = self._pass_columns()
+        else:
+            is_accepted = self._pass_model()
+            self._is_passed = is_accepted
+
+        if not is_accepted:
+            logger.warning(
+                "HiGHS rejected the bunkering LP: a coefficient, bound or cost lies "
+                "outside the range it accepts."
+            )
+
+        return is_accepted
+
+    def _pass_model(self) -> bool:
         """
         Pass HiGHS the linear program collected, in one call.
 
-        HiGHS rejects a linear program with a value outside the range it accepts,
-        such as an infinite coefficient, which is logged as a warning.
+        Returns
+        -------
+        bool
+            Whether HiGHS accepted it; it rejects a linear program with a value
+            outside the range it accepts, such as an infinite coefficient.
         """
         column_count = len(self._column_names)
         rows = zip(self._row_senses, self._row_rhs, self._row_widths, strict=True)
         row_bounds = np.array([_row_bounds(*row) for row in rows]).reshape(-1, 2)
-        start, index, value = _rowwise_matrix(self._row_coefficients)
+        start, index, value = _compressed_matrix(self._row_coefficients)
 
         lp = highspy.HighsLp()
         lp.num_col_ = column_count
@@ -452,20 +507,50 @@ class HighsModel:
         lp.a_matrix_ = matrix
 
         status = self._highs.passModel(lp)
-        self._is_passed = status != HighsStatus.kError
+        return status != HighsStatus.kError
 
-        if not self._is_passed:
-            logger.warning(
-                "HiGHS rejected the bunkering LP: a coefficient, bound or cost lies "
-                "outside the range it accepts."
-            )
+    def _pass_columns(self) -> bool:
+        """
+        Pass HiGHS the columns added since it last read the model.
 
-    def _apply_row_bounds(self) -> None:
-        """Pass HiGHS the right-hand sides set since the last solve."""
-        if not self._pending_row_bounds:
+        The basis a warm run starts from gains each column nonbasic at zero, as
+        HiGHS extends its own.
+
+        Returns
+        -------
+        bool
+            Whether HiGHS accepted them, or True where there are none; it rejects a
+            column with a value outside the range it accepts.
+        """
+        pending = self._pending_columns
+        if not pending:
+            return True
+
+        count = len(pending)
+        costs = np.array(self._column_cost[-count:])
+        lower = np.array(self._column_lower[-count:])
+        upper = np.full(count, highspy.kHighsInf)
+        start, index, value = _compressed_matrix(list(pending.values()))
+
+        status = self._highs.addCols(
+            count, costs, lower, upper, value.size, start, index, value
+        )
+        if status == HighsStatus.kError:
+            return False
+
+        if self._basis is not None:
+            self._basis.col_status += [_nonbasic_at_zero(bound) for bound in lower]
+
+        pending.clear()
+
+        return True
+
+    def _pass_row_bounds(self) -> None:
+        """Pass HiGHS the right-hand sides set since it last read the model."""
+        pending = self._pending_row_bounds
+        if not pending:
             return
 
-        pending = self._pending_row_bounds
         count = len(pending)
         indices = np.array(list(pending), dtype=np.int32)
         bounds = np.array(list(pending.values()), dtype=np.float64)
@@ -493,35 +578,35 @@ def _solve_status(status: HighsModelStatus) -> SolveStatusID:
     return SolveStatusID.OTHER
 
 
-def _rowwise_matrix(
-    rows: list[dict[Variable, float]],
+def _compressed_matrix[K: int](
+    vectors: list[dict[K, float]],
 ) -> tuple[IntArray, IntArray, FloatArray]:
     """
-    Return the nonzero coefficients of the rows as a row-wise sparse matrix.
+    Return the nonzero coefficients of rows, or of columns, as a sparse matrix.
 
     Parameters
     ----------
-    rows
-        Coefficient of each variable in each row.
+    vectors
+        Coefficient of each column in each row, or of each row in each column.
 
     Returns
     -------
     tuple[IntArray, IntArray, FloatArray]
-        The start of each row's entries and the end of the last, then the column
+        The start of each vector's entries and the end of the last, then the index
         and the value of each entry.
     """
-    sizes = np.fromiter(map(len, rows), np.int64, count=len(rows))
+    sizes = np.fromiter(map(len, vectors), np.int64, count=len(vectors))
     size = int(sizes.sum())
 
-    index = np.fromiter(chain.from_iterable(rows), np.int32, count=size)
-    values = (row.values() for row in rows)
+    index = np.fromiter(chain.from_iterable(vectors), np.int32, count=size)
+    values = (vector.values() for vector in vectors)
     value = np.fromiter(chain.from_iterable(values), np.float64, count=size)
 
     # a coefficient set back to zero is no entry
     is_entry = value != 0.0
-    entry_rows = np.repeat(np.arange(len(rows)), sizes)[is_entry]
-    start = np.zeros(len(rows) + 1, dtype=np.int32)
-    np.cumsum(np.bincount(entry_rows, minlength=len(rows)), out=start[1:])
+    entry_vectors = np.repeat(np.arange(len(vectors)), sizes)[is_entry]
+    start = np.zeros(len(vectors) + 1, dtype=np.int32)
+    np.cumsum(np.bincount(entry_vectors, minlength=len(vectors)), out=start[1:])
 
     return start, index[is_entry], value[is_entry]
 
@@ -536,6 +621,14 @@ def _holds_at_zero(sense: Sense, rhs: float, width: float) -> bool:
     """Check whether a constraint with a sense, rhs and width holds at zero."""
     lower, upper = _row_bounds(sense, rhs, width)
     return lower <= 0.0 <= upper
+
+
+def _nonbasic_at_zero(lower: float) -> highspy.HighsBasisStatus:
+    """Return the basis status of a column nonbasic at zero, by its lower bound."""
+    if lower == -highspy.kHighsInf:
+        return highspy.HighsBasisStatus.kZero
+
+    return highspy.HighsBasisStatus.kLower
 
 
 def _row_bounds(sense: Sense, rhs: float, width: float) -> tuple[float, float]:

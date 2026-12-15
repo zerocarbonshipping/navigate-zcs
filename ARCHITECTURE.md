@@ -342,8 +342,9 @@ the layering changed changes the table with the code.
   `overburned_energy`.
 - A `BunkerAlgorithm` builds each LP on a model of its own, created by its
   `Solver` (`bunker/_solver.py`), so nothing of an earlier build stays in it.
-  Rows and columns are added, and a row's width set, during the build alone;
-  between its solves the LP changes only in coefficients and right-hand sides. A
+  Rows are added, and a row's width set, during the build alone; between its
+  solves the LP changes in coefficients and right-hand sides, and may gain
+  columns, each with its cost and its coefficients in the rows. A
   row holds the columns of one year block, which reads the inputs of its year
   alone, but for five kinds of row. Two hold the plants a producer orders while
   they run (`bunker/_orders.py`): the capacity of an order's output in a year

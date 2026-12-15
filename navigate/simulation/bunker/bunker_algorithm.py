@@ -10,6 +10,7 @@ the other modules of the package build, solve and transfer through it.
 
 from __future__ import annotations
 
+import logging
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
@@ -160,6 +161,8 @@ if TYPE_CHECKING:
     from navigate.util import Timings
     from navigate.util.types_ import DateArray, FloatArray, FloatLike
 
+logger = logging.getLogger(__name__)
+
 
 def _is_admitted(count: FloatLike) -> bool:
     """
@@ -290,6 +293,8 @@ class BunkerAlgorithm:
         """
         Build the LP of a time-step, on a model of its own, a block per year.
 
+        Its size is logged once it is built.
+
         Parameters
         ----------
         idx
@@ -321,6 +326,17 @@ class BunkerAlgorithm:
 
         add_site_capacity_constraints(self)
         set_order_objectives(self)
+
+        size = self.model.size
+
+        logger.info(
+            "Built the %s bunkering LP at %s: %d rows, %d columns, %d nonzeros.",
+            self.scope.name.lower(),
+            self.date,
+            size.rows,
+            size.columns,
+            size.nonzeros,
+        )
 
     @timed(TimingID.LP_BUILD)
     def set_regulation_thresholds(self, blocks: list[YearBlock]) -> None:

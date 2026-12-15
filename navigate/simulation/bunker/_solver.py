@@ -16,11 +16,12 @@ model was built in and the solve it starts from.
 Precision
 ---------
 The solver sees the costs scaled by one power of two per solve, the one that brings
-the largest absolute cost into [2^14, 2^15) (``calculate_cost_scale``), so that the
-solver's tolerances, which are absolute, are relative to the largest cost. A uniform
-scale leaves the optimal solutions as they are, a power of two leaves every cost
-exact, and a basis stays optimal under it, so the next solve can still start from
-it. The duals are divided by the scale, back to the costs as set.
+the largest absolute cost of the columns the solve holds into [2^14, 2^15)
+(``calculate_cost_scale``), so that the solver's tolerances, which are absolute, are
+relative to the largest cost. A uniform scale leaves the optimal solutions as they
+are, a power of two leaves every cost exact, and a basis stays optimal under it, so
+a solve may start from the basis of another solve at another scale. The duals are
+divided by the scale, back to the costs as set.
 
 The band is where the tolerance tells rounding from real values. The rounding in a
 reduced cost follows the largest cost of the LP, not the costs of the variable's own
@@ -45,7 +46,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import TYPE_CHECKING, Literal, NewType, Protocol
+from typing import TYPE_CHECKING, Literal, NamedTuple, NewType, Protocol
 
 import numpy as np
 
@@ -66,6 +67,14 @@ type Sense = Literal["==", "<=", ">="]
 type Terms = list[tuple[Variable, float]]
 
 
+class ModelSize(NamedTuple):
+    """Size of a linear program as the bunker built it."""
+
+    rows: int
+    columns: int
+    nonzeros: int
+
+
 class Solver(Protocol):
     """A solver backend set up with the settings of the bunker, creating its models."""
 
@@ -77,9 +86,14 @@ class Model(Protocol):
     """
     A linear program the bunker builds, solves and changes between solves.
 
-    Rows, columns, the widths of ranged rows and costs are set before the first
-    solve. Between solves only the coefficients and right-hand sides may change, and
-    a solve may start from where an earlier one ended, as each adapter says.
+    Rows are added, and the widths of ranged rows set, before the first solve.
+    Columns may be added at any time: ``add_variable``, then ``set_cost`` and
+    ``set_coefficient`` in the rows already there; a column's cost is set before the
+    first solve that holds it, and stays. Between solves the coefficients and
+    right-hand sides may change. A solve after columns were added starts from the
+    basis of an earlier solve where there is one, each column added since nonbasic
+    at zero; which earlier solve, and where any other solve starts, each adapter
+    says.
     """
 
     def add_variable(self, name: ElementName, *, free: bool = False) -> Variable:
@@ -115,7 +129,7 @@ class Model(Protocol):
         """
 
     def set_cost(self, variable: Variable, value: float) -> None:
-        """Set the objective coefficient of a variable, before the first solve."""
+        """Set the objective coefficient of a variable, before a solve holds it."""
 
     def solve(self) -> None:
         """
@@ -124,7 +138,8 @@ class Model(Protocol):
         The solver sees the costs scaled (module docstring, Precision), and the
         model holds them as set again after the solve, with ``dual`` returning the
         duals of those. ``value``, ``dual`` and ``activity`` return the solution of the
-        last solve that ended optimal.
+        last solve that ended optimal, which holds only the variables added before
+        it.
         """
 
     @property
@@ -155,6 +170,10 @@ class Model(Protocol):
 
     def rhs(self, constraint: Constraint) -> float:
         """Return the right-hand side of a constraint as last set, solved or not."""
+
+    @property
+    def size(self) -> ModelSize:
+        """Numbers of rows, columns and nonzero coefficients the bunker set."""
 
     def compute_iis(self) -> list[str]:
         """

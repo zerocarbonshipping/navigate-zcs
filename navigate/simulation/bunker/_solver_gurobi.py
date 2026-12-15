@@ -19,6 +19,7 @@ import numpy as np
 from navigate.core.enum_ import SolveStatusID
 from navigate.simulation.bunker._solver import (
     Constraint,
+    ModelSize,
     Variable,
     calculate_cost_scale,
     format_file_name,
@@ -138,6 +139,14 @@ class GurobiModel:
     columns are the adapter's alone, outside the columns the bunker adds, and count
     towards a size-limited license.
 
+    Gurobi reuses the basis its last solve ended at after the model changes, unless
+    the change leaves it unusable (Warm Start Options, in its reference manual), and
+    each column added since enters it nonbasic at zero. Its simplex starts from that
+    basis, without presolve; its barrier, which the concurrent methods race against
+    the simplex, starts afresh. A solve after columns were added therefore runs
+    primal simplex alone, for which that basis is still feasible where nothing but
+    columns changed.
+
     Parameters
     ----------
     name
@@ -150,8 +159,10 @@ class GurobiModel:
 
     def __init__(self, name: str, options: BunkerOptions, env: Any) -> None:
         self._model: Any = grb.Model(name, env=env)
+        self._method: int = options.solver_method.value
+
         params = self._model.Params
-        params.Method = options.solver_method.value
+        params.Method = self._method
         params.Threads = options.threads
         params.FeasibilityTol = options.solution_tolerance
         params.OptimalityTol = options.solution_tolerance
@@ -168,6 +179,9 @@ class GurobiModel:
         # the right-hand sides as last set, indexed by handle; Gurobi holds a set
         # attribute pending until its next update, and reads the old value till then
         self._rhs: list[float] = []
+
+        # the number of columns the last solve held, None before the first
+        self._solved_column_count: int | None = None
 
         # status of the last solve, and the values, duals and row activities of the
         # last that ended optimal, indexed by handle; Gurobi discards its own on every
@@ -229,11 +243,10 @@ class GurobiModel:
 
     def solve(self) -> None:
         """
-        Solve the linear program with Gurobi, from the basis its last solve ended at.
+        Solve the linear program with Gurobi, by the method ``_run`` chooses.
 
-        Gurobi keeps that basis through the changes of coefficients and right-hand
-        sides since. The model is updated once the costs are set back, so that a
-        file written of it holds them as set.
+        The model is updated once the costs are set back, so that a file written of
+        it holds them as set.
         """
         model = self._model
         model.update()
@@ -250,6 +263,8 @@ class GurobiModel:
         finally:
             model.setAttr("Obj", columns, costs.tolist())
             model.update()
+
+        self._solved_column_count = len(columns)
 
     @property
     def status(self) -> SolveStatusID:
@@ -274,6 +289,22 @@ class GurobiModel:
     def rhs(self, constraint: Constraint) -> float:
         """Return the right-hand side of a constraint as last set, solved or not."""
         return self._rhs[constraint]
+
+    @property
+    def size(self) -> ModelSize:
+        """
+        Numbers of rows, columns and nonzero coefficients the bunker set.
+
+        The range columns Gurobi holds, and their coefficient of -1 each, are left
+        out.
+        """
+        model = self._model
+        model.update()
+
+        range_count = model.NumVars - len(self._columns)
+        nonzero_count = model.NumNZs - range_count
+
+        return ModelSize(len(self._rows), len(self._columns), nonzero_count)
 
     def compute_iis(self) -> list[str]:
         """Return the names of the constraints in an irreducible infeasible subset."""
@@ -300,7 +331,26 @@ class GurobiModel:
 
     def _run(self) -> None:
         """
-        Run Gurobi on the linear program.
+        Run Gurobi on the linear program, by the method the bunker sets.
+
+        Where columns were added since the last solve, the run is by primal simplex
+        instead, and the method is set back after it.
+        """
+        if not self._has_added_columns():
+            self._optimize()
+            return
+
+        params = self._model.Params
+        params.Method = grb.GRB.METHOD_PRIMAL
+
+        try:
+            self._optimize()
+        finally:
+            params.Method = self._method
+
+    def _optimize(self) -> None:
+        """
+        Optimize the model.
 
         When presolve finds the model infeasible or unbounded without telling which,
         the run is made once more with dual reductions off, which tells the two
@@ -317,6 +367,11 @@ class GurobiModel:
                 model.optimize()
             finally:
                 params.DualReductions = 1
+
+    def _has_added_columns(self) -> bool:
+        """Check whether columns were added since the last solve."""
+        solved_count = self._solved_column_count
+        return solved_count is not None and len(self._columns) > solved_count
 
     def _record_solution(self, scale: float) -> None:
         """

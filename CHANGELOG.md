@@ -16,6 +16,8 @@ change.
 ## [Unreleased]
 
 ### Added
+- The `.log` file gives the size of each bunkering LP once it is built, its rows,
+  columns and nonzeros, with the scope and date it is built for.
 - `--threads N` sets the number of threads of the LP solver, overriding the
   deck's `BunkerOptions` `Threads`.
 - The fleet attribute `SpeedBins` sets the number of mean speeds offered to
