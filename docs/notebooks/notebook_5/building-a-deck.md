@@ -209,16 +209,17 @@ Variable "handling_cost_oil" {
   Rhine and Caribbean name no deck: write every file their full prompt gives,
   with the syntax of `copper_trade/`. Unsure of the syntax: run the copy once
   before your first change.
-- Removing a plant or region: remove what only it used. Navigate drops nodes
-  nothing reaches, and a line naming one stops the parse: a Region line naming a
-  Source no plant uses (`grid`), a Transport no plant reaches (`truck`),
-  `Load DefaultSource` / `Load DefaultTransport` when nothing uses them. In
-  `copper_trade/`, only the bio-methanol plant uses grid power and the truck: a
-  case without it deletes `set_transport_wtt("truck", ...)`, both `Load` lines,
-  and puts `Import Source "renewable"` in an `.inc` file. A library region you
-  add (`middle_east`, `americas`) brings grid lines with `Import Region`: when
-  your plants run on renewable power, declare the region yourself with its
-  renewable lines only.
+- Removing a plant, a region or a ship design: never by hand. Run
+  `python docs/notebooks/notebook_5/_drop.py NAME ...` (with no NAME it lists
+  the case's fuels, regions and designs): `methanol_bio`, `europe`, `methane`
+  (the LNG ship). It takes out, in every file, what only that part used, which
+  Navigate would otherwise stop on one line at a time (Navigate drops a node
+  nothing reaches, and a line naming it stops the run), and writes a fleet that
+  loses a design out from the library's Fleet file. Change the fleet's class
+  first; after it, change a file it edited from its content as it left it.
+- A library region you add (`middle_east`, ...) with `Import Region` names both
+  `grid` and `renewable`: when the plants use one, declare the region yourself
+  with that Source's lines only.
 - The `.nav` holds only `DEFINE { }` and `EVENTS { }`; every line in them is
   `Load <Name>` or `Include "includes/<file>.inc"`; comments start with `#`. No
   `Title`, no `key: value`, no variables: Navigate stops at the first. Every node
@@ -238,8 +239,9 @@ Variable "handling_cost_oil" {
   - The library's TradeGrowth grows the fleet past the given count; the case
     sheet says so. To hold the fleet at its size, set `TradeGrowth = 0`:
     newbuilds follow the trade growth, not only the orderbooks.
-  - Renamed fleets or vessels, or a library design left out: `Copy Vessel` the
-    designs kept and write the Fleet block from the library's Fleet file, with
+  - A library design left out: `_drop.py <design>` (above). Renamed fleets or
+    vessels: `Copy Vessel` the designs kept and write the Fleet block from the
+    library's Fleet file, with
     an `InitialSplit` of one share per vessel listed. Without it the ships start
     split evenly over the designs. The shares follow the Fleet's `Vessels` list,
     in its order (the library's: `_ice_ammonia`, `_ice_methane`,

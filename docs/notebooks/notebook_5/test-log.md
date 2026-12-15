@@ -642,6 +642,43 @@ Copper unchanged, and with `eu-rules --ports rotterdam` added: 0 problems,
 3,444 kt in 2050, as before. colab-rules.md: keep a copied file's form, write
 no syntax of your own.
 
+Gemini on Colab, soybeans again (2026-12-15): with the bio-methanol plant gone,
+no plant used the grid, so Navigate dropped `Source "grid"` and stopped on the
+library's americas region (`Import Region "americas"`, whose lines name it).
+Gemini then imported `grid` in `fuel_production.inc`, which `Load DefaultSource`
+already makes, and went back and forth between the two errors. The guide's rule
+(*Removing a plant or region*) was right: copper without bio, built its way,
+runs clean; with every Load line kept and the library region, it stops as on
+Colab. `_check_deck.py` now flags before the run a region line, or an imported
+library region, naming a Source no plant of the case uses, and points to that
+rule; and a Load line moved among the Include lines. Its messages on a line of
+the library now say so, without the full path. The five bank decks with a deck
+(copper, world-fleet, imo-proposal, gulf-china, eu-feeders): 0 problems.
+
+Then, on Colab, the same case found the next leftover at each run (bio-methanol
+process lines in `regions.inc`), claimed four times to have changed the file and
+ran the same deck again; and cut the LNG ship from `Orderbooks` only, which stops
+on `Vessels (4) and Orderbooks (3)` (the library's Fleet block also names the
+design, in a conversion-cost line a case cannot delete). Two tools since:
+
+- `_drop.py NAME ...` takes out a fuel's plants, a region's plants or a ship
+  design, and what only they used, in every file, reading the library's plant
+  and process files; a fleet that loses a design is written out from the
+  library's Fleet file, its per-vessel lists cut to match. On copper: bio-methanol
+  out, the same numbers as built by hand; Europe out, e-ammonia out, Americas
+  and bio-methanol out, the LNG ship out, and the soybean shape (52k fleet, no
+  LNG, no Europe, no bio): each runs clean.
+- `_check_deck.py` refuses files unchanged since a check, or a run, that failed
+  (`.last_check` in the case folder): tested after a failed check, after a passed
+  check and a failed run, after a fix and after a good run.
+
+The soybean chain, Colab simulated on Haiku, gfs-mid from the list: `_drop.py
+methane europe methanol_bio` in one cell, then the route, ports and fleet;
+one failed check (the one `_drop.py` runs, on the route still naming the 80k
+ships), then clean: 72 warnings (the 52k class's speed curves), 0 errors,
+2,838 kt in 2026, 2,573 in 2050, 150 ships on fuel oil; `gfs-mid` added clean.
+`_drop.py` now says a problem in a file still to change is for that change.
+
 ### The local start-up prompt
 
 The prompt of *Running this session locally*, base case first, on Haiku with its

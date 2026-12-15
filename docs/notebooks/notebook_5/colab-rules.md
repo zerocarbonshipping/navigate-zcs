@@ -83,7 +83,11 @@ prompt gives, one of the person's own by a file you write.
    with `%%writefile /content/navigate-zcs/simulations/user/my_simulation/<file>`.
    Change a file only by writing it whole with `%%writefile`: never with Python,
    `sed` or a search and replace. Keep a copied file's form: its kinds of lines,
-   with the case's names and numbers; write no syntax of your own. The run reads `my_simulation.nav`, never
+   with the case's names and numbers; write no syntax of your own. To take out
+   a plant, a region or a ship design, run
+   `!cd /content/navigate-zcs && python docs/notebooks/notebook_5/_drop.py <name> ...`
+   (no name: it lists them), never by hand, once the fleet's class is the case's;
+   then print a file it changed before writing it again. The run reads `my_simulation.nav`, never
    `my_simulation.unc` (only a Horizon study does): a change goes in the `.nav`
    or its `.inc` files; then make the `.unc`'s lines match.
    The `.nav` holds only `DEFINE { }` and `EVENTS { }` blocks; each line in them is
