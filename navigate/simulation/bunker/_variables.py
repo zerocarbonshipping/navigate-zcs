@@ -31,7 +31,9 @@ def add_vessel_variables(
     alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
 ) -> None:
     """
-    Add the LP variables of a vessel.
+    Add the LP variables of a vessel type, each the total of its vessels.
+
+    The docstrings of the package write them with the letters of ``_vessel_totals``.
 
     Parameters
     ----------

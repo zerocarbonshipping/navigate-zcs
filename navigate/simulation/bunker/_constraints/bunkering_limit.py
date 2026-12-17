@@ -22,11 +22,11 @@ def add_bunkering_limit_constraints(alg: BunkerAlgorithm, block: YearBlock) -> N
 
     For each port q and fuel f the port sells under a finite bunkering limit L:
 
-        \sum_v n_v \sum_{p at q} b_{v,p,f} <= L_{q,f}
+        \sum_v \sum_{p at q} b_{v,p,f} <= L_{q,f}
 
-    where n is the number of vessels of type v and b the fuel mass one vessel bunkers
-    at stop p, over the stops of its route at the port, in t/year. Minus its dual,
-    zero or more, is the rent of the limit, the saving per ton more of it, which the
+    where b is the fuel mass the vessels of type v bunker at stop p, over the stops
+    of their route at the port, in t/year (``_vessel_totals``). Minus its dual, zero
+    or more, is the rent of the limit, the saving per ton more of it, which the
     vessels bunkering at the port pay on top of the fuel's price
     (calculate_bunker_prices). Where the limit and the balance of a fuel from
     producers bind only together, only the sum of their prices is determined, and
@@ -58,7 +58,7 @@ def add_bunkering_limit_constraints(alg: BunkerAlgorithm, block: YearBlock) -> N
         key = (port.name, f)
 
         if key in rows:
-            model.set_coefficient(rows[key], bunker, block.counts[v])
+            model.set_coefficient(rows[key], bunker, 1.0)
 
 
 def _is_limited(port: Port, fuel_name: str, idx: int) -> bool:

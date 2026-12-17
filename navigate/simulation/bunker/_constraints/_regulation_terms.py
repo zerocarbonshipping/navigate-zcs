@@ -43,7 +43,7 @@ def calculate_regulation_terms(
     block: YearBlock, vessel: Vessel, regulation: Regulation
 ) -> tuple[Terms, Terms, Terms]:
     r"""
-    Calculate the three regulated terms of a vessel under a regulation.
+    Calculate the three regulated terms of a vessel type under a regulation.
 
     Over every variable the regulation can weigh for the vessel -- port spend and
     shore power at each port, and sea spend on each leg -- the three terms share
@@ -53,12 +53,12 @@ def calculate_regulation_terms(
         M = \sum_t \phi_t e_t z_t    (emissions)
         Q = \sum_t \phi_t \lambda_t z_t    (energy)
 
-    where z is a spend or shore-power variable, \phi the regulation's jurisdiction
-    fraction of its port or leg, e its emission coefficient and k its spend
-    coefficient, all read from the regulation's expectation, and \lambda its
-    effective lower heating value (1 for shore power, already in GJ/year). T enters
-    the threshold constraints; M and Q are evaluated at the solution, for the
-    regulation's compliance and flexibility market.
+    where z is a spend or shore-power variable of the type's vessels, \phi the
+    regulation's jurisdiction fraction of its port or leg, e its emission coefficient
+    and k its spend coefficient, all read from the regulation's expectation, and
+    \lambda its effective lower heating value (1 for shore power, already in
+    GJ/year). T enters the threshold constraints; M and Q are evaluated at the
+    solution, for the regulation's compliance and flexibility market.
 
     Parameters
     ----------
@@ -133,7 +133,7 @@ def set_moved_allowance_coefficients(
     regulation: Regulation,
 ) -> None:
     r"""
-    Set the moved work's coefficients of a vessel's allowance in a row of its term.
+    Set the moved work's coefficients of a vessel type's allowance in its term's row.
 
     A regulation whose measure counts cargo-miles gives a vessel the allowance its
     cargo-miles on each leg earn, and a speed bin has other cargo-miles on its legs
@@ -141,14 +141,14 @@ def set_moved_allowance_coefficients(
     utilization. A vessel type that can move work to its bins is so held to the
     allowance of the mix of its operating point and its bins: the row of its term
     takes the moved work's terms of the allowance on the left-hand side
-    (_moved_work), with the allowance of the cargo-miles of the operating point,
-    R_op, and of bin k,
+    (_moved_work), with the allowance of a vessel's cargo-miles at the operating
+    point, R_op, and at bin k,
 
         R_k = \sum_l (a_l C_{k,l} + a'_l C'_{k,l})
 
     where a_l and a'_l are the allowance an actual and a nominal cargo-mile on leg
-    l earns, read from the regulation's expectation, and C_{k,l} and C'_{k,l} the
-    bin's actual and nominal cargo-miles on the leg.
+    l earns, read from the regulation's expectation, and C_{k,l} and C'_{k,l} a
+    vessel's actual and nominal cargo-miles at the bin on the leg.
 
     R_op is the allowance of the operating point's cargo-miles, not the vessel's
     allowance: under ABSOLUTE and INTENSITY every a is zero, so every coefficient
@@ -162,9 +162,9 @@ def set_moved_allowance_coefficients(
     block
         The year block.
     constraint
-        Row holding the vessel's term against its allowance.
+        Row holding the vessel type's term against its allowance.
     vessel
-        Vessel whose allowance the row holds.
+        Vessel type whose allowance the row holds.
     regulation
         Regulation giving the allowance.
     """

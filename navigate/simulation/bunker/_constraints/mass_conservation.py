@@ -24,25 +24,26 @@ def add_mass_conservation_constraints(
     The tank legs of a route chain its tank stops 0, ..., N-1 in order. For each
     usable fuel f and tank stop p > 0 (vessel index omitted):
 
-        n m_{p,f} = n m_{p-1,f} + b_{p,f} - \sum_{c} x_{c,f,(p-1,p)}
+        \varphi m_{p,f} = \varphi m_{p-1,f} + b_{p,f} - \sum_{c} x_{c,f,(p-1,p)}
         - \sum_{c} y_{c,f,p}
 
-    and for the first tank stop n m_{0,f} = b_{0,f} - \sum_{c} y_{c,f,0}, i.e. the
-    tank starts and ends the voyage empty. Here m is the fuel mass in tank when
-    departing a stop on one voyage, n the number of voyages per year, b the annual
-    fuel mass bunkered at the stop, x the annual mass spent by converter c at sea on
-    the tank leg into p, and y the annual mass spent by converter c in port. Ties tank
-    levels to bunkering and spend so fuel is only spent after it was bunkered
-    earlier on the voyage.
+    and for the first tank stop \varphi m_{0,f} = b_{0,f} - \sum_{c} y_{c,f,0}, i.e.
+    the tank starts and ends the voyage empty. Here m is the fuel mass in the tanks
+    of the type's vessels when departing a stop on one voyage, \varphi the voyages a
+    vessel sails a year, b the annual fuel mass the type bunkers at the stop, x the
+    annual mass its converter c spends at sea on the tank leg into p, and y the
+    annual mass converter c spends in port (``_vessel_totals``). Ties tank levels to
+    bunkering and spend so fuel is only spent after it was bunkered earlier on the
+    voyage.
 
     No row debits a leg that is not a tank leg, such as the wrap leg (N-1, 0) back to
     the first tank stop. Summing the rows telescopes to
 
-        n m_{N-1,f} = \sum_{p} b_{p,f} - \sum_{c} \sum_{p} y_{c,f,p}
+        \varphi m_{N-1,f} = \sum_{p} b_{p,f} - \sum_{c} \sum_{p} y_{c,f,p}
         - \sum_{c} \sum_{p=1}^{N-1} x_{c,f,(p-1,p)}
 
     and the bunkered_equals_spent row, which spends over every leg including the
-    wrap leg, reduces this to n m_{N-1,f} = \sum_{c} x_{c,f,(N-1,0)}: the tank
+    wrap leg, reduces this to \varphi m_{N-1,f} = \sum_{c} x_{c,f,(N-1,0)}: the tank
     leaves the last tank stop holding exactly the wrap leg's fuel and reaches the
     first tank stop empty.
 

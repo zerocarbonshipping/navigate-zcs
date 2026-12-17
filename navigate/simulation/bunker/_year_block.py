@@ -78,7 +78,7 @@ class YearBlock:
         # the orders of the block's step and earlier ones whose plants run in the year
         self.running_orders: list[RunningOrder] = []
 
-        # vessel variables
+        # vessel variables, each a total of the vessels of its type
         self.bunker: dict[tuple[str, int, str], Variable] = {}
         self.spend_sea: dict[tuple[str, str, str, int, int], Variable] = {}
         self.spend_port: dict[tuple[str, str, str, int], Variable] = {}

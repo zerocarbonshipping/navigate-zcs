@@ -33,16 +33,16 @@ def add_shore_power_limit_constraints(
     For each port p where the vessel has a shore-power variable (vessel index
     omitted):
 
-        s_p <= L_p
+        s_p <= n L_p
 
-    where s is the shore power in GJ/year and L the most the vessel can take there,
-    by the port's availability and the vessel's shore-power capacity, in GJ/year.
-    A vessel type that can move work to speed bins takes the moved work's terms on
-    the left-hand side, so that the limit is that of the mix of its operating point
-    and its bins; L stays the operating point's (_moved_work). Its dual, zero or
-    negative, is the change of the cost per GJ more of limit (dual_solution). A
-    vessel without capacity has the constraint too, at a limit of zero, so that the
-    capacity it lacks has a price.
+    where s is the shore power the type's vessels draw in GJ/year, n the type's
+    count and L the most a vessel can take there, by the port's availability and the
+    vessel's shore-power capacity, in GJ/year. A vessel type that can move work to
+    speed bins takes the moved work's terms on the left-hand side, so that the limit
+    is that of the mix of its operating point and its bins; L stays the operating
+    point's (_moved_work). Its dual, zero or negative, is the change of the cost per
+    GJ more of limit (dual_solution). A vessel without capacity has the constraint
+    too, at a limit of zero, so that the capacity it lacks has a price.
 
     Parameters
     ----------
@@ -55,6 +55,7 @@ def add_shore_power_limit_constraints(
     """
     v = vessel.name
     route = vessel.route
+    count = block.counts[v]
     limits = vessel.expectation.shore_power_limit_port.at[block.idx]
     moved = get_moved_work(block, vessel)
 
@@ -70,7 +71,7 @@ def add_shore_power_limit_constraints(
         constraint = add_constraint(
             alg, block, rows, key, "<=", "shore_power_limit", route
         )
-        model.set_rhs(constraint, limit)
+        model.set_rhs(constraint, count * limit)
         model.set_coefficient(constraint, shore_power[key], 1.0)
 
         if moved is not None:

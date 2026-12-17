@@ -24,17 +24,18 @@ def add_tank_capacity_constraints(
 
     For each tank stop p and tank t (vessel index omitted):
 
-        \sum_{f in fuels(t)} m_{p,f} / \rho_f <= size_t
+        \sum_{f in fuels(t)} m_{p,f} / \rho_f <= n size_t
 
-    where m is the fuel mass in tank when departing stop p, \rho the fuel mass
-    density, and fuels(t) the usable fuels matching the tank's fuel types. A tank
-    stores every such fuel, so it is their combined volume that the tank bounds.
+    where m is the fuel mass in the tanks of the type's vessels when departing stop
+    p, \rho the fuel mass density, n the type's count and fuels(t) the usable fuels
+    matching the tank's fuel types. A tank stores every such fuel, so it is their
+    combined volume that the tank bounds.
 
     The work a vessel type moves to speed bins has no term here. Only a LINER has
     tank stops, its voyage carries the same cargo at every speed and the work is
     fixed, so every mix of bins sails the voyages of the operating point. m is then
-    the stock of the mix's average voyage: a year sailed at two bins is held to the
-    tank on their average, not at the faster of the two.
+    the type's stock on the mix's average voyage: a year sailed at two bins is held
+    to the tank on their average, not at the faster of the two.
 
     Parameters
     ----------
@@ -48,6 +49,7 @@ def add_tank_capacity_constraints(
     v = vessel.name
     tanks = vessel.tanks
     route = vessel.route
+    count = block.counts[v]
     tank_stops = route.get_tank_stops()
 
     volume_per_ton: dict[str, dict[str, float]] = {}
@@ -66,7 +68,7 @@ def add_tank_capacity_constraints(
             constraint = add_constraint(
                 alg, block, rows, key, "<=", "tank_capacity", route
             )
-            model.set_rhs(constraint, tank.volume.get())
+            model.set_rhs(constraint, count * tank.volume.get())
 
             for f, coefficient in volume_per_ton[t].items():
                 model.set_coefficient(constraint, mass_tank[v, p, f], coefficient)

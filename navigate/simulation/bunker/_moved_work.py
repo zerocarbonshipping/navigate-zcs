@@ -7,39 +7,40 @@ The work a vessel type moves from its operating point to its speed bins in the L
 A vessel type whose fleet manages its speed has, beside its operating point on its
 expectation, the speed bins its fleet builds (``SpeedBins``), indexed by k from 0.
 The operating point sails bin k for a share o_k of its year, exactly 1 at a bin it
-sails the whole year. The LP may move the work of one of the type's vessels from the
-operating point to the bins: the variable w_k is the work moved to bin k, in days of
-the operating point's year, and m_k = w_k / D its share of the year's work, with D the
-days of a year. The work itself is fixed: what a ship-year does at the operating point
-takes
+sails the whole year. The LP may move the work of the type's n vessels from the
+operating point to the bins: the variable w_k is the work the type moves to bin k,
+in ship-days of the operating point's year (``_vessel_totals``), and w_k / (n D)
+its share of the type's work, with D the days of a year. The work itself is fixed:
+what a ship-year does at the operating point takes
 
     t_k = C_op / C_k
 
 ship-years at bin k, with C_k the cargo-miles of a ship-year at bin k and
-C_op = \sum_k o_k C_k the operating point's. A quantity the operating point has Q_op
-of in a year, and bin k Q_k, so becomes
+C_op = \sum_k o_k C_k the operating point's. A quantity a vessel has Q_op of in a
+year at the operating point, and Q_k at bin k, so becomes for the type
 
-    Q_op + \sum_k (t_k Q_k - Q_op) w_k / D
+    n Q_op + \sum_k (t_k Q_k - Q_op) w_k / D
 
-The energy booked for each demand, the shore-power limit of each port and the
-allowance of each regulation are such quantities, and so are the ship-years the work
-takes. Their rows take the terms on the left-hand side
-(``set_moved_work_coefficients``). In the rows of the shore-power limits and a
-vessel's INDIVIDUAL threshold, Q_op stands on the right-hand side, and in those of
-the energy the need booked from it, Q_op less a credit (``book_energy`` in
-navigate.simulation.fleet). A FLEXIBLE pool sums its members' allowances on the
-right-hand side of the pool's row, while each member's terms stand in the row that
-defines its pooled term. The work moved is at most the year's
-(moved_work_within_year). The cargo-miles on each leg are such quantities too, which
-no row holds: the bunkering evaluates their terms at the solution. With no work
-moved, the LP is the operating point's; a bin the operating point sails the whole
-year has no variable. A year moves work only to the bins it may sail
-(``get_moved_bins``), every bin the operating point sails among them.
+The coefficients of the moved work are a vessel's, whatever the count. The energy
+booked for each demand, the shore-power limit of each port and the allowance of
+each regulation are such quantities, and so are the ship-years the work takes.
+Their rows take the terms on the left-hand side (``set_moved_work_coefficients``).
+In the rows of the shore-power limits and of a vessel type's INDIVIDUAL threshold,
+n Q_op stands on the right-hand side, and in those of the energy n times the need
+booked from Q_op, Q_op less a credit (``book_energy`` in navigate.simulation.fleet).
+The right-hand side of a FLEXIBLE pool's row sums its members' n Q_op, while each
+member's terms stand in the row that defines its pooled term. The work moved is
+at most the year's, n D ship-days (moved_work_within_year). The cargo-miles on each
+leg are such quantities too, which no row holds: the bunkering evaluates their
+terms at the solution. With no work moved, the LP is the operating point's; a bin
+the operating point sails the whole year has no variable. A year moves work only
+to the bins it may sail (``get_moved_bins``), every bin the operating point sails
+among them.
 
-The mean speed of a year's work, with \mu_k the mean speed of bin k and \mu_op that
-of the operating point's work,
+The mean speed of a year's work, with \mu_k the mean speed of bin k and \mu_op
+that of the operating point's work,
 
-    \mu_op + \sum_k (\mu_k - \mu_op) w_k / D
+    \mu_op + \sum_k (\mu_k - \mu_op) w_k / (n D)
 
 is linear in the work moved too: rows hold it within its limit of the year before
 (``speed_change``).
@@ -133,7 +134,7 @@ def calculate_moved_work_changes(
     moved: MovedWork, quantity_bins: FloatArray, quantity: npt.ArrayLike
 ) -> FloatArray:
     """
-    Calculate what a day of work moved to each bin takes off a quantity of the year.
+    Calculate what a ship-day of work moved to each bin takes off a quantity.
 
     The change of bin k, (Q_op - t_k Q_k) / D, is the coefficient of w_k in a row
     holding the quantity (module docstring). A change equal to rounding is an exact
@@ -146,15 +147,15 @@ def calculate_moved_work_changes(
     moved
         Moved work of the vessel type.
     quantity_bins
-        Quantity of each bin, the bin last, per year.
+        Quantity of a vessel at each bin, the bin last, per year.
     quantity
-        Quantity of the operating point, of the shape of `quantity_bins` without its
-        last axis, per year.
+        Quantity of a vessel at the operating point, of the shape of
+        `quantity_bins` without its last axis, per year.
 
     Returns
     -------
     FloatArray
-        Change per day moved to each bin, the bin last, per year per day.
+        Change per ship-day moved to each bin, the bin last, per year per day.
     """
     quantity_op = np.asarray(quantity)[..., np.newaxis]
     return subtract(quantity_op, moved.ship_years * quantity_bins) / DAYS_PER_YEAR
@@ -171,9 +172,10 @@ def set_moved_work_coefficients(
     Set the moved work's coefficients in a row holding a quantity of the year.
 
     The coefficients stand on the left-hand side of the row
-    (``calculate_moved_work_changes``). The operating point's quantity, or the need
-    booked from it for the energy, stands on the right-hand side of the row, or of
-    the pool's row for the allowance of a FLEXIBLE pool's member (module docstring).
+    (``calculate_moved_work_changes``), and the count times the operating point's
+    quantity, or the need booked from it for the energy, on the right-hand side of
+    the row, or of the pool's row for the allowance of a FLEXIBLE pool's member
+    (module docstring).
 
     Parameters
     ----------
@@ -184,9 +186,9 @@ def set_moved_work_coefficients(
     moved
         Moved work of the vessel type.
     quantity_bins
-        Quantity of each bin, per year.
+        Quantity of a vessel at each bin, per year.
     quantity
-        Quantity of the operating point, per year.
+        Quantity of a vessel at the operating point, per year.
 
     Returns
     -------

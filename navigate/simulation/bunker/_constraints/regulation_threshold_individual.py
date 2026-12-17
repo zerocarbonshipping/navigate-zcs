@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Add the per-vessel threshold constraints of INDIVIDUAL-scheme regulations."""
+"""Add the threshold constraints of each vessel type under INDIVIDUAL regulations."""
 
 from __future__ import annotations
 
@@ -25,17 +25,18 @@ def add_regulation_threshold_individual_constraints(
     r"""
     Add the constraints that hold each policed vessel to its INDIVIDUAL threshold.
 
-    For each regulation r and policed vessel v:
+    For each regulation r and policed vessel type v:
 
-        T_{r,v} - w_{r,v} <= R_{r,v}
+        T_{r,v} - w_{r,v} <= n_v R_{r,v}
 
-    where T is the term of calculate_regulation_terms, the vessel's fuel spend and
-    shore power weighted by regulation coefficients and jurisdiction fractions (for an
-    intensity measure the coefficients fold in the threshold), w the remedial
-    units bought for the vessel, and R the threshold-derived bound
-    (update_regulation_rhs_individual), the allowance of the vessel's operating
-    point. The remedial variable keeps the model feasible when the cap cannot be
-    met; its objective cost prices non-compliance.
+    where T is the term of calculate_regulation_terms, the fuel spend and shore
+    power of the type's vessels weighted by regulation coefficients and jurisdiction
+    fractions (for an intensity measure the coefficients fold in the threshold), w
+    the remedial units bought for them, n the type's count and R the
+    threshold-derived bound of a vessel, the allowance of its operating point
+    (calculate_regulation_rhs_individual). Each vessel is held to its own allowance,
+    as each spends alike. The remedial variable keeps the model feasible when the
+    cap cannot be met; its objective cost prices non-compliance.
 
     A vessel type that can move work to speed bins takes the moved work's terms of
     its allowance on the left-hand side, zero unless the regulation's measure counts
@@ -104,7 +105,7 @@ def calculate_regulation_rhs_individual(
     alg: BunkerAlgorithm, block: YearBlock
 ) -> dict[tuple[str, str], float]:
     """
-    Calculate the per-vessel right-hand sides of INDIVIDUAL regulations in a year.
+    Calculate the right-hand side of each vessel type under INDIVIDUAL regulations.
 
     Parameters
     ----------
@@ -116,8 +117,8 @@ def calculate_regulation_rhs_individual(
     Returns
     -------
     dict[tuple[str, str], float]
-        The allowance of each policed vessel in the block, per regulation and vessel
-        name.
+        The allowance of the vessels of each policed type in the block, a vessel's
+        times their count, per regulation and vessel name.
     """
     rhs: dict[tuple[str, str], float] = {}
 
@@ -129,6 +130,7 @@ def calculate_regulation_rhs_individual(
             if not regulation.vessel_is_policed(v):
                 continue
 
-            rhs[r, v] = regulation.expectation.vessel_allowance[v][block.idx]
+            allowance = regulation.expectation.vessel_allowance[v][block.idx]
+            rhs[r, v] = allowance * block.counts[v]
 
     return rhs

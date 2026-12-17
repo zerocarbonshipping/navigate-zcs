@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import BunkerScopeID
+from navigate.simulation.bunker._vessel_totals import get_vessel_value
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._year_block import YearBlock
@@ -38,7 +39,8 @@ def transfer_spend(alg: BunkerAlgorithm, block: YearBlock) -> None:
     """
     Transfer the fuel spend at sea and in port to the vessel expectations and results.
 
-    The spent energy adds to what ``reset_spend_energy`` started from zero.
+    The spent energy adds to what ``reset_spend_energy`` started from zero. A vessel
+    spends its share of its type's fuel (``get_vessel_value``).
 
     Parameters
     ----------
@@ -51,17 +53,19 @@ def transfer_spend(alg: BunkerAlgorithm, block: YearBlock) -> None:
         return
 
     for (v, c, f, _, _), spend_sea in block.spend_sea.items():
-        _transfer_spend(alg, block, v, c, f, alg.model.value(spend_sea))
+        spend = get_vessel_value(alg, block, v, spend_sea)
+        _transfer_spend(alg, block, v, c, f, spend)
 
     for (v, c, f, _), spend_port in block.spend_port.items():
-        _transfer_spend(alg, block, v, c, f, alg.model.value(spend_port))
+        spend = get_vessel_value(alg, block, v, spend_port)
+        _transfer_spend(alg, block, v, c, f, spend)
 
 
 def _transfer_spend(
     alg: BunkerAlgorithm, block: YearBlock, v: str, c: str, f: str, spend: float
 ) -> None:
-    """Transfer one spend entry to the vessel expectation and results."""
-    if spend < alg.options.solution_tolerance:
+    """Transfer a vessel's spend of one entry to its expectation and results."""
+    if spend == 0.0:
         return
 
     vessel = block.vessels[v]

@@ -280,13 +280,19 @@ its section layout; the rules below cover the content.
     interval, an interpolation the interpolated magnitude, a share 1, and an
     operand that may be infinite gives way to the finite one.
   - The noise of an LP: a value an LP returns (`Model.value`) is zero below
-    the solver's tolerance (`BunkerOptions.solution_tolerance`). A difference
-    of quantities that LP rows make equal is zero within that tolerance carried
-    into the quantity's units through the rows' coefficients, passed to
-    `subtract` as `tolerance`: a pool's non-compliance against its remedial
-    units, or a fuel's supply against what the vessels bunker under its
-    market's balance. Quantities no row makes equal, such as a vessel's
-    emissions and its allowance, get the relative test alone.
+    the solver's tolerance (`BunkerOptions.solution_tolerance`). Where the
+    value totals a count of members, as a vessel type's column totals its
+    vessels, the total is zero below `calculate_total_tolerance`
+    (`navigate/util/numeric.py`): the tolerance times the count, so that a
+    member's value is zero below the tolerance a deck author set, and never
+    less than the tolerance, which is all the solver resolves of a total. A
+    difference of quantities that LP rows make equal is zero within the
+    tolerances of the values in them, carried into the quantity's units
+    through the rows' coefficients, passed to `subtract` as `tolerance`: a
+    pool's non-compliance against its remedial units, or a fuel's supply
+    against what the vessels bunker under its market's balance. Quantities no
+    row makes equal, such as a vessel's emissions and its allowance, get the
+    relative test alone.
   - A count too small to be a vessel or a plant: within `RELATIVE_TOLERANCE`
     of its population, the fleet's or the producer's count with the newbuilds,
     whether a rounding residue or the tail of a logit. This is the model's

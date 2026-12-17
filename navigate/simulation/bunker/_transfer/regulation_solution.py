@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from navigate.simulation.bunker._solver import evaluate
+from navigate.simulation.bunker._vessel_totals import get_vessel_value
 from navigate.simulation.bunker._year_weights import get_annual_dual
 
 if TYPE_CHECKING:
@@ -19,15 +20,16 @@ def transfer_regulation_solution(alg: BunkerAlgorithm, block: YearBlock) -> None
     """
     Transfer the LP solution of each active regulation to its expectation.
 
-    Per policed vessel the regulated emissions and energy, and under INDIVIDUAL its
-    remedial units; per FLEXIBLE regulation the pooled remedial units and the shadow
-    price of the pooled threshold: the cost of a unit of emissions, set by the remedial
-    cost or by the cheapest compliant fuel available at scale.
+    Per policed vessel the regulated emissions and energy, its type's over the count,
+    and under INDIVIDUAL its remedial units, its share of its type's
+    (``get_vessel_value``); per FLEXIBLE regulation the pooled remedial units and the
+    shadow price of the pooled threshold: the cost of a unit of emissions, set by the
+    remedial cost or by the cheapest compliant fuel available at scale.
 
-    Remedial units below the solution tolerance are written as none, as the other
-    transfers drop a mass or an energy below it: of two solutions of one LP, one
-    holds them at zero and another at a rounding residual, and the policy takes a
-    regulation with any remedial units as not complied with.
+    Remedial units below their tolerance are written as none, as the other transfers
+    drop a mass or an energy below it: of two solutions of one LP, one holds them at
+    zero and another at a rounding residual, and the policy takes a regulation with
+    any remedial units as not complied with.
 
     Parameters
     ----------
@@ -37,31 +39,27 @@ def transfer_regulation_solution(alg: BunkerAlgorithm, block: YearBlock) -> None
         The year block.
     """
     idx = block.idx
-    tolerance = alg.options.solution_tolerance
 
     for r, v in block.regulation_emission_terms:
         expectation = alg.regulations[r].expectation
+        count = block.counts[v]
         emissions = evaluate(alg.model, block.regulation_emission_terms[r, v])
         energy = evaluate(alg.model, block.regulation_energy_terms[r, v])
 
-        expectation.vessel_emissions[v][idx] = emissions
-        expectation.vessel_energy[v][idx] = energy
+        expectation.vessel_emissions[v][idx] = emissions / count
+        expectation.vessel_energy[v][idx] = energy / count
 
     for (r, v), remedial_factor in block.remedial_factor_individual.items():
         expectation = alg.regulations[r].expectation
-        units = alg.model.value(remedial_factor)
+        units = get_vessel_value(alg, block, v, remedial_factor)
 
-        expectation.vessel_remedial_units[v][idx] = _drop_residual(units, tolerance)
+        expectation.vessel_remedial_units[v][idx] = units
 
     for r, remedial_factor in block.remedial_factor_flexibility.items():
         expectation = alg.regulations[r].expectation
         constraint = block.regulation_threshold_flexibility[r]
         units = alg.model.value(remedial_factor)
 
-        expectation.pooled_remedial_units[idx] = _drop_residual(units, tolerance)
+        is_residual = units < alg.options.solution_tolerance
+        expectation.pooled_remedial_units[idx] = 0.0 if is_residual else units
         expectation.pooled_shadow_price[idx] = -get_annual_dual(alg, block, constraint)
-
-
-def _drop_residual(units: float, tolerance: float) -> float:
-    """Return remedial units of the LP solution, as none where below the tolerance."""
-    return 0.0 if units < tolerance else units

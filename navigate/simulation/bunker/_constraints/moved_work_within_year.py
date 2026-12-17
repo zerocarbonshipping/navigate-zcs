@@ -25,11 +25,12 @@ def add_moved_work_within_year_constraints(
 
     For a vessel type that can move work to speed bins (vessel index omitted):
 
-        \sum_k w_k <= D
+        \sum_k w_k <= n D
 
-    where w_k is the work moved to bin k, in days of the operating point's year, and
-    D the days of a year (_moved_work). The work left at the operating point is what
-    the constraint leaves. A type that cannot move work has no such constraint.
+    where w_k is the work the type moves to bin k, in ship-days of the operating
+    point's year, n the type's count and D the days of a year (_moved_work). The
+    work left at the operating point is what the constraint leaves. A type that
+    cannot move work has no such constraint.
 
     Parameters
     ----------
@@ -45,11 +46,12 @@ def add_moved_work_within_year_constraints(
         return
 
     v = vessel.name
+    count = block.counts[v]
     rows = block.moved_work_within_year
     model = alg.model
 
     constraint = add_constraint(alg, block, rows, v, "<=", "moved_work_within_year")
-    model.set_rhs(constraint, DAYS_PER_YEAR)
+    model.set_rhs(constraint, count * DAYS_PER_YEAR)
 
     for variable in moved.variables.values():
         model.set_coefficient(constraint, variable, 1.0)

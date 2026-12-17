@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from navigate.core.enum_ import BunkerScopeID, SolveStatusID
 from navigate.simulation.bunker._optimize import solve_lp
 from navigate.simulation.bunker._year_weights import get_annual_dual
+from navigate.util import calculate_total_tolerance
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -24,8 +25,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-# in GJ/year: far above the solver's tolerance, so that supplying it costs, and far
-# below a vessel's demands, so that it is supplied at the cost of the first GJ
+# in GJ/year per vessel: far above the solver's tolerance, so that supplying it
+# costs, and far below a vessel's demands, so that it is supplied at the cost of the
+# first GJ
 _FIRST_DEMAND = 1.0
 
 
@@ -35,10 +37,10 @@ def find_rows_without_demand(
     """
     Find the energy rows of a year that need and deliver no energy at the solution.
 
-    A row is without demand where the energy it needs and the energy it delivers
-    (``calculate_row_solutions``) are both zero to the solver's tolerance, which is
-    the tolerance the solver meets the row's bounds to: no need at the operating
-    point, none either at the speed bins the vessel type moved work to, and none
+    A row is without demand where the energy it needs and delivers
+    (``calculate_row_solutions``) are both zero, within the tolerance of the vessel
+    type's total (``calculate_total_tolerance`` in navigate.util): no need at the
+    operating point, none either at the speed bins the type moved work to, and none
     burnt. Only the expected scope transfers energy prices, so the existing scope
     finds none.
 
@@ -57,10 +59,11 @@ def find_rows_without_demand(
     if alg.scope != BunkerScopeID.EXPECTED:
         return []
 
-    tolerance = alg.options.solution_tolerance
     rows = []
 
     for row, need, delivered in solutions:
+        tolerance = calculate_total_tolerance(alg.options.solution_tolerance, row.count)
+
         if abs(need) < tolerance and delivered < tolerance:
             rows.append(row)
 
@@ -76,11 +79,11 @@ def transfer_energy_prices_without_demand(
     Every price of a row without demand (``find_rows_without_demand``) up to the
     cost of the first GJ is an optimal dual of the row, and the solve may end at any
     of them, zero included; the fleet reads the price as what a GJ more there would
-    cost. The LP is solved once more with a GJ a year more demanded on each such
-    row, and the rows' duals there are their prices (``_price_rows``). Two kinds of
-    row keep the price of the first solve: one that burns energy in its window above
-    a zero need, which that energy prices, and one whose need lies below zero, which
-    a GJ more would not bring to its first GJ.
+    cost. The LP is solved once more with a GJ a year more demanded of each vessel
+    on each such row, and the rows' duals there are their prices (``_price_rows``).
+    Two kinds of row keep the price of the first solve: one that burns energy in its
+    window above a zero need, which that energy prices, and one whose need lies
+    below zero, which a GJ more would not bring to its first GJ.
 
     The rows of a year are raised together, so where the cheapest supply left in the
     year is less than what they demand together, their prices are those of the next
@@ -97,16 +100,17 @@ def transfer_energy_prices_without_demand(
     put all of them at the upper end, above what the year's fuel prices say a GJ
     saved is worth.
 
-    The rows of every year are priced in one solve, so where their GJ more takes an
-    order of plants that run over several years, the rows of those years share its
-    capital charge, each priced below what a GJ more in its year alone would cost.
-    Where the solve does not end optimal, as where a row of some year cannot be
-    supplied a GJ, each year's rows are priced in a solve of their own, unless they
-    are of one year, whose solve that was. Their prices are then what a GJ more in
-    that year alone costs, the other years held, so years that share an order each
-    count its capital charge in full, and their prices are not one dual solution as
-    the joint solve's are. The rows of a year whose solve does not end optimal keep
-    the prices of the first solve, which a log line names.
+    The rows of every year are priced in one solve, so where the energy they demand
+    more takes an order of plants that run over several years, the rows of those
+    years share its capital charge, each priced below what a GJ more in its year
+    alone would cost. Where the solve does not end optimal, as where a row of some
+    year cannot be supplied what it demands more, each year's rows are priced in a
+    solve of their own, unless they are of one year, whose solve that was. Their
+    prices are then what a GJ more in that year alone costs, the other years held,
+    so years that share an order each count its capital charge in full, and their
+    prices are not one dual solution as the joint solve's are. The rows of a year
+    whose solve does not end optimal keep the prices of the first solve, which a log
+    line names.
 
     Parameters
     ----------
@@ -144,9 +148,9 @@ def transfer_energy_prices_without_demand(
 
     if kept:
         logger.info(
-            "The expected bunkering LP at %s, solved again with %g GJ a year more on "
-            "each energy row without demand of a year, did not end optimal for %s; "
-            "the rows of those years keep the prices of its first solve.",
+            "The expected bunkering LP at %s, solved again with %g GJ a year more per "
+            "vessel on each energy row without demand of a year, did not end optimal "
+            "for %s; the rows of those years keep the prices of its first solve.",
             alg.date,
             _FIRST_DEMAND,
             ", ".join(
@@ -159,9 +163,9 @@ def _price_rows(alg: BunkerAlgorithm, rows: list[EnergyRow]) -> SolveStatusID:
     """
     Price energy rows at the cost of their first GJ, by a solve with it demanded.
 
-    Raising a right-hand side raises both ends of a row with a window. The
-    right-hand sides are set back after the solve, and the rows keep their prices
-    where it does not end optimal.
+    Each row is raised by the first GJ of each of its vessels. Raising a right-hand
+    side raises both ends of a row with a window. The right-hand sides are set back
+    after the solve, and the rows keep their prices where it does not end optimal.
 
     Parameters
     ----------
@@ -178,8 +182,9 @@ def _price_rows(alg: BunkerAlgorithm, rows: list[EnergyRow]) -> SolveStatusID:
     model = alg.model
     rhs = {row.constraint: model.rhs(row.constraint) for row in rows}
 
-    for constraint, value in rhs.items():
-        model.set_rhs(constraint, value + _FIRST_DEMAND)
+    for row in rows:
+        demand = row.count * _FIRST_DEMAND
+        model.set_rhs(row.constraint, rhs[row.constraint] + demand)
 
     status = solve_lp(alg)
 
@@ -189,6 +194,6 @@ def _price_rows(alg: BunkerAlgorithm, rows: list[EnergyRow]) -> SolveStatusID:
     if status == SolveStatusID.OPTIMAL:
         for row in rows:
             dual = get_annual_dual(alg, row.block, row.constraint)
-            row.prices[row.block.idx] = dual / row.vessel_count
+            row.prices[row.block.idx] = dual
 
     return status

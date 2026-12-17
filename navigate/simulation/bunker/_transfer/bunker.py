@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import BunkerScopeID, ExpenseID
 from navigate.simulation.bunker._costs import calculate_levy_cost
+from navigate.simulation.bunker._vessel_totals import get_vessel_value
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._year_block import YearBlock
@@ -23,7 +24,8 @@ def transfer_bunker(
 
     The existing fleet's solution goes to the vessel, port and levy results, the
     ports' with the price and WTT of each fuel they sell; any other scope's goes to
-    the vessel expectations.
+    the vessel expectations. A vessel bunkers its share of its type's fuel
+    (``get_vessel_value``), and a port sells that times the count.
 
     Parameters
     ----------
@@ -49,8 +51,8 @@ def _transfer_existing(
     idx = block.idx
 
     for (v, p, f), bunker in block.bunker.items():
-        mass = alg.model.value(bunker)
-        if mass < alg.options.solution_tolerance:
+        mass = get_vessel_value(alg, block, v, bunker)
+        if mass == 0.0:
             continue
 
         vessel = block.vessels[v]
@@ -115,8 +117,8 @@ def _transfer_expected(
     idx = block.idx
 
     for (v, p, f), bunker in block.bunker.items():
-        mass = alg.model.value(bunker)
-        if mass < alg.options.solution_tolerance:
+        mass = get_vessel_value(alg, block, v, bunker)
+        if mass == 0.0:
             continue
 
         vessel = block.vessels[v]
