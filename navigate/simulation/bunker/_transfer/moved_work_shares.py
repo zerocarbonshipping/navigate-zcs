@@ -65,7 +65,9 @@ def _calculate_shares(
     scaled to the whole work, so that the fleet can take a choice of one bin
     literally, as that bin exactly (``calculate_speed_mix`` in
     navigate.simulation.fleet). Shares that add up to more than the whole work, by
-    that tolerance, are scaled down to it.
+    that tolerance, are scaled down to it. A type that moved no work leaves it all
+    at the operating point, whatever the tolerance: at a count low enough, the
+    tolerance of a vessel's value exceeds the year.
 
     Parameters
     ----------
@@ -101,8 +103,10 @@ def _calculate_shares(
         work[k] = get_vessel_value(alg, block, v, variable)
 
     total = float(np.sum(work))
-    work_left = subtract(DAYS_PER_YEAR, total, tolerance=tolerance / count)
+    if total == 0.0:
+        return work
 
+    work_left = subtract(DAYS_PER_YEAR, total, tolerance=tolerance / count)
     if work_left > 0.0:
         return work / DAYS_PER_YEAR
 
