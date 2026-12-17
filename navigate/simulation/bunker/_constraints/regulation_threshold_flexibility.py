@@ -27,29 +27,29 @@ def add_regulation_threshold_flexibility_constraints(
 
     For each regulation r:
 
-        \sum_{v policed} n_v T_{r,v} - w_r <= R_r
+        \sum_{v policed} T_{r,v} - w_r <= \sum_{v policed} n_v R_{r,v}
 
-    where T is a vessel's term of calculate_regulation_terms (see
-    regulation_threshold_individual), n the number of vessels it represents, w the
-    remedial units bought for the pool, and R the pooled threshold bound
-    (update_regulation_rhs_flexibility). Vessels over their individual target are
-    balanced by vessels under it; only the pooled excess is priced through the
-    remedial variable.
+    where T is a vessel type's term of calculate_regulation_terms, w the remedial
+    units bought for the pool, n a type's count and R the threshold-derived bound of
+    a vessel, as in regulation_threshold_individual, so that the right-hand side is
+    the pool's allowance (calculate_regulation_rhs_flexibility). Vessels over their
+    individual target are balanced by vessels under it; only the pooled excess is
+    priced through the remedial variable.
 
     T is a variable of its own here, free and defined by a constraint per policed
-    vessel:
+    vessel type:
 
         \sum_t \phi_t k_t z_t - T_{r,v} = 0
 
-    so that the dual of that row prices the allowance the vessel earns
+    so that the dual of that row prices the allowance the vessels earn
     (dual_solution).
 
     A vessel type that can move work to speed bins takes the moved work's terms of
     its allowance on the left-hand side of its definition, zero unless the
     regulation's measure counts its cargo-miles (set_moved_allowance_coefficients):
-    its term is then its emissions net of the allowance its moved work adds, and R,
-    which sums the allowances of the operating points, holds the pool to the
-    allowance of the work at the speeds sailed.
+    its term is then its emissions net of the allowance its moved work adds, and the
+    right-hand side, which sums the allowances of the operating points, holds the
+    pool to the allowance of the work at the speeds sailed.
 
     The flexibility market reads the pooled non-compliance against w within a noise
     bound derived from the form of these rows (flexibility_market.py); a change to
@@ -118,7 +118,7 @@ def set_regulation_threshold_flexibility_rows(
             alg.model, block, definition, vessel, regulation
         )
 
-        model.set_coefficient(rows[r], pooled_term, block.counts[v])
+        model.set_coefficient(rows[r], pooled_term, 1.0)
 
 
 def is_pooled(
@@ -159,7 +159,8 @@ def calculate_regulation_rhs_flexibility(
     """
     Calculate the pooled right-hand sides of FLEXIBLE regulations in a year.
 
-    The pool sums the allowances of the policed vessels, weighted by their counts.
+    The pool sums the allowance of each policed vessel type, a vessel's times the
+    type's count.
 
     Parameters
     ----------

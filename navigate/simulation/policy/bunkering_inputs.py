@@ -61,10 +61,10 @@ def calculate_vessel_allowance(
     """
     Calculate a policed vessel's allowance under a regulation, whole and per cargo-mile.
 
-    The allowance, the threshold times the measure, is the right-hand side the vessel
-    contributes to its threshold constraint in the bunkering LP. Under INTENSITY the
-    measure is zero, and so is the allowance: the threshold enters the spend
-    coefficients instead.
+    The allowance, the threshold times the measure, is a vessel's: the threshold
+    constraint of its type in the bunkering LP holds it times the type's count.
+    Under INTENSITY the measure is zero, and so is the allowance: the threshold
+    enters the spend coefficients instead.
 
     The allowance a cargo-mile on each leg earns, actual and nominal, is the
     threshold times the measure the cargo-mile adds: the bunkering LP derives from it

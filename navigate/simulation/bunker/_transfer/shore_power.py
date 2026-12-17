@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import BunkerScopeID, ExpenseID
 from navigate.simulation.bunker._costs import calculate_shore_power_costs
+from navigate.simulation.bunker._vessel_totals import get_vessel_value
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._year_block import YearBlock
@@ -20,7 +21,8 @@ def transfer_shore_power(alg: BunkerAlgorithm, block: YearBlock) -> None:
     Transfer the shore-power solution to the vessel expectations or results.
 
     The existing fleet's solution goes to the vessel and levy results, any other
-    scope's to the vessel expectations.
+    scope's to the vessel expectations. A vessel draws its share of its type's shore
+    power (``get_vessel_value``).
 
     Parameters
     ----------
@@ -40,8 +42,8 @@ def _transfer_existing(alg: BunkerAlgorithm, block: YearBlock) -> None:
     idx = block.idx
 
     for (v, p), shore_power in block.shore_power.items():
-        energy = alg.model.value(shore_power)
-        if energy < alg.options.solution_tolerance:
+        energy = get_vessel_value(alg, block, v, shore_power)
+        if energy == 0.0:
             continue
 
         vessel = block.vessels[v]
@@ -78,8 +80,8 @@ def _transfer_expected(alg: BunkerAlgorithm, block: YearBlock) -> None:
     idx = block.idx
 
     for (v, p), shore_power in block.shore_power.items():
-        energy = alg.model.value(shore_power)
-        if energy < alg.options.solution_tolerance:
+        energy = get_vessel_value(alg, block, v, shore_power)
+        if energy == 0.0:
             continue
 
         vessel = block.vessels[v]

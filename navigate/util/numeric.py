@@ -103,6 +103,31 @@ def subtract(
     return np.where(is_equal, 0.0, difference)
 
 
+def calculate_total_tolerance(tolerance: float, count: float) -> float:
+    """
+    Calculate the tolerance of an LP value that totals a count of equal members.
+
+    A member's value, the total over the count, is zero below the tolerance. The
+    solver resolves the total itself to the tolerance and no further, so a total
+    below it is zero too, whatever the count (``CODESTYLE.md``, Numerics).
+
+    Parameters
+    ----------
+    tolerance
+        Tolerance the LP was solved to.
+    count
+        Number of members the value totals, such as the vessels of a type; above
+        zero.
+
+    Returns
+    -------
+    float
+        Tolerance of the total: the tolerance times the count, and never below the
+        tolerance.
+    """
+    return tolerance * max(count, 1.0)
+
+
 @overload
 def snap_to_whole(value: float, scale: float) -> float: ...
 

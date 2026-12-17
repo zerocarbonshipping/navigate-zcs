@@ -20,16 +20,17 @@ def add_fuel_balance_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None
 
     For each fuel f from producers:
 
-        \sum_v n_v \sum_p b_{v,p,f} - \sum_k s_{f,k} - \sum_{g,u,h} \psi_{g,u,h,j} <= 0
+        \sum_v \sum_p b_{v,p,f} - \sum_k s_{f,k} - \sum_{g,u,h} \psi_{g,u,h,j} <= 0
 
-    where n is the number of vessels of type v, b the fuel mass one vessel bunkers at
-    stop p, s the supply of tier k (supply_capacity) and \psi the output in the year
-    j of the plants of type u that producer g ordered at step h, over the plant types
-    making f (output_capacity, ``_orders``), all in t/year. Every vessel type at
-    every port selling the fuel bunkers from this one market, so a scarce fuel goes
-    to the vessels that value it most. A fuel with neither tiers nor orders has the
-    constraint too, so that none of it is bunkered. It is ``<=`` and not ``==``, as
-    the market may leave supply unsold: its price is never negative.
+    where b is the fuel mass the vessels of type v bunker at stop p
+    (``_vessel_totals``), s the supply of tier k (supply_capacity) and \psi the
+    output in the year j of the plants of type u that producer g ordered at step h,
+    over the plant types making f (output_capacity, ``_orders``), all in t/year.
+    Every vessel type at every port selling the fuel bunkers from this one market,
+    so a scarce fuel goes to the vessels that value it most. A fuel with neither
+    tiers nor orders has the constraint too, so that none of it is bunkered. It is
+    ``<=`` and not ``==``, as the market may leave supply unsold: its price is never
+    negative.
 
     Minus its annual dual is the market price of the fuel, in currency/t, which the
     vessels pay on top of the port's charges (calculate_bunker_prices). Where the
@@ -61,9 +62,9 @@ def add_fuel_balance_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None
         constraint = add_constraint(alg, block, rows, f, "<=", "fuel_balance")
         model.set_rhs(constraint, 0.0)
 
-    for (v, _, f), bunker in block.bunker.items():
+    for (_, _, f), bunker in block.bunker.items():
         if f in rows:
-            model.set_coefficient(rows[f], bunker, block.counts[v])
+            model.set_coefficient(rows[f], bunker, 1.0)
 
     for (f, _), supply in block.supply.items():
         model.set_coefficient(rows[f], supply, -1.0)

@@ -86,7 +86,11 @@ only through `core` expectations and the bunkering LP. `Simulation` in
   Each solves one LP per step, of a year block (`YearBlock`) per year it
   bunkers, whose costs weigh by the year's discount to the step, over the
   years to the next date or, for a producer's EPC sector, over the time step
-  ending at the year (`bunker/_year_weights.py`).
+  ending at the year (`bunker/_year_weights.py`). Each column of a vessel type
+  holds the total of its vessels (`bunker/_vessel_totals.py`). Its count is an
+  input of each year, not a column: a row of the type holds the count times a
+  vessel's quantity on its right-hand side, and the bunkering writes on the
+  vessel a vessel's values, the totals over the count.
 - Domain: a package under `simulation/`; fleet and fuel are the two sides.
 
 ## A run
@@ -315,31 +319,33 @@ the layering changed changes the table with the code.
   regulations. The fleet calibrates the `ship_year_cost` at the bunkering's
   prices of the energy, the shore-power limits and that allowance. Across that
   exchange:
-  - The LP's right-hand sides read a vessel type at its operating point, an
-    energy row's the need booked there. The operating point, its residual and
-    its booked energy alike, is exactly the mix of the bins of the step's own
-    year, which every year is offered, so an LP that moves no work keeps the
-    operating point, and a choice of one bin is that bin exactly. Where it moves
-    none, the cargo-miles sailed are the operating point's exactly, and so is a
+  - The LP's right-hand sides read a vessel type at its operating point, the
+    count times a vessel's quantity there, an energy row's the count times the
+    need booked there. The operating point, its residual and its booked energy
+    alike, is exactly the mix of the bins of the step's own year, which every
+    year is offered, so an LP that moves no work keeps the operating point,
+    and a choice of one bin is that bin exactly. Where it moves none, the
+    cargo-miles sailed are the operating point's exactly, and so is a
     regulation's measure of them.
   - A vessel type without bins enters the LP with its operating point alone,
     as with speed management off.
-  - The existing scope's choice does not rewrite the operations: a ship's
+  - The existing scope's choice does not rewrite the operations: a vessel's
     cargo-miles stay the work the fleet was sized for, and the ship-years that
     work took are reported beside them.
   - The next step starts at the mean speed the existing scope sailed.
 - The energy crosses from fleet to bunker as a booking (`fleet/booking.py`):
   before each LP the fleet writes on a vessel's expectation the energy booked at
   the operating point and at each bin, and each energy row's need and window per
-  year; the LP holds the row as `need <= delivered <= need + window`, with the
-  moved work's terms taken from the booked energy, and knows nothing of
-  technology. A row without a window is an equality, and where the need is exact
-  by rule it is the residual energy itself. The fleet books at the vessel's
-  `last_plan`, which it alone writes and reads. The expected scope writes back
-  as the energy delivered the row's need at the solution, its right-hand side
-  less the moved work's terms, plus what the row burns above it; the existing
-  scope writes what a vessel's rows burn above their need to its
-  `overburned_energy`.
+  year; the LP holds the row of the type's `n` vessels as
+  `n need <= delivered <= n (need + window)`, with the moved work's terms
+  taken from the booked energy, and knows nothing of technology. A row without
+  a window is an equality, and where the need is exact by rule it is the
+  residual energy itself. The fleet books at the vessel's `last_plan`, which it
+  alone writes and reads. The row's energy at the solution is its need, its
+  right-hand side less the moved work's terms, plus what it burns above that.
+  A vessel's share of it, the row's over `n`, is what the expected scope writes
+  back as the vessel's energy delivered; a vessel's share of what the row burns
+  above its need is what the existing scope adds to its `overburned_energy`.
 - A `BunkerAlgorithm` builds each LP on a model of its own, created by its
   `Solver` (`bunker/_solver.py`), so nothing of an earlier build stays in it.
   Rows are added, and a row's width set, during the build alone; between its
@@ -361,9 +367,9 @@ the layering changed changes the table with the code.
 - A solve is one run of the solver, and the values and duals it ends at are
   the step's, whichever of several optimal solutions they are
   (`bunker/_solver.py`). In the expected scope, `BunkerAlgorithm.transfer`
-  ends by solving again with a GJ demanded on each energy row of every year
-  that needs and delivers no energy at the solution, to price those rows
-  (`bunker/_energy_without_demand.py`).
+  ends by solving again with a GJ more demanded of each vessel on each energy
+  row of every year that needs and delivers no energy at the solution, to price
+  those rows (`bunker/_energy_without_demand.py`).
   That solve leaves the model at another solution, so it comes after every
   other transfer and nothing reads the model after it.
 - The plain node attributes another domain reads are:

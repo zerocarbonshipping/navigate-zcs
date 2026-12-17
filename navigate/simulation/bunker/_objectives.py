@@ -162,7 +162,7 @@ def set_regulation_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
     for r, v in block.regulation_rhs_individual:
         cost = alg.regulations[r].expectation.remedial_cost[block.idx]
         remedial_factor = block.remedial_factor_individual[r, v]
-        set_annual_cost(alg, block, remedial_factor, block.counts[v] * cost)
+        set_annual_cost(alg, block, remedial_factor, cost)
 
     for r in block.regulation_rhs_flexibility:
         cost = alg.regulations[r].expectation.remedial_cost[block.idx]
@@ -172,13 +172,12 @@ def set_regulation_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
 def _set_bunker_costs(alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel) -> None:
     """
-    Set each bunker variable's cost: the count times what the port and levies charge.
+    Set each bunker variable's cost: what the port and levies charge a ton.
 
     The price of a fuel from producers is not part of it: the market sets it, through
     the fuel's balance (fuel_balance).
     """
     v = vessel.name
-    count = block.counts[v]
     is_existing = alg.scope == BunkerScopeID.EXISTING
 
     for p, port in enumerate(vessel.route.ports):
@@ -190,7 +189,7 @@ def _set_bunker_costs(alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel) ->
             charge = calculate_port_charge(port, fuel, block.idx)
             cost = charge + calculate_levy_cost(port, v, f, block.idx)
 
-            set_annual_cost(alg, block, block.bunker[key], count * cost)
+            set_annual_cost(alg, block, block.bunker[key], cost)
 
             # a zero or negative price on a liquid-market fuel the port can supply is
             # typically unintended
@@ -209,9 +208,8 @@ def _set_bunker_costs(alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel) ->
 def _set_shore_power_costs(
     alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
 ) -> None:
-    """Set each shore-power variable's cost: the count times the cost per GJ."""
+    """Set each shore-power variable's cost: the cost per GJ."""
     v = vessel.name
-    count = block.counts[v]
 
     for p, port in enumerate(vessel.route.ports):
         if (v, p) not in block.shore_power:
@@ -220,16 +218,16 @@ def _set_shore_power_costs(
         costs = calculate_shore_power_costs(port, v, block.idx)
         total_cost = sum(costs.values())
 
-        set_annual_cost(alg, block, block.shore_power[v, p], count * total_cost)
+        set_annual_cost(alg, block, block.shore_power[v, p], total_cost)
 
 
 def _set_moved_work_costs(
     alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
 ) -> None:
     """
-    Set each moved-work variable's cost: the count times the ship-years it adds.
+    Set each moved-work variable's cost: the ship-years it adds.
 
-    A day of work moved to bin k takes (t_k - 1) / D ship-years more than at the
+    A ship-day of work moved to bin k takes (t_k - 1) / D ship-years more than at the
     operating point (_moved_work), each at the vessel type's cost of a ship-year; a
     faster bin takes fewer and saves their cost.
     """
@@ -237,12 +235,11 @@ def _set_moved_work_costs(
     if moved is None:
         return
 
-    count = block.counts[vessel.name]
     cost = vessel.expectation.ship_year_cost[block.idx]
     ship_years_added = subtract(moved.ship_years, 1.0) / DAYS_PER_YEAR
 
     for k, variable in moved.variables.items():
-        set_annual_cost(alg, block, variable, float(count * cost * ship_years_added[k]))
+        set_annual_cost(alg, block, variable, float(cost * ship_years_added[k]))
 
 
 def _set_site_order_costs(

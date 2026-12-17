@@ -32,13 +32,19 @@ def add_speed_change_constraints(
 
         \mu_op = \sum_k o_k C_k \mu_k / C_op
 
-    Each vessel moves the same share of a ship-year's work, so the speed is a
-    vessel's, whatever the number of vessels. The operating point is the same in
-    every year, so two years compare whichever bins each may sail. For each vessel
-    type in the year j and the year before, j - 1 (vessel index omitted):
+    The speed is a vessel's: the type's vessels share the work a year moves, so a
+    year's speed moves from the operating point's by \sum_k c_k w_{k,j} / n_j, with
+    c_k = (\mu_k - \mu_op) / D the change of a vessel's speed per day of its work
+    moved to bin k and n_j the type's count in year j. The operating point is the
+    same in every year, so two years compare whichever bins each may sail. The rows
+    hold the type's moved work of year j against that of the year before, j - 1,
+    brought to year j's count, so that the count scales their right-hand sides as in
+    the type's other rows (vessel index omitted):
 
-        \sum_k (\mu_k - \mu_op) (w_{k,j} - w_{k,j-1}) / D <= L_j (\tau_j - \tau_{j-1})
-        \sum_k (\mu_k - \mu_op) (w_{k,j} - w_{k,j-1}) / D >= -L_j (\tau_j - \tau_{j-1})
+        \sum_k c_k w_{k,j} - (n_j / n_{j-1}) \sum_k c_k w_{k,j-1}
+            <= n_j L_j (\tau_j - \tau_{j-1})
+        \sum_k c_k w_{k,j} - (n_j / n_{j-1}) \sum_k c_k w_{k,j-1}
+            >= -n_j L_j (\tau_j - \tau_{j-1})
 
     where L_j is the fleet's MaximumSpeedChange at the date \tau_j of year j, in
     knots/year, with the dates in years (_year_weights). A bin a year cannot sail has
@@ -75,10 +81,11 @@ def add_speed_change_constraints(
         if not math.isfinite(limit):
             continue
 
+        count = block.counts[v]
         rise = add_constraint(alg, block, block.speed_rise, v, "<=", "speed_rise")
         fall = add_constraint(alg, block, block.speed_fall, v, ">=", "speed_fall")
-        model.set_rhs(rise, limit)
-        model.set_rhs(fall, -limit)
+        model.set_rhs(rise, count * limit)
+        model.set_rhs(fall, -count * limit)
 
         for constraint in (rise, fall):
             for variable, coefficient in terms:
@@ -86,13 +93,14 @@ def add_speed_change_constraints(
 
 
 def _list_speed_terms(previous: YearBlock, block: YearBlock, vessel: Vessel) -> Terms:
-    """List the moved work of a year and the year before, each with its knots/day."""
+    """List the moved work of a year, and of the year before at the year's count."""
     # a year may sail every bin the year before may, so where it can move no work,
     # neither can the year before
     moved = get_moved_work(block, vessel)
     if moved is None:
         return []
 
+    v = vessel.name
     moved_previous = get_moved_work(previous, vessel)
     changes = _calculate_speed_changes(moved.bins)
     terms: Terms = []
@@ -102,8 +110,10 @@ def _list_speed_terms(previous: YearBlock, block: YearBlock, vessel: Vessel) -> 
 
     # a year that can move no work sails the operating point's speed, of no terms
     if moved_previous is not None:
+        ratio = block.counts[v] / previous.counts[v]
+
         for k, variable in moved_previous.variables.items():
-            terms.append((variable, -changes[k]))
+            terms.append((variable, -ratio * changes[k]))
 
     return terms
 

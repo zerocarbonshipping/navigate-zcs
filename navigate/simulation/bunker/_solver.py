@@ -25,15 +25,18 @@ divided by the scale, back to the costs as set.
 
 The band is where the tolerance tells rounding from real values. The rounding in a
 reduced cost follows the largest cost of the LP, not the costs of the variable's own
-constraints, so one scale serves every variable. Measured in the bunkering LP of a
-global deck of the default library with a strict fuel-intensity regulation on every
-vessel, the rounding reaches about 4e-13 of the largest cost, and the smallest real
-reduced cost is about 9e-10 of it, of a small fleet choosing between two fuels a
-tenth of a percent apart in price. In the band, the default tolerance of 1e-6 lies
-about 100 times above that rounding and at least 14 times below that real value;
-moving the band by a power of two doubles one of the two margins and halves the
-other. At the default tolerance, a real reduced cost below 3e-11 to 6e-11 of the
-largest cost, by where in the band the scale puts it, counts as zero.
+constraints, so one scale serves every variable. A vessel type's columns hold its
+totals, so their costs and reduced costs are per unit, as the largest cost is,
+whatever the number of vessels: a type of few vessels has reduced costs as large as
+one of many. Measured with HiGHS 1.15.1 over the quick decks of the simulation suite
+and the examples, and in the bunkering LP of a global deck of the default library
+with a strict fuel-intensity regulation on every vessel, on its coarse grid, the
+rounding in a reduced cost stays below 1e-13 of the largest cost, and the smallest
+real reduced cost is 1.23e-7 of it, in the global deck. At the default tolerance of
+1e-6, a reduced cost below 1e-6 / 2^15 to 1e-6 / 2^14 of the largest cost, 3.05e-11
+to 6.1e-11 by where in the band the scale puts it, counts as zero: at least 300
+times above that rounding, and 2,000 to 4,000 times below that real value. Moving
+the band by a power of two doubles one of the two margins and halves the other.
 
 The years of an LP share its one scale, that of the largest cost of any year, so
 the tolerance of each year is relative to that cost, not to its own. A year whose

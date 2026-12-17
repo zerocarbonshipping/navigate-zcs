@@ -33,19 +33,20 @@ def add_energy_conservation_constraints(
     and heat at sea; electrical and heat in port. For each demand d and leg (i, e)
     or port p (vessel index omitted):
 
-        N_{d,i,e} <= \eta_c \sum_{f in fuels(c)} \lambda_{c,f} x_{c,f,i,e}
-                  <= N_{d,i,e} + W_{d,i,e}
-        N_{d,p} <= \eta_c \sum_{f in fuels(c)} \lambda_{c,f} y_{c,f,p}
-                   + s_p [d = electrical] <= N_{d,p} + W_{d,p}
+        n Q_{d,i,e} <= \eta_c \sum_{f in fuels(c)} \lambda_{c,f} x_{c,f,i,e}
+                    <= n (Q_{d,i,e} + H_{d,i,e})
+        n Q_{d,p} <= \eta_c \sum_{f in fuels(c)} \lambda_{c,f} y_{c,f,p}
+                     + s_p [d = electrical] <= n (Q_{d,p} + H_{d,p})
 
-    where \eta is the converter efficiency, \lambda the effective lower heating
-    value in GJ/t, x and y the fuel mass spent at sea and in port in tons/year, s
-    the shore power in GJ/year, N the energy the row needs and W the window above
-    it up to which the row may burn, in GJ/year, as the fleet books them on the
-    vessel's expectation (``book_energy`` in navigate.simulation.fleet). Converts
-    fuel mass to delivered energy and bounds it by the booking, a row without a
-    window an equality; shore power substitutes fuel for the electrical demand in
-    port, up to its limit (shore_power_limit).
+    where n is the vessel type's count, \eta the converter efficiency, \lambda the
+    effective lower heating value in GJ/t, x and y the fuel mass the type spends at
+    sea and in port in tons/year, s the shore power it draws in GJ/year
+    (``_vessel_totals``), Q the energy a vessel needs and H the window above it up to
+    which a vessel may burn, in GJ/year, as the fleet books them on the vessel's
+    expectation (``book_energy`` in navigate.simulation.fleet). Converts fuel mass
+    to delivered energy and bounds it by the booking, a row without a window an
+    equality; shore power substitutes fuel for the electrical demand in port, up to
+    its limit (shore_power_limit).
 
     A vessel type that can move work to speed bins takes the moved work's terms on
     the left-hand side, from the energy booked at its operating point and its bins
@@ -108,6 +109,7 @@ def _add_sea_rows(
     energy_per_ton = _calculate_energy_per_ton(vessel, converter)
 
     expectation = vessel.expectation
+    count = block.counts[v]
     needs = expectation.energy_need_sea[demand_type].at[block.idx]
     windows = expectation.energy_window_sea[demand_type].at[block.idx]
 
@@ -120,7 +122,7 @@ def _add_sea_rows(
         constraint = add_constraint(
             alg, block, rows, key, "==", "energy_conservation_sea", route
         )
-        _set_bounds(model, constraint, needs[leg], windows[leg])
+        _set_bounds(model, constraint, count * needs[leg], count * windows[leg])
 
         for f, coefficient in energy_per_ton.items():
             model.set_coefficient(constraint, spend_sea[v, c, f, i, e], coefficient)
@@ -156,6 +158,7 @@ def _add_port_rows(
     energy_per_ton = _calculate_energy_per_ton(vessel, converter)
 
     expectation = vessel.expectation
+    count = block.counts[v]
     needs = expectation.energy_need_port[demand_type].at[block.idx]
     windows = expectation.energy_window_port[demand_type].at[block.idx]
 
@@ -169,7 +172,7 @@ def _add_port_rows(
         constraint = add_constraint(
             alg, block, rows, key, "==", "energy_conservation_port", route
         )
-        _set_bounds(model, constraint, needs[p], windows[p])
+        _set_bounds(model, constraint, count * needs[p], count * windows[p])
 
         for f, coefficient in energy_per_ton.items():
             model.set_coefficient(constraint, spend_port[v, c, f, p], coefficient)
@@ -207,9 +210,10 @@ def _set_moved_work_terms(
     alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel, moved: MovedWork
 ) -> None:
     """
-    Set the moved work's terms in a vessel's energy-conservation rows.
+    Set the moved work's terms in a vessel type's energy-conservation rows.
 
-    The terms take the energy booked at the operating point and at the bins.
+    The terms take the energy booked for a vessel at the operating point and at the
+    bins.
 
     Parameters
     ----------

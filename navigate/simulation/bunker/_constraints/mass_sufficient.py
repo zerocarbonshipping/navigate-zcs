@@ -23,12 +23,13 @@ def add_mass_sufficient_constraints(
 
     For each usable fuel f and tank stop i (vessel index omitted):
 
-        n m_{i,f} >= \sum_{e} \sum_{c} x_{c,f,i,e}
+        \varphi m_{i,f} >= \sum_{e} \sum_{c} x_{c,f,i,e}
 
-    where m is the fuel mass in tank when departing stop i on one voyage, n the
-    number of voyages per year, and x the annual fuel mass spent by converter c
-    at sea on leg (i, e), summed over the legs departing i. Tank levels are per
-    voyage while spend is annual, hence the scaling by n.
+    where m is the fuel mass in the tanks of the type's vessels when departing stop
+    i on one voyage, \varphi the voyages a vessel sails a year, and x the annual
+    fuel mass the type's converter c spends at sea on leg (i, e), summed over the
+    legs departing i (``_vessel_totals``). Tank levels are per voyage while spend
+    is annual, hence the scaling by \varphi.
 
     Parameters
     ----------

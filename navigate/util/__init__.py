@@ -43,6 +43,7 @@ from navigate.util.numeric import (
     calculate_compound_growth,
     calculate_kept_fraction,
     calculate_removed_fraction,
+    calculate_total_tolerance,
     divide_nonzero,
     drop_negligible,
     find_nearest_index,

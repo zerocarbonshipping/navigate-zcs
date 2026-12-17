@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from navigate.core.enum_ import BunkerScopeID, ExpenseID, RegulationSchemeID
 from navigate.simulation.policy._policed import calculate_vessel_account, select_policed
-from navigate.util import divide_nonzero, subtract
+from navigate.util import calculate_total_tolerance, divide_nonzero, subtract
 
 if TYPE_CHECKING:
     from navigate.core.nodes.regulation import Regulation
@@ -100,7 +100,7 @@ def _clear_flexibility_market(
     balances = {}
     total_non_compliance = 0.0
     total_surplus = 0.0
-    non_compliant_count = 0.0
+    non_compliant_tolerance = 0.0
     for vessel_name, count in policed.items():
         account = calculate_vessel_account(regulation, vessels[vessel_name], idx)
         excess = float(subtract(account.emissions, account.allowance))
@@ -112,14 +112,14 @@ def _clear_flexibility_market(
         total_surplus += count * surplus
 
         if non_compliance > 0.0:
-            non_compliant_count += count
+            non_compliant_tolerance += calculate_total_tolerance(tolerance, count)
 
     # the pooled row makes the non-compliance equal the remedial units to the LP's
-    # noise, in tCO2e/year: twice the tolerance per non-compliant vessel, as its
-    # excess differs from its term in the row by the row defining the term and the
-    # LP resolves the term itself, and the tolerance each for the pooled row and the
-    # remedial units, dropped below it
-    pool_noise = 2.0 * tolerance * (non_compliant_count + 1.0)
+    # noise, in tCO2e/year: twice the tolerance of a non-compliant vessel type's
+    # total, as its excess differs from its term in the row by the row defining the
+    # term and the LP resolves the term itself, and the tolerance each for the pooled
+    # row and the remedial units, dropped below it
+    pool_noise = 2.0 * (non_compliant_tolerance + tolerance)
 
     # the non-compliance not remediated is covered by flexibility units
     uncovered = subtract(total_non_compliance, total_remedial, tolerance=pool_noise)
