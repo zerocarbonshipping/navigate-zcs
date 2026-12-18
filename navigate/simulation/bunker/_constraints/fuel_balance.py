@@ -24,7 +24,7 @@ def add_fuel_balance_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None
 
     where b is the fuel mass the vessels of type v bunker at stop p
     (``_vessel_totals``), s the supply of tier k (supply_capacity) and \psi the
-    output in the year j of the plants of type u that producer g ordered at step h,
+    output at the held date j of the plants of type u that producer g ordered at step h,
     over the plant types making f (output_capacity, ``_orders``), all in t/year.
     Every vessel type at every port selling the fuel bunkers from this one market,
     so a scarce fuel goes to the vessels that value it most. A fuel with neither
@@ -44,9 +44,9 @@ def add_fuel_balance_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None
     use and what the last ton bunkered saves the vessel that bunkers it, less the
     same. So a fuel no vessel bunkers is priced anywhere from what its first ton
     would save, less the same, or zero where that is not positive, up to the cost of
-    its cheapest tier. Where a ton more in the year takes an order of more plants,
-    the price carries their capital charge, spread over the years they run by the
-    prices there (``_orders``).
+    its cheapest tier. Where a ton more at the date takes an order of more plants,
+    the price carries their capital charge, spread over the held dates they run at
+    by the prices there (``_orders``).
 
     Parameters
     ----------

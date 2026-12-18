@@ -24,9 +24,8 @@ def add_epc_growth_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
 
         I_{g,h} - \chi E_{g,h} <= 0
 
-    where I is the capacity added a year over the step ending at h and E the
-    capacity, in the sector's unit F_g, and \chi the sector's growth limit, per
-    year.
+    where I is the capacity added a year over the gap of h and E the capacity, in
+    the sector's unit F_g, and \chi the sector's growth limit, per year.
 
     Parameters
     ----------

@@ -21,13 +21,13 @@ def add_feed_limit_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Add the constraints that the plants ordered use no more feed than is left.
 
-    For each producer g and feed \nu with a finite gap in the year j that the plants
-    of its orders running then use (``_orders``):
+    For each producer g and feed \nu with a finite gap at the held date j that the
+    plants of its orders running then use (``_orders``):
 
         \sum_{u,h} \alpha_{u,h,\nu} \theta_{u,h}(j) \xi_{g,u,h} <= G_{g,\nu}(j)
 
     where \alpha is the feed a ton of the fuel of plant type u decided at step h
-    takes, \theta the share of the capacity \xi ordered at h running in the year, and
+    takes, \theta the share of the capacity \xi ordered at h running at j, and
     G the gap the plants in service and in the pipeline leave of the feed's limit
     then, in t/year. A plant uses its feed while it runs, whether it produces or
     not. The row holds the order columns of the block and of earlier ones.

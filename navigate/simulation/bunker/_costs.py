@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import ExpenseID
-from navigate.simulation.bunker._year_weights import get_annual_dual
+from navigate.simulation.bunker._block_weights import get_period_dual
 
 if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
@@ -113,10 +113,10 @@ def calculate_bunker_prices(
             price = calculate_port_charge(port, fuel, block.idx)
 
             if f in block.fuel_balance:
-                price -= get_annual_dual(alg, block, block.fuel_balance[f])
+                price -= get_period_dual(alg, block, block.fuel_balance[f])
 
             if key in block.bunkering_limit:
-                price -= get_annual_dual(alg, block, block.bunkering_limit[key])
+                price -= get_period_dual(alg, block, block.bunkering_limit[key])
 
             prices[key] = price
 

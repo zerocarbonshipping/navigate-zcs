@@ -33,16 +33,16 @@ member's terms stand in the row that defines its pooled term. The work moved is
 at most the year's, n D ship-days (moved_work_within_year). The cargo-miles on each
 leg are such quantities too, which no row holds: the bunkering evaluates their
 terms at the solution. With no work moved, the LP is the operating point's; a bin
-the operating point sails the whole year has no variable. A year moves work only
+the operating point sails the whole year has no variable. A block moves work only
 to the bins it may sail (``get_moved_bins``), every bin the operating point sails
 among them.
 
-The mean speed of a year's work, with \mu_k the mean speed of bin k and \mu_op
+The mean speed of a block's work, with \mu_k the mean speed of bin k and \mu_op
 that of the operating point's work,
 
     \mu_op + \sum_k (\mu_k - \mu_op) w_k / (n D)
 
-is linear in the work moved too: rows hold it within its limit of the year before
+is linear in the work moved too: rows hold it within its limit of the block before
 (``speed_change``).
 """
 
@@ -74,17 +74,17 @@ class MovedWork(NamedTuple):
 
 def get_moved_bins(bins: SpeedBins, idx: int) -> list[int]:
     """
-    Return the bins a vessel type can move its work to in a year.
+    Return the bins a vessel type can move its work to at a held date.
 
     They are the bins that take moved work (``SpeedBins.takes_moved_work``) and that
-    the year may sail (``SpeedBins.first_steps``).
+    the date may sail (``SpeedBins.first_steps``).
 
     Parameters
     ----------
     bins
         Speed bins of the vessel type.
     idx
-        Index of the time-step of the year.
+        Index of the time-step of the held date.
 
     Returns
     -------
@@ -169,7 +169,7 @@ def set_moved_work_coefficients(
     quantity: FloatLike,
 ) -> Terms:
     """
-    Set the moved work's coefficients in a row holding a quantity of the year.
+    Set the moved work's coefficients in a row holding a quantity of the block.
 
     The coefficients stand on the left-hand side of the row
     (``calculate_moved_work_changes``), and the count times the operating point's

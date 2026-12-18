@@ -8,7 +8,7 @@ A port sells such a fuel where it allows it and a producer exports it there. The
 supply in place comes in tiers, one per producer, plant type and step its plants in
 service and in the pipeline were decided at, at what a ton of it costs to run and
 deliver then: the capital is spent, so only the operating cost counts. A producer
-can still order plants at every step from the current one on; the plants of an
+can still order plants at each step the expected bunkering holds; the plants of an
 order run and cost as the tiers do once committed, and the expected bunkering
 decides the orders. A ton of the fuel carries the same WTT at every port selling
 it, the average of its tiers, unless the port sets its own.
@@ -30,7 +30,7 @@ from navigate.simulation.fuel.logistics import (
     calculate_export_delivery_cost,
     calculate_export_delivery_wtt,
 )
-from navigate.util import divide_nonzero, step_lengths
+from navigate.util import divide_nonzero
 
 if TYPE_CHECKING:
     from navigate.core.expectations import FuelExpectation
@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.port import Port
     from navigate.core.nodes.producer import Producer
+    from navigate.util import HeldDates
     from navigate.util.types_ import FloatArray, FloatLike
 
 
@@ -110,9 +111,9 @@ def calculate_fuel_markets(
     Calculate each fuel's supply tiers and WTT at every step from the current one on.
 
     With the time-step's evolution pending, the markets are those the expected
-    bunkering clears, and each producer can also order plants from the step on, whose
-    profiles are written beside the tiers. Once the evolution has run, the markets
-    are those the existing bunkering clears, and the tiers also give each plant type
+    bunkering clears, in which each producer can also order plants from the step on
+    (``calculate_order_profiles``). Once the evolution has run, the markets are those
+    the existing bunkering clears, and the tiers also give each plant type
     its `average_production_cost` and `average_production_wtt` at the step: those of
     its plants in service, weighted by their production.
 
@@ -140,9 +141,7 @@ def calculate_fuel_markets(
     for producer in producers.values():
         producer_tiers = _calculate_tiers(producer, timeline, idx, first_pending)
 
-        if evolution_pending:
-            _write_order_profiles(producer, timeline, idx)
-        else:
+        if not evolution_pending:
             _write_plant_averages(producer, producer_tiers, idx)
 
         for tier in producer_tiers:
@@ -380,12 +379,15 @@ def _write_bunker_wtt(
                 port.expectation.bunker_wtt[key][idx:] = wtt
 
 
-def _write_order_profiles(producer: Producer, timeline: FloatArray, idx: int) -> None:
+def calculate_order_profiles(
+    producer: Producer, timeline: FloatArray, held: HeldDates
+) -> None:
     """
-    Write what the plants the producer can order at each step run and cost.
+    Calculate what the plants the producer can order at each held date run and cost.
 
-    A plant ordered at a step enters the pipeline as the step's commitment enters it
-    (``build_order_increment``), runs until decommissioning retires it, and costs
+    A plant ordered at a held date stands for the decisions over its gap and enters
+    the pipeline as the step's commitment enters it, delivered over the gap
+    (``build_order_increment``). It runs until decommissioning retires it, and costs
     what the plants of its vintage take to run and deliver at each step.
 
     Parameters
@@ -394,12 +396,11 @@ def _write_order_profiles(producer: Producer, timeline: FloatArray, idx: int) ->
         The producer.
     timeline
         Simulation timeline, in years.
-    idx
-        Current time-step index.
+    held
+        The dates the expected bunkering holds, the time-step's first.
     """
-    forward = np.s_[idx:]
+    forward = np.s_[held.steps[0] :]
     times = timeline[forward]
-    lengths = step_lengths(timeline)[forward]
     expectation = producer.expectation
 
     for plant in producer.plants:
@@ -407,8 +408,8 @@ def _write_order_profiles(producer: Producer, timeline: FloatArray, idx: int) ->
         running_shares = plant.expectation.order_running_share
         costs = expectation.order_cost[plant.name]
 
-        for k, (time, length) in enumerate(zip(times, lengths, strict=True), idx):
-            increment = build_order_increment(plant, 1.0, time, length, k)
+        for k, gap in zip(held.steps.tolist(), held.gaps, strict=True):
+            increment = build_order_increment(plant, 1.0, timeline[k], gap, k)
             running = calculate_running_share(plant, increment, times, 0)
 
             operating_cost = plant.expectation.operating_cost[k][forward]

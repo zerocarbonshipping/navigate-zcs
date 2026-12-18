@@ -76,7 +76,7 @@ def build_order_increment(
     plant: Plant,
     count: float,
     time: float,
-    time_step: float,
+    gap: float,
     origin: int,
     *,
     capex_factor: float = 1.0,
@@ -84,7 +84,8 @@ def build_order_increment(
     """
     Build the increment of plants ordered at a time, delivered one lead time ahead.
 
-    Its plants are delivered uniformly over the time step up to its delivery.
+    The order stands for the decisions over a gap of years, and its plants are
+    delivered uniformly over the gap up to its delivery.
 
     Parameters
     ----------
@@ -94,8 +95,9 @@ def build_order_increment(
         Number of plants.
     time
         Time the plants are ordered at, in years.
-    time_step
-        Size of the time step they are ordered in, in years.
+    gap
+        Years the order stands for: the time step it is ordered in, or in the
+        expected bunkering the gap of the held date it is ordered at.
     origin
         Index of the time step they are ordered at.
     capex_factor
@@ -109,7 +111,7 @@ def build_order_increment(
     return PlantIncrement(
         count=count,
         entered=time + plant.lead_time.get(time),
-        age_span=time_step,
+        age_span=gap,
         origin=origin,
         decided=time,
         capex_factor=capex_factor,

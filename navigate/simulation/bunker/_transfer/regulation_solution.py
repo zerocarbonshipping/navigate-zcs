@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from navigate.simulation.bunker._block_weights import get_period_dual
 from navigate.simulation.bunker._solver import evaluate
 from navigate.simulation.bunker._vessel_totals import get_vessel_value
-from navigate.simulation.bunker._year_weights import get_annual_dual
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._date_block import DateBlock
@@ -62,4 +62,4 @@ def transfer_regulation_solution(alg: BunkerAlgorithm, block: DateBlock) -> None
 
         is_residual = units < alg.options.solution_tolerance
         expectation.pooled_remedial_units[idx] = 0.0 if is_residual else units
-        expectation.pooled_shadow_price[idx] = -get_annual_dual(alg, block, constraint)
+        expectation.pooled_shadow_price[idx] = -get_period_dual(alg, block, constraint)

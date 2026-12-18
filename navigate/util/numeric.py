@@ -5,14 +5,14 @@
 Numeric helpers.
 
 Negligible values, snapping to whole numbers and grid points, safe division, step
-lengths, monotonicity tests, interpolation, index lookup, yearly fractions over a
-span and growth.
+lengths and held dates, monotonicity tests, interpolation, index lookup, yearly
+fractions over a span and growth.
 """
 
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, overload
+from typing import TYPE_CHECKING, NamedTuple, overload
 
 import numpy as np
 
@@ -263,6 +263,52 @@ def step_lengths(years: FloatArray) -> FloatArray:
         Length of the step ending at each date, in years.
     """
     return np.insert(np.diff(years), 0, 1.0)
+
+
+class HeldDates(NamedTuple):
+    """The dates of a timeline a look-ahead holds, with the years each stands for."""
+
+    # indices into the timeline of the dates held, increasing
+    steps: IntArray
+
+    # the years the decisions at each date stand for
+    gaps: FloatArray
+
+    # the years the annual rates at each date stand for, one year where a scope
+    # realises its own date alone
+    periods: FloatArray
+
+
+def calculate_held_dates(timeline: FloatArray, steps: IntArray) -> HeldDates:
+    """
+    Return dates of a timeline, each with its gap and its period.
+
+    A date's gap runs from the date held before it, and the first's over the time
+    step ending at it. Its period runs to the date held after it, and the last's to
+    the end of the timeline, as far past the last date as the step ending there.
+
+    Parameters
+    ----------
+    timeline
+        Dates, in years.
+    steps
+        Indices of the dates held, increasing.
+
+    Returns
+    -------
+    HeldDates
+        The dates, with the gap and period of each, in years.
+    """
+    times = timeline[steps]
+    lengths = step_lengths(timeline)
+    between = np.diff(times)
+
+    last_period = timeline[-1] - times[-1] + lengths[-1]
+
+    gaps = np.insert(between, 0, lengths[steps[0]])
+    periods = np.append(between, last_period)
+
+    return HeldDates(steps, gaps, periods)
 
 
 def is_strictly_increasing(values: FloatArray) -> bool:

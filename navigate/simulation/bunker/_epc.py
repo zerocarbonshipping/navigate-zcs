@@ -4,14 +4,14 @@
 r"""
 A producer's EPC sector in the expected bunkering LP: its capacity, slots and price.
 
-A producer g with an EPC sector has, in the LP of step t, columns at each step h
-from t to the last step it can order a plant at, H_g. Each is a rate a year over
-the step ending at h, of \Delta_h years, as the orders of h stand for that step. Its
-capacity E_{g,h}, the capital of the plants it can deliver a year, is a column from
-step t + 1 on; at t it is the capacity the commitments so far leave, \bar{E}_{g,t},
-which the rows hold on their right-hand sides. The plants ordered at h take their
-capital to build as slots over the step, which the sector delivers in J tiers of
-utilization q, U_{g,h,q} >= 0 a year,
+A producer g with an EPC sector has, in the LP of step t, columns at each held
+date h from t to the last it can order a plant at, H_g. Each is a rate a year over
+the gap of h, \Delta_h years (``HeldDates`` in navigate.util), as the orders of h
+stand for that gap. Its capacity E_{g,h}, the capital of the plants it can deliver
+a year, is a column from the held date after t on; at t it is the capacity the
+commitments so far leave, \bar{E}_{g,t}, which the rows hold on their right-hand
+sides. The plants ordered at h take their capital to build as slots over the gap,
+which the sector delivers in J tiers of utilization q, U_{g,h,q} >= 0 a year,
 
     \sum_u (B_{u,h} / P_{u,h}) \xi_{g,u,h} - \Delta_h \sum_q U_{g,h,q} = 0   (epc_slot)
     U_{g,h,q} - E_{g,h} / J <= 0                                         (epc_tier)
@@ -24,20 +24,21 @@ unsold to keep its capacity from idling.
 
 Before H_g, the sector splits the capacity it leaves idle into idle bands \sigma,
 V_{g,h,\sigma} >= 0, invests I_{g,h} >= 0 a year where it can grow, and carries its
-capacity to the next step:
+capacity to the held date after h, h^+:
 
     E_{g,h} - \sum_q U_{g,h,q} - \sum_\sigma V_{g,h,\sigma} <= 0        (epc_idle_split)
     V_{g,h,\sigma} - X_\sigma E_{g,h} <= 0                               (epc_idle_band)
     I_{g,h} - \chi E_{g,h} <= 0                                          (epc_growth)
-    E_{g,h+1} - \beta_h E_{g,h} + \sum_\sigma \Lambda_{h,\sigma} V_{g,h,\sigma}
+    E_{g,h^+} - \beta_h E_{g,h} + \sum_\sigma \Lambda_{h,\sigma} V_{g,h,\sigma}
         - \Delta_h I_{g,h} = 0                                  (epc_capacity_change)
 
 with X_\sigma the band's share of capacity, \chi the growth limit, \beta_h the share
-of capacity the step keeps with nothing idle and \Lambda_{h,\sigma} what a unit of
-band \sigma held idle over the step costs of the next capacity (``fuel/epc``). The
-capacity-change row belongs to the block of h and holds the capacity column of the
-block of h + 1, the one EPC row linking steps. The capacity at H_g serves no later
-order, so that step has slots alone (``EpcLayout.carries_on``).
+of capacity the gap of h keeps with nothing idle and \Lambda_{h,\sigma} what a unit
+of band \sigma held idle over it costs of the next capacity (``fuel/epc``), each
+written for the gap of each held date. The capacity-change row belongs to the block
+of h and holds the capacity column of the block of h^+, the one EPC row linking
+blocks. The capacity at H_g serves no later order, so that step has slots alone
+(``EpcLayout.carries_on``).
 
 The split row is an inequality: the idle bands hold at least the capacity the slots
 leave, and they hold exactly that, the true split, only where capacity is worth
@@ -46,8 +47,8 @@ the bands may hold more and the LP's own next capacity lie below the one the ste
 commitment writes (``commit_epc_capacity``), which is the sector's state: the LP
 then sheds only capacity it has no use for.
 
-Investment costs Z a unit and a slot its adder, both a year over the step, so both
-weigh by the step's weight \Omega_h (``_year_weights``). The slot row's dual
+Investment costs Z a unit and a slot its adder, both a year over the gap, so both
+weigh by the gap's weight \Omega_h (``_block_weights``). The slot row's dual
 \pi_{g,h} is then the price of the slots, a share of the capital an order at h takes,
 
     \Pi_{g,h} = -\Delta_h \pi_{g,h} / \Omega_h
@@ -66,9 +67,9 @@ coefficients then lie in (0, 1] and its costs within the orders' range. Nothing 
 that unit leaves the package.
 
 These letters add to the subscripts of the orders throughout the package: t the
-step the LP is built at, q the utilization tier and \sigma the idle band. A producer
-has no EPC columns or rows in an LP where it can order no plant, or only plants
-that take no capital to build.
+step the LP is built at, h^+ the held date after h, q the utilization tier and
+\sigma the idle band. A producer has no EPC columns or rows in an LP where it can
+order no plant, or only plants that take no capital to build.
 """
 
 from __future__ import annotations
@@ -98,7 +99,7 @@ class EpcLayout(NamedTuple):
 
     def carries_on(self, idx: int) -> bool:
         """
-        Whether the sector carries its capacity on from a step to the next.
+        Whether the sector carries its capacity on from a held date to the next.
 
         The capacity at the last step serves no later order, so that step has slots
         alone: no idle bands, investment or capacity change.
@@ -116,7 +117,7 @@ class EpcLayout(NamedTuple):
         return idx < self.last_idx
 
 
-def lay_out_epc_sectors(alg: BunkerAlgorithm, steps: range) -> dict[str, EpcLayout]:
+def lay_out_epc_sectors(alg: BunkerAlgorithm) -> dict[str, EpcLayout]:
     """
     Return, per producer with a sector and a slot to take, the unit and last step.
 
@@ -125,9 +126,7 @@ def lay_out_epc_sectors(alg: BunkerAlgorithm, steps: range) -> dict[str, EpcLayo
     Parameters
     ----------
     alg
-        The algorithm instance.
-    steps
-        Time steps whose years the LP holds.
+        The algorithm instance, its held dates set.
 
     Returns
     -------
@@ -139,6 +138,8 @@ def lay_out_epc_sectors(alg: BunkerAlgorithm, steps: range) -> dict[str, EpcLayo
     if alg.scope != BunkerScopeID.EXPECTED:
         return layouts
 
+    steps = alg.held.steps
+
     for producer in alg.producers.values():
         if producer.epc_sector is None:
             continue
@@ -146,9 +147,9 @@ def lay_out_epc_sectors(alg: BunkerAlgorithm, steps: range) -> dict[str, EpcLayo
         unit = 0.0
         last_idx = None
 
-        for h in steps:
+        for h in steps.tolist():
             for plant in producer.plants:
-                if is_orderable(producer, plant, h):
+                if is_orderable(producer, plant, h, steps):
                     unit = max(unit, calculate_capital_intensity(plant, h))
                     last_idx = h
 
@@ -162,7 +163,7 @@ def iterate_epc_sectors(
     alg: BunkerAlgorithm, block: DateBlock
 ) -> Iterator[tuple[Producer, EpcLayout]]:
     """
-    Walk each producer whose EPC sector has columns at a year's step, with its layout.
+    Walk each producer whose EPC sector has columns at a block's step, with its layout.
 
     Parameters
     ----------
@@ -205,7 +206,7 @@ def list_capacity_terms(
     block: DateBlock, producer: Producer, layout: EpcLayout, coefficient: float
 ) -> tuple[Terms, float]:
     """
-    List a coefficient times a producer's EPC capacity at a year's step, as row terms.
+    List a coefficient times a producer's EPC capacity at a block's step, as row terms.
 
     The capacity at the LP's own step has no column but is held, so there the term
     moves to the right-hand side.

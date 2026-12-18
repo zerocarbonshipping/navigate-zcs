@@ -33,8 +33,8 @@ def add_epc_slot_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
     where \xi is the capacity of plant type u ordered and P the production of one
     plant of the type decided at the step, in t/year, B the capital to build it and
     U the slots delivered a year in tier q, in the sector's unit F_g, and \Delta_h
-    the length of the step ending at h, in years. A step at which the producer can
-    order no plant has its slots held to none.
+    the gap of h, in years. A step at which the producer can order no plant has its
+    slots held to none.
 
     Parameters
     ----------
@@ -44,14 +44,14 @@ def add_epc_slot_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
         The date block.
     """
     rows = block.epc_slot
-    length = block.step_length
+    gap = block.gap
 
     for producer, layout in iterate_epc_sectors(alg, block):
         name = producer.name
         terms = _list_order_terms(block, producer, layout)
 
         for tier in range(layout.sector.tiers):
-            terms.append((block.epc_slots[name, tier], -length))
+            terms.append((block.epc_slots[name, tier], -gap))
 
         constraint = add_constraint(alg, block, rows, name, "==", "epc_slot")
         set_row(alg.model, constraint, terms, 0.0)

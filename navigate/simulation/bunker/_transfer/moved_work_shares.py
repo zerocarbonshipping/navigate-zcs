@@ -30,7 +30,7 @@ def transfer_moved_work_shares(alg: BunkerAlgorithm, block: DateBlock) -> None:
     t_k ship-years for each ship-year of it. The rest of the work stays at the
     operating point.
 
-    Every vessel type of the fleets gets its shares at the block's year, in both
+    Every vessel type of the fleets gets its shares at the block's date, in both
     scopes: an array in the order of the bins the LP solved with, zero for a bin
     it could not move work to, the operating point's among them, and empty for a
     type without bins. A type outside the block moved nothing. The existing scope

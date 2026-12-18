@@ -75,22 +75,32 @@ only through `core` expectations and the bunkering LP. `Simulation` in
   day, converted through `DAYS_PER_YEAR`.
 - Timeline and reported dates: the timeline holds every date of the deck and is
   what the model looks ahead over: expectations span it, and the expected
-  scope bunkers every year to its end. The reported dates are the timeline to
+  scope bunkers at held dates to its end. The reported dates are the timeline to
   `EndDate`, the whole timeline by default: the run steps through them,
   applying their events, and results span them
   (`ResultsContext.reported_timeline`). Code that sizes or slices by time names
   which of the two it means.
 - Bunkering LP (`simulation/bunker/`), run as two `BunkerAlgorithm`s: the
   existing scope solves the current step for the fleet as it stands, the
-  expected scope every year from the step to the horizon for the decisions.
-  Each solves one LP per step, of a date block (`DateBlock`) per year it
-  bunkers, whose costs weigh by the year's discount to the step, over the
-  years to the next date or, for a producer's EPC sector, over the time step
-  ending at the year (`bunker/_year_weights.py`). Each column of a vessel type
-  holds the total of its vessels (`bunker/_vessel_totals.py`). Its count is an
-  input of each year, not a column: a row of the type holds the count times a
-  vessel's quantity on its right-hand side, and the bunkering writes on the
-  vessel a vessel's values, the totals over the count.
+  expected scope the dates from the step to the horizon for the decisions.
+  Each solves one LP per step, of a date block (`DateBlock`) per held date, a
+  date of the timeline the LP holds (`BunkerAlgorithm.get_held_dates`): the
+  existing scope the step's own date, the expected scope a list of dates from
+  the step on (`HeldDates` in `util/numeric.py`). A held date's gap is the
+  years its decisions stand for, those from the held date before, the first's
+  the time step ending at it. Its period is the years its annual rates stand
+  for, those to the next held date, the last's to the end of the timeline, as
+  far past the last date as the step ending there; the existing scope's date
+  stands for one year. A block's costs weigh by the discount to the step of
+  the years of its period (`bunker/_block_weights.py`). A producer's orders and
+  EPC sector at a held date stand for its gap: an order's capital weighs by
+  the periods of the blocks its plants run in, the EPC sector's costs over the
+  gap. Fuel writes what an order runs and costs and how the EPC sector decays
+  over the gap of each held date, which `Simulation` hands it. Each column of a
+  vessel type holds the total of its vessels (`bunker/_vessel_totals.py`). Its
+  count is an input of each block, not a column: a row of the type holds the
+  count times a vessel's quantity on its right-hand side, and the bunkering
+  writes on the vessel a vessel's values, the totals over the count.
 - Domain: a package under `simulation/`; fleet and fuel are the two sides.
 
 ## A run
@@ -118,7 +128,8 @@ offers the expected scope one table of speed bins around it, each marked with
 the first year that may sail it: the step's own year the bins within one step's
 `MaximumSpeedChange`, a later year also those out to the limit summed over the
 steps to it, up to the technical limits. The LP also holds the mean speed of
-each later year's work within one step's limit of the year before. The expected
+each later held date's work within reach of the held date before: the limit
+summed over the steps between them. The expected
 scope's choice for the step's own year becomes the year's operation before the
 fleet evolution, which sizes the fleet to it. The fleet then rebuilds the table
 at the technology the step left, around that choice, for the existing scope,
@@ -148,19 +159,19 @@ groups, at the operation of each year, at the expected scope's prices.
   - `bunker/` owns no node; its settings are the general node `BunkerOptions`.
     It reads the LP's regulation inputs from the expectations `policy/` writes;
     each fuel's market, and each producer's EPC sector, its capacity, costs
-    and decay over each step and the capital to build its plants, from those
+    and decay over each gap and the capital to build its plants, from those
     `fuel/` writes on fuels, producers and plants; and each vessel type's
     operating point, the energy booked for it, the need and window of its
     energy rows, its speed bins and cost of a ship-year from those `fleet/`
     writes on vessels. It writes back on a fuel's expectation what its
     solutions leave of the supply, on a producer's the capacity it orders of
     each plant type and its EPC sector's investment and slot price at each
-    step, on a plant's the part of each order at the sites of each site tier,
-    and on a vessel's the prices of its
-    energy and of the allowance its cargo-miles earn, the energy delivered, the
-    work it moved to each speed bin, the cargo-miles of the work it sailed and
-    each year it held the vessel type in; on a vessel's results it writes the
-    energy burnt above the need of its energy rows.
+    held date, on a plant's the part of each order at the sites of each site
+    tier, and on a vessel's the prices of its energy and of the allowance its
+    cargo-miles earn, the energy delivered, the work it moved to each speed
+    bin, the cargo-miles of the work it sailed and each date it held the vessel
+    type in; on a vessel's results it writes the energy burnt above the need of
+    its energy rows.
   - Speed management is split between the two sides of that boundary. In
     `fleet/`, `speed.py` runs a step's speeds from start to record,
     `speed_range.py` holds the speeds a vessel type can sail, `speed_bins.py`
@@ -172,8 +183,8 @@ groups, at the operation of each year, at the expected scope's prices.
     read them, the booking's among them. `SpeedBins.takes_moved_work` and
     `SpeedBins.first_steps` mark for both sides the bins a year may move work
     to. In `bunker/`, `_moved_work.py` lets the LP move a vessel type's work to
-    those bins, and `_constraints/speed_change.py` holds a later year's speed
-    within its limit of the year before.
+    those bins, and `_constraints/speed_change.py` holds a later held date's
+    speed within reach of the held date before.
   - `fleet/booking.py` books each vessel type's energy rows for both scopes,
     with or without speed management: it keeps the type's last plan, writes the
     need and window of each row and the energy booked at the operating point
@@ -205,7 +216,8 @@ Fleet, fuel and policy share a file layout:
   step calls, so that a forecast one step ahead equals what the step then does.
   In fuel, the markets (`market.py`) forecast the delivery and decommissioning
   of the plants in service and in the pipeline, and of the plants a producer
-  can still order at each step, by the rules the evolution step applies,
+  can still order at each held date of the expected bunkering, over its gap,
+  by the rules the evolution step applies,
   through the functions it calls; the expected bunkering decides the orders
   and the EPC sectors' investment, and the step commits the orders of its own
   year and, from the capital they take and the investment foreseen for it,
@@ -351,19 +363,19 @@ the layering changed changes the table with the code.
   Rows are added, and a row's width set, during the build alone; between its
   solves the LP changes in coefficients and right-hand sides, and may gain
   columns, each with its cost and its coefficients in the rows. A
-  row holds the columns of one date block, which reads the inputs of its year
+  row holds the columns of one date block, which reads the inputs of its date
   alone, but for five kinds of row. Two hold the plants a producer orders while
-  they run (`bunker/_orders.py`): the capacity of an order's output in a year
-  and a feed's limit in a year hold the order columns of the blocks ordered at,
-  the year's own and earlier ones. The third holds a vessel type's speed in a
-  year (`_constraints/speed_change.py`), and holds the moved-work columns of the
-  year before too. The fourth holds the sites a plant type's orders take in a
+  they run (`bunker/_orders.py`): the capacity of an order's output at a date
+  and a feed's limit at a date hold the order columns of the blocks ordered at,
+  the date's own and earlier ones. The third holds a vessel type's speed at a
+  date (`_constraints/speed_change.py`), and holds the moved-work columns of the
+  block before too. The fourth holds the sites a plant type's orders take in a
   site tier (`_constraints/site_capacity.py`): it belongs to the first block and
   holds the site-order columns of every block, as a site stays taken once
-  ordered. The fifth carries a producer's EPC capacity from a year to the next
-  (`_constraints/epc_capacity_change.py`): it belongs to the earlier year's
-  block and holds the capacity column of the next. Every other row links no
-  years.
+  ordered. The fifth carries a producer's EPC capacity from a held date to the
+  next (`_constraints/epc_capacity_change.py`): it belongs to the earlier
+  date's block and holds the capacity column of the next. Every other row
+  links no blocks.
 - A solve is one run of the solver, and the values and duals it ends at are
   the step's, whichever of several optimal solutions they are
   (`bunker/_solver.py`). In the expected scope, `BunkerAlgorithm.transfer`

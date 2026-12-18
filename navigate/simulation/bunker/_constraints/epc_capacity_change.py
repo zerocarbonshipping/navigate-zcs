@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
 # SPDX-License-Identifier: Apache-2.0
 
-"""Add the constraints that carry each producer's EPC capacity to the next step."""
+"""Add the constraints that carry each producer's EPC capacity to the next held date."""
 
 from __future__ import annotations
 
@@ -21,20 +21,20 @@ def add_epc_capacity_change_constraints(
     alg: BunkerAlgorithm, block: DateBlock, following: DateBlock
 ) -> None:
     r"""
-    Add the rows that carry each producer's EPC capacity from a step to the next.
+    Add the rows that carry each producer's EPC capacity from a held date to the next.
 
-    For each producer g whose EPC sector carries its capacity on from a step h to
-    the next (``_epc``):
+    For each producer g whose EPC sector carries its capacity on from a held date h
+    to the held date after it, h^+ (``_epc``):
 
-        E_{g,h+1} - \beta_h E_{g,h} + \sum_\sigma \Lambda_{h,\sigma} V_{g,h,\sigma}
+        E_{g,h^+} - \beta_h E_{g,h} + \sum_\sigma \Lambda_{h,\sigma} V_{g,h,\sigma}
             - \Delta_h I_{g,h} = 0
 
     where E is the capacity, V the capacity idle in band \sigma and I the capacity
-    added a year over the step ending at h, in the sector's unit F_g, \beta_h the
-    share of capacity the step keeps with nothing idle, \Lambda_{h,\sigma} what a
-    unit of the band held idle over it costs of the next capacity, and \Delta_h its
-    length, in years. The row belongs to the block of h and holds the capacity
-    column of the block of h + 1.
+    added a year over the gap of h, in the sector's unit F_g, \beta_h the share of
+    capacity the gap keeps with nothing idle, \Lambda_{h,\sigma} what a unit of the
+    band held idle over it costs of the next capacity, and \Delta_h its length, in
+    years. The row belongs to the block of h and holds the capacity column of the
+    block of h^+.
 
     Parameters
     ----------
@@ -64,7 +64,7 @@ def add_epc_capacity_change_constraints(
 
         investment = block.epc_investment.get(name)
         if investment is not None:
-            terms.append((investment, -block.step_length))
+            terms.append((investment, -block.gap))
 
         constraint = add_constraint(alg, block, rows, name, "==", "epc_capacity_change")
         set_row(alg.model, constraint, terms, rhs)

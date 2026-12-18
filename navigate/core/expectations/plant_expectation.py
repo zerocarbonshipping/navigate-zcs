@@ -6,7 +6,7 @@ The expectation of a Plant node, read across the fuel domain and the output laye
 
 The fuel domain writes every field but one: the expected bunkering LP, which decides
 the orders of the plant type, writes the capacity each takes at the sites of each
-tier for every step of its horizon.
+tier at each date it holds.
 """
 
 from __future__ import annotations
@@ -68,7 +68,8 @@ class PlantExpectation(_Expectation):
         self.average_production_cost = self._path()  # currency/t
         self.average_production_wtt = self._paths(emission_names)  # t/t
 
-        # per time step, the share of the plants ordered then running at each step
+        # per held date of the expected bunkering, the share of the plants ordered then
+        # running at each step
         self.order_running_share = self._path_list(length)  # -
 
         # per site tier, totals of the type: the sites left by the plants committed

@@ -17,11 +17,11 @@ if TYPE_CHECKING:
 
 def transfer_orders(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
-    Transfer the capacity each producer orders of each plant type at a year's step.
+    Transfer the capacity each producer orders of each plant type at a block's step.
 
     Every plant type gets its orders, and the part of each at the sites of each of
     its site tiers, none where the producer cannot order it at the step, so no
-    earlier projection's is left; those of the time step's own year are committed
+    earlier projection's is left; those of the time step's own date are committed
     (``commit_orders``). An order below the solver's tolerance is none, a residual
     of the solve, and so are its site orders. Only the expected scope orders.
 

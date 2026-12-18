@@ -219,7 +219,8 @@ def book_energy(
     speed_limits
         Speed limits of each vessel at the time-step, by its name.
     steps
-        Time-steps of the years the LP holds, the current one first.
+        Time-steps booked: the current one alone in the existing scope, every
+        one from it to the timeline's end in the expected scope.
     """
     for fleet in fleets.values():
         approximates = approximates_technology(fleet)

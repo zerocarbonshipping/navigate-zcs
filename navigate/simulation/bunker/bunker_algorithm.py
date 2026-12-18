@@ -17,6 +17,10 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.core.enum_ import BunkerScopeID, TimingID
+from navigate.simulation.bunker._block_weights import (
+    calculate_gap_weights,
+    calculate_period_weights,
+)
 from navigate.simulation.bunker._constraints.bunkered_equals_spent import (
     add_bunkered_equals_spent_constraints,
 )
@@ -132,12 +136,8 @@ from navigate.simulation.bunker._variables import (
     add_regulation_variables,
     add_vessel_variables,
 )
-from navigate.simulation.bunker._year_weights import (
-    calculate_step_weights,
-    calculate_year_weights,
-)
 from navigate.simulation.bunker.solver_backend import create_solver
-from navigate.util import step_lengths, timed
+from navigate.util import HeldDates, calculate_held_dates, step_lengths, timed
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -159,21 +159,21 @@ if TYPE_CHECKING:
     )
     from navigate.simulation.bunker._transfer.dual_solution import EnergyRow
     from navigate.util import Timings
-    from navigate.util.types_ import DateArray, FloatArray, FloatLike
+    from navigate.util.types_ import DateArray, FloatArray, FloatLike, IntArray
 
 logger = logging.getLogger(__name__)
 
 
 def _is_admitted(count: FloatLike) -> bool:
     """
-    Check whether the count of a vessel type admits it into a year of a bunkering LP.
+    Check whether the count of a vessel type admits it into a block of a bunkering LP.
 
-    A vessel type enters a year only with a positive count there. The test is exact,
+    A vessel type enters a block only with a positive count there. The test is exact,
     as the fleet writes an exact zero for a vessel type not in service, one whose
     count is negligible against its fleet's total. Expected bunkering needs a
     solution for every vessel type allowed as a newbuild, as its results feed the
     uptake metrics of the vessel; such a type not in service therefore carries a low
-    count in the expected scope, so it enters every year of the expected LP, while
+    count in the expected scope, so it enters every block of the expected LP, while
     existing bunkering drops it.
 
     Parameters
@@ -198,9 +198,10 @@ class BunkerAlgorithm:
     """
     Build, solve and transfer the bunkering LP of one scope at every time-step.
 
-    The LP of a time-step holds a date block for each year the scope bunkers: the
-    existing scope the step's own year, the expected scope every year from the step
-    to the last date, each weighted by its discount to the step (``_year_weights``).
+    The LP of a time-step holds a date block per held date (``HeldDates`` in
+    navigate.util, ``ARCHITECTURE.md``): the existing scope the step's own date, the
+    expected scope every date from the step to the last, each weighted by its
+    discount to the step (``_block_weights``).
 
     Parameters
     ----------
@@ -228,7 +229,7 @@ class BunkerAlgorithm:
     dates
         Dates of the timeline, which name the LP's rows and columns.
     timeline
-        The dates in years from the first, which the years' weights are counted in.
+        The dates in years from the first, which the blocks' weights are counted in.
     discount_rate
         Rate per year the expected scope discounts its later years at.
     infeasible_lp_file
@@ -280,18 +281,19 @@ class BunkerAlgorithm:
 
         # the LP of the last build -----------------------------------------------------
 
-        # the model, the date of its time-step, the regulations in force then, its
-        # years and where each producer's EPC sector sits in it
+        # the model, the date of its time-step, the regulations in force then, the
+        # dates it holds, their blocks and where each producer's EPC sector sits in it
         self.model: Model
         self.date: str
         self.active_regulations: dict[str, Regulation]
+        self.held: HeldDates
         self.blocks: list[DateBlock]
         self.epc_layouts: dict[str, EpcLayout]
 
     @timed(TimingID.LP_BUILD)
     def build(self, idx: int) -> None:
         """
-        Build the LP of a time-step, on a model of its own, a block per year.
+        Build the LP of a time-step, on a model of its own, a block per held date.
 
         Its size is logged once it is built.
 
@@ -309,14 +311,14 @@ class BunkerAlgorithm:
             if value.active:
                 self.active_regulations[key] = value
 
-        steps = self.get_steps(idx)
-        self.epc_layouts = lay_out_epc_sectors(self, steps)
+        self.held = self.get_held_dates(idx)
+        self.epc_layouts = lay_out_epc_sectors(self)
 
         self.blocks = []
 
         # a block holds the output of the orders of its step and the steps before,
         # so it joins the blocks before it is built
-        for block in self._create_blocks(steps):
+        for block in self._create_blocks(self.held):
             self.blocks.append(block)
             self._build_block(block)
 
@@ -341,9 +343,9 @@ class BunkerAlgorithm:
     @timed(TimingID.LP_BUILD)
     def set_regulation_thresholds(self, blocks: list[DateBlock]) -> None:
         """
-        Set the regulation thresholds of years to their regulation inputs.
+        Set the regulation thresholds of blocks to their regulation inputs.
 
-        Only the rows of those years are rewritten.
+        Only the rows of those blocks are rewritten.
 
         Parameters
         ----------
@@ -368,7 +370,7 @@ class BunkerAlgorithm:
         On each vessel type, the cargo-miles on each leg of the work it sailed, of
         which a transport measure takes the vessel's achieved measure; on each
         regulation, the regulated emissions and energy and the remedial units, each
-        at the year of its block. The two transfers read nothing of each other's, so
+        at the date of its block. The two transfers read nothing of each other's, so
         their order is free.
         """
         for block in self.blocks:
@@ -383,7 +385,7 @@ class BunkerAlgorithm:
         What the regulations are settled on is transferred after each solve
         (``transfer_regulation_solution``), and so is not transferred again. The
         energy of the rows without demand is priced after it, by a solve of its own
-        over every year.
+        over every block.
         """
         reset_spend_energy(self)
         rows_without_demand: dict[str, list[EnergyRow]] = {}
@@ -409,7 +411,7 @@ class BunkerAlgorithm:
 
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
         """
-        Return the vessels that enter at least one year of the LP of a time-step.
+        Return the vessels that enter at least one block of the LP of a time-step.
 
         Parameters
         ----------
@@ -419,20 +421,23 @@ class BunkerAlgorithm:
         Returns
         -------
         list[Vessel]
-            Vessels of every fleet with a positive count in a year of the LP.
+            Vessels of every fleet with a positive count at a date the LP holds.
         """
-        steps = self.get_steps(current_idx)
+        held = self.get_held_dates(current_idx)
         admitted: list[Vessel] = []
 
-        for vessel, count in self._vessel_counts(slice(steps.start, steps.stop)):
+        for vessel, count in self._vessel_counts(held.steps):
             if _is_admitted(count):
                 admitted.append(vessel)
 
         return admitted
 
-    def get_steps(self, idx: int) -> range:
+    def get_held_dates(self, idx: int) -> HeldDates:
         """
-        Return the time-steps whose years the LP of a time-step holds.
+        Return the dates the LP of a time-step holds, with their gaps and periods.
+
+        The existing scope realises the step's own date alone, at its rates of a
+        year. The expected scope holds every date from the step to the last.
 
         Parameters
         ----------
@@ -441,53 +446,52 @@ class BunkerAlgorithm:
 
         Returns
         -------
-        range
-            The time-step itself if existing, or every step from it if expected.
+        HeldDates
+            The dates held, the time-step's first, with the gap and period of each.
         """
         if self.scope == BunkerScopeID.EXISTING:
-            return range(idx, idx + 1)
+            steps = np.array([idx])
+            gaps = step_lengths(self.timeline)[steps]
+            return HeldDates(steps, gaps, periods=np.ones(1))
 
-        return range(idx, self.dates.size)
+        return calculate_held_dates(self.timeline, np.arange(idx, self.dates.size))
 
-    def _create_blocks(self, steps: range) -> Iterator[DateBlock]:
+    def _create_blocks(self, held: HeldDates) -> Iterator[DateBlock]:
         """
-        Create the empty block of each year of the LP, with its weights.
+        Create the empty block of each held date of the LP, with its weights.
 
         Parameters
         ----------
-        steps
-            Time-steps whose years the LP holds.
+        held
+            The dates the LP holds.
 
         Yields
         ------
         DateBlock
-            The block of each year, in order.
+            The block of each held date, in order.
         """
-        idx = steps.start
-        timeline = self.timeline
-        rate = self.discount_rate
-        lengths = step_lengths(timeline)[idx : steps.stop]
+        period_weights = calculate_period_weights(
+            self.timeline, held, self.discount_rate
+        )
+        gap_weights = calculate_gap_weights(period_weights, held)
 
-        if self.scope == BunkerScopeID.EXISTING:
-            weights = step_weights = np.ones(1)
-        else:
-            weights = calculate_year_weights(timeline, idx, rate)
-            step_weights = calculate_step_weights(timeline, idx, rate)
+        steps = held.steps.tolist()
+        inputs = zip(steps, held.gaps, period_weights, gap_weights, strict=True)
 
-        years = zip(steps, weights, step_weights, lengths, strict=True)
-
-        for step, weight, step_weight, length in years:
+        for step, gap, period_weight, gap_weight in inputs:
             date = _format_date(self.dates[step])
-            yield DateBlock(step, date, weight, step_weight, length)
+            yield DateBlock(step, date, gap, period_weight, gap_weight)
 
-    def _vessel_counts(self, steps: int | slice) -> Iterator[tuple[Vessel, FloatLike]]:
+    def _vessel_counts(
+        self, steps: int | IntArray
+    ) -> Iterator[tuple[Vessel, FloatLike]]:
         """
         Walk every vessel of the fleets with its count in this scope.
 
         Parameters
         ----------
         steps
-            Time-step index, or slice of indices, the counts are read at.
+            Time-step index, or indices, the counts are read at.
 
         Yields
         ------
@@ -503,7 +507,7 @@ class BunkerAlgorithm:
 
     def _build_block(self, block: DateBlock) -> None:
         """
-        Add the rows and columns of a year to the LP.
+        Add the rows and columns of a held date to the LP.
 
         Parameters
         ----------
@@ -538,7 +542,7 @@ class BunkerAlgorithm:
         add_regulation_threshold_flexibility_constraints(self, block)
 
     def _calculate_regulation_rhs(self, block: DateBlock) -> None:
-        """Calculate a year's regulation right-hand sides from its regulation inputs."""
+        """Calculate the regulation right-hand sides of a block from its inputs."""
         rhs_individual = calculate_regulation_rhs_individual(self, block)
         rhs_flexibility = calculate_regulation_rhs_flexibility(self, block)
 
@@ -547,7 +551,7 @@ class BunkerAlgorithm:
 
     def _add_vessel(self, block: DateBlock, vessel: Vessel, count: FloatLike) -> None:
         """
-        Add a vessel admitted by its count to a year of the LP.
+        Add a vessel admitted by its count to a block of the LP.
 
         Parameters
         ----------
@@ -556,7 +560,7 @@ class BunkerAlgorithm:
         vessel
             Vessel whose variables, objectives and constraints are added.
         count
-            Number of vessels of the type at the year's time-step.
+            Number of vessels of the type at the block's time-step.
         """
         block.vessels[vessel.name] = vessel
         block.counts[vessel.name] = float(count)

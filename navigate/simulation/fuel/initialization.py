@@ -45,7 +45,7 @@ def initialize_existing_producer(
     producer.pipeline = _build_existing_pipeline(producer, timeline)
 
     _record_initial_development(producer)
-    initialize_epc_sector(producer, timeline, discount_rate)
+    initialize_epc_sector(producer, discount_rate)
 
 
 def _build_initial_increments(

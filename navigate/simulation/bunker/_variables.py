@@ -93,8 +93,8 @@ def add_market_variables(alg: BunkerAlgorithm, block: DateBlock) -> None:
     expected scope, a producer also has an order variable per plant type it can
     order at the block's step, with a site-order variable per site tier of a type
     that has site tiers, and an output variable per order of the step or an earlier
-    one whose plants run in the year (``_orders``). The existing scope has neither:
-    a time-step being realised is supplied by the plants that exist.
+    one whose plants run at the block's date (``_orders``). The existing scope has
+    neither: a time-step being realised is supplied by the plants that exist.
 
     Parameters
     ----------
@@ -114,7 +114,7 @@ def add_market_variables(alg: BunkerAlgorithm, block: DateBlock) -> None:
 
     for producer in alg.producers.values():
         for plant in producer.plants:
-            if is_orderable(producer, plant, block.idx):
+            if is_orderable(producer, plant, block.idx, alg.held.steps):
                 _add_order_variables(alg, block, producer, plant)
 
     block.running_orders = list_running_orders(alg.producers, alg.blocks, block)
