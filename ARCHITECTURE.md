@@ -86,17 +86,21 @@ only through `core` expectations and the bunkering LP. `Simulation` in
   Each solves one LP per step, of a date block (`DateBlock`) per held date, a
   date of the timeline the LP holds (`BunkerAlgorithm.get_held_dates`): the
   existing scope the step's own date, the expected scope a list of dates from
-  the step on (`HeldDates` in `util/numeric.py`). A held date's gap is the
-  years its decisions stand for, those from the held date before, the first's
-  the time step ending at it. Its period is the years its annual rates stand
-  for, those to the next held date, the last's to the end of the timeline, as
-  far past the last date as the step ending there; the existing scope's date
-  stands for one year. A block's costs weigh by the discount to the step of
-  the years of its period (`bunker/_block_weights.py`). A producer's orders and
-  EPC sector at a held date stand for its gap: an order's capital weighs by
-  the periods of the blocks its plants run in, the EPC sector's costs over the
-  gap. Fuel writes what an order runs and costs and how the EPC sector decays
-  over the gap of each held date, which `Simulation` hands it. Each column of a
+  the step on (`HeldDates` in `util/numeric.py`): every date to the end of the
+  timeline, or, where `BunkerOptions` sets `AnnualAnticipation` and
+  `AnticipationPeriod`, the first `AnnualAnticipation` years from the step, then
+  the first of each later calendar period (`lay_out_held_dates`). A date from
+  the step on that the expected scope does not hold is skipped. A held date's
+  gap is the years its decisions stand for, those from the held date before, the
+  first's the time step ending at it. Its period is the years its annual rates
+  stand for, those to the next held date, the last's to the end of the timeline,
+  as far past the last date as the step ending there; the existing scope's date
+  stands for one year. A block's costs weigh by the discount to the step of the
+  years of its period (`bunker/_block_weights.py`). A producer's orders and EPC
+  sector at a held date stand for its gap: an order's capital weighs by the
+  periods of the blocks its plants run in, the EPC sector's costs over the gap.
+  Fuel writes what an order runs and costs and how the EPC sector decays over
+  the gap of each held date, which `Simulation` hands it. Each column of a
   vessel type holds the total of its vessels (`bunker/_vessel_totals.py`). Its
   count is an input of each block, not a column: a row of the type holds the
   count times a vessel's quantity on its right-hand side, and the bunkering
@@ -384,6 +388,13 @@ the layering changed changes the table with the code.
   those rows (`bunker/_energy_without_demand.py`).
   That solve leaves the model at another solution, so it comes after every
   other transfer and nothing reads the model after it.
+- The fleet reads the expected scope's solution at every date from the step.
+  A skipped date carries each vessel type's rates, prices and moved work on
+  the line between the held dates that held the type, where the type is
+  counted, and elsewhere what a held date without the type carries
+  (`BunkerAlgorithm.transfer_skipped_dates`). Nothing that stands for a held
+  date's gap, such as an order, is written there: what is committed and
+  reported is the step's own date, which is always held.
 - The plain node attributes another domain reads are:
   - DSL inputs;
   - what the lifecycle hooks derive from them (`Route.distinct_ports`,
@@ -444,4 +455,5 @@ declared on `Node`. `seed_dependencies` and `Simulation` call them type by
 type.
 
 `None` on a DSL input means unassigned; no DSL value is `None`. General nodes
-take their assignments and the required-attribute check only.
+take their assignments, the required-attribute check and `check_requirements`,
+in the DEFINE pass alone (`Builder.build_general_nodes`).

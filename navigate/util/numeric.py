@@ -5,8 +5,8 @@
 Numeric helpers.
 
 Negligible values, snapping to whole numbers and grid points, safe division, step
-lengths and held dates, monotonicity tests, interpolation, index lookup, yearly
-fractions over a span and growth.
+lengths, held dates and their layout, monotonicity tests, interpolation, index lookup,
+yearly fractions over a span and growth.
 """
 
 from __future__ import annotations
@@ -21,7 +21,13 @@ if TYPE_CHECKING:
 
     import numpy.typing as npt
 
-    from navigate.util.types_ import BoolArray, FloatArray, FloatLike, IntArray
+    from navigate.util.types_ import (
+        BoolArray,
+        DateArray,
+        FloatArray,
+        FloatLike,
+        IntArray,
+    )
 
 # a remainder of floating-point arithmetic lies within this fraction of its scale:
 # cancellation leaves about 1e-16 to 1e-15 of the operands, while real values lie
@@ -309,6 +315,50 @@ def calculate_held_dates(timeline: FloatArray, steps: IntArray) -> HeldDates:
     periods = np.append(between, last_period)
 
     return HeldDates(steps, gaps, periods)
+
+
+def lay_out_held_dates(
+    dates: DateArray, idx: int, annual_years: int, period_years: int
+) -> IntArray:
+    """
+    Return the dates a look-ahead from a time step holds, year by year then by period.
+
+    It holds every date less than the annual years after the time step's, where
+    29 February moves to 1 March in a year without one. Of the later dates, it holds
+    the first in each calendar period, the period's length of years from 1 January of
+    a year divisible by that length; a calendar period without a later date holds
+    none.
+
+    Parameters
+    ----------
+    dates
+        Dates of the timeline.
+    idx
+        Index of the time step.
+    annual_years
+        Years from the time step's date in which every date is held.
+    period_years
+        Length of each calendar period, in years.
+
+    Returns
+    -------
+    IntArray
+        Indices of the dates held, increasing, the time step's first.
+    """
+    steps = np.arange(idx, dates.size)
+
+    month = dates[idx].astype("datetime64[M]")
+    day = dates[idx] - month.astype("datetime64[D]")
+    annual_end = (month + 12 * annual_years).astype("datetime64[D]") + day
+
+    is_annual = dates[steps] < annual_end
+    later = steps[~is_annual]
+
+    years = dates[later].astype("datetime64[Y]").astype(int)
+    calendar_periods = (years + 1970) // period_years
+    _, firsts = np.unique(calendar_periods, return_index=True)
+
+    return np.concatenate([steps[is_annual], later[firsts]])
 
 
 def is_strictly_increasing(values: FloatArray) -> bool:

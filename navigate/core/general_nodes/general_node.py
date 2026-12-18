@@ -28,3 +28,11 @@ class GeneralNode:
 
     def __repr__(self) -> str:
         return str(self.type)
+
+    def check_requirements(self) -> None:
+        """
+        Raise where an attribute the general node cannot run without is unassigned.
+
+        Holds an attribute required only under another, which the required-attribute
+        mark cannot say. Run once the deck's assignments to the node are applied.
+        """

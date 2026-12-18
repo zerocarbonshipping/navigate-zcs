@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 # BunkerOptions
 
 The `BunkerOptions` general node provides configurations for the bunkering model.
-It sets the solver and the tolerance that guide how the model operates.
+It sets the solver and the tolerance that guide how the model operates, and the dates the expected bunkering looks ahead over.
 
 Example:
 
@@ -14,6 +14,8 @@ Example:
 BunkerOptions {
     Solver = HIGHS
     SolutionTolerance = 1e-6
+    AnnualAnticipation = 5
+    AnticipationPeriod = 5
 }
 ```
 
@@ -51,7 +53,7 @@ This attribute selects the LP solution method. It is passed to Gurobi as its `Me
 
 ### SolutionTolerance
 
-This attribute sets the tolerance of the solution for the bunker algorithm. The SolutionTolerance defines the lower tolerance for what to consider in results, i.e., if a vessel bunkers a fuel in an amount smaller than the SolutionTolerance, it is rounded to 0 and thus not brought into reports and plots. A vessel's remedial units, or a pool's, smaller than the SolutionTolerance likewise count as none, and the `Regulation` as complied with. On costs it is relative: a difference in cost per unit counts as none where it is below the SolutionTolerance times a 16,000th to a 33,000th of the largest cost per unit in the bunkering problem of a time step, so that it means the same in a small deck as in a large one. The problem of expected bunkering holds every year from the time step on, so a year whose costs lie far below another year's has a wider tolerance against its own costs, and a costlier choice in it can count as equally cheap. The same value is passed to the LP solver as its feasibility and optimality tolerance, so it also affects how the solver converges.
+This attribute sets the tolerance of the solution for the bunker algorithm. The SolutionTolerance defines the lower tolerance for what to consider in results, i.e., if a vessel bunkers a fuel in an amount smaller than the SolutionTolerance, it is rounded to 0 and thus not brought into reports and plots. A vessel's remedial units, or a pool's, smaller than the SolutionTolerance likewise count as none, and the `Regulation` as complied with. On costs it is relative: a difference in cost per unit counts as none where it is below the SolutionTolerance times a 16,000th to a 33,000th of the largest cost per unit in the bunkering problem of a time step, so that it means the same in a small deck as in a large one. The problem of expected bunkering holds dates from the time step to the end of the timeline ([AnnualAnticipation](#annualanticipation)), so a year whose costs lie far below another year's has a wider tolerance against its own costs, and a costlier choice in it can count as equally cheap. The same value is passed to the LP solver as its feasibility and optimality tolerance, so it also affects how the solver converges.
 
 * **Data type**: `Float`
 * **Example value**: `1e-6`
@@ -68,3 +70,23 @@ Notice that '0' lets the solver choose the number of threads automatically. It c
 * **Example value**: `2`
 * **Minimum value**: 0
 * **Default**: 0
+
+### AnnualAnticipation
+
+This attribute sets the years from each time step in which the expected bunkering holds every date of the timeline. After them it holds one date per calendar period of [AnticipationPeriod](#anticipationperiod) years. Holding fewer dates makes each time step's bunkering problem smaller and faster to solve, and its look-ahead coarser; results are still written at every date. Set it together with `AnticipationPeriod`, or neither.
+
+For example, on a yearly timeline from 2027 to 2050 with `AnnualAnticipation = 5` and `AnticipationPeriod = 5`, the time step of 2028 holds every date from 2028 to 2032, then 2033, the first date after them in the period 2030 to 2034, then 2035, 2040, 2045 and 2050.
+
+* **Data type**: `Integer`
+* **Example value**: `5`
+* **Minimum value**: 1
+* **Default**: Not set. The expected bunkering holds every date from the time step on.
+
+### AnticipationPeriod
+
+This attribute sets the length, in years, of the calendar periods after the [AnnualAnticipation](#annualanticipation) years in which the expected bunkering holds one date. The periods are fixed in the calendar: each starts on 1 January of a year divisible by `AnticipationPeriod`, so `5` gives the periods 2030 to 2034, 2035 to 2039 and so on. A period holds the first date of the timeline in it that lies after the `AnnualAnticipation` years, and one without such a date holds none. With `1` on a yearly timeline, every date is held. Set it together with `AnnualAnticipation`, or neither.
+
+* **Data type**: `Integer`
+* **Example value**: `5`
+* **Minimum value**: 1
+* **Default**: Not set. The expected bunkering holds every date from the time step on.

@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from navigate.core.expectations.last_plan import LastPlan
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.route import Route
+    from navigate.util.types_ import FloatArray
 
 
 class VesselExpectation(_Expectation):
@@ -95,8 +96,10 @@ class VesselExpectation(_Expectation):
         # order of the bins it solved with; the rest stays at the operating point.
         # Zero for a bin it could not move work to: one the operating point sails
         # the whole year, and one the time-step's year may not sail. Empty where the
-        # vessel had no bins. The shares of a time-step before the current one pair
-        # with the bins of that time-step, which speed_bins no longer holds
+        # vessel had no bins. At a skipped date, the line between the held dates that
+        # held the type where it is counted, and zero elsewhere. The shares of a
+        # time-step before the current one pair with the bins of that time-step,
+        # which speed_bins no longer holds
         self.moved_work_shares = self._step_arrays()  # fraction
 
         self.time_sea_condition = self._path_list(conditions)  # days/year
@@ -136,12 +139,13 @@ class VesselExpectation(_Expectation):
         self.largest_own_credit_port = per_port_call()  # GJ/year
 
         # whether the latest expected bunkering held the vessel type at the date, and
-        # so set the prices and energies below there
+        # so set the prices and energies below there; unset at a skipped date, where
+        # they lie on the line between the held dates that held the type
         self.in_expected_bunkering = self._flag_path()
 
         # energy conservation, at sea per leg, in port per port call: its price and
         # the energy fuel and shore power delivered, and the price of the shore-power
-        # limit per port call; zero where no solve held the vessel type at the date
+        # limit per port call; zero at a date without the vessel type
         self.energy_conservation_pi_sea = per_leg()  # currency/GJ
         self.energy_conservation_pi_port = per_port_call()  # currency/GJ
         self.energy_delivered_sea = per_leg()  # GJ/year
@@ -149,8 +153,8 @@ class VesselExpectation(_Expectation):
         self.shore_power_limit_pi_port = self._path_list(port_calls)  # currency/GJ
 
         # the price of the allowance an actual and a nominal cargo-mile on each leg
-        # earns the vessel under the regulations: zero or negative, and zero where no
-        # solve held the vessel type, or no regulation its term, at the date
+        # earns the vessel under the regulations: zero or negative, and zero at a
+        # date without the vessel type, or without a regulation of its term
         self.allowance_pi_leg = self._path_list(legs)  # currency/cargo-mile
         self.allowance_pi_leg_nominal = self._path_list(legs)  # currency/cargo-mile
 
@@ -196,26 +200,46 @@ class VesselExpectation(_Expectation):
         """
         Clear everything the expected bunkering writes, before each of its projections.
 
-        The prices and the energies delivered return to zero, so that a vessel type
-        outside the LP of a date keeps nothing an earlier projection wrote there.
+        The prices, the energies and the expenses return to zero, so that a vessel
+        type outside the LP of a date keeps nothing an earlier projection wrote there.
         """
-        legs = len(self.cargo_miles_leg)
-        port_calls = len(self.time_port)
+        for path in self.list_expected_bunkering_paths():
+            path[:] = 0.0
 
-        per_leg = partial(self._path_lists, EnergyDemandID, legs)
-        per_port_call = partial(self._path_lists, PORT_ENERGY_DEMANDS, port_calls)
+        self.in_expected_bunkering[:] = False
 
-        self.total_energy = self._path()
-        self.expenses = self._paths(ExpenseID)
+    def list_expected_bunkering_paths(self) -> list[FloatArray]:
+        """
+        List the paths of the rates and prices the expected bunkering writes.
 
-        self.in_expected_bunkering = self._flag_path()
-        self.energy_conservation_pi_sea = per_leg()
-        self.energy_conservation_pi_port = per_port_call()
-        self.energy_delivered_sea = per_leg()
-        self.energy_delivered_port = per_port_call()
-        self.shore_power_limit_pi_port = self._path_list(port_calls)
-        self.allowance_pi_leg = self._path_list(legs)
-        self.allowance_pi_leg_nominal = self._path_list(legs)
+        ``reset_expected_bunkering`` clears them, and the bunkering carries them to
+        the dates its LP skipped (navigate.simulation.bunker). Both read this list,
+        so a path added here is cleared and carried to the skipped dates alike.
+
+        Returns
+        -------
+        list[FloatArray]
+            Every path of the energy, the expenses, the energies delivered and the
+            prices of energy conservation, the shore-power limits and the allowance.
+        """
+        paths = [self.total_energy, *self.expenses.values()]
+
+        per_demand = (
+            self.energy_conservation_pi_sea,
+            self.energy_conservation_pi_port,
+            self.energy_delivered_sea,
+            self.energy_delivered_port,
+        )
+
+        for paths_per_demand in per_demand:
+            for path_list in paths_per_demand.values():
+                paths.extend(path_list)
+
+        paths.extend(self.shore_power_limit_pi_port)
+        paths.extend(self.allowance_pi_leg)
+        paths.extend(self.allowance_pi_leg_nominal)
+
+        return paths
 
     def reset_spend_energy(self) -> None:
         """Zero the energy each converter spent."""

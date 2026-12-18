@@ -53,6 +53,7 @@ from navigate.util.numeric import (
     is_negligible,
     is_nondecreasing,
     is_strictly_increasing,
+    lay_out_held_dates,
     snap_to_whole,
     step_lengths,
     subtract,

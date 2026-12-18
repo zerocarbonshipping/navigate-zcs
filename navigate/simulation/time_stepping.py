@@ -763,7 +763,7 @@ class Simulation:
         verify_power_capacity(vessels, self._idx)
 
     def _perform_expected_bunkering(self) -> None:
-        """Run the expected bunkering of the dates it holds from this step on."""
+        """Run the expected bunkering from this step on, carried to dates it skips."""
         bunker = self._bunker_expected
 
         for vessel in self.nodes.vessels.values():
@@ -771,6 +771,10 @@ class Simulation:
 
         self._perform_bunkering(bunker)
         self._settle_regulations(bunker)
+
+        # the fleet reads every date from the step, so the dates the LP skipped take
+        # the line between the held dates, the expenses settled there included
+        bunker.transfer_skipped_dates()
 
     def _perform_bunkering(self, bunker: BunkerAlgorithm) -> None:
         """
