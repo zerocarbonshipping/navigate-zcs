@@ -149,6 +149,10 @@ change.
   the one `pip install gurobipy` installs: an expected bunkering problem holds
   every year from the time step on, which takes even the example decks above
   its limit of 2,000 constraints or variables. `GUROBI` still uses it.
+- The reference scenarios foresee the bunkering at every date of its first five
+  years, then at one date per five calendar years (`AnnualAnticipation` and
+  `AnticipationPeriod`, in `0_includes/anticipation_periods.inc`). Their results
+  move, and a run takes half to two thirds as long.
 
 ### Removed
 - The port command `set_bunkering_inertia` is removed, with the floor it set on

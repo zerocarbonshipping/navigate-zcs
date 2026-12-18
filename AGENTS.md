@@ -85,7 +85,8 @@ merging, releases and `main`, because they decide what users receive.
 - The fastest whole run takes seconds:
   `.venv/bin/navigate simulations/examples/example_1/example_1.nav -d ./assumptions`.
   `make test-e2e` and `test-examples` take a few minutes each; the reference
-  scenarios in `simulations/scenarios/` take tens of minutes and are not tests.
+  scenarios in `simulations/scenarios/` take about 10 minutes each and are
+  not tests.
 
 ## Rules for every change
 

@@ -18,13 +18,17 @@ Intensity (GFI) requirement of the IMO Net-Zero Framework, submitted to MEPC 85 
 
 Each proposal deck is `business_as_usual` with one file added from `0_includes/`, so it differs from business as usual
 only by its IMO measure. Every proposal is the regulation `imo_nzf`, so its results compare across decks. The header of
-each file in `0_includes/` states what the proposal sets and how it is translated into Navigate.
+each proposal's file in `0_includes/` states what the proposal sets and how it is translated into Navigate.
+
+Every scenario includes `0_includes/anticipation_periods.inc`: the bunkering the fleets and producers foresee at each
+time step holds every date of its first five years, then one date per five calendar years. Removing the include makes
+it hold every date, at up to twice the run time.
 
 The scenarios show the proposals as modelled with Navigate's default assumptions. They do not represent the Center's
 view on likely future decarbonization scenarios or expectations on future regulation.
 
 ## Runtime
 
-A full scenario run takes roughly 20 minutes on the bundled open-source HiGHS solver
+A full scenario run takes roughly 10 minutes on the bundled open-source HiGHS solver
 (faster with a licensed Gurobi installation, see `--solver`). For a quicker first run, start
 with the smaller decks in `simulations/examples/` or the tutorials.

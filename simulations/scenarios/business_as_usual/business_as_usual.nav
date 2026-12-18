@@ -3,6 +3,7 @@
 
 DEFINE {
 	Load DefaultModelDefinition
+	Include "../0_includes/anticipation_periods.inc"
 
     # fleets
     Load DefaultFleetInternational
