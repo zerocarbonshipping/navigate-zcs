@@ -20,7 +20,7 @@ body:
         The deck, solver, commit and machine; then wall time with the number
         of runs, a trimmed profile, or peak memory. Or the asymptotic
         argument. Prefer a small deck: the reference scenarios in
-        `simulations/scenarios/` take about 25 minutes.
+        `simulations/scenarios/` take about 10 minutes each.
     validations:
       required: true
   - type: textarea

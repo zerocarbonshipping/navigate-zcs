@@ -12,6 +12,7 @@
 DEFINE {
     Load DefaultModelDefinition
     Include "../../development_assumptions/discount_rate.inc"
+    Include "../../../../simulations/scenarios/0_includes/anticipation_periods.inc"
 
     # fleets
     Load DefaultFleetInternational
