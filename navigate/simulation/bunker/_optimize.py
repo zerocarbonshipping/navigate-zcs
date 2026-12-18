@@ -42,7 +42,7 @@ def check_solve_status(alg: BunkerAlgorithm, status: SolveStatusID) -> None:
     limiting constraints are written as LP files to the algorithm's
     infeasible_lp_file and beside it. Every other status but optimal raises with
     the reason the solve ended. The message names the scope and the date of the
-    time-step; a constraint of the IIS ends with the date of its own year.
+    time-step; a constraint of the IIS ends with the date of its own block.
 
     Parameters
     ----------

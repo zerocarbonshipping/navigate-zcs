@@ -6,7 +6,7 @@ The expectation of a Producer node: its export shares, feed, orders and EPC sect
 
 The fuel domain writes every field but three: the expected bunkering LP, which decides
 the producer's orders and its EPC sector's investment, writes them and the price of
-the sector's slots for every step of its horizon.
+the sector's slots at each date it holds.
 """
 
 from __future__ import annotations
@@ -44,8 +44,8 @@ class ProducerExpectation(_Expectation):
         # the feed the plants in service and in the pipeline leave of each limit
         self.feed_gap = self._paths(feed_names, default=np.inf)  # t/year
 
-        # per plant type and step it is ordered at, what a ton of the plants ordered
-        # then costs to run and deliver at each step
+        # per plant type and held date of the expected bunkering it is ordered at,
+        # what a ton of the plants ordered then costs to run and deliver at each step
         self.order_cost = self._path_lists(plant_names, length)  # currency/t
 
         # the capacity of each plant type the expected bunkering of a step orders then
@@ -60,8 +60,9 @@ class ProducerExpectation(_Expectation):
         self.epc_investment_cost = self._path()  # -
         self.epc_tier_slope = self._path()  # -
 
-        # per step, the share of capacity it keeps with nothing idle, and what a unit
-        # of each idle band's capacity held idle over it costs of the next capacity
+        # per held date of the expected bunkering, the share of capacity its gap keeps
+        # with nothing idle, and what a unit of each idle band's capacity held idle
+        # over the gap costs of the next capacity
         self.epc_kept = self._path()  # -
         self.epc_idle_loss = self._path_list(idle_bands)  # -
 

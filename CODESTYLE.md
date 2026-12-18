@@ -27,9 +27,9 @@ aside.
     transfers its solution, the LP's subscripts keep the letters of the
     equations in its docstrings (`v` vessel, `p` port, `f` fuel, `c`
     converter; for orders, `g` producer, `u` plant type, `h` step ordered at,
-    `j` year, `\nu` feed, `\ell` site tier; for EPC sectors, `t` the step the
-    LP is built at, `q` utilization tier, `\sigma` idle band), each letter with
-    one meaning in the package;
+    `j` held date, `\nu` feed, `\ell` site tier; for EPC sectors, `t` the step
+    the LP is built at, `q` utilization tier, `\sigma` idle band), each letter
+    with one meaning in the package;
   - a quantity of a mathematical method, which keeps the letter the method's
     module docstring defines, in the code that implements the method and in
     the fields of a class that holds its quantities: in

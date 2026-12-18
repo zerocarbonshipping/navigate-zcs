@@ -18,13 +18,13 @@ def add_output_capacity_constraints(alg: BunkerAlgorithm, block: DateBlock) -> N
     r"""
     Add the constraints that the plants of an order make no more than they can.
 
-    For each order of plant type u by producer g at step h whose plants run in the
-    year j (``_orders``):
+    For each order of plant type u by producer g at step h whose plants run at the
+    held date j (``_orders``):
 
         \psi_{g,u,h,j} - \theta_{u,h}(j) \xi_{g,u,h} <= 0
 
     where \psi is the output of the order's plants and \xi the capacity ordered, both
-    in t/year, and \theta the share of the capacity running in the year. The row
+    in t/year, and \theta the share of the capacity running at j. The row
     holds the order column of the block of step h, which is this block or an earlier
     one.
 

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from navigate.simulation.fuel.decommission import perform_decommissioning
+from navigate.simulation.fuel.epc import calculate_epc_decay
 from navigate.simulation.fuel.expectation import (
     calculate_export_expectations,
     calculate_port_expectations,
@@ -16,6 +17,7 @@ from navigate.simulation.fuel.logistics import calculate_plant_logistics_expecta
 from navigate.simulation.fuel.market import (
     calculate_fuel_markets,
     calculate_fuels_on_sale,
+    calculate_order_profiles,
 )
 from navigate.simulation.fuel.pipeline import commit_orders, perform_pipeline_delivery
 from navigate.simulation.fuel.post_process import (

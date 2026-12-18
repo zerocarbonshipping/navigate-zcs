@@ -38,10 +38,10 @@ to 6.1e-11 by where in the band the scale puts it, counts as zero: at least 300
 times above that rounding, and 2,000 to 4,000 times below that real value. Moving
 the band by a power of two doubles one of the two margins and halves the other.
 
-The years of an LP share its one scale, that of the largest cost of any year, so
-the tolerance of each year is relative to that cost, not to its own. A year whose
-costs lie far below another year's, as a later year's do under a discount rate
-(``_year_weights``), has a tolerance that much wider against its own costs, and a
+The blocks of an LP share its one scale, that of the largest cost of any block, so
+the tolerance of each block is relative to that cost, not to its own. A block whose
+costs lie far below another block's, as a later block's do under a discount rate
+(``_block_weights``), has a tolerance that much wider against its own costs, and a
 costlier solution of it within that tolerance can be returned as optimal.
 """
 

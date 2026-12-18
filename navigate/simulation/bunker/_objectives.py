@@ -4,10 +4,10 @@
 """
 Set the objective coefficients of the vessel, market, EPC and regulation variables.
 
-Each is a variable's cost in its year, weighted by the year's discount
-(``set_annual_cost``), but an order's and its site orders', which are charged over
-the years its plants run (``_orders``), and the EPC columns', which are charged over
-the step ending at their date (``set_step_cost``).
+Each is a variable's cost a year in its block, weighted by the discount of the
+block's period (``set_period_cost``), but an order's and its site orders', which are
+charged over the years its plants run (``_orders``), and the EPC columns', which are
+charged over the block's gap (``set_gap_cost``).
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from navigate.core.enum_ import BunkerScopeID
+from navigate.simulation.bunker._block_weights import set_gap_cost, set_period_cost
 from navigate.simulation.bunker._costs import (
     calculate_levy_cost,
     calculate_port_charge,
@@ -23,7 +24,6 @@ from navigate.simulation.bunker._costs import (
 )
 from navigate.simulation.bunker._epc import iterate_epc_sectors
 from navigate.simulation.bunker._moved_work import get_moved_work
-from navigate.simulation.bunker._year_weights import set_annual_cost, set_step_cost
 from navigate.util import DAYS_PER_YEAR, subtract
 
 if TYPE_CHECKING:
@@ -60,7 +60,7 @@ def set_market_objectives(alg: BunkerAlgorithm, block: DateBlock) -> None:
     Set the objective coefficients of the fuel markets' supply and output variables.
 
     A supply or output variable is a total of the market, in t/year, at what a ton
-    of its tier, or of the plants of its order, costs to run and deliver in the year.
+    of its tier, or of the plants of its order, costs to run and deliver at the date.
 
     Parameters
     ----------
@@ -71,21 +71,21 @@ def set_market_objectives(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     for (f, k), supply in block.supply.items():
         costs = alg.produced_fuels[f].expectation.supply_cost[block.idx]
-        set_annual_cost(alg, block, supply, costs[k])
+        set_period_cost(alg, block, supply, costs[k])
 
     for running in block.running_orders:
         costs = running.producer.expectation.order_cost[running.plant.name]
         cost = costs[running.ordered_at.idx][block.idx]
-        set_annual_cost(alg, block, block.output[running.output_key], cost)
+        set_period_cost(alg, block, block.output[running.output_key], cost)
 
 
 def set_epc_objectives(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
-    Set the cost of a year's EPC investment and slots, at the step's weight.
+    Set the cost of a block's EPC investment and slots, at the weight of its gap.
 
     A unit of capacity added costs Z, and a slot of tier q of J the adder Y q / J, of
-    the tier slope Y, both shares of capital a year over the step ending at the
-    block's date, here in the sector's unit F_g (``_epc``).
+    the tier slope Y, both shares of capital a year over the block's gap, here in the
+    sector's unit F_g (``_epc``).
 
     Parameters
     ----------
@@ -102,14 +102,14 @@ def set_epc_objectives(alg: BunkerAlgorithm, block: DateBlock) -> None:
 
         for tier in range(tiers):
             adder = tier_slope * tier / tiers
-            set_step_cost(alg, block, block.epc_slots[name, tier], adder * layout.unit)
+            set_gap_cost(alg, block, block.epc_slots[name, tier], adder * layout.unit)
 
         investment = block.epc_investment.get(name)
         if investment is None:
             continue
 
         cost = expectation.epc_investment_cost[block.idx]
-        set_step_cost(alg, block, investment, cost * layout.unit)
+        set_gap_cost(alg, block, investment, cost * layout.unit)
 
 
 def set_order_objectives(alg: BunkerAlgorithm) -> None:
@@ -117,8 +117,8 @@ def set_order_objectives(alg: BunkerAlgorithm) -> None:
     Set the objective coefficient of each order and site order: its capital charge.
 
     An order of plant type u at step h is charged the levelized capital cost of a
-    plant decided then on the capacity of each year j it runs in the LP, weighted by
-    the year, C_{u,h} = \kappa_{u,h} \sum_j \omega_j \theta_{u,h}(j), per t/year
+    plant decided then on the capacity running at each held date j, weighted by the
+    period of j, C_{u,h} = \kappa_{u,h} \sum_j \omega_j \theta_{u,h}(j), per t/year
     ordered, and its site order in tier \ell the capital beyond it,
     (m_{u,\ell} - 1) C_{u,h} (``_orders``).
 
@@ -140,7 +140,8 @@ def set_order_objectives(alg: BunkerAlgorithm) -> None:
                 shares = expectation.order_running_share[ordered_at.idx]
 
                 charge = sum(
-                    year.weight * shares[year.idx] * capital_cost for year in alg.blocks
+                    running.period_weight * shares[running.idx] * capital_cost
+                    for running in alg.blocks
                 )
                 alg.model.set_cost(order, charge)
 
@@ -162,12 +163,12 @@ def set_regulation_objectives(alg: BunkerAlgorithm, block: DateBlock) -> None:
     for r, v in block.regulation_rhs_individual:
         cost = alg.regulations[r].expectation.remedial_cost[block.idx]
         remedial_factor = block.remedial_factor_individual[r, v]
-        set_annual_cost(alg, block, remedial_factor, cost)
+        set_period_cost(alg, block, remedial_factor, cost)
 
     for r in block.regulation_rhs_flexibility:
         cost = alg.regulations[r].expectation.remedial_cost[block.idx]
         remedial_factor = block.remedial_factor_flexibility[r]
-        set_annual_cost(alg, block, remedial_factor, cost)
+        set_period_cost(alg, block, remedial_factor, cost)
 
 
 def _set_bunker_costs(alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel) -> None:
@@ -189,7 +190,7 @@ def _set_bunker_costs(alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel) ->
             charge = calculate_port_charge(port, fuel, block.idx)
             cost = charge + calculate_levy_cost(port, v, f, block.idx)
 
-            set_annual_cost(alg, block, block.bunker[key], cost)
+            set_period_cost(alg, block, block.bunker[key], cost)
 
             # a zero or negative price on a liquid-market fuel the port can supply is
             # typically unintended
@@ -218,7 +219,7 @@ def _set_shore_power_costs(
         costs = calculate_shore_power_costs(port, v, block.idx)
         total_cost = sum(costs.values())
 
-        set_annual_cost(alg, block, block.shore_power[v, p], total_cost)
+        set_period_cost(alg, block, block.shore_power[v, p], total_cost)
 
 
 def _set_moved_work_costs(
@@ -239,7 +240,7 @@ def _set_moved_work_costs(
     ship_years_added = subtract(moved.ship_years, 1.0) / DAYS_PER_YEAR
 
     for k, variable in moved.variables.items():
-        set_annual_cost(alg, block, variable, float(cost * ship_years_added[k]))
+        set_period_cost(alg, block, variable, float(cost * ship_years_added[k]))
 
 
 def _set_site_order_costs(

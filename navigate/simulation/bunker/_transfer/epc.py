@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from navigate.core.enum_ import BunkerScopeID
-from navigate.simulation.bunker._year_weights import get_step_dual
+from navigate.simulation.bunker._block_weights import get_gap_dual
 
 if TYPE_CHECKING:
     from navigate.simulation.bunker._date_block import DateBlock
@@ -19,11 +19,11 @@ if TYPE_CHECKING:
 
 def transfer_epc_sector(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
-    Transfer each producer's EPC investment and slot price at a year's step.
+    Transfer each producer's EPC investment and slot price at a block's step.
 
     Every producer with an EPC sector gets both, an investment of 0 and no price
     where its sector has no columns at the step, so no earlier projection's is left;
-    those of the time step's own year are committed (``commit_epc_capacity``). The
+    those of the time step's own date are committed (``commit_epc_capacity``). The
     price of the slots an order takes, a share of its capital, is
     \Pi = -\Delta \pi / \Omega, of the dual \pi of the slot row (``_epc``). An
     investment below the solver's tolerance is none. Only the expected scope orders.
@@ -53,11 +53,11 @@ def transfer_epc_sector(alg: BunkerAlgorithm, block: DateBlock) -> None:
             continue
 
         unit = alg.epc_layouts[name].unit
-        dual = get_step_dual(alg, block, slot)
+        dual = get_gap_dual(alg, block, slot)
 
         investment = block.epc_investment.get(name)
         value = 0.0 if investment is None else alg.model.value(investment)
         added = 0.0 if value < tolerance else value
 
         expectation.epc_investment[block.idx] = added * unit
-        expectation.epc_slot_price[block.idx] = -block.step_length * dual / unit
+        expectation.epc_slot_price[block.idx] = -block.gap * dual / unit

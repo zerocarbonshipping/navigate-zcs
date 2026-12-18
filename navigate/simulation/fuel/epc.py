@@ -2,34 +2,35 @@
 # SPDX-License-Identifier: Apache-2.0
 
 r"""
-A producer's EPC sector: its costs, its decay over each step and its capacity.
+A producer's EPC sector: its costs, its decay over each gap and its capacity.
 
 A producer with a finite, positive EpcCapacity has an EPC sector, the firms that
 engineer and build its plants. Its capacity is the capital of the plants it can
-deliver a year, which the plants ordered at a step take as slots over the step, at
-a price rising with the share of the capacity they use (``bunker/_epc``). Each year
-the capacity loses \phi^0 of itself and, of an idle share g of it, a further
+deliver a year, which the plants ordered at a held date of the expected bunkering
+take as slots over its gap (``HeldDates`` in navigate.util), at a price rising with
+the share of the capacity they use (``bunker/_epc``). Each year the capacity loses
+\phi^0 of itself and, of an idle share g of it, a further
 
     \Phi(g) = \sum_\sigma \phi_\sigma \min(X_\sigma, (g - X_{<\sigma})^+)
 
 with X_\sigma the share of capacity of idle band \sigma, X_{<\sigma} that of the
 bands before it, and \phi_\sigma its rate, which never falls from band to band.
-Over a step of \Delta years the capacity keeps \beta = (1 - \phi^0)^\Delta of itself
+Over a gap of \Delta years the capacity keeps \beta = (1 - \phi^0)^\Delta of itself
 with nothing idle and (1 - \phi^0 - \Phi(1))^\Delta fully idle, and in between
 loses \Lambda_\sigma = \phi_\sigma s(\Delta) for each unit of band \sigma it holds
-idle over the step, with the secant
+idle over the gap, with the secant
 
     s(\Delta) = [(1 - \phi^0)^\Delta - (1 - \phi^0 - \Phi(1))^\Delta] / \Phi(1)
 
-so that the rule is exact for a step of a year and for a step fully used or fully
+so that the rule is exact for a gap of a year and for a gap fully used or fully
 idle. The sector adds capacity at Z per unit a year, and the slots of utilization
 tier q of J cost Y q / J; both are calibrated once, at the first step, from the
 margin m, the normal utilization u, the idle share there g = 1 - u, the decay and
 the discount rate r.
 
-The step's commitment writes the capacity at the next step by the same rule, from
-the capital of the plants committed and the investment the expected bunkering
-foresaw for the step.
+The step's commitment writes the capacity at the next step by the same rule, over
+the time step, the gap of the step's own date, from the capital of the plants
+committed and the investment the expected bunkering foresaw for the step.
 """
 
 from __future__ import annotations
@@ -38,19 +39,18 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from navigate.util import calculate_kept_fraction, divide_nonzero, step_lengths
+from navigate.util import calculate_kept_fraction, divide_nonzero
 
 if TYPE_CHECKING:
     from navigate.core.epc_sector import EpcSector
     from navigate.core.nodes.producer import Producer
+    from navigate.util import HeldDates
     from navigate.util.types_ import FloatArray
 
 
-def initialize_epc_sector(
-    producer: Producer, timeline: FloatArray, discount_rate: float
-) -> None:
+def initialize_epc_sector(producer: Producer, discount_rate: float) -> None:
     """
-    Write the producer's EPC capacity and, with a sector, its costs and decay per step.
+    Write the producer's EPC capacity and, with a sector, its costs per step.
 
     The capacity at every step is the EpcCapacity, as nothing decays before the first
     step that orders: INF without a sector, and 0 where no plant may be ordered.
@@ -59,8 +59,6 @@ def initialize_epc_sector(
     ----------
     producer
         The producer.
-    timeline
-        Simulation timeline, in years.
     discount_rate
         Rate per year the expected bunkering discounts later years at.
     """
@@ -76,19 +74,40 @@ def initialize_epc_sector(
     expectation.epc_investment_cost[:] = cost
     expectation.epc_tier_slope[:] = tier_slope
 
-    lengths = step_lengths(timeline)
-    expectation.epc_kept[:] = calculate_kept_fraction(1.0 - sector.decay, lengths)
+
+def calculate_epc_decay(producer: Producer, held: HeldDates) -> None:
+    """
+    Calculate the decay of the producer's EPC sector over the gap of each held date.
+
+    The time step's commitment decays the capacity over the gap of the step's own
+    date (``commit_epc_capacity``).
+
+    Parameters
+    ----------
+    producer
+        The producer.
+    held
+        The dates the expected bunkering holds, the time-step's first.
+    """
+    expectation = producer.expectation
+    sector = producer.epc_sector
+
+    if sector is None:
+        return
+
+    kept = calculate_kept_fraction(1.0 - sector.decay, held.gaps)
+    expectation.epc_kept[held.steps] = kept
 
     # the secant divides by the loss of a fully idle year, and without one no band
     # loses anything idle
     if sector.full_idle_loss == 0.0:
         return
 
-    secants = _calculate_secants(sector, lengths)
+    secants = _calculate_secants(sector, held.gaps)
     band_losses = zip(expectation.epc_idle_loss, sector.idle_decays, strict=True)
 
     for loss, rate in band_losses:
-        loss[:] = rate * secants
+        loss[held.steps] = rate * secants
 
 
 def _calibrate_epc_costs(
@@ -166,9 +185,9 @@ def _calculate_idle_loss(sector: EpcSector, idle: float) -> float:
     return float(np.dot(sector.idle_decays, sector.split_idle(idle)))
 
 
-def _calculate_secants(sector: EpcSector, lengths: FloatArray) -> FloatArray:
+def _calculate_secants(sector: EpcSector, gaps: FloatArray) -> FloatArray:
     r"""
-    Return the years of idle loss steps of given lengths count, exact over a year.
+    Return the secant s(\Delta) of each gap, the years of idle loss it counts.
 
     Only for a sector whose idle bands lose capacity, as the secant divides by the
     loss of a fully idle year, \Phi(1).
@@ -177,13 +196,13 @@ def _calculate_secants(sector: EpcSector, lengths: FloatArray) -> FloatArray:
     ----------
     sector
         The producer's EPC inputs.
-    lengths
-        Length \Delta of each step, in years.
+    gaps
+        The gaps, \Delta, in years.
 
     Returns
     -------
     FloatArray
-        The secant s(\Delta) of each step, in years.
+        The secant s(\Delta) of each gap, in years.
     """
     full_loss = sector.full_idle_loss
 
@@ -192,8 +211,8 @@ def _calculate_secants(sector: EpcSector, lengths: FloatArray) -> FloatArray:
     kept_used = 1.0 - sector.decay
     kept_idle = max(kept_used - full_loss, 0.0)
 
-    used = calculate_kept_fraction(kept_used, lengths)
-    idle = calculate_kept_fraction(kept_idle, lengths)
+    used = calculate_kept_fraction(kept_used, gaps)
+    idle = calculate_kept_fraction(kept_idle, gaps)
 
     secants: FloatArray = (used - idle) / full_loss
     return secants

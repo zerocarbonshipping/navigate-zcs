@@ -63,10 +63,12 @@ from navigate.simulation.fleet import (
     warn_negative_bookings,
 )
 from navigate.simulation.fuel import (
+    calculate_epc_decay,
     calculate_export_expectations,
     calculate_feed_availability,
     calculate_fuel_markets,
     calculate_fuels_on_sale,
+    calculate_order_profiles,
     calculate_plant_logistics_expectations,
     calculate_plant_production_expectations,
     calculate_port_expectations,
@@ -591,18 +593,20 @@ class Simulation:
         """
         Evolve the fleets and producers by one time step on the expected bunkering.
 
-        The expected bunkering runs from this step to the end of the horizon first,
+        The expected bunkering runs over dates from this step to the horizon first,
         choosing the speeds of the speed-managed vessels with their fuel and the
         plants the producers order; the fleets' technology, speeds and composition
         then evolve on the fuel demand and prices it foresees, and the producers
         commit the plants it ordered at the step.
         """
-        # the fleets' expectations and the fuel markets are calculated before the
-        # expected bunkering, so that vessels allowed in the current time step have a
-        # non-zero count, and the markets hold the plants the producers can still
-        # order from this step on, beside those the step's events leave in place
+        # the fleets' expectations, the fuel markets and what the producers can order
+        # are calculated before the expected bunkering, so that vessels allowed in the
+        # current time step have a non-zero count, the markets hold the plants the
+        # step's events leave in place, and each order at a date the LP holds has what
+        # its plants run and cost
         self._calculate_fleet_evolution_expectations()
         self._calculate_fuel_markets(evolution_pending=True)
+        self._calculate_order_expectations()
 
         # the speed bins lie around the operating point the step starts at
         self._calculate_speed_bins()
@@ -699,6 +703,20 @@ class Simulation:
             evolution_pending=evolution_pending,
         )
 
+    @timed(TimingID.PRODUCER_EVOLUTION)
+    def _calculate_order_expectations(self) -> None:
+        """
+        Calculate the plants the producers can order in the expected bunkering.
+
+        What the plants ordered at each date it holds run and cost, and the decay of
+        the EPC sectors that build them, follow from the gap the date stands for.
+        """
+        held = self._bunker_expected.get_held_dates(self._idx)
+
+        for producer in self.nodes.producers.values():
+            calculate_order_profiles(producer, self.timeline, held)
+            calculate_epc_decay(producer, held)
+
     def _prepare_bunkering(self, bunker: BunkerAlgorithm) -> None:
         """
         Calculate the inputs of a bunkering run and verify the vessels it admits.
@@ -718,8 +736,12 @@ class Simulation:
         self._verify_power_capacity(bunker)
 
     def _book_energy(self, bunker: BunkerAlgorithm) -> None:
-        steps = bunker.get_steps(self._idx)
-        book_energy(self.nodes.fleets, self._speed_limits, steps)
+        # the booking lays out its operations over a contiguous range of steps, so the
+        # expected scope books every date to the horizon, held by its LP or not
+        is_existing = bunker.scope == BunkerScopeID.EXISTING
+        stop = self._idx + 1 if is_existing else self.timeline.size
+
+        book_energy(self.nodes.fleets, self._speed_limits, range(self._idx, stop))
 
     def _calculate_vessel_shore_power_limits(self) -> None:
         calculate_vessel_shore_power_limits(self.nodes.fleets, self._idx)
@@ -741,7 +763,7 @@ class Simulation:
         verify_power_capacity(vessels, self._idx)
 
     def _perform_expected_bunkering(self) -> None:
-        """Run the expected bunkering of every year from this step to the horizon."""
+        """Run the expected bunkering of the dates it holds from this step on."""
         bunker = self._bunker_expected
 
         for vessel in self.nodes.vessels.values():
@@ -752,10 +774,10 @@ class Simulation:
 
     def _perform_bunkering(self, bunker: BunkerAlgorithm) -> None:
         """
-        Build, solve and transfer the bunkering LP of this step, over all its years.
+        Build, solve and transfer the bunkering LP of this step, over all its blocks.
 
         The LP is solved again where the threshold adjustment rewrote the regulation
-        inputs of any of its years after the first solve.
+        inputs of any of its blocks after the first solve.
         """
         bunker.build(self._idx)
         bunker.solve()
@@ -780,7 +802,7 @@ class Simulation:
 
     @timed(TimingID.POLICY)
     def _adjust_regulation_thresholds(self, blocks: list[DateBlock]) -> list[DateBlock]:
-        """Adjust each year's thresholds to its solution; return the years adjusted."""
+        """Adjust each block's thresholds to its solution; return those adjusted."""
         adjusted: list[DateBlock] = []
 
         for block in blocks:
@@ -796,7 +818,7 @@ class Simulation:
     @timed(TimingID.POLICY)
     def _settle_regulations(self, bunker: BunkerAlgorithm) -> None:
         """
-        Settle the regulations on each year of the bunkering LP just solved.
+        Settle the regulations on each block of the bunkering LP just solved.
 
         The existing scope settles compliance first; both scopes settle the
         individual remedial expenses and the flexibility markets.
