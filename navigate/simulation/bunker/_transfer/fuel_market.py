@@ -11,11 +11,11 @@ from navigate.core.enum_ import BunkerScopeID
 from navigate.util import calculate_total_tolerance, subtract
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_fuel_market(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def transfer_fuel_market(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Transfer the supply and the bunkering limits the vessels left spare.
 
@@ -28,7 +28,7 @@ def transfer_fuel_market(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     if alg.scope != BunkerScopeID.EXISTING:
         return
@@ -37,7 +37,7 @@ def transfer_fuel_market(alg: BunkerAlgorithm, block: YearBlock) -> None:
     _transfer_spare_bunkering_limits(alg, block)
 
 
-def _transfer_spare_supply(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def _transfer_spare_supply(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Write the supply of each fuel from producers the vessels left unbunkered.
 
@@ -66,7 +66,7 @@ def _transfer_spare_supply(alg: BunkerAlgorithm, block: YearBlock) -> None:
         fuel.expectation.spare_supply[block.idx] = max(float(spare), 0.0)
 
 
-def _transfer_spare_bunkering_limits(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def _transfer_spare_bunkering_limits(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Write what the vessels left of each port's finite bunkering limit of a fuel.
 

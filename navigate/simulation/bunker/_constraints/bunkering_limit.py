@@ -12,11 +12,11 @@ from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.core.nodes.port import Port
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_bunkering_limit_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def add_bunkering_limit_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Add the constraints that what the vessels bunker at a port fits its limit.
 
@@ -37,7 +37,7 @@ def add_bunkering_limit_constraints(alg: BunkerAlgorithm, block: YearBlock) -> N
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     rows = block.bunkering_limit
     model = alg.model

@@ -15,12 +15,12 @@ from navigate.util import DAYS_PER_YEAR, calculate_total_tolerance, subtract
 
 if TYPE_CHECKING:
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
 
-def transfer_moved_work_shares(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def transfer_moved_work_shares(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Transfer the share of each vessel type's work the LP moved to each speed bin.
 
@@ -43,7 +43,7 @@ def transfer_moved_work_shares(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     idx = block.idx
 
@@ -54,7 +54,7 @@ def transfer_moved_work_shares(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
 
 def _calculate_shares(
-    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+    alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel
 ) -> FloatArray:
     """
     Calculate the share of a vessel type's work the LP moved to each of its bins.
@@ -74,7 +74,7 @@ def _calculate_shares(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel type whose shares are calculated.
 

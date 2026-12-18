@@ -84,8 +84,8 @@ if TYPE_CHECKING:
     from navigate.core.epc_sector import EpcSector
     from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.producer import Producer
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Terms
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
@@ -159,7 +159,7 @@ def lay_out_epc_sectors(alg: BunkerAlgorithm, steps: range) -> dict[str, EpcLayo
 
 
 def iterate_epc_sectors(
-    alg: BunkerAlgorithm, block: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock
 ) -> Iterator[tuple[Producer, EpcLayout]]:
     """
     Walk each producer whose EPC sector has columns at a year's step, with its layout.
@@ -169,7 +169,7 @@ def iterate_epc_sectors(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
 
     Yields
     ------
@@ -202,7 +202,7 @@ def calculate_capital_intensity(plant: Plant, idx: int) -> float:
 
 
 def list_capacity_terms(
-    block: YearBlock, producer: Producer, layout: EpcLayout, coefficient: float
+    block: DateBlock, producer: Producer, layout: EpcLayout, coefficient: float
 ) -> tuple[Terms, float]:
     """
     List a coefficient times a producer's EPC capacity at a year's step, as row terms.
@@ -213,7 +213,7 @@ def list_capacity_terms(
     Parameters
     ----------
     block
-        The year block.
+        The date block.
     producer
         The producer.
     layout

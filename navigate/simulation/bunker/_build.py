@@ -13,8 +13,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from navigate.core.nodes.route import Route
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Constraint, Sense, Variable
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 # a part of an LP element's key: a node name, a stop or tier index or an energy demand
@@ -61,7 +61,7 @@ class ElementName(NamedTuple):
 
 def add_variable[K: _ElementKey](
     alg: BunkerAlgorithm,
-    block: YearBlock,
+    block: DateBlock,
     container: dict[K, Variable],
     key: K,
     family: str,
@@ -77,7 +77,7 @@ def add_variable[K: _ElementKey](
     alg
         The algorithm instance.
     block
-        Year block the variable belongs to.
+        Date block the variable belongs to.
     container
         Variable dict of the family on the block (e.g. ``block.bunker``).
     key
@@ -96,7 +96,7 @@ def add_variable[K: _ElementKey](
 
 def add_constraint[K: _ElementKey](
     alg: BunkerAlgorithm,
-    block: YearBlock,
+    block: DateBlock,
     container: dict[K, Constraint],
     key: K,
     sense: Sense,
@@ -111,7 +111,7 @@ def add_constraint[K: _ElementKey](
     alg
         The algorithm instance.
     block
-        Year block the constraint belongs to.
+        Date block the constraint belongs to.
     container
         Constraint dict of the family on the block (e.g. ``block.tank_capacity``).
     key

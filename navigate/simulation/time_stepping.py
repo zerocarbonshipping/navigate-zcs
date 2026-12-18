@@ -23,7 +23,7 @@ from navigate.core import (
 from navigate.core.enum_ import BunkerScopeID, TimingID
 from navigate.core.results import GlobalResults, ResultsContext
 from navigate.exceptions import DeckError
-from navigate.simulation.bunker import BunkerAlgorithm, YearBlock, select_backend
+from navigate.simulation.bunker import BunkerAlgorithm, DateBlock, select_backend
 from navigate.simulation.fleet import (
     apply_speed_decisions,
     assign_vessels_to_fleets,
@@ -779,9 +779,9 @@ class Simulation:
         warn_negative_bookings(self.nodes.fleets, dates, bunker.scope, bunker.date)
 
     @timed(TimingID.POLICY)
-    def _adjust_regulation_thresholds(self, blocks: list[YearBlock]) -> list[YearBlock]:
+    def _adjust_regulation_thresholds(self, blocks: list[DateBlock]) -> list[DateBlock]:
         """Adjust each year's thresholds to its solution; return the years adjusted."""
-        adjusted: list[YearBlock] = []
+        adjusted: list[DateBlock] = []
 
         for block in blocks:
             is_adjusted = calculate_adjusted_regulation_thresholds(

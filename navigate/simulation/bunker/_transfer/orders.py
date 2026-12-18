@@ -11,11 +11,11 @@ from navigate.core.enum_ import BunkerScopeID
 
 if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_orders(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def transfer_orders(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Transfer the capacity each producer orders of each plant type at a year's step.
 
@@ -30,7 +30,7 @@ def transfer_orders(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     if alg.scope != BunkerScopeID.EXPECTED:
         return
@@ -54,7 +54,7 @@ def transfer_orders(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
 def _list_site_orders(
     alg: BunkerAlgorithm,
-    block: YearBlock,
+    block: DateBlock,
     key: tuple[str, str],
     plant: Plant,
     capacity: float,
@@ -67,7 +67,7 @@ def _list_site_orders(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     key
         Producer and plant type of the order.
     plant

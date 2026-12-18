@@ -29,14 +29,14 @@ from navigate.util import DAYS_PER_YEAR, subtract
 if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 logger = logging.getLogger(__name__)
 
 
 def set_vessel_objectives(
-    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+    alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel
 ) -> None:
     """
     Set the objective coefficients of a vessel's variables.
@@ -46,7 +46,7 @@ def set_vessel_objectives(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose objective coefficients are set.
     """
@@ -55,7 +55,7 @@ def set_vessel_objectives(
     _set_moved_work_costs(alg, block, vessel)
 
 
-def set_market_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def set_market_objectives(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Set the objective coefficients of the fuel markets' supply and output variables.
 
@@ -67,7 +67,7 @@ def set_market_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     for (f, k), supply in block.supply.items():
         costs = alg.produced_fuels[f].expectation.supply_cost[block.idx]
@@ -79,7 +79,7 @@ def set_market_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
         set_annual_cost(alg, block, block.output[running.output_key], cost)
 
 
-def set_epc_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def set_epc_objectives(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Set the cost of a year's EPC investment and slots, at the step's weight.
 
@@ -92,7 +92,7 @@ def set_epc_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     for producer, layout in iterate_epc_sectors(alg, block):
         name = producer.name
@@ -125,7 +125,7 @@ def set_order_objectives(alg: BunkerAlgorithm) -> None:
     Parameters
     ----------
     alg
-        The algorithm instance, every year block built.
+        The algorithm instance, every date block built.
     """
     for ordered_at in alg.blocks:
         for producer in alg.producers.values():
@@ -148,7 +148,7 @@ def set_order_objectives(alg: BunkerAlgorithm) -> None:
                     _set_site_order_costs(alg, ordered_at, key, plant, charge)
 
 
-def set_regulation_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def set_regulation_objectives(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Set the objective coefficients of the regulations' remedial factors.
 
@@ -157,7 +157,7 @@ def set_regulation_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     for r, v in block.regulation_rhs_individual:
         cost = alg.regulations[r].expectation.remedial_cost[block.idx]
@@ -170,7 +170,7 @@ def set_regulation_objectives(alg: BunkerAlgorithm, block: YearBlock) -> None:
         set_annual_cost(alg, block, remedial_factor, cost)
 
 
-def _set_bunker_costs(alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel) -> None:
+def _set_bunker_costs(alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel) -> None:
     """
     Set each bunker variable's cost: what the port and levies charge a ton.
 
@@ -206,7 +206,7 @@ def _set_bunker_costs(alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel) ->
 
 
 def _set_shore_power_costs(
-    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+    alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel
 ) -> None:
     """Set each shore-power variable's cost: the cost per GJ."""
     v = vessel.name
@@ -222,7 +222,7 @@ def _set_shore_power_costs(
 
 
 def _set_moved_work_costs(
-    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+    alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel
 ) -> None:
     """
     Set each moved-work variable's cost: the ship-years it adds.
@@ -244,7 +244,7 @@ def _set_moved_work_costs(
 
 def _set_site_order_costs(
     alg: BunkerAlgorithm,
-    block: YearBlock,
+    block: DateBlock,
     key: tuple[str, str],
     plant: Plant,
     charge: float,
@@ -257,7 +257,7 @@ def _set_site_order_costs(
     alg
         The algorithm instance.
     block
-        Year block of the step ordered at.
+        Date block of the step ordered at.
     key
         Producer and plant type of the order.
     plant

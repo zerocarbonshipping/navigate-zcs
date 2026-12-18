@@ -12,11 +12,11 @@ from navigate.simulation.bunker._costs import calculate_shore_power_costs
 from navigate.simulation.bunker._vessel_totals import get_vessel_value
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_shore_power(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def transfer_shore_power(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Transfer the shore-power solution to the vessel expectations or results.
 
@@ -29,7 +29,7 @@ def transfer_shore_power(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     if alg.scope == BunkerScopeID.EXISTING:
         _transfer_existing(alg, block)
@@ -37,7 +37,7 @@ def transfer_shore_power(alg: BunkerAlgorithm, block: YearBlock) -> None:
         _transfer_expected(alg, block)
 
 
-def _transfer_existing(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def _transfer_existing(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """Write the shore-power energy, expenses, emissions and levies to the results."""
     idx = block.idx
 
@@ -75,7 +75,7 @@ def _transfer_existing(alg: BunkerAlgorithm, block: YearBlock) -> None:
                 results.levy_units[levy.name][idx] += collected / rate
 
 
-def _transfer_expected(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def _transfer_expected(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """Add the shore-power energy and expenses to the expectations."""
     idx = block.idx
 

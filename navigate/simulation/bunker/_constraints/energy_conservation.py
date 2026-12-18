@@ -17,14 +17,14 @@ from navigate.simulation.bunker._moved_work import (
 if TYPE_CHECKING:
     from navigate.core.nodes.converter import Converter
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._moved_work import MovedWork
     from navigate.simulation.bunker._solver import Constraint, Model
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 def add_energy_conservation_constraints(
-    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+    alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel
 ) -> None:
     r"""
     Add the constraints that converter fuel spend covers each energy demand.
@@ -58,7 +58,7 @@ def add_energy_conservation_constraints(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose constraints are added.
     """
@@ -81,7 +81,7 @@ def add_energy_conservation_constraints(
 
 def _add_sea_rows(
     alg: BunkerAlgorithm,
-    block: YearBlock,
+    block: DateBlock,
     vessel: Vessel,
     demand_type: EnergyDemandID,
     legs: tuple[tuple[int, int], ...],
@@ -94,7 +94,7 @@ def _add_sea_rows(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose constraints are added.
     demand_type
@@ -130,7 +130,7 @@ def _add_sea_rows(
 
 def _add_port_rows(
     alg: BunkerAlgorithm,
-    block: YearBlock,
+    block: DateBlock,
     vessel: Vessel,
     demand_type: EnergyDemandID,
     stops: range,
@@ -143,7 +143,7 @@ def _add_port_rows(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose constraints are added.
     demand_type
@@ -207,7 +207,7 @@ def _set_bounds(
 
 
 def _set_moved_work_terms(
-    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel, moved: MovedWork
+    alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel, moved: MovedWork
 ) -> None:
     """
     Set the moved work's terms in a vessel type's energy-conservation rows.
@@ -220,7 +220,7 @@ def _set_moved_work_terms(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose rows the terms are set in.
     moved

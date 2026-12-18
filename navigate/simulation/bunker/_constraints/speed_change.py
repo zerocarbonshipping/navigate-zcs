@@ -15,14 +15,14 @@ from navigate.util import DAYS_PER_YEAR
 if TYPE_CHECKING:
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Terms
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
 
 def add_speed_change_constraints(
-    alg: BunkerAlgorithm, previous: YearBlock, block: YearBlock
+    alg: BunkerAlgorithm, previous: DateBlock, block: DateBlock
 ) -> None:
     r"""
     Add the constraints that hold a year's speed within its limit of the year before.
@@ -60,9 +60,9 @@ def add_speed_change_constraints(
     alg
         The algorithm instance.
     previous
-        The year block before.
+        The date block before.
     block
-        The later year block.
+        The later date block.
     """
     model = alg.model
     date = alg.timeline[block.idx]
@@ -92,7 +92,7 @@ def add_speed_change_constraints(
                 model.set_coefficient(constraint, variable, coefficient)
 
 
-def _list_speed_terms(previous: YearBlock, block: YearBlock, vessel: Vessel) -> Terms:
+def _list_speed_terms(previous: DateBlock, block: DateBlock, vessel: Vessel) -> Terms:
     """List the moved work of a year, and of the year before at the year's count."""
     # a year may sail every bin the year before may, so where it can move no work,
     # neither can the year before

@@ -12,8 +12,8 @@ from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Terms
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
@@ -35,7 +35,7 @@ def add_site_capacity_constraints(alg: BunkerAlgorithm) -> None:
     Parameters
     ----------
     alg
-        The algorithm instance, every year block built.
+        The algorithm instance, every date block built.
     """
     first = alg.blocks[0]
     rows = first.site_capacity
@@ -64,7 +64,7 @@ def add_site_capacity_constraints(alg: BunkerAlgorithm) -> None:
 
 
 def _list_site_terms(
-    blocks: list[YearBlock], plant: Plant, key: tuple[str, str, int]
+    blocks: list[DateBlock], plant: Plant, key: tuple[str, str, int]
 ) -> Terms:
     """List each site order of a plant type in a tier, with its nameplate per t/year."""
     expectation = plant.expectation

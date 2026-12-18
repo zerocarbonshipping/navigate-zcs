@@ -4,7 +4,7 @@
 r"""
 Weigh the years of the bunkering LP by their discount to the time step it runs at.
 
-A year block holds the annual rates of its year: its costs, right-hand sides and
+A date block holds the annual rates of its year: its costs, right-hand sides and
 the duals of its rows are per year. The objective adds each year's costs times the
 block's weight, the sum of the discount factors of the years its date stands for,
 
@@ -40,8 +40,8 @@ import numpy as np
 from navigate.util import step_lengths
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Constraint, Variable
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
@@ -103,7 +103,7 @@ def calculate_step_weights(timeline: FloatArray, idx: int, rate: float) -> Float
 
 
 def set_annual_cost(
-    alg: BunkerAlgorithm, block: YearBlock, variable: Variable, cost: float
+    alg: BunkerAlgorithm, block: DateBlock, variable: Variable, cost: float
 ) -> None:
     """
     Set a variable's objective coefficient to its annual cost, weighted by its year.
@@ -113,7 +113,7 @@ def set_annual_cost(
     alg
         The algorithm instance.
     block
-        Year block the variable belongs to.
+        Date block the variable belongs to.
     variable
         Variable whose cost is set.
     cost
@@ -123,7 +123,7 @@ def set_annual_cost(
 
 
 def set_step_cost(
-    alg: BunkerAlgorithm, block: YearBlock, variable: Variable, cost: float
+    alg: BunkerAlgorithm, block: DateBlock, variable: Variable, cost: float
 ) -> None:
     """
     Set a variable's objective coefficient to its cost a year, weighted by its step.
@@ -133,7 +133,7 @@ def set_step_cost(
     alg
         The algorithm instance.
     block
-        Year block the variable belongs to.
+        Date block the variable belongs to.
     variable
         Variable whose cost is set.
     cost
@@ -144,7 +144,7 @@ def set_step_cost(
 
 
 def get_annual_dual(
-    alg: BunkerAlgorithm, block: YearBlock, constraint: Constraint
+    alg: BunkerAlgorithm, block: DateBlock, constraint: Constraint
 ) -> float:
     """
     Return the dual of a row at the last solution, per unit of its year's rates.
@@ -154,7 +154,7 @@ def get_annual_dual(
     alg
         The algorithm instance, solved.
     block
-        Year block the row belongs to.
+        Date block the row belongs to.
     constraint
         The row.
 
@@ -167,7 +167,7 @@ def get_annual_dual(
 
 
 def get_step_dual(
-    alg: BunkerAlgorithm, block: YearBlock, constraint: Constraint
+    alg: BunkerAlgorithm, block: DateBlock, constraint: Constraint
 ) -> float:
     """
     Return the dual of a row at the last solution, per unit a year over its step.
@@ -177,7 +177,7 @@ def get_step_dual(
     alg
         The algorithm instance, solved.
     block
-        Year block the row belongs to.
+        Date block the row belongs to.
     constraint
         The row.
 

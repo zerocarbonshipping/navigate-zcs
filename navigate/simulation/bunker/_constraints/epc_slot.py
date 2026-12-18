@@ -16,13 +16,13 @@ from navigate.simulation.bunker._solver import set_row
 
 if TYPE_CHECKING:
     from navigate.core.nodes.producer import Producer
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._epc import EpcLayout
     from navigate.simulation.bunker._solver import Terms
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_epc_slot_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def add_epc_slot_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Add the rows that make the capital a producer orders at a step take its EPC slots.
 
@@ -41,7 +41,7 @@ def add_epc_slot_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     rows = block.epc_slot
     length = block.step_length
@@ -57,7 +57,7 @@ def add_epc_slot_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
         set_row(alg.model, constraint, terms, 0.0)
 
 
-def _list_order_terms(block: YearBlock, producer: Producer, layout: EpcLayout) -> Terms:
+def _list_order_terms(block: DateBlock, producer: Producer, layout: EpcLayout) -> Terms:
     """List each order of a producer at the block's step, with its capital per unit."""
     terms: Terms = []
 

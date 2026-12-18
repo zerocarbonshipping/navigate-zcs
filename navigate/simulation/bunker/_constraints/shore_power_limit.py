@@ -19,13 +19,13 @@ from navigate.simulation.bunker._moved_work import (
 if TYPE_CHECKING:
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
 
 def add_shore_power_limit_constraints(
-    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+    alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel
 ) -> None:
     r"""
     Add the constraints that the shore power drawn at each port fits its limit.
@@ -49,7 +49,7 @@ def add_shore_power_limit_constraints(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose constraints are added.
     """

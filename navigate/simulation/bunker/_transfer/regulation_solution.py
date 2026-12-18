@@ -12,11 +12,11 @@ from navigate.simulation.bunker._vessel_totals import get_vessel_value
 from navigate.simulation.bunker._year_weights import get_annual_dual
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_regulation_solution(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def transfer_regulation_solution(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Transfer the LP solution of each active regulation to its expectation.
 
@@ -36,7 +36,7 @@ def transfer_regulation_solution(alg: BunkerAlgorithm, block: YearBlock) -> None
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     idx = block.idx
 

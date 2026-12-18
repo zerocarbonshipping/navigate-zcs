@@ -59,8 +59,8 @@ if TYPE_CHECKING:
 
     from navigate.core.expectations.speed_bins import SpeedBins
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.util.types_ import FloatArray, FloatLike
 
 
@@ -97,14 +97,14 @@ def get_moved_bins(bins: SpeedBins, idx: int) -> list[int]:
     return bins_moved
 
 
-def get_moved_work(block: YearBlock, vessel: Vessel) -> MovedWork | None:
+def get_moved_work(block: DateBlock, vessel: Vessel) -> MovedWork | None:
     """
     Return the moved-work variables of a vessel type in a year, with its bins' t.
 
     Parameters
     ----------
     block
-        The year block.
+        The date block.
     vessel
         Vessel type in the block.
 

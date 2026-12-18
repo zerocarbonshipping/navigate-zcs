@@ -12,12 +12,12 @@ from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.core.nodes.producer import Producer
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Terms
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_feed_limit_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def add_feed_limit_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Add the constraints that the plants ordered use no more feed than is left.
 
@@ -37,7 +37,7 @@ def add_feed_limit_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     rows = block.feed_limit
     model = alg.model
@@ -62,7 +62,7 @@ def add_feed_limit_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
                 model.set_coefficient(constraint, order, coefficient)
 
 
-def _list_feed_terms(block: YearBlock, producer: Producer, feed_name: str) -> Terms:
+def _list_feed_terms(block: DateBlock, producer: Producer, feed_name: str) -> Terms:
     """List each running order of a producer using a feed, with the feed per t/year."""
     terms: Terms = []
 

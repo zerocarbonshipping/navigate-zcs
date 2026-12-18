@@ -67,8 +67,8 @@ import numpy as np
 if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.producer import Producer
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Variable
-    from navigate.simulation.bunker._year_block import YearBlock
 
 
 class RunningOrder(NamedTuple):
@@ -76,7 +76,7 @@ class RunningOrder(NamedTuple):
 
     producer: Producer
     plant: Plant
-    ordered_at: YearBlock
+    ordered_at: DateBlock
     order: Variable
     share: float
 
@@ -120,7 +120,7 @@ def is_orderable(producer: Producer, plant: Plant, idx: int) -> bool:
 
 
 def list_running_orders(
-    producers: dict[str, Producer], blocks: list[YearBlock], block: YearBlock
+    producers: dict[str, Producer], blocks: list[DateBlock], block: DateBlock
 ) -> list[RunningOrder]:
     """
     List the orders of a year's step and the steps before whose plants run in it.
@@ -130,10 +130,10 @@ def list_running_orders(
     producers
         All producers in the simulation.
     blocks
-        Year blocks whose orders are listed: those built so far, the year's own
+        Date blocks whose orders are listed: those built so far, the year's own
         last, as no order of a later step runs in the year.
     block
-        The year block.
+        The date block.
 
     Returns
     -------
