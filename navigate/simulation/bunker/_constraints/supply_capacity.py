@@ -10,11 +10,11 @@ from typing import TYPE_CHECKING
 from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_supply_capacity_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def add_supply_capacity_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Add the constraints that each tier of a fuel's supply fits its capacity.
 
@@ -31,7 +31,7 @@ def add_supply_capacity_constraints(alg: BunkerAlgorithm, block: YearBlock) -> N
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     rows = block.supply_capacity
     model = alg.model

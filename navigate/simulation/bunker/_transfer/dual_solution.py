@@ -22,8 +22,8 @@ from navigate.simulation.bunker._year_weights import get_annual_dual
 from navigate.util import calculate_total_tolerance, subtract
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Constraint
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
     from navigate.util.types_ import FloatArray
 
@@ -40,7 +40,7 @@ class EnergyRow:
     """
 
     constraint: Constraint
-    block: YearBlock
+    block: DateBlock
     count: float
     window: FloatArray
     prices: FloatArray
@@ -57,7 +57,7 @@ class RowSolution(NamedTuple):
 
 
 def calculate_row_solutions(
-    alg: BunkerAlgorithm, block: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock
 ) -> list[RowSolution]:
     """
     Calculate the energy the energy-conservation rows of a year need and deliver.
@@ -75,7 +75,7 @@ def calculate_row_solutions(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
 
     Returns
     -------
@@ -99,7 +99,7 @@ def calculate_row_solutions(
 
 
 def transfer_dual_solution(
-    alg: BunkerAlgorithm, block: YearBlock, solutions: list[RowSolution]
+    alg: BunkerAlgorithm, block: DateBlock, solutions: list[RowSolution]
 ) -> None:
     """
     Transfer the energy, shore-power and allowance prices, and the energy delivered.
@@ -132,7 +132,7 @@ def transfer_dual_solution(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     solutions
         The year's energy rows at the solution (``calculate_row_solutions``).
     """
@@ -162,7 +162,7 @@ def transfer_dual_solution(
 
 
 def transfer_overburned_energy(
-    alg: BunkerAlgorithm, block: YearBlock, solutions: list[RowSolution]
+    alg: BunkerAlgorithm, block: DateBlock, solutions: list[RowSolution]
 ) -> None:
     """
     Transfer the energy each vessel burnt above the need of its energy rows.
@@ -181,7 +181,7 @@ def transfer_overburned_energy(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     solutions
         The year's energy rows at the solution (``calculate_row_solutions``).
     """
@@ -197,14 +197,14 @@ def transfer_overburned_energy(
         row.overburned[idx] += float(overburned) / row.count
 
 
-def _list_energy_rows(block: YearBlock) -> list[EnergyRow]:
+def _list_energy_rows(block: DateBlock) -> list[EnergyRow]:
     """
     List the energy-conservation rows of a year, sea rows first.
 
     Parameters
     ----------
     block
-        The year block.
+        The date block.
 
     Returns
     -------
@@ -325,7 +325,7 @@ def _calculate_delivered(alg: BunkerAlgorithm, row: EnergyRow, need: float) -> f
     return need + float(excess)
 
 
-def _transfer_allowance_prices(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def _transfer_allowance_prices(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Transfer the allowance prices of a cargo-mile on each leg, actual and nominal.
 
@@ -351,7 +351,7 @@ def _transfer_allowance_prices(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     idx = block.idx
     rows = block.regulation_threshold_individual | block.pooled_term_definition

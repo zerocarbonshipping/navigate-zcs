@@ -11,11 +11,11 @@ from navigate.simulation.bunker._build import add_constraint
 
 if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_site_split_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def add_site_split_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Add the constraints that split an order over the site tiers of its plant type.
 
@@ -32,7 +32,7 @@ def add_site_split_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     for producer in alg.producers.values():
         for plant in producer.plants:
@@ -43,7 +43,7 @@ def add_site_split_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
 
 def _add_split_row(
-    alg: BunkerAlgorithm, block: YearBlock, key: tuple[str, str], plant: Plant
+    alg: BunkerAlgorithm, block: DateBlock, key: tuple[str, str], plant: Plant
 ) -> None:
     """Add the row that splits an order over the site tiers of its plant type."""
     model = alg.model

@@ -19,7 +19,7 @@ from navigate.simulation.bunker._year_weights import get_annual_dual
 if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.port import Port
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
@@ -80,7 +80,7 @@ def calculate_levy_cost(
 
 
 def calculate_bunker_prices(
-    alg: BunkerAlgorithm, block: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock
 ) -> dict[tuple[str, str], float]:
     """
     Calculate the price of a ton of each fuel at each port selling it, as the LP set it.
@@ -95,7 +95,7 @@ def calculate_bunker_prices(
     alg
         The algorithm instance, solved.
     block
-        The year block.
+        The date block.
 
     Returns
     -------

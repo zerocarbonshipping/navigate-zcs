@@ -23,12 +23,12 @@ if TYPE_CHECKING:
     from navigate.core.nodes.plant import Plant
     from navigate.core.nodes.producer import Producer
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 def add_vessel_variables(
-    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+    alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel
 ) -> None:
     """
     Add the LP variables of a vessel type, each the total of its vessels.
@@ -40,7 +40,7 @@ def add_vessel_variables(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose variables are added.
     """
@@ -85,7 +85,7 @@ def add_vessel_variables(
             add_variable(alg, block, block.moved_work, (v, k), "moved_work")
 
 
-def add_market_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def add_market_variables(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Add the supply, order and output variables of the fuel markets.
 
@@ -101,7 +101,7 @@ def add_market_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     for f, fuel in alg.produced_fuels.items():
         tiers = fuel.expectation.supply_capacity[block.idx].size
@@ -123,7 +123,7 @@ def add_market_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
         add_variable(alg, block, block.output, running.output_key, "output")
 
 
-def add_epc_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def add_epc_variables(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Add a year's EPC capacity, investment, slot and idle columns of each producer.
 
@@ -137,7 +137,7 @@ def add_epc_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     first = alg.blocks[0]
 
@@ -161,7 +161,7 @@ def add_epc_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
             add_variable(alg, block, block.epc_investment, name, "epc_investment")
 
 
-def add_regulation_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def add_regulation_variables(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Add the regulation variables.
 
@@ -175,7 +175,7 @@ def add_regulation_variables(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     individual = block.remedial_factor_individual
     flexibility = block.remedial_factor_flexibility
@@ -223,7 +223,7 @@ def _can_bunker(vessel: Vessel, p: int, f: str, idx: int) -> bool:
 
 
 def _add_order_variables(
-    alg: BunkerAlgorithm, block: YearBlock, producer: Producer, plant: Plant
+    alg: BunkerAlgorithm, block: DateBlock, producer: Producer, plant: Plant
 ) -> None:
     """Add the order of a plant type by a producer, with its site orders."""
     key = (producer.name, plant.name)

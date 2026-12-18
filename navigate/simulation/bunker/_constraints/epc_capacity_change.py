@@ -12,13 +12,13 @@ from navigate.simulation.bunker._epc import iterate_epc_sectors, list_capacity_t
 from navigate.simulation.bunker._solver import set_row
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Terms
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 def add_epc_capacity_change_constraints(
-    alg: BunkerAlgorithm, block: YearBlock, following: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock, following: DateBlock
 ) -> None:
     r"""
     Add the rows that carry each producer's EPC capacity from a step to the next.
@@ -41,9 +41,9 @@ def add_epc_capacity_change_constraints(
     alg
         The algorithm instance.
     block
-        The year block the rows belong to.
+        The date block the rows belong to.
     following
-        The year block after it, built.
+        The date block after it, built.
     """
     rows = block.epc_capacity_change
 

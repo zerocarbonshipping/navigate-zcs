@@ -15,12 +15,12 @@ from navigate.simulation.bunker._constraints._regulation_terms import (
 )
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 def add_regulation_threshold_flexibility_constraints(
-    alg: BunkerAlgorithm, block: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock
 ) -> None:
     r"""
     Add the constraints that hold the policed vessels to a FLEXIBLE pooled threshold.
@@ -60,7 +60,7 @@ def add_regulation_threshold_flexibility_constraints(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     rows = block.regulation_threshold_flexibility
     definitions = block.pooled_term_definition
@@ -75,7 +75,7 @@ def add_regulation_threshold_flexibility_constraints(
 
 
 def set_regulation_threshold_flexibility_rows(
-    alg: BunkerAlgorithm, block: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock
 ) -> None:
     """
     Set the right-hand side and coefficients of each FLEXIBLE pool's rows.
@@ -88,7 +88,7 @@ def set_regulation_threshold_flexibility_rows(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     rows = block.regulation_threshold_flexibility
     definitions = block.pooled_term_definition
@@ -122,7 +122,7 @@ def set_regulation_threshold_flexibility_rows(
 
 
 def is_pooled(
-    alg: BunkerAlgorithm, block: YearBlock, regulation_name: str, vessel_name: str
+    alg: BunkerAlgorithm, block: DateBlock, regulation_name: str, vessel_name: str
 ) -> bool:
     """
     Check whether a regulation pools a vessel in a year of the LP.
@@ -132,7 +132,7 @@ def is_pooled(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     regulation_name
         Name of the regulation.
     vessel_name
@@ -154,7 +154,7 @@ def is_pooled(
 
 
 def calculate_regulation_rhs_flexibility(
-    alg: BunkerAlgorithm, block: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock
 ) -> dict[str, float]:
     """
     Calculate the pooled right-hand sides of FLEXIBLE regulations in a year.
@@ -167,7 +167,7 @@ def calculate_regulation_rhs_flexibility(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
 
     Returns
     -------

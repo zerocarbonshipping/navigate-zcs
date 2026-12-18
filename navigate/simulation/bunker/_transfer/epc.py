@@ -13,11 +13,11 @@ from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.bunker._year_weights import get_step_dual
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def transfer_epc_sector(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def transfer_epc_sector(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Transfer each producer's EPC investment and slot price at a year's step.
 
@@ -33,7 +33,7 @@ def transfer_epc_sector(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     if alg.scope != BunkerScopeID.EXPECTED:
         return

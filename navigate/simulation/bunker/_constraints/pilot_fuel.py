@@ -12,12 +12,12 @@ from navigate.simulation.bunker._build import add_constraint
 if TYPE_CHECKING:
     from navigate.core.nodes.converter import Converter
     from navigate.core.nodes.vessel import Vessel
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 def add_pilot_fuel_constraints(
-    alg: BunkerAlgorithm, block: YearBlock, vessel: Vessel
+    alg: BunkerAlgorithm, block: DateBlock, vessel: Vessel
 ) -> None:
     r"""
     Add the constraints that dual-fuel converters burn enough pilot fuel.
@@ -39,7 +39,7 @@ def add_pilot_fuel_constraints(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose constraints are added.
     """
@@ -63,7 +63,7 @@ def add_pilot_fuel_constraints(
 
 def _add_sea_rows(
     alg: BunkerAlgorithm,
-    block: YearBlock,
+    block: DateBlock,
     vessel: Vessel,
     c: str,
     coefficients: dict[str, float],
@@ -77,7 +77,7 @@ def _add_sea_rows(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose constraints are added.
     c
@@ -106,7 +106,7 @@ def _add_sea_rows(
 
 def _add_port_rows(
     alg: BunkerAlgorithm,
-    block: YearBlock,
+    block: DateBlock,
     vessel: Vessel,
     c: str,
     coefficients: dict[str, float],
@@ -120,7 +120,7 @@ def _add_port_rows(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     vessel
         Vessel whose constraints are added.
     c

@@ -15,12 +15,12 @@ from navigate.simulation.bunker._constraints._regulation_terms import (
 )
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 def add_regulation_threshold_individual_constraints(
-    alg: BunkerAlgorithm, block: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock
 ) -> None:
     r"""
     Add the constraints that hold each policed vessel to its INDIVIDUAL threshold.
@@ -48,7 +48,7 @@ def add_regulation_threshold_individual_constraints(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     rows = block.regulation_threshold_individual
 
@@ -59,7 +59,7 @@ def add_regulation_threshold_individual_constraints(
 
 
 def set_regulation_threshold_individual_rows(
-    alg: BunkerAlgorithm, block: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock
 ) -> None:
     """
     Set the right-hand side and coefficients of each INDIVIDUAL threshold row.
@@ -72,7 +72,7 @@ def set_regulation_threshold_individual_rows(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     rows = block.regulation_threshold_individual
     remedial_factor_individual = block.remedial_factor_individual
@@ -102,7 +102,7 @@ def set_regulation_threshold_individual_rows(
 
 
 def calculate_regulation_rhs_individual(
-    alg: BunkerAlgorithm, block: YearBlock
+    alg: BunkerAlgorithm, block: DateBlock
 ) -> dict[tuple[str, str], float]:
     """
     Calculate the right-hand side of each vessel type under INDIVIDUAL regulations.
@@ -112,7 +112,7 @@ def calculate_regulation_rhs_individual(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
 
     Returns
     -------

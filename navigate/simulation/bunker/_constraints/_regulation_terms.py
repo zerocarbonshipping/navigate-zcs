@@ -19,8 +19,8 @@ if TYPE_CHECKING:
     from navigate.core.nodes.fuel import Fuel
     from navigate.core.nodes.regulation import Regulation
     from navigate.core.nodes.vessel import Vessel
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Constraint, Model, Terms, Variable
-    from navigate.simulation.bunker._year_block import YearBlock
 
 
 class _Weights(NamedTuple):
@@ -40,7 +40,7 @@ class _Term(NamedTuple):
 
 
 def calculate_regulation_terms(
-    block: YearBlock, vessel: Vessel, regulation: Regulation
+    block: DateBlock, vessel: Vessel, regulation: Regulation
 ) -> tuple[Terms, Terms, Terms]:
     r"""
     Calculate the three regulated terms of a vessel type under a regulation.
@@ -63,7 +63,7 @@ def calculate_regulation_terms(
     Parameters
     ----------
     block
-        The year block.
+        The date block.
     vessel
         Vessel for which regulatory impact is calculated.
     regulation
@@ -127,7 +127,7 @@ def calculate_regulation_terms(
 
 def set_moved_allowance_coefficients(
     model: Model,
-    block: YearBlock,
+    block: DateBlock,
     constraint: Constraint,
     vessel: Vessel,
     regulation: Regulation,
@@ -160,7 +160,7 @@ def set_moved_allowance_coefficients(
     model
         The LP the row belongs to.
     block
-        The year block.
+        The date block.
     constraint
         Row holding the vessel type's term against its allowance.
     vessel

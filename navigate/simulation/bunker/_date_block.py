@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from navigate.simulation.bunker._solver import Constraint, Terms, Variable
 
 
-class YearBlock:
+class DateBlock:
     """
     The rows and columns of one year of the bunkering LP.
 

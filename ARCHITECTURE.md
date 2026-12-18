@@ -83,7 +83,7 @@ only through `core` expectations and the bunkering LP. `Simulation` in
 - Bunkering LP (`simulation/bunker/`), run as two `BunkerAlgorithm`s: the
   existing scope solves the current step for the fleet as it stands, the
   expected scope every year from the step to the horizon for the decisions.
-  Each solves one LP per step, of a year block (`YearBlock`) per year it
+  Each solves one LP per step, of a date block (`DateBlock`) per year it
   bunkers, whose costs weigh by the year's discount to the step, over the
   years to the next date or, for a producer's EPC sector, over the time step
   ending at the year (`bunker/_year_weights.py`). Each column of a vessel type
@@ -351,7 +351,7 @@ the layering changed changes the table with the code.
   Rows are added, and a row's width set, during the build alone; between its
   solves the LP changes in coefficients and right-hand sides, and may gain
   columns, each with its cost and its coefficients in the rows. A
-  row holds the columns of one year block, which reads the inputs of its year
+  row holds the columns of one date block, which reads the inputs of its year
   alone, but for five kinds of row. Two hold the plants a producer orders while
   they run (`bunker/_orders.py`): the capacity of an order's output in a year
   and a feed's limit in a year hold the order columns of the blocks ordered at,

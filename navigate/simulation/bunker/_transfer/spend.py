@@ -11,7 +11,7 @@ from navigate.core.enum_ import BunkerScopeID
 from navigate.simulation.bunker._vessel_totals import get_vessel_value
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
@@ -20,7 +20,7 @@ def reset_spend_energy(alg: BunkerAlgorithm) -> None:
     Start the spent energy of every fleet vessel from zero, also one out of the LP.
 
     Only the existing scope transfers spend, of the step's year, which is its one
-    year block.
+    date block.
 
     Parameters
     ----------
@@ -35,7 +35,7 @@ def reset_spend_energy(alg: BunkerAlgorithm) -> None:
             vessel.expectation.reset_spend_energy()
 
 
-def transfer_spend(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def transfer_spend(alg: BunkerAlgorithm, block: DateBlock) -> None:
     """
     Transfer the fuel spend at sea and in port to the vessel expectations and results.
 
@@ -47,7 +47,7 @@ def transfer_spend(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     if alg.scope != BunkerScopeID.EXISTING:
         return
@@ -62,7 +62,7 @@ def transfer_spend(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
 
 def _transfer_spend(
-    alg: BunkerAlgorithm, block: YearBlock, v: str, c: str, f: str, spend: float
+    alg: BunkerAlgorithm, block: DateBlock, v: str, c: str, f: str, spend: float
 ) -> None:
     """Transfer a vessel's spend of one entry to its expectation and results."""
     if spend == 0.0:

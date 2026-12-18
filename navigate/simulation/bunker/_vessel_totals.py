@@ -5,7 +5,7 @@
 The totals of each vessel type the bunkering LP holds, and a vessel's value of them.
 
 The LP holds the n vessels of a type as one, n the type's count, an input of the
-year (``YearBlock.counts``): each column of the type is the total of its vessels.
+year (``DateBlock.counts``): each column of the type is the total of its vessels.
 The docstrings of the package write a column's letter for that total, b the fuel
 bunkered, x and y the fuel spent at sea and in port, m the fuel in tank, s the
 shore power drawn and w_k the work moved to speed bin k, and a vessel's value as
@@ -27,13 +27,13 @@ from typing import TYPE_CHECKING
 from navigate.util import calculate_total_tolerance
 
 if TYPE_CHECKING:
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._solver import Variable
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 def get_vessel_value(
-    alg: BunkerAlgorithm, block: YearBlock, v: str, variable: Variable
+    alg: BunkerAlgorithm, block: DateBlock, v: str, variable: Variable
 ) -> float:
     """
     Return a vessel's value of a column of its type at the last solution.
@@ -43,7 +43,7 @@ def get_vessel_value(
     alg
         The algorithm instance, solved.
     block
-        Year block the column belongs to.
+        Date block the column belongs to.
     v
         Name of the vessel type.
     variable

@@ -13,12 +13,12 @@ from navigate.simulation.bunker._solver import set_row
 
 if TYPE_CHECKING:
     from navigate.core.nodes.producer import Producer
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker._epc import EpcLayout
-    from navigate.simulation.bunker._year_block import YearBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
-def add_epc_idle_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
+def add_epc_idle_constraints(alg: BunkerAlgorithm, block: DateBlock) -> None:
     r"""
     Add the rows that split the EPC capacity left unused into the idle bands.
 
@@ -38,7 +38,7 @@ def add_epc_idle_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     """
     for producer, layout in iterate_epc_sectors(alg, block):
         if not layout.carries_on(block.idx):
@@ -49,7 +49,7 @@ def add_epc_idle_constraints(alg: BunkerAlgorithm, block: YearBlock) -> None:
 
 
 def _add_split_row(
-    alg: BunkerAlgorithm, block: YearBlock, producer: Producer, layout: EpcLayout
+    alg: BunkerAlgorithm, block: DateBlock, producer: Producer, layout: EpcLayout
 ) -> None:
     """Add the row that holds the capacity to the slots and the idle bands."""
     rows = block.epc_idle_split
@@ -67,7 +67,7 @@ def _add_split_row(
 
 
 def _add_band_rows(
-    alg: BunkerAlgorithm, block: YearBlock, producer: Producer, layout: EpcLayout
+    alg: BunkerAlgorithm, block: DateBlock, producer: Producer, layout: EpcLayout
 ) -> None:
     """Add the rows that hold each idle band to its share of the capacity."""
     rows = block.epc_idle_band

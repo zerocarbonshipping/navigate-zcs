@@ -12,12 +12,12 @@ from navigate.simulation.bunker._costs import calculate_levy_cost
 from navigate.simulation.bunker._vessel_totals import get_vessel_value
 
 if TYPE_CHECKING:
-    from navigate.simulation.bunker._year_block import YearBlock
+    from navigate.simulation.bunker._date_block import DateBlock
     from navigate.simulation.bunker.bunker_algorithm import BunkerAlgorithm
 
 
 def transfer_bunker(
-    alg: BunkerAlgorithm, block: YearBlock, prices: dict[tuple[str, str], float]
+    alg: BunkerAlgorithm, block: DateBlock, prices: dict[tuple[str, str], float]
 ) -> None:
     """
     Transfer the bunker solution to the vessel expectations or results.
@@ -32,7 +32,7 @@ def transfer_bunker(
     alg
         The algorithm instance.
     block
-        The year block.
+        The date block.
     prices
         Price of each fuel at each port selling it, by port and fuel name, in
         currency/t (calculate_bunker_prices).
@@ -45,7 +45,7 @@ def transfer_bunker(
 
 
 def _transfer_existing(
-    alg: BunkerAlgorithm, block: YearBlock, prices: dict[tuple[str, str], float]
+    alg: BunkerAlgorithm, block: DateBlock, prices: dict[tuple[str, str], float]
 ) -> None:
     """Write the bunkered mass, expenses, WTT emissions and levies to the results."""
     idx = block.idx
@@ -85,7 +85,7 @@ def _transfer_existing(
 
 
 def _record_fuels_on_sale(
-    alg: BunkerAlgorithm, block: YearBlock, prices: dict[tuple[str, str], float]
+    alg: BunkerAlgorithm, block: DateBlock, prices: dict[tuple[str, str], float]
 ) -> None:
     """
     Record the price and WTT of each fuel at each port selling it, where it has supply.
@@ -111,7 +111,7 @@ def _record_fuels_on_sale(
 
 
 def _transfer_expected(
-    alg: BunkerAlgorithm, block: YearBlock, prices: dict[tuple[str, str], float]
+    alg: BunkerAlgorithm, block: DateBlock, prices: dict[tuple[str, str], float]
 ) -> None:
     """Add the bunkered energy and expenses to the expectations."""
     idx = block.idx

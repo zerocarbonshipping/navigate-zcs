@@ -91,6 +91,7 @@ from navigate.simulation.bunker._constraints.tank_capacity import (
     add_tank_capacity_constraints,
 )
 from navigate.simulation.bunker._costs import calculate_bunker_prices
+from navigate.simulation.bunker._date_block import DateBlock
 from navigate.simulation.bunker._energy_without_demand import (
     find_rows_without_demand,
     transfer_energy_prices_without_demand,
@@ -131,7 +132,6 @@ from navigate.simulation.bunker._variables import (
     add_regulation_variables,
     add_vessel_variables,
 )
-from navigate.simulation.bunker._year_block import YearBlock
 from navigate.simulation.bunker._year_weights import (
     calculate_step_weights,
     calculate_year_weights,
@@ -198,7 +198,7 @@ class BunkerAlgorithm:
     """
     Build, solve and transfer the bunkering LP of one scope at every time-step.
 
-    The LP of a time-step holds a year block for each year the scope bunkers: the
+    The LP of a time-step holds a date block for each year the scope bunkers: the
     existing scope the step's own year, the expected scope every year from the step
     to the last date, each weighted by its discount to the step (``_year_weights``).
 
@@ -285,7 +285,7 @@ class BunkerAlgorithm:
         self.model: Model
         self.date: str
         self.active_regulations: dict[str, Regulation]
-        self.blocks: list[YearBlock]
+        self.blocks: list[DateBlock]
         self.epc_layouts: dict[str, EpcLayout]
 
     @timed(TimingID.LP_BUILD)
@@ -339,7 +339,7 @@ class BunkerAlgorithm:
         )
 
     @timed(TimingID.LP_BUILD)
-    def set_regulation_thresholds(self, blocks: list[YearBlock]) -> None:
+    def set_regulation_thresholds(self, blocks: list[DateBlock]) -> None:
         """
         Set the regulation thresholds of years to their regulation inputs.
 
@@ -348,7 +348,7 @@ class BunkerAlgorithm:
         Parameters
         ----------
         blocks
-            Year blocks whose regulation inputs changed since the build.
+            Date blocks whose regulation inputs changed since the build.
         """
         for block in blocks:
             self._calculate_regulation_rhs(block)
@@ -449,7 +449,7 @@ class BunkerAlgorithm:
 
         return range(idx, self.dates.size)
 
-    def _create_blocks(self, steps: range) -> Iterator[YearBlock]:
+    def _create_blocks(self, steps: range) -> Iterator[DateBlock]:
         """
         Create the empty block of each year of the LP, with its weights.
 
@@ -460,7 +460,7 @@ class BunkerAlgorithm:
 
         Yields
         ------
-        YearBlock
+        DateBlock
             The block of each year, in order.
         """
         idx = steps.start
@@ -478,7 +478,7 @@ class BunkerAlgorithm:
 
         for step, weight, step_weight, length in years:
             date = _format_date(self.dates[step])
-            yield YearBlock(step, date, weight, step_weight, length)
+            yield DateBlock(step, date, weight, step_weight, length)
 
     def _vessel_counts(self, steps: int | slice) -> Iterator[tuple[Vessel, FloatLike]]:
         """
@@ -501,14 +501,14 @@ class BunkerAlgorithm:
                 count = expectation.count[vessel.name, self.scope][steps]
                 yield vessel, count
 
-    def _build_block(self, block: YearBlock) -> None:
+    def _build_block(self, block: DateBlock) -> None:
         """
         Add the rows and columns of a year to the LP.
 
         Parameters
         ----------
         block
-            Year block the rows and columns are added to, empty.
+            Date block the rows and columns are added to, empty.
         """
         for vessel, count in self._vessel_counts(block.idx):
             if _is_admitted(count):
@@ -537,7 +537,7 @@ class BunkerAlgorithm:
         add_regulation_threshold_individual_constraints(self, block)
         add_regulation_threshold_flexibility_constraints(self, block)
 
-    def _calculate_regulation_rhs(self, block: YearBlock) -> None:
+    def _calculate_regulation_rhs(self, block: DateBlock) -> None:
         """Calculate a year's regulation right-hand sides from its regulation inputs."""
         rhs_individual = calculate_regulation_rhs_individual(self, block)
         rhs_flexibility = calculate_regulation_rhs_flexibility(self, block)
@@ -545,14 +545,14 @@ class BunkerAlgorithm:
         block.regulation_rhs_individual = rhs_individual
         block.regulation_rhs_flexibility = rhs_flexibility
 
-    def _add_vessel(self, block: YearBlock, vessel: Vessel, count: FloatLike) -> None:
+    def _add_vessel(self, block: DateBlock, vessel: Vessel, count: FloatLike) -> None:
         """
         Add a vessel admitted by its count to a year of the LP.
 
         Parameters
         ----------
         block
-            Year block the vessel is added to.
+            Date block the vessel is added to.
         vessel
             Vessel whose variables, objectives and constraints are added.
         count
