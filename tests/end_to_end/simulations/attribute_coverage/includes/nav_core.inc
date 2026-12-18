@@ -5,7 +5,8 @@
 #
 # Attributes covered:
 #   ModelDefinition: StartDate, EndDate, DiscountRate, EmissionsLifetime, Currency
-#   BunkerOptions:   Solver, SolverMethod, SolutionTolerance, Threads
+#   BunkerOptions:   Solver, SolverMethod, SolutionTolerance, Threads,
+#                    AnnualAnticipation, AnticipationPeriod
 
 ModelDefinition {
 	StartDate = "01/01/2024"
@@ -20,4 +21,6 @@ BunkerOptions {
 	SolverMethod = DETERMINISTIC
 	SolutionTolerance = 1e-6
 	Threads = 0
+	AnnualAnticipation = 2
+	AnticipationPeriod = 3
 }

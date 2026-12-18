@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ANTICIPATION PERIODS UNEVEN - anticipation_periods_on on the Dates of
+# epc_uneven_steps (uneven_dates.inc): 2026, 2027, 2029, 2030, 2034, then every
+# two years to 2050, so that a period holds the first Date in it, one Date or
+# none of a coarse grid. No partner; with every Date held, the figures against
+# come from this deck with anticipation_periods_off's switch.inc in place of
+# anticipation.inc.
+# Shows: the expected bunkering of 2027 holds 2027, 2029, 2030, 2034, 2036,
+# 2040, 2046 and 2050, skipping 2038, 2042, 2044 and 2048: 344 rows and 377
+# columns in the log, against 523 and 573 with every Date held.
+# fleet.newbuilds moves from 2029, 1.51 vessels in 2029 and none in 2030
+# against 0.74 and 1.53 with every Date held, and producer.development from
+# 2040, 2.36 plants in 2040 against 2.80.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/epc_sector.inc"
+	Include "../0_includes/epc_capacity.inc"
+	Include "../0_includes/speed.inc"
+	Include "../0_includes/speed_managed.inc"
+	Include "anticipation.inc"
+}
+
+EVENTS {
+	Include "../0_includes/uneven_dates.inc"
+}

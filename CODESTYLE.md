@@ -167,7 +167,10 @@ aside.
   `expectation.energy_port.at[idx]`,
   `expectation.time_port.at[idx:] = times`.
 - An expectation class has a method only for what an assignment cannot say:
-  a `reset_*` clears the fields one event clears together.
+  a `reset_*` clears the fields one event clears together, and a `list_*`
+  lists the paths inside fields that a reset and another domain's operation
+  share, so that a path added to one cannot be missed by the other
+  (`VesselExpectation.list_expected_bunkering_paths`).
 - The results classes (`navigate/core/results/`) are dataclasses written and
   read as plain fields, sharing the reported timeline, fuel and emission
   constants and the conversions by them in `ResultsContext`. A time step

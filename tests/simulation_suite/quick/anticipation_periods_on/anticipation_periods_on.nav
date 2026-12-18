@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ANTICIPATION PERIODS ON - the expected bunkering holds every date of its
+# first five years, then one date per five calendar years (switch.inc), for
+# speed management of the base fleet from the route's 16 knots, e-diesel plants
+# taking three years to deliver, ordered within an EPC sector at the testing
+# rates from 800 MUSD a year, under the tightening intensity standard.
+# Partner anticipation_periods_off differs only in switch.inc: every date held.
+# Shows: the expected bunkering of 2027 holds 10 dates, 2027 to 2032, 2035,
+# 2040, 2045 and 2050, against 24 off: 433 rows and 474 columns in the log,
+# against 1,137 and 1,237. vessel.investment_freight_rate moves from 2027 and
+# fleet.newbuilds from 2028, 0.74 vessels in 2028 against 1.48 off, as the
+# fleet values a newbuild on the expenses between the held dates;
+# producer.epc_capacity 756 MUSD a year in 2037 against 851, the sector
+# investing less from 2034; producer.development 2.59 plants in 2038 against
+# 2.91; fleet.actual_speed 14.88 knots in 2043 against 15.14; e-diesel
+# global.bunker_mass within 2% of off; regulation.remedial_units 253 tCO2e in
+# 2050 against 3,362.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/epc_sector.inc"
+	Include "../0_includes/epc_capacity.inc"
+	Include "../0_includes/speed.inc"
+	Include "../0_includes/speed_managed.inc"
+	Include "switch.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

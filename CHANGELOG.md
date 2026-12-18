@@ -16,6 +16,9 @@ change.
 ## [Unreleased]
 
 ### Added
+- The `BunkerOptions` attributes `AnnualAnticipation` and `AnticipationPeriod`,
+  set together, let the expected bunkering hold every date of its first years
+  and one date per calendar period after them; unset, it holds every date.
 - The `.log` file gives the size of each bunkering LP once it is built, its rows,
   columns and nonzeros, with the scope and date it is built for.
 - `--threads N` sets the number of threads of the LP solver, overriding the

@@ -249,7 +249,7 @@ def _get_operating_point(vessel: Vessel, idx: int) -> OperationStack:
     Get a vessel type's operational energy and times at its operating point.
 
     The fleet writes the operating point flat from the time-step on, so the
-    time-step's own year stands for every year of the LP.
+    time-step's own year stands for every year booked.
 
     Parameters
     ----------

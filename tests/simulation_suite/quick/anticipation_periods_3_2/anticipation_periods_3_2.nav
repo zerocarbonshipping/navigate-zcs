@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Fonden Mærsk Mc-Kinney Møller Center for Zero Carbon Shipping
+# SPDX-License-Identifier: CC-BY-4.0
+
+# ANTICIPATION PERIODS 3 2 - anticipation_periods_on with every date of the
+# first three years held, then one date per two calendar years
+# (anticipation.inc). No partner; anticipation_periods_off holds every date.
+# Shows: the expected bunkering of 2027 holds 14 dates, 2027 to 2030, then
+# every even year to 2050: 623 rows and 681 columns in the log, against 1,137
+# and 1,237 off. producer.epc_investment moves from 2027, none in 2029 against
+# 59.5 MUSD off, and producer.epc_capacity 791 MUSD a year in 2030 against 851;
+# e-diesel global.bunker_mass within 1% of off; regulation.remedial_units
+# 7,709 tCO2e in 2050 against off's 3,362.
+
+DEFINE {
+	Load DefaultModelDefinition
+	Include "../../development_assumptions/discount_rate.inc"
+	Include "../0_includes/base.inc"
+	Include "../0_includes/orders.inc"
+	Include "../0_includes/regulation.inc"
+	Include "../0_includes/epc_sector.inc"
+	Include "../0_includes/epc_capacity.inc"
+	Include "../0_includes/speed.inc"
+	Include "../0_includes/speed_managed.inc"
+	Include "anticipation.inc"
+}
+
+EVENTS {
+	Load DefaultTimeStepYearly
+}

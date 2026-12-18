@@ -129,6 +129,7 @@ class Builder:
 
         for holder in holders:
             self._check_required(holder)
+            holder.check_requirements()
 
         self.general_nodes = GeneralNodes(
             bunker_options=bunker_options, model_definition=model_definition

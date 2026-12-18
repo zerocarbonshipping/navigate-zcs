@@ -178,7 +178,7 @@ def record_last_plans(fleets: dict[str, Fleet], timeline: FloatArray, idx: int) 
     time-step's technology installation and fleet evolution have yet to change, and
     the bins it moved the work of each year to. A type gets none where the bunkering
     held no vessel of it in service: where it is not in service, where the bunkering
-    held it in no year, and where its fleet approximates its technology, whose energy
+    held it at no date, and where its fleet approximates its technology, whose energy
     no group sets.
 
     Parameters
@@ -197,13 +197,18 @@ def record_last_plans(fleets: dict[str, Fleet], timeline: FloatArray, idx: int) 
 
         for v, vessel in enumerate(fleet.vessels):
             increments = fleet.increments[v]
-            held = counts[vessel.name, BunkerScopeID.EXPECTED][idx:] > 0.0
+            expectation = vessel.expectation
+
+            # a plan needs a date that held the type; its shares come from every
+            # date that counts the type, the skipped ones on the line included
+            held = expectation.in_expected_bunkering[idx:]
+            counted = counts[vessel.name, BunkerScopeID.EXPECTED][idx:] > 0.0
 
             if approximates or not (in_service[v] and held.any()):
-                vessel.expectation.last_plan = None
+                expectation.last_plan = None
             else:
-                plan = _build_last_plan(vessel, increments, held, timeline, idx)
-                vessel.expectation.last_plan = plan
+                plan = _build_last_plan(vessel, increments, counted, timeline, idx)
+                expectation.last_plan = plan
 
 
 def book_energy(
@@ -357,7 +362,7 @@ def warn_negative_bookings(
 def _build_last_plan(
     vessel: Vessel,
     increments: Sequence[VesselIncrement],
-    held: BoolArray,
+    counted: BoolArray,
     timeline: FloatArray,
     idx: int,
 ) -> LastPlan:
@@ -373,8 +378,9 @@ def _build_last_plan(
         Vessel type planned.
     increments
         Age cohorts of the vessel type, as the bunkering was built with them.
-    held
-        Whether the bunkering held the vessel type in each year from the time-step on.
+    counted
+        Whether the fleet's expected count of the type is positive at each date from
+        the time-step on.
     timeline
         Simulation timeline, in years.
     idx
@@ -397,7 +403,7 @@ def _build_last_plan(
         moved_work_shares = expectation.moved_work_shares
         speeds = bins.speeds_condition
         time_shares = _calculate_plan_time_shares(
-            bins, moved_work_shares, held, timeline, idx
+            bins, moved_work_shares, counted, timeline, idx
         )
 
     sailed = np.any(time_shares > 0.0, axis=0)
@@ -413,25 +419,28 @@ def _build_last_plan(
 def _calculate_plan_time_shares(
     bins: SpeedBins,
     moved_work_shares: Sequence[FloatArray],
-    held: BoolArray,
+    counted: BoolArray,
     timeline: FloatArray,
     idx: int,
 ) -> FloatArray:
     """
-    Calculate the share of each year a ship of a vessel type sails at each bin.
+    Calculate the share of the year a ship of a vessel type sails at each bin, by date.
 
-    It is the year's mix of the bins (``calculate_speed_mix``), the operating point's
-    bin where the bunkering moved no work. A year the bunkering did not hold the type
-    takes the shares of the held year nearest it in time, the earlier of two as near.
+    It is the date's mix of the bins (``calculate_speed_mix``), the operating point's
+    bin where the bunkering moved no work. A date where the fleet's expected count of
+    the type is zero takes the shares of the nearest date where it is positive, the
+    earlier of two as near.
 
     Parameters
     ----------
     bins
         Speed bins the bunkering solved with.
     moved_work_shares
-        Share of the work the bunkering moved to each bin, per time-step, fraction.
-    held
-        Whether the bunkering held the vessel type in each year from the time-step on.
+        Share of the work the bunkering moved to each bin, per time-step, fraction:
+        at a date its LP skipped, on the line between the held dates.
+    counted
+        Whether the fleet's expected count of the type is positive at each date from
+        the time-step on.
     timeline
         Simulation timeline, in years.
     idx
@@ -440,20 +449,20 @@ def _calculate_plan_time_shares(
     Returns
     -------
     FloatArray
-        Share of each year at each bin, the time-step axis first, zero before the
-        time-step, fraction.
+        Share of the year at each bin at each date, the time-step axis first, zero
+        before the time-step, fraction.
     """
-    steps_held = idx + np.flatnonzero(held)
-    times_held = timeline[steps_held]
+    steps_counted = idx + np.flatnonzero(counted)
+    times_counted = timeline[steps_counted]
     time_shares = np.zeros((timeline.size, bins.operating_shares.size))
 
     for t in range(idx, timeline.size):
-        distances = np.abs(times_held - timeline[t])
+        distances = np.abs(times_counted - timeline[t])
 
         # two dates as near lie a rounding apart in distance where they are not
         # whole years from the timeline's first; argmax takes the earlier of them
         is_nearest = is_negligible(distances - np.min(distances), timeline[-1])
-        nearest = steps_held[np.argmax(is_nearest)]
+        nearest = steps_counted[np.argmax(is_nearest)]
 
         mix = calculate_speed_mix(bins, moved_work_shares[nearest])
         time_shares[t] = mix.time_shares

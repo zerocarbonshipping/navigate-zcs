@@ -126,6 +126,7 @@ from navigate.simulation.bunker._transfer.regulation_solution import (
     transfer_regulation_solution,
 )
 from navigate.simulation.bunker._transfer.shore_power import transfer_shore_power
+from navigate.simulation.bunker._transfer.skipped_dates import transfer_skipped_dates
 from navigate.simulation.bunker._transfer.spend import (
     reset_spend_energy,
     transfer_spend,
@@ -137,7 +138,13 @@ from navigate.simulation.bunker._variables import (
     add_vessel_variables,
 )
 from navigate.simulation.bunker.solver_backend import create_solver
-from navigate.util import HeldDates, calculate_held_dates, step_lengths, timed
+from navigate.util import (
+    HeldDates,
+    calculate_held_dates,
+    lay_out_held_dates,
+    step_lengths,
+    timed,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -200,8 +207,8 @@ class BunkerAlgorithm:
 
     The LP of a time-step holds a date block per held date (``HeldDates`` in
     navigate.util, ``ARCHITECTURE.md``): the existing scope the step's own date, the
-    expected scope every date from the step to the last, each weighted by its
-    discount to the step (``_block_weights``).
+    expected scope dates from the step to the last (``get_held_dates``), each
+    weighted by its discount to the step (``_block_weights``).
 
     Parameters
     ----------
@@ -409,6 +416,17 @@ class BunkerAlgorithm:
         # last, as its solve leaves the model at another solution
         transfer_energy_prices_without_demand(self, rows_without_demand)
 
+    @timed(TimingID.LP_TRANSFER)
+    def transfer_skipped_dates(self) -> None:
+        """
+        Transfer the solution to the dates the expected scope skipped.
+
+        Each vessel type's rates, prices and shares there lie on the line between the
+        held dates that held the type (``_transfer/skipped_dates``). Run once the
+        regulations are settled on the solution, after ``transfer``.
+        """
+        transfer_skipped_dates(self)
+
     def get_admitted_vessels(self, current_idx: int) -> list[Vessel]:
         """
         Return the vessels that enter at least one block of the LP of a time-step.
@@ -437,7 +455,10 @@ class BunkerAlgorithm:
         Return the dates the LP of a time-step holds, with their gaps and periods.
 
         The existing scope realises the step's own date alone, at its rates of a
-        year. The expected scope holds every date from the step to the last.
+        year. The expected scope holds every date from the step to the last, or,
+        where the options set the anticipation's annual years and period, the dates
+        of its first years and one date per calendar period after them
+        (``lay_out_held_dates`` in navigate.util).
 
         Parameters
         ----------
@@ -454,7 +475,15 @@ class BunkerAlgorithm:
             gaps = step_lengths(self.timeline)[steps]
             return HeldDates(steps, gaps, periods=np.ones(1))
 
-        return calculate_held_dates(self.timeline, np.arange(idx, self.dates.size))
+        annual_years = self.options.annual_anticipation
+        period_years = self.options.anticipation_period
+
+        if annual_years is None or period_years is None:
+            steps = np.arange(idx, self.dates.size)
+        else:
+            steps = lay_out_held_dates(self.dates, idx, annual_years, period_years)
+
+        return calculate_held_dates(self.timeline, steps)
 
     def _create_blocks(self, held: HeldDates) -> Iterator[DateBlock]:
         """
