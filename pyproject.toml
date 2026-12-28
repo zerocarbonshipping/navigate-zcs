@@ -36,8 +36,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest",
-    "ruff==0.17.6",
-    "mypy==2.4.1",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
     # numpy and highspy ship their own stubs, so the checked versions must not drift
     "numpy==2.5.5",
     "highspy==1.16.1",
